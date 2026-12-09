@@ -18,6 +18,16 @@ const scriptBrushes = Object.entries(faces).filter(([,f]) => f.kind === 'script'
 
 const brandBrushes = Object.entries(finishes).map(([style,when]) => ({id:'brand-mark:'+style,when,
   how:'Call fetch_logo with the product name and style "'+style+'". Inspect the owner source and PNG. To place it on the word, add the returned brand to your selections.'}));
+const pageBrushes = [
+  ['still', 'Keep the offer on screen while viewers read the terms or included list.',
+    'Frame a selector, a target_box in document CSS pixels, or the span of several text anchors.'],
+  ['scroll', 'Lead viewers from the page header down to the offer.',
+    'Set duration for the eased travel and hold for extra reading time at the landing.'],
+  ['zoom', 'Start with nearby page context and move into one price or benefit.',
+    'Use a tight target for a closer zoom. A full-width target leaves room for a vertical pan.'],
+].map(([mode,when,instruction]) => ({id:'page:'+mode, tool:'capture_page', when,
+  how:'Call capture_page with mode "'+mode+'" on the confirmed public URL. '+instruction+
+    ' Try anchors like ["/month","Included"] or a selector. Inspect section.matches and target. Use masks for identities. Check the offer at phone size, including the 270×64 px minimum-size advisory. Place the returned clip with fill_slot.'}));
 const motionBrush = {id:'preview:motion',when:'Inspect a seam, entrance or moving effect on a storyboard card.',
   how:'Open motionPreviews on get_storyboard or the labelled loop next to its stills in plan.md.'};
 
@@ -58,7 +68,7 @@ export function effectsIndex(query) {
   if (behind) behind.how += ' Inspect the storyboard event for per-word hidden ink and estimated body parts.';
   const ids = new Set(effects.map(e => e.id));
   const transitions = Rules.transitionNames().filter(name => !ids.has('transition:'+name)).map(name => transitionDetail(name));
-  return page([...effects,...brandBrushes,motionBrush,...scriptBrushes,...transitions,...sounds.filter(s => !ids.has(s.id))],query);
+  return page([...effects,...pageBrushes,...brandBrushes,motionBrush,...scriptBrushes,...transitions,...sounds.filter(s => !ids.has(s.id))],query);
 }
 function transitionDetail(name) {
   const alias = Object.keys(Rules.TRANSITIONS.names).find(k => Rules.TRANSITIONS.names[k] === name);
@@ -69,7 +79,7 @@ function transitionDetail(name) {
 export const effectIds = () => new Set(effectsIndex({limit:Infinity}).items.map(e => e.id));
 export function effectDetail(id) {
   if (id === motionBrush.id) return motionBrush;
-  const brush = [...brandBrushes,...scriptBrushes].find(b => b.id === id);
+  const brush = [...pageBrushes,...brandBrushes,...scriptBrushes].find(b => b.id === id);
   if (brush) return brush;
   if (id.startsWith('sfx:')) { const s = Sounds.lookup(id.slice(4)); if (s) return {...s,id,when:s.category,how:'Anchor a sound fire to a spoken word, set fields.sfx on a transition, or supply a timed SFX placement.'}; }
   const effect = catalog.find(e => 'effect:'+e.name === id);

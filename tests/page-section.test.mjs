@@ -9,6 +9,8 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { capturePage, snap } from '../kit/web-media.mjs';
+import { effectsIndex, effectDetail } from '../kit/studio/editor-library.mjs';
+import { consultation } from '../kit/studio/consulted.mjs';
 import { findChrome } from '../kit/chrome.mjs';
 import { inserts } from '../kit/studio/lane.mjs';
 import { sizeOf } from '../kit/repo-broll.mjs';
@@ -17,9 +19,10 @@ const chrome = (()=>{try{return !!findChrome()}catch{return false}})();
 const ffmpeg = !spawnSync('ffmpeg',['-version']).error;
 const fixture = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>*{box-sizing:border-box}body{margin:0;font:16px sans-serif}header,footer{height:800px;background:#f00}
-section{height:380px;background:#0f0;padding:20px}button{width:180px;height:50px}.private{height:30px;background:blue}</style>
+section{height:380px;background:#0f0;padding:20px}button{width:180px;height:50px}.private{height:30px;background:repeating-linear-gradient(to right,#000 0 4px,#fff 4px 8px)}
+.sticky{position:fixed;top:100vh;left:0}</style>
 <header>Academy</header><section><form action="/join" method="post"><button>Join $9/month</button></form>
-<h3>Included with Premium</h3><p>Studio courses</p><div class="private">Member name</div></section><footer>Reviews</footer>
+<h3>Included with Premium</h3><p>Studio courses</p><div class="private">Member name</div></section><footer>Reviews</footer><button class="sticky">Join $9/month</button>
 <script>fetch('/mutation',{method:'POST'}).catch(()=>{})</script>`;
 
 async function setup(t) {
@@ -43,15 +46,41 @@ async function setup(t) {
   }};
 }
 
+test('each page brush is searchable and can be cited without turning the offer nudge into a gate', t=>{
+  const job=mkdtempSync(join(tmpdir(),'offer-guidance-'));
+  t.after(()=>rmSync(job,{recursive:true,force:true}));
+  const ids=['page:still','page:scroll','page:zoom'];
+  const rows=effectsIndex({q:'offer'}).items;
+  for (const id of ids) {
+    const detail=effectDetail(id);
+    assert.deepEqual(rows.find(r=>r.id===id),detail);
+    assert.equal(detail.tool,'capture_page');
+    assert.match(detail.how,/270×64/);
+  }
+  const credit={skill:'skills/aigent-studio/topics/broll.md',source:ids[0],why:'Let viewers read the price.'};
+  const beat={n:1,...credit,placements:[]};
+  const homework=()=>consultation(job,{beats:[beat]});
+  const before=homework();
+  beat.placements.push({...credit,kind:'B-roll',id:'captured-clip'});
+  const after=homework();
+  assert.deepEqual(after.missing,before.missing);
+  assert.ok(after.nudges.some(n=>n.includes('price, terms and included items')));
+});
+
 test('anchor still measures the inline price, included text and missing anchors', {skip:!chrome}, async t=>{
-  const {capture,dir}=await setup(t);
+  const {capture,dir,job}=await setup(t);
   const pic=await capture({mode:'still',anchors:['/month','Included','absent'],masks:['.private']});
   assert.equal(pic.section.matches[0].boxes[0].y,820);
+  assert.equal(pic.section.matches[0].boxes[1].y,pic.section.viewport.height);
   assert.equal(pic.section.matches[1].boxes.length,1);
   assert.deepEqual(pic.section.matches[2].boxes,[]);
   assert.deepEqual(sizeOf(readFileSync(pic.file)),{w:pic.section.target.width*3,h:pic.section.target.height*3});
   const tiny=await capture({mode:'still',target_box:{x:4,y:809,width:80,height:12}});
   assert.match(tiny.warning,/240×36/);
+  const homework=consultation(job,null);
+  assert.ok(homework.nudges.includes(tiny.warning));
+  assert.ok(homework.nudges.some(n=>n.includes('price, terms and included items')));
+  assert.ok(!homework.missing.includes(tiny.warning));
   await assert.rejects(capture({mode:'still',selector:'.missing'}),/No visible element/);
   assert.ok(!readdirSync(dir).some(n=>n.includes('pending')));
 });
@@ -75,6 +104,9 @@ test('scroll and zoom land on the masked offer and hold on a 1080×1920 clock', 
     assert.ok(pixel(end,9,35)[1]>220,'green offer around the mask');
     assert.ok(land.every((v,i)=>Math.abs(v-end[i])<8),'the end hold stays on the same pixels');
   }
+  const blurred=await capture({mode:'still',selector:'.private',blur:['.private']});
+  const samples=execFileSync('ffmpeg',['-v','error','-i',blurred.file,'-vf','crop=90:2:450:40','-pix_fmt','gray','-f','rawvideo','pipe:1']);
+  assert.ok(Math.max(...samples)-Math.min(...samples)<15,'the black and white stripes blend into gray');
   const zoom=await capture({mode:'zoom',selector:'button',duration:.5,hold:0});
   assert.equal(zoom.section.landing.width,180);
   assert.notDeepEqual(frame(zoom.file,0),frame(zoom.file,.45));

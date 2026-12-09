@@ -87,6 +87,8 @@ export function consultation(dir, plan, references = []) {
     try { page = JSON.parse(readFileSync(join(captures,entry),'utf8')); } catch { continue; }
     if (page.source && (!latest.has(page.source) || page.fetched >= latest.get(page.source).fetched)) latest.set(page.source,page);
   }
+  if (latest.size || plan?.beats?.some(b => b.placements?.some(p => /^page:/.test(p.source))))
+    nudges.push('If a web page illustrates an offer, check that the price, terms and included items are readable at the placement size.');
   for (const page of latest.values()) if (page.warning) nudges.push(page.warning);
   if (plan?.beats?.some(b => b.fires?.some(f => /^title/.test(f.id))) &&
       !trail.some(r => /script-accent|cursive/i.test(r.item)))

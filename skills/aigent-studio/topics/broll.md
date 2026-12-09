@@ -19,14 +19,30 @@ After a draft, the reel has spots (one per cut segment, a long one split every 6
 - **Where:** read `look`, twelve frames of the clip as it fills the screen, each with its time. Pick the moment (the elk with its mouth open) and put it on the spot with `fill_slot` and `in`. Not right? `take` another one of `others`.
 - **Avoid:** a photo while there is a clip, one general word ("elk") when the line says more, and trying clips out on the storyboard: they see it.
 
-## Pages and pictures without strangers
+## Capture an offer
+
+For a spoken price, membership term or benefit, choose the public page section that supports the words. The three brushes in the effect library use the same `capture_page` tool. Confirm the URL, then choose a view.
+
+| Brush | When to use it | How to frame it |
+| --- | --- | --- |
+| `page:still` | Viewers need time to read a list | Set `mode: "still"` and frame the list with a selector or text anchors. The JPEG keeps the measured section at 3× resolution. |
+| `page:scroll` | The header establishes the site before the offer appears | Set `mode: "scroll"`. The 1080×1920 clip eases from the top to the target. |
+| `page:zoom` | One price or benefit deserves a closer look | Set `mode: "zoom"`. Pick a tighter target to magnify that detail within its surroundings. |
+
+For example, `{"mode":"scroll","anchors":["annual membership","courses"],"duration":4,"hold":2}` gives four seconds of travel and two seconds to read. Both video modes use those timing fields. Cloud-off captures can run up to six seconds including the hold.
+
+Read `section.matches` for the matching text and its boxes in document CSS pixels. An empty list for a phrase means the brush did not find it. The first visible match for each phrase contributes to the target. When a repeated “Join” also appears in a footer, choose a specific `selector` or `target_box: {x,y,width,height}` for the section you want. Inspect the JPEG or the last frame of the MP4 before placing its `clip` with `fill_slot`. Check that the spoken offer is visible at the intended placement size. A target below 270 px wide or 64 px high gets a readability nudge.
+
+Use `masks` with selectors or document boxes to cover names, avatars or a member count. For a soft visual blur use `blur: [".avatar"]`. The brush opens one logged-out page and only navigates, scrolls and captures. Describe only terms visible on the public page.
+
+## Gated page and picture cleanup
 
 - **What happens:** a page you capture loses its videos (anything with a play button on it) and the faces of people who are not the speaker. It closes up, so its own header, name, logo and text fill the picture. A picture from the web, a README or a free library that has one is refused.
 - **When:** on every `capture_page`, `fetch_screenshots`, `fetch_image` and `add_broll` with a url. The storyboard checks the cutaways again: one that still shows a play button, or a picture with a stranger's face, is in `fixFirst`. A photo or clip they dropped in themselves is never checked: the people in it are theirs to show.
 - **Where:** for a cutaway, `capture_page` with `phone: true`. For an authored board, keep the page readable and cover specific details with `masks: [".price", ".members"]` or document CSS pixel boxes `{x,y,width,height}`. Use `full_page: true` to keep surrounding content. A crop or selector under 270×64 output pixels on either axis gets a readability nudge in the capture result and storyboard homework. In gated mode, a price, a member count, a guarantee and a discount are left out by themselves (`taken_out` says "its fine print"); `without` is for other words they do not want seen. Put that clip on the spot: it is shown as a page card, see below.
 - **Avoid:** cutting a page up in a scene to hide a line, and a page small on black. `as_is: true` is only for a video or a person they asked to see, or their own portrait.
 
-## A page on screen is a page card
+## Gated page cards
 
 - **What happens:** a captured page on a spot is shown as its page card, and Studio makes it by itself. It is the top of the page, cut out of the capture: its bar, its name and its picture. When the capture has no picture left (a page of text, or one whose picture was a video or a stranger, as on a Skool page), it is the head of the page: its own bar and its name, with what stands under the name, down to the line before the body text or before the first fine print. A page with no head either gets a card with its name, its mark and its address, in the colors and fonts of the reel. The body text of a page is never shown, and neither is its fine print.
 - **When:** every time a page goes on a spot: `capture_page`, then `fill_slot` with that clip. There is nothing else to call and no scene to build. When the look changes, the card is drawn again.

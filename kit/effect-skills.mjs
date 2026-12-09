@@ -177,6 +177,8 @@ ${Object.entries(USE.MOMENTS).filter(([m]) => m !== 'whole').map(([m, what]) => 
 
 ## Reviewing the storyboard
 
+For a public offer page, search \`page:still\`, \`page:scroll\` or \`page:zoom\`. Target the terms, included list or join button by text, selector or document box. Inspect the landing at phone size. [Offer capture](topics/broll.md#capture-an-offer)
+
 For a moving cue, open the \`preview:motion\` brush and play the card’s labelled loop. For mixed type, search \`script-accent\`. For behind titles, read the event’s per-word matte report.
 
 For a named product, search \`brand-mark:\` in the effect index. Compare the owner’s silhouette at the intended screen size. \`fetch_logo\` accepts \`style\` of \`extruded\`, \`glass\`, \`badge\` or \`raised\`. Each returns a PNG, its source and a placement you can choose. A wide wordmark may need more width.
