@@ -96,7 +96,7 @@ const trans = segs.map((s, i) => {
   return x.m ? x : null; });
 // a blend reads the shot before past its out point (kit/handles.cjs); with no picture there the cut is hard. A title's exit keeps its own way
 const HD = require('./handles.cjs'), HDL = process.env.BASE ? [] : segs.map((s, i) => { const tr = trans[i + 1], h = tr ? HD.frames(s, HD.lengthOf(path.resolve(s.file)), tr) : 0; if (h !== null || tr.exit) return h || 0;
-  console.log(`cut at ${TL.segs[i + 1].start.toFixed(2)} s: no picture past the shot before for a ${segs[i + 1].look.transition || 'blend'}, so a hard cut`); trans[i + 1] = null; return 0; });
+  console.log(`cut at ${TL.segs[i + 1].start.toFixed(2)} s: hard cut. ${HD.shortage(s, HD.lengthOf(path.resolve(s.file)), tr).fix}`); trans[i + 1] = null; return 0; });
 const segLen = s => (s.out - s.in) + (s.pad || 0);
 const LEN = +(segs.reduce((a, s) => a + segLen(s), 0) + tail).toFixed(3);
 const clipDims = f => { try { const [w, h] = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', f]).toString().trim().split('\n')[0].split('x').map(Number); return w > 0 && h > 0 ? { w, h } : null; } catch { return null; } };

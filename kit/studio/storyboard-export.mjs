@@ -26,7 +26,7 @@ export function eventsOf({flips,cut,cuts,effects}) {
     const kind = f.mode === 7 ? 'title' : f.brand || f.logo || f.icon ? 'brand card' : 'graphic';
     add(kind,f.brand || f.scene || f.graphic || graphics.find(g => g.mode === f.mode)?.id || String(f.mode),f.start,f.end,{text:f.text,entrance:f.entrance,layer:f.layer});
   }
-  for (const c of cuts) add('transition',c.transition,Math.max(0,c.at-(c.lead || 0)),c.at-(c.lead || 0)+(c.dur || 0),{at:c.at});
+  for (const c of cuts) add('transition',c.transition,Math.max(0,c.at-(c.lead || 0)),c.at-(c.lead || 0)+(c.dur || 0),{at:c.at,...(c.handle ? {handle:c.handle} : {})});
   for (const b of cut.inserts || []) if (!b.skip) add('B-roll',basename(b.file || 'insert'),b.at,b.at+b.dur,{place:b.place});
   for (const e of effects) add('effect',e.id,e.at,e.at+e.seconds);
   const sounds = Sounds.loadManifest();
@@ -117,7 +117,7 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
     ...saved.flatMap(c => ['## '+c.start+'–'+c.end+' s',c.said,...[c.plain,describeCredit(c)].filter(Boolean),...c.stills.map(p => '![Card '+c.n+']('+p.file+')'),
       ...c.choices.map(f => '- '+f.id+' on “'+f.say+'” · '+describeCredit(f)),
       ...c.unmatchedPlacements.map(p => '- Planned '+p.kind+' · '+p.id+' (no matching draft event) · '+describeCredit(p)),
-      ...c.events.map(e => '- '+e.start.toFixed(2)+'–'+e.end.toFixed(2)+' s · '+e.kind+' · '+(e.text || e.id)+' · '+e.attributions.map(a => (a.id ? a.id+' · ' : '')+describeCredit(a)).join(' / '))])];
+      ...c.events.map(e => '- '+e.start.toFixed(2)+'–'+e.end.toFixed(2)+' s · '+e.kind+' · '+(e.text || e.id)+(e.handle ? ' · Hard cut. '+e.handle.fix : '')+' · '+e.attributions.map(a => (a.id ? a.id+' · ' : '')+describeCredit(a)).join(' / '))])];
   write(join(out,'plan.md'),md.join('\n\n')+'\n');
   return {...result,exported:{json:join(out,'plan.json'),markdown:join(out,'plan.md')}};
 }

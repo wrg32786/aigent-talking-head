@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './core.mjs';
 import { guide } from './ref-effects.mjs';
+import Rules from '../rules.cjs';
 import Sounds from '../sfx-plan.cjs';
 const catalog = JSON.parse(readFileSync(join(ROOT,'effects/catalog.json'),'utf8')).effects;
 
@@ -42,7 +43,14 @@ export function effectsIndex(query) {
   const effects = guide({guidance:true}).map(({id,what,use}) => ({id,when:use?.when || what,how:use?.where || 'Place '+id+' on the chosen beat.'}));
   const sounds = Sounds.loadManifest().sounds.map(s => ({id:'sfx:'+s.id,when:s.category,how:'Align the sound peak with a spoken word using studio_plan_video.'}));
   const ids = new Set(effects.map(e => e.id));
-  return page([...effects,...sounds.filter(s => !ids.has(s.id))],query);
+  const transitions = Rules.transitionNames().filter(name => !ids.has('transition:'+name)).map(name => transitionDetail(name));
+  return page([...effects,...transitions,...sounds.filter(s => !ids.has(s.id))],query);
+}
+function transitionDetail(name) {
+  const alias = Object.keys(Rules.TRANSITIONS.names).find(k => Rules.TRANSITIONS.names[k] === name);
+  const use = alias && guide({ids:['transition:'+alias]})[0]?.use;
+  return {id:'transition:'+name,when:use?.when || 'For a scene change using the '+name+' xfade.',
+    how:use?.where || 'Anchor this transition to the first word of the incoming shot. Set seconds for the blend duration.'};
 }
 export const effectIds = () => new Set(effectsIndex({limit:Infinity}).items.map(e => e.id));
 export function effectDetail(id) {
@@ -58,6 +66,7 @@ export function effectDetail(id) {
     if (graphic) return {...guide({ids:[id]})[0],...graphic,id,tool:'studio_plan_video'};
   }
   const entry = guide({ids:[id]})[0];
+  if (!entry && id.startsWith('transition:') && Rules.transitionNames().includes(id.slice(11))) return transitionDetail(id.slice(11));
   if (!entry) throw new Error('Unknown effect ' + id);
   return entry;
 }

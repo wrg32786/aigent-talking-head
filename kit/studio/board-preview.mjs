@@ -10,6 +10,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import Handles from '../handles.cjs';
 import { aheadFile, laneFile } from './as-rendered.mjs';
 import {moves as cameraMoves, writeStrips} from './camera-review.mjs';
 import { stage } from './quick-render.mjs';
@@ -25,10 +26,15 @@ export function saved(build) { try { const p = JSON.parse(read(join(build, 'stor
 
 // every cut of a draft with the word it lands on: scene cuts, and B-roll coming in or going. caps: a cut that a title's exit owns is named as the render draws it
 // (planned: what the cut itself says, lead and dur: the move plays that much before the cut, for so long; lap5d: a shrink-to-card was called a cut)
-export function cutsOf(cut, words, caps = null) {
+export function cutsOf(cut, words, caps = null, sourceLength) {
   const word = t => { const w = (words || []).reduce((a, x) => (!a || Math.abs(x.start - t) < Math.abs(a.start - t) ? x : a), null); return w && Math.abs(w.start - t) < 0.6 ? String(w.word).trim() : null; };
   const ends = x => (x.keepGap ? [] : [['broll out', +x.at + +x.dur, x.cutOut, (x.fx || {}).out]]), mv = caps ? LK.cutsOf(cut, caps) : [], own = (x, t) => (mv[x.i] && mv[x.i].exit ? { transition: mv[x.i].exit, planned: t, lead: mv[x.i].lead, dur: mv[x.i].d, title: mv[x.i].text } : { transition: t, dur: t === 'cut' ? 0 : (mv[x.i]?.d || x.s.transitionDur || 0), lead: mv[x.i]?.lead || 0 });
-  return [...R.timeline(cut).segs.slice(1).map(x => ({ kind: 'scene', at: r3(x.start), explicitCut: R.plainCuts(cut) || x.s.transition === 'cut', ...own(x, x.s.transition || (cut.glitch === false ? 'cut' : (cut.hits || []).some(h => Math.abs(h[0] - x.start) < 0.06) ? 'glitch' : 'cut')) })),
+  const handleOf = i => {
+    if (!sourceLength || !mv[i]?.m || mv[i].exit) return {};
+    const prev = cut.segs[i-1], handle = Handles.shortage(prev,sourceLength(prev.file),mv[i]);
+    return handle ? {handle} : {};
+  };
+  return [...R.timeline(cut).segs.slice(1).map(x => ({ ...handleOf(x.i), kind: 'scene', at: r3(x.start), explicitCut: R.plainCuts(cut) || x.s.transition === 'cut', ...own(x, x.s.transition || (cut.glitch === false ? 'cut' : (cut.hits || []).some(h => Math.abs(h[0] - x.start) < 0.06) ? 'glitch' : 'cut')) })),
     ...(cut.inserts || []).filter(x => !x.skip && +x.dur > 0).flatMap(x => [['broll in', +x.at, x.cutIn, (x.fx || {}).in], ...ends(x)]).map(([kind, at, c, fx]) => ({ kind, at: r3(at), transition: (c && c.transition) || fx || 'cut', ...(c?.seconds ? {dur:c.seconds} : {}) }))]
     .sort((a, b) => a.at - b.at).map(c => ({ ...c, word: word(c.at) }));
 }
