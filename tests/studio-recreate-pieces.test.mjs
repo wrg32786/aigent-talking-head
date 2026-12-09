@@ -13,6 +13,8 @@ import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const STATE = mkdtempSync(join(tmpdir(), 'studio-recreate-pieces-')), JOB = 'recreate-pieces-' + process.pid;
 const TD = `teardown/studio-${JOB}-r1`;
+// Legacy Recreate automatically drafts the kept clips with the reference recipe.
+process.env.STUDIO_MODE = 'gated';
 process.env.STUDIO_DIR = STATE;
 const C = await import('../kit/studio/core.mjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
