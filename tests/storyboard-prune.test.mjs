@@ -1,0 +1,27 @@
+// Publish two different boards to the same folder and verify both still manifests.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,mkdirSync,readdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {prepareBoard} from '../kit/studio/storyboard-export.mjs';
+import {record} from '../kit/studio/consulted.mjs';
+test('a shorter export prunes obsolete stills after publishing both current plans',t=>{
+  const root=mkdtempSync(join(tmpdir(),'export-')),dir=join(root,'jobs','test');
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  mkdirSync(dir,{recursive:true});
+  const skill='kit/type-sense/index.cjs';
+  record(dir,'studio_read_skill',{id:skill},{id:skill,text:'layout'});
+  record(dir,'studio_effect_index',{},{total:1,items:[{}]});
+  record(dir,'find_reference_recipes',{},{results:[]});
+  writeFileSync(join(root,'preview.jpg'),'current pixels');
+  const beat = n=>({n,start:n,end:n+1,said:'line '+n,fires:[],skill,source:'transition:cut',why:'Hold.'});
+  const render = (beats,count)=>prepareBoard(root,{job:'test',drafted:{at:2}},
+    {ready:true,changedAt:1,cards:beats.map(b=>({...b,previews:Array(count).fill({at:b.start,file:'preview.jpg'})})),events:[]},
+    {at:1,authored:true,skills:[skill],beats},{publish:true}).exported;
+  render([beat(1),beat(2)],2);
+  const files=render([beat(1)],1),stills=JSON.parse(readFileSync(files.json)).cards[0].stills;
+  assert.deepEqual(readdirSync(join(dir,'storyboard','stills')),['card-1-1.jpg']);
+  assert.deepEqual(stills.map(p=>p.file),['stills/card-1-1.jpg']);
+  assert.match(readFileSync(files.markdown,'utf8'),/\(stills\/card-1-1.jpg\)/);
+});

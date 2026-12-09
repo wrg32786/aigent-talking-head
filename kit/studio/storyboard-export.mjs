@@ -1,7 +1,7 @@
 // Build the portable storyboard from the same draft, word times and lane used for preview.
 // In: Studio session, authored plan, consultation history and drawn cards.
 // Out: plan.json, plan.md and local stills.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, unlinkSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import Sounds from '../sfx-plan.cjs';
@@ -119,5 +119,10 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
       ...c.unmatchedPlacements.map(p => '- Planned '+p.kind+' · '+p.id+' (no matching draft event) · '+describeCredit(p)),
       ...c.events.map(e => '- '+e.start.toFixed(2)+'–'+e.end.toFixed(2)+' s · '+e.kind+' · '+(e.text || e.id)+(e.handle ? ' · Hard cut. '+e.handle.fix : '')+' · '+e.attributions.map(a => (a.id ? a.id+' · ' : '')+describeCredit(a)).join(' / '))])];
   write(join(out,'plan.md'),md.join('\n\n')+'\n');
+  const referenced = new Set(saved.flatMap(c => c.stills.map(p => basename(p.file))));
+  for (const entry of readdirSync(join(out,'stills'),{withFileTypes:true})) {
+    if (entry.isFile() && /\.(jpe?g|png|webp)$/i.test(entry.name) && !referenced.has(entry.name))
+      unlinkSync(join(out,'stills',entry.name));
+  }
   return {...result,exported:{json:join(out,'plan.json'),markdown:join(out,'plan.md')}};
 }
