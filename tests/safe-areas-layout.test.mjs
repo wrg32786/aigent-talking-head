@@ -96,7 +96,21 @@ try {
     const inFlips = [{ start: 0.2, end: 2.4, text: 'Hello there', mode: 7, y: 600 }, { start: 2.6, end: 4.4, text: '42%', sub: 'more reach', mode: 13, x: 0.3, y: 0.4 }, { start: 4.6, end: 6.4, text: 'short one', mode: 0, words: [[4.6, 5.2, 'short'], [5.2, 6.3, 'one']] }];
     const times = [0.3, 1.5, 3.5, 5.5], a = draw({ ...BASE, flips: inFlips }, 7, { stills: times }), b = draw({ ...BASE, flips: inFlips, safeFrame: SA.frame() }, 7, { stills: times });
     assert.ok(b.L.elements.length === 3 && b.L.elements.every(e => e.action === 'none' && same(e.box, e.final) && inside(e.box, R, 0)), JSON.stringify(b.L.elements.map(e => [e.text, e.action, e.box])));
-    assert.deepStrictEqual(b.L.elements, a.L.elements, 'the layout report is the same with and without the frame'); assert.deepStrictEqual(b.L.safe.moved, []);
+    // Each layout must leave its own measured ink exactly where it was. The
+    // two Chrome processes rasterize separately on a quarter-size canvas.
+    const decisions = layout => layout.elements.map(({box, final, ...decision}) => {
+      assert.deepStrictEqual(final, box, decision.text + ' moved');
+      return decision;
+    });
+    assert.deepStrictEqual(decisions(b.L), decisions(a.L));
+    for (let i = 0; i < a.L.elements.length; i++) {
+      const left = a.L.elements[i], right = b.L.elements[i];
+      for (const edge of ['x0','x1','y0','y1']) {
+        assert.ok(Math.abs(left.box[edge] - right.box[edge]) <= 4,
+          left.text + ' ' + edge + ' differs by more than one measurement pixel');
+      }
+    }
+    assert.deepStrictEqual(b.L.safe.moved, []);
     const hasFf = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
     // The same PNG bytes, or (the encoder aside) the same pixels. Chrome now and then draws a soft shadow a shade
     // differently from one run to the next, with or without the frame (tests/framecap.e2e.mjs has the same rule): such
