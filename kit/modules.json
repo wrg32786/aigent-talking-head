@@ -128,6 +128,7 @@
     "kit/cloud/brand_scene.py": "Light a bevelled silhouette, glass lens or enamel badge in Blender",
     "kit/brand-marks/raised.mjs": "Bake the live canvas raised tile for reuse in a scene",
     "kit/brand-marks/finish.mjs": "Register an explicitly requested mark finish for a Studio placement",
+    "kit/cloud/page_motion.py": "Encode masked page scrolls and zooms with an end hold",
     "kit/cloud/motion_preview.py": "Composite and encode a labelled storyboard loop",
     "kit/title_occlusion.py": "Sample word ink against presenter anatomy on storyboard frames",
     "kit/head_top.py": "The real top of the head over each tracked face, hair or a tall hat, from the person cut-out, so words keep off it or go behind it",

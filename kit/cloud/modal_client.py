@@ -17,12 +17,12 @@ def main(app, stage, src, dst, options):
     if stage == "warm":
         modal.Function.from_name(app, "whole_ocr").spawn("warm")
         return
-    name = "extras" if stage == "head_region" else "assembly" if stage in {"base", "sound", "preview", "picture"} else stage if stage in {"brandmark", "motion", "extras", "reference_text", "screen", "speech", "capture"} else "decompose" if stage == "teardown" else "media"
+    name = "extras" if stage == "head_region" else "assembly" if stage in {"base", "sound", "preview", "picture"} else stage if stage in {"page_motion", "brandmark", "motion", "extras", "reference_text", "screen", "speech", "capture"} else "decompose" if stage == "teardown" else "media"
     func = modal.Function.from_name(app, name)
     func.hydrate()
     if stage == "check":
         names = ["decompose", "whole_ocr", "speech", "screen", "screen_rows", "reference_text",
-                 "text_samples", "extras", "shot_looks", "title_style", "capture", "assembly", "brandmark", "motion"]
+                 "text_samples", "extras", "shot_looks", "title_style", "capture", "assembly", "brandmark", "motion", "page_motion"]
         with ThreadPoolExecutor(max_workers=6) as pool:
             list(pool.map(lambda item: modal.Function.from_name(app, item).hydrate(), names))
         return

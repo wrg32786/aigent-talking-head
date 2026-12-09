@@ -16,6 +16,9 @@ import zipfile
 KIT = Path(__file__).resolve().parents[1]
 
 def run(stage, src, dst, opts):
+    if stage == "page_motion":
+        from page_motion import render
+        return render(src, dst, opts)
     if stage == "brandmark":
         from brand_mark import render
         return render(src, dst, opts)

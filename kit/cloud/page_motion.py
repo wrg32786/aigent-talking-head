@@ -1,0 +1,38 @@
+"""Encode a short camera move over masked browser pixels.
+In: a stream of JPEG viewport frames or one JPEG and a target inside it.
+Out: a silent H.264 MP4 with a frame-exact landing and optional end hold.
+"""
+import math
+import subprocess
+
+FPS = 24
+
+
+def render(src, dst, opts):
+    mode = opts["mode"]
+    frames, hold = opts["frames"], opts["holdFrames"]
+    if not (isinstance(frames, int) and 2 <= frames <= FPS * 12
+            and isinstance(hold, int) and 0 <= hold <= FPS * 6):
+        raise ValueError("Invalid page motion duration")
+    args = ["ffmpeg", "-nostdin", "-y", "-v", "error", "-threads", "2",
+            "-f", "mjpeg", "-framerate", str(FPS), "-i", src]
+    filters = []
+    if mode == "zoom":
+        x, y, z = (opts[k] for k in ("x", "y", "zoom"))
+        if not all(math.isfinite(n) for n in (x, y, z)) or not (0 <= x <= 1 and 0 <= y <= 1 and 1 <= z <= 4):
+            raise ValueError("Invalid zoom target")
+        t = f"(on/{frames - 1})"
+        ease = f"({t}*{t}*(3-2*{t}))"
+        # Translate in source pixels as the window shrinks. Both corners are
+        # reachable without letting the crop extend beyond the source image.
+        filters.append(f"zoompan=z='1+{z-1}*{ease}':x='(iw-iw/zoom)*{x}':"
+                       f"y='(ih-ih/zoom)*{y}':d={frames}:s=1080x1920:fps={FPS}")
+    elif mode != "scroll":
+        raise ValueError("Unknown page motion")
+    if hold:
+        filters.append(f"tpad=stop_mode=clone:stop={hold}")
+    filters.append("setsar=1")
+    subprocess.run(args + ["-vf", ",".join(filters), "-frames:v", str(frames + hold),
+                   "-an", "-c:v", "libx264", "-threads", "2", "-crf", "17",
+                   "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                   "-f", "mp4", dst], check=True)
