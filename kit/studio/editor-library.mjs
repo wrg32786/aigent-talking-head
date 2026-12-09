@@ -19,7 +19,7 @@ function files(folder) {
 function skillIds() {
   return [...files('skills').filter(id => id.endsWith('.md')), ...files('video-ai-skills').filter(id => id.endsWith('.md')), 'effects/vendor/claude-video-effects/SKILL.md',
     ...['edit','type','craft','cut','script'].flatMap(kind => files('kit/' + kind + '-sense')),
-    ...files('kit/motion'), ...files('kit/book-gates').filter(id => /\.(?:json|md)$/.test(id)), ...files('kit/motion-match'), 'kit/presets/cinematic.json', 'kit/fonts/pairings.json'].sort();
+    'kit/studio/ref-clusters.mjs', 'kit/studio/ref-titles.mjs', ...files('kit/motion'), ...files('kit/book-gates').filter(id => /\.(?:json|md)$/.test(id)), ...files('kit/motion-match'), 'kit/presets/cinematic.json', 'kit/fonts/pairings.json'].sort();
 }
 export function page(rows, {q = '', offset = 0, limit = 40} = {}) {
   const term = q.trim().toLowerCase();

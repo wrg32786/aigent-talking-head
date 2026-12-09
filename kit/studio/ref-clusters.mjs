@@ -81,3 +81,16 @@ export function save(s, beats) {
   if (!s.job) return null; const f = join(C.ROOT, 'jobs', s.job, 'clusters.json'), w = need(s, beats), pick = coverage(s); if (!w && !pick) { rmSync(f, { force: true }); return null; }
   mkdirSync(join(C.ROOT, 'jobs', s.job), { recursive: true }); writeFileSync(f, JSON.stringify({ need: w?.n || 0, from: w?.title, times: w?.times, seconds: w?.seconds, ...pick }) + '\n'); return w;
 }
+
+// Timed observations only. A line-level OCR box stays one run even if it contains several words.
+export function observedLayout(titles, runs, effects, offset = 0) {
+  const fields = (x, keys) => Object.fromEntries(keys.filter(k => x[k] != null).map(k => [k,x[k]]));
+  const page = rows => rows.slice(offset,offset+16);
+  const clusters = effects.filter(e => CLUSTER.test(e.studio_effect || ''));
+  const count = Math.max(titles.length,runs.length,clusters.length);
+  return {units:'Reference seconds. Boxes are [left, top, width, height] in frame fractions. Run heights can be compared at overlapping times.',
+    titles:page(titles).map(t => fields(t,['start','end','text','lines','key','build','over','effect','entrance','layer','band','bbox','size','y','font','fill','keyColor','smallColor','words','each','lowConfidence'])),
+    runs:page(runs).map(r => fields(r,['t0','t1','text','size','place','box','font','color','italic'])),
+    clusters:page(clusters).map(e => fields(e,['studio_effect','description','times','words'])),
+    offset,next:offset+16<count ? offset+16 : null};
+}

@@ -1,0 +1,30 @@
+// Read reference title geometry and verify that research reminders remain advisory.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {skillText} from '../kit/studio/editor-library.mjs';
+import {layoutFor} from '../kit/studio/ref-titles.mjs';
+import {consultation,record} from '../kit/studio/consulted.mjs';
+test('reference runs keep their own sizes and positions and homework is tracked per reference',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'reference-layout-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const title={start:1,end:3,text:'Two words',band:'top',layer:'behind',build:'pile'};
+  const runs=[{text:'Two',t0:1,t1:3,size:'huge',box:[.1,.2,.4,.18]},{text:'words',t0:1.5,t1:3,size:'small',box:[.2,.3,.2,.05]}];
+  writeFileSync(join(dir,'titles.json'),JSON.stringify([title]));
+  writeFileSync(join(dir,'screen-text.json'),JSON.stringify({texts:runs}));
+  const observed=[{studio_effect:'titleBuild:cluster',times:[{start:1,end:3}]}];
+  const layout=layoutFor({dir},{observed});
+  assert.deepEqual([layout.titles,layout.runs,layout.clusters],[[title],runs,observed]);
+  const check=()=>consultation(dir,{beats:[]},[3,4]);
+  const skill='video-ai-skills/typography-principle/SKILL.md';
+  for(const id of [skill,'kit/studio/ref-titles.mjs','kit/studio/ref-clusters.mjs']) assert.ok(skillText({id}).text);
+  assert.equal(check().nudges.length,3);
+  record(dir,'studio_read_skill',{id:skill},skillText({id:skill}));
+  for(const id of [3,4]) record(dir,'studio_reference_frames',{ref:id},{});
+  record(dir,'studio_get_reference_teardown',{id:3},{teardown:{id:3,extracted:{}},titleLayout:layout});
+  assert.equal(check().nudges.length,1);
+  assert.match(check().nudges[0],/reference 4/);
+  assert.ok(!check().missing.includes(check().nudges[0]));
+});

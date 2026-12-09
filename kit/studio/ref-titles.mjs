@@ -8,6 +8,7 @@
 //   POST /api/reference/titles              { ref?, titles, by? }: check, keep, make the recipe again
 //   POST /api/reference/titles/ask          { send? }: the ready instruction; send: true posts it on the Studio chat channel
 //   POST /api/reference/titles/read         the chat backend's model reads the pictures (the explicit click)
+import { observedLayout } from './ref-clusters.mjs';
 import { spawn } from 'child_process';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { basename, join, resolve } from 'path';
@@ -28,6 +29,14 @@ export function target(s, ref, ROOT) {
   if (!out || (it ? it.status !== 'ready' : !r.extracted || r.status === 'running')) return null;
   const dir = resolve(ROOT, out);
   return existsSync(join(dir, 'Reel.md')) ? { id: it ? it.id : null, out, dir, video: file ? resolve(ROOT, file) : null } : null;
+}
+export function layoutFor(t, inventory, offset = 0) {
+  const read = name => {
+    try { return JSON.parse(readFileSync(join(t.dir,name),'utf8')); }
+    catch (e) { if (e.code === 'ENOENT') return null; throw e; }
+  };
+  const raw = read('titles.json'), titles = Array.isArray(raw) ? raw : raw?.titles || inventory?.titles || [];
+  return observedLayout(titles,read('screen-text.json')?.texts || [],inventory?.observed || [],offset);
 }
 // the sheets of a teardown, made now when an older teardown has none (ffmpeg and Pillow, a few seconds)
 // shortcut: made in the request, so Studio waits a few seconds once per reference; move to a task if reels get long

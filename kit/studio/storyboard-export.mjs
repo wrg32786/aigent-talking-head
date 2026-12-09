@@ -74,8 +74,8 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
   const dir = join(root,'jobs',s.job), out = join(dir,'storyboard');
   const refs = (s.reference?.queue || []).filter(r => !r.alone && r.status !== 'failed').map(r => r.id);
   if (!refs.length && !s.reference?.queue?.length && s.reference?.extracted) refs.push(s.reference.active ?? 'active');
-  const {trail,missing} = consultation(dir,plan,refs);
-  if (missing.length) return {editorMode:"ai-first",ready:false,job:s.job,why:missing.join(' '),missing,consulted:trail};
+  const {trail,missing,nudges} = consultation(dir,plan,refs);
+  if (missing.length) return {editorMode:"ai-first",ready:false,job:s.job,why:missing.join(' '),missing,nudges,consulted:trail};
   if (s.draftStale || (s.drafted?.style && s.drafted.style !== draftStyle(s)) || (plan.drawAt ?? plan.at) > (s.drafted?.at || 0) || ['word-edits.json','card-edits.json'].some(name => { const f = join(dir,name); return existsSync(f) && statSync(f).mtimeMs > (s.drafted?.at || 0)+1; })) return {editorMode:"ai-first",ready:false,why:'Draft the current storyboard edits.'};
   const revision = createHash('sha256').update(JSON.stringify([board.signature,board.changedAt,plan.at,plan.beats,plan.whole,plan.skills,s.footage,s.clips,s.drafted,draftStyle(s),refs,board.music,board.motion,board.events])).digest('hex');
   const used = new Set();
@@ -92,9 +92,9 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
     });
     return {...c,...(beat && creditOf(beat)),plain:beat?.plain,choices:beat?.fires || [],placements:beat?.placements || [],events,revision};
   });
-  if (missing.length) return {editorMode:'ai-first',ready:false,why:missing.join(' '),missing,consulted:trail};
+  if (missing.length) return {editorMode:'ai-first',ready:false,why:missing.join(' '),missing,nudges,consulted:trail};
   for (const c of cards) c.unmatchedPlacements = c.placements.filter(p => !used.has(p));
-  const result = {...board,editorMode:"ai-first",changedAt:Math.max(board.changedAt,plan.at),cards,events:cards.flatMap(c => c.events),consulted:trail};
+  const result = {...board,nudges,editorMode:"ai-first",changedAt:Math.max(board.changedAt,plan.at),cards,events:cards.flatMap(c => c.events),consulted:trail};
   const manifestFile = join(out,'plan.json');
   let prior;
   try { prior = JSON.parse(readFileSync(manifestFile,'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
@@ -111,7 +111,7 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
     return {n:c.n,start:c.start,end:c.end,said:c.said,...creditOf(c),placements:c.placements,unmatchedPlacements:c.unmatchedPlacements,plain:c.plain,choices:c.choices,events:c.events,stills};
   });
   if (saved.length && saved.every(c => c.stills.length)) result.presentedAt ||= Date.now();
-  const manifest = {presentedAt:result.presentedAt,job:s.job,revision,look:plan.whole,skills:plan.skills,beats:plan.beats,events:cards.flatMap(c => c.events),music:board.music,consulted:trail,cards:saved};
+  const manifest = {nudges,presentedAt:result.presentedAt,job:s.job,revision,look:plan.whole,skills:plan.skills,beats:plan.beats,events:cards.flatMap(c => c.events),music:board.music,consulted:trail,cards:saved};
   write(manifestFile,JSON.stringify(manifest,null,2)+'\n');
   const md = ['# Storyboard',plan.whole,'## What I consulted',...trail.map(r => '- '+r.tool+' · '+r.item),
     ...saved.flatMap(c => ['## '+c.start+'–'+c.end+' s',c.said,...[c.plain,describeCredit(c)].filter(Boolean),...c.stills.map(p => '![Card '+c.n+']('+p.file+')'),

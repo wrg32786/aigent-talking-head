@@ -24,7 +24,7 @@ export function record(dir, tool, a, result, active) {
     kind = 'reference'; item = String(result.teardown?.id ?? a.ref ?? a.id ?? active ?? 'active');
   } else return;
   mkdirSync(join(dir,'storyboard'),{recursive:true});
-  appendFileSync(file(dir),JSON.stringify({at:Date.now(),kind,tool,item,references,offset:a.offset || 0,seen,total})+'\n');
+  appendFileSync(file(dir),JSON.stringify({at:Date.now(),kind,tool,item,references,offset:a.offset || 0,seen,total,...(tool === 'studio_get_reference_teardown' && result.titleLayout?.offset === 0 ? {titleLayout:true} : {})})+'\n');
 }
 export function consultation(dir, plan, references = []) {
   let trail = [];
@@ -68,5 +68,10 @@ export function consultation(dir, plan, references = []) {
   }
   if (!references.length && !trail.some(r => ['recipes','reference'].includes(r.kind))) missing.push('Search the reference library for this brief with find_reference_recipes.');
   for (const ref of references) if (!trail.some(r => r.kind === 'reference' && r.item === String(ref))) missing.push('Read reference '+ref+' with studio_get_reference_teardown.');
-  return {trail,missing};
+  const nudges = [];
+  const typeSkill = /^(video-ai-skills\/(designing-with-type|typography-principle|graphic-design-bible|visual-design|motion-design-toolkit)\/|kit\/type-sense\/)/;
+  if (!trail.some(r => r.kind === 'skill' && typeSkill.test(r.item))) nudges.push('Read a type or layout skill with studio_read_skill before presenting the board.');
+  for (const ref of references) if (!trail.some(r => r.item === String(ref) && r.titleLayout))
+    nudges.push('Read the title and cluster layout of reference '+ref+' with studio_get_reference_teardown.');
+  return {trail,missing,nudges};
 }
