@@ -28,7 +28,8 @@ writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS = ' + JSON.stringify(
 writeFileSync(join(build, 'plan.json'), JSON.stringify({ version: 1, mode: 'brain', brain: { type: 'educational', energy: 'standard' },
   broll: [slot(1, 2.2, 3.8, A, { alt: [{ type: 'still', card: { kind: 'still', file: B, move: 'pull', seconds: 2 } }] }), slot(2, 8.2, 9.8, C3, { takeover: true, layout: 'takeover' })] }));
 
-const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_BROLL_LIBRARY: join(STATE, 'lib'), STUDIO_BRAIN: '1', STUDIO_BROLL_AUTO: '', STUDIO_CHAT: '', STUDIO_OFFLINE: '1', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', PEXELS_API_KEY: '', PIXABAY_API_KEY: '' };
+// The shot list fixture uses the legacy B-roll brain and its automatic suggestions.
+const env = { ...process.env, STUDIO_MODE: 'gated', CI: '1', STUDIO_DIR: STATE, STUDIO_BROLL_LIBRARY: join(STATE, 'lib'), STUDIO_BRAIN: '1', STUDIO_BROLL_AUTO: '', STUDIO_CHAT: '', STUDIO_OFFLINE: '1', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', PEXELS_API_KEY: '', PIXABAY_API_KEY: '' };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
 const api = async (p, b) => (await fetch(url + p, b === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json();
