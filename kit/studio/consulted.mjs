@@ -24,7 +24,7 @@ export function record(dir, tool, a, result, active) {
     kind = 'reference'; item = String(result.teardown?.id ?? a.ref ?? a.id ?? active ?? 'active');
   } else return;
   mkdirSync(join(dir,'storyboard'),{recursive:true});
-  appendFileSync(file(dir),JSON.stringify({at:Date.now(),kind,tool,item,references,offset:a.offset || 0,seen,total,...(tool === 'studio_get_reference_teardown' && result.titleLayout?.offset === 0 ? {titleLayout:true} : {})})+'\n');
+  appendFileSync(file(dir),JSON.stringify({at:Date.now(),kind,tool,item,references,offset:a.offset || 0,seen,total,...(tool === 'studio_get_reference_teardown' && result.titleLayout ? {titleLayout:true,layoutOffset:result.titleLayout.offset,layoutNext:result.titleLayout.next} : {})})+'\n');
 }
 export function consultation(dir, plan, references = []) {
   let trail = [];
@@ -69,9 +69,15 @@ export function consultation(dir, plan, references = []) {
   if (!references.length && !trail.some(r => ['recipes','reference'].includes(r.kind))) missing.push('Search the reference library for this brief with find_reference_recipes.');
   for (const ref of references) if (!trail.some(r => r.kind === 'reference' && r.item === String(ref))) missing.push('Read reference '+ref+' with studio_get_reference_teardown.');
   const nudges = [];
-  const typeSkill = /^(video-ai-skills\/(designing-with-type|typography-principle|graphic-design-bible|visual-design|motion-design-toolkit)\/|kit\/type-sense\/)/;
+  const typeSkill = /^(video-ai-skills\/(designing-with-type|typography-principle|graphic-design-bible|visual-design|motion-design-toolkit)\/|kit\/type-sense\/|kit\/studio\/ref-(clusters|titles)\.mjs$)/;
   if (!trail.some(r => r.kind === 'skill' && typeSkill.test(r.item))) nudges.push('Read a type or layout skill with studio_read_skill before presenting the board.');
-  for (const ref of references) if (!trail.some(r => r.item === String(ref) && r.titleLayout))
-    nudges.push('Read the title and cluster layout of reference '+ref+' with studio_get_reference_teardown.');
+  for (const ref of references) {
+    const pages = new Map(trail.filter(r => r.item === String(ref) && r.titleLayout)
+      .map(r => [r.layoutOffset || 0,r.layoutNext ?? null]));
+    let offset = 0;
+    while (pages.has(offset) && pages.get(offset) > offset) offset = pages.get(offset);
+    if (!pages.has(offset)) nudges.push('Read the title and cluster layout of reference '+ref+
+      ' with studio_get_reference_teardown'+(offset ? ' at layoutOffset '+offset : '')+'.');
+  }
   return {trail,missing,nudges};
 }

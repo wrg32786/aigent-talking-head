@@ -89,8 +89,8 @@ export function observedLayout(titles, runs, effects, offset = 0) {
   const clusters = effects.filter(e => CLUSTER.test(e.studio_effect || ''));
   const count = Math.max(titles.length,runs.length,clusters.length);
   return {units:'Reference seconds. Boxes are [left, top, width, height] in frame fractions. Run heights can be compared at overlapping times.',
-    titles:page(titles).map(t => fields(t,['start','end','text','lines','key','build','over','effect','entrance','layer','band','bbox','size','y','font','fill','keyColor','smallColor','words','each','lowConfidence'])),
-    runs:page(runs).map(r => fields(r,['t0','t1','text','size','place','box','font','color','italic'])),
+    titles:page(titles).map(t => fields(t,['start','end','text','lines','key','build','seenAs','look','over','overlap','effect','entrance','layer','band','bbox','size','y','font','fill','keyColor','smallColor','words','each','lowConfidence'])),
+    runs:page(runs).map(r => fields(r,['t0','t1','text','size','place','box','font','color','italic','case'])),
     clusters:page(clusters).map(e => fields(e,['studio_effect','description','times','words'])),
     offset,next:offset+16<count ? offset+16 : null};
 }

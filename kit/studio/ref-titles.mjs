@@ -36,7 +36,13 @@ export function layoutFor(t, inventory, offset = 0) {
     catch (e) { if (e.code === 'ENOENT') return null; throw e; }
   };
   const raw = read('titles.json'), titles = Array.isArray(raw) ? raw : raw?.titles || inventory?.titles || [];
-  return observedLayout(titles,read('screen-text.json')?.texts || [],inventory?.observed || [],offset);
+  const layout = observedLayout(titles,read('screen-text.json')?.texts || [],inventory?.observed || [],offset);
+  if (offset === 0) {
+    const look = read('title-look.json'), roles = read('title-roles.json')?.look;
+    if (look) layout.look = look;
+    if (roles) layout.roles = roles;
+  }
+  return layout;
 }
 // the sheets of a teardown, made now when an older teardown has none (ffmpeg and Pillow, a few seconds)
 // shortcut: made in the request, so Studio waits a few seconds once per reference; move to a task if reels get long
