@@ -206,6 +206,9 @@ if (target) {
     else { const md = readFileSync(doc, 'utf8'); for (const p of K.shipped()) { if (!md.includes(`### ${p.name} `)) errs.push(`docs/packs.md is missing pack ${p.name}`); if (md.includes('\u2014')) { errs.push('docs/packs.md has an em dash'); break; } } }
     results.push({ label: 'style packs (packs/)', errs, warns: [] });
     runTest('ai-first.test.mjs','AI-first research, storyboard, rendering policy and icon plates');
+    for (const file of ['authored-page', 'authored-sound', 'head-region-brush', 'reference-layout-brush', 'storyboard-prune', 'transition-brush']) {
+      runTest(file + '.test.mjs', 'AI-first editor tools: ' + file);
+    }
     runTest('storyboard-credits.test.mjs','per-decision attribution on the storyboard cards and exports');
     for (const f of readdirSync(join(ROOT,'tests')).filter(f => /^book-gates.*(?:test|e2e)\.mjs$/.test(f))) runTest(f,'Editing book feedback: '+f);
     runTest('packs.test.cjs', 'pack tests (tests/packs.test.cjs)');

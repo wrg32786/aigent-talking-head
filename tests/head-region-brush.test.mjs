@@ -55,7 +55,7 @@ test('behind title retains authored size and ink centre, and each title has its 
   assert.deepEqual(events.map(e=>e.headOverlap),[true,false,null]);
   assert.deepEqual(events[0].sampledAt,[.8]);
 });
-test('Chrome places the ink over the tracked head at the explicit y and scales it with size',{skip:!!process.env.CI},t=>{
+test('Chrome places the ink over the tracked head at the explicit y and scales it with size',t=>{
   try {findChrome()} catch {return t.skip('Chrome unavailable')}
   const {build} = fixture(t), caps=title(), widths=[];
   for(const size of [100,190]){
@@ -86,7 +86,7 @@ test('Chrome places the ink over the tracked head at the explicit y and scales i
   assert.equal(sampled.status,0,'could not measure fixture title pixels');
   assert.deepEqual(JSON.parse(sampled.stdout).map(s=>s.titles[0].overlap),[true,false]);
 });
-test('the local mask stage measures a head and shoulders on a fixture photograph',{skip:!!process.env.CI},async t=>{
+test('the local mask stage measures a head and shoulders on a fixture photograph',async t=>{
   if(!Placing.ready())return t.skip('mask reader unavailable');
   const {dir}=fixture(t);
   const {local}=await import('../kit/cloud/local.mjs');

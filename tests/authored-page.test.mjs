@@ -19,7 +19,7 @@ test('page capture reports navigation failure without placing a card', async t =
 });
 
 const chrome = () => { try {return !!findChrome()} catch {return false} };
-test('an editor crop reaches the lane as the captured JPEG', {skip:!!process.env.CI || !chrome()}, async t => {
+test('an editor crop reaches the lane as the captured JPEG', {skip:!chrome()}, async t => {
   const dir = mkdtempSync(join(tmpdir(),'crop-'));
   const site = createServer((_,r)=>r.end('<!doctype html><style>body{background:blue}header{height:80px;background:red}</style><header>Academy</header>'));
   await new Promise(ok=>site.listen(0,'127.0.0.1',ok));
