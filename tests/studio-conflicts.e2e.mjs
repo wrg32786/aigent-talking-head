@@ -22,6 +22,8 @@ const STATE = mkdtempSync(join(tmpdir(), 'studio-conflicts-e2e-')), SDIR = join(
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
+// This fixture checks the legacy automatic resolution of conflicting selections.
+process.env.STUDIO_MODE = 'gated';
 process.env.STUDIO_DIR = SDIR;
 const C = await import('../kit/studio/core.mjs');
 mkdirSync(SDIR, { recursive: true });
