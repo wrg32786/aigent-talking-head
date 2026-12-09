@@ -108,8 +108,14 @@ try {
     await post('ideas', { ideas: [{ beat: 1, idea: 'The bugling elk', clip: 'elk1', in: 3, dur: 1, query: 'elk' }] });
     await post('suggest', { fill: true });
     await post('idea', { beat: 1 });
-    const [insert] = api.plan(s, { dry: true }).inserts;
-    assert.deepStrictEqual([insert.clip, insert.in, insert.dur], ['elk1', 3, 1.08], 'keep the selected source offset and extend the insert to the ordinary hold floor');
+    const previous = process.env.STUDIO_MODE;
+    try {
+      for (const [mode,duration] of [['ai-first',1],['gated',1.08]]) {
+        process.env.STUDIO_MODE = mode;
+        const [insert] = api.plan(s,{dry:true}).inserts;
+        assert.deepStrictEqual([insert.clip,insert.in,insert.dur],['elk1',3,duration],mode);
+      }
+    } finally { if (previous === undefined) delete process.env.STUDIO_MODE; else process.env.STUDIO_MODE = previous; }
     await post('ideas', { ideas: [{ beat: 1, clip: 'elk1', query: 'elk' }] });
     writeFileSync(join(V.dir(), 'vault.json'), JSON.stringify({ items: items.slice(0, 1) }));
     await assert.rejects(post('idea', { beat: 1 }), /chosen for this spot is unavailable/);

@@ -43,7 +43,7 @@ await t('a title pinned to words lands on them after the trim too, and so does a
   const at = words => { const caps = { flips: [] }; WE.applyCaptions(caps, edits, words); return caps.flips.find(f => f.mode === 7).start; };
   assert.deepStrictEqual([at(before), at(after)], [6.53, 5.79], 'on "fly" before and after the 0.74 s that went');
 });
-await t('the whole path on a draft folder: after a pause is trimmed, the cod, the Skool page card and a pinned title start on their words in the cut that is rendered', async () => {
+await t('the whole path on a draft folder: after a pause is trimmed, the cod, the Skool capture and a pinned title start on their words in the cut that is rendered', async () => {
   // the words of the take on its own clock (build/words.json), read as every draft reads them (kit/spoken.cjs), with the spots and inserts the render gets (kit/studio/lane.mjs)
   const { mkdtempSync, writeFileSync, rmSync } = await import('fs'), { tmpdir } = await import('os'), req = (await import('module')).createRequire(import.meta.url), SPK = req('../kit/spoken.cjs'), WE = req('../kit/word-edits.cjs'), LANE = await import('../kit/studio/lane.mjs');
   const build = mkdtempSync(join(tmpdir(), 'broll-anchor-')), take = [...said('with just my radio and our business kept growing the whole time', 1.5), ...said('I was out fly fishing cod', 5.63), ...said('We teach this and more in the AIgent Academy on Skool', 9.4)];
@@ -61,7 +61,14 @@ await t('the whole path on a draft folder: after a pause is trimmed, the cod, th
     const clipOf = id => (id === 'page' ? { id, kind: 'image', from: { what: 'page' }, name: 'The AIgent Academy', sourceUrl: 'https://www.skool.com/the-aigent-academy' } : { id, kind: 'image' });
     const ins = s => Object.fromEntries(LANE.inserts(s, b1, clipOf, c => c.id).map(x => [x.clip, x])), was = ins(slots), now = ins(BA.follow(slots, b1, w1).slots);
     assert.ok(!was.cod || Math.abs(was.cod.at - (at(w1, 'out') - 0.1)) > 0.3, 'without following its words the cod is off them after the trim (Loop 4d)');
-    assert.deepStrictEqual([now.cod.at, now.page.at, !!now.page.page], [+(at(w1, 'out') - 0.1).toFixed(2), +at(w1, 'the', 1).toFixed(2), true], 'on "out fly fishing" and "the AIgent Academy", and the page is still drawn as a page card');
+    assert.deepStrictEqual([now.cod.at, now.page.at], [+(at(w1, 'out') - 0.1).toFixed(2), +at(w1, 'the', 1).toFixed(2)], 'both shots follow their spoken anchors');
+    assert.deepStrictEqual([now.page.file, now.page.place], ['page','top'], 'the capture and its placement survive the trim');
+    if (process.env.STUDIO_MODE === 'gated') {
+      assert.equal(now.page.page.name, 'The AIgent Academy', 'legacy capture keeps its page card');
+    } else {
+      assert.equal(now.page.fit, 'whole', 'the editor keeps the whole captured image');
+      assert.equal(now.page.page, undefined, 'the captured pixels reach the render');
+    }
     // a title pinned to "fly fishing cod" (the plan's titles are pinned the same way, kit/studio/beat-plan.mjs editsOf) starts on "fly" in the trimmed cut
     const c1 = caps(w1); WE.applyCaptions(c1, { ...WE.EMPTY(), titles: [{ say: 'fly fishing cod', effect: ['titleBuild:word'] }] }, w1); assert.strictEqual(c1.flips.find(f => f.mode === 7).start, at(w1, 'fly'));
   } finally { rmSync(build, { recursive: true, force: true }); }

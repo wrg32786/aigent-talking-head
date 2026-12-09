@@ -26,9 +26,9 @@ const GFX = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphics.json'), 'u
 const EC = require('./end-card.cjs'), { stickyOf } = require('./line-graphics/index.cjs');
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
-const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
-const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on', 'zoom', 'punchX', 'punchY'], shade: ['shadow', 'contrast', 'seconds'] };
-const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [] });
+const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade', 'sounds'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
+const KEYS = { sounds: ['id', 'at'], titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'sfx', 'seconds', 'on', 'zoom', 'punchX', 'punchY'], shade: ['shadow', 'contrast', 'seconds'] };
+const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [], sounds: [] });
 const fileOf = jobDir => path.join(jobDir, 'word-edits.json');
 const DENSITY = ['dense', 'normal'];
 // where one word sits against the head and shoulders, and how big it is (kit/overlay.html spotOf, WSIZE)
@@ -78,12 +78,14 @@ function validate(x) {
     const list = x[kind] === undefined ? [] : x[kind]; if (!Array.isArray(list)) { errs.push(`${kind} must be a list`); continue; }
     list.forEach((e, i) => {
       const no = m => errs.push(`${kind}[${i}]: ${m}`), num = (k, a, b) => { if (e[k] !== undefined && !(typeof e[k] === 'number' && e[k] >= a && e[k] <= b)) no(`${k} is a number from ${a} to ${b}`); };
-      if (!e || typeof e !== 'object' || !norm(e.say).length) return no('say: the word or phrase as it is said');
+      if (!e || typeof e !== 'object' || (!norm(e.say).length && !(kind === 'sounds' && e.at != null))) return no('say: the word or phrase as it is said');
       for (const k of Object.keys(e)) if (!['say', 'nth', 'learned', 'plan', ...KEYS[kind]].includes(k)) no(`unknown key "${k}"`);
       num('nth', 1, 99); num('contrast', 0, 1); num('asked', 1, 1e9); num('hold', 0.5, 6); num('over', 0.3, 0.9); num('seconds', kind === 'cuts' ? 0.04 : 0.3, kind === 'cuts' ? 1 : 30);
       if (e.shadow !== undefined && !SHADOWS.includes(e.shadow)) no(`shadow is ${SHADOWS.join(', ')}`);
       if (e.layer !== undefined && !LAYERS.includes(e.layer)) no(`layer is ${LAYERS.join(' or ')}`);
       if (e.color !== undefined && !/^#[0-9a-f]{6}$/i.test(e.color)) no('color is #rrggbb');
+      if (kind === 'sounds' && e.at !== undefined && !(Number.isFinite(e.at) && e.at >= 0)) no('at is the sound peak in timeline seconds');
+      if (kind === 'sounds' && !require('./sfx-plan.cjs').lookup(e.id)) no('unknown sound '+e.id);
       if (kind === 'titles') {
         for (const f of effectsOf(e)) if (!lookOf(f)) no(`${f} cannot go on a title (use titleStyle, titleBuild, titleEffect, titleExit, entrance or titleLayer ids from studio_effect_catalog)`);
         if (e.text !== undefined && !(typeof e.text === 'string' && e.text.trim() && e.text.length <= 80)) no('text is up to 80 characters');
@@ -104,6 +106,7 @@ function validate(x) {
       if (kind === 'cuts') {
         const fr = ['zoom', 'punchX', 'punchY'].some(k => e[k] !== undefined); num('zoom', 1, 3); num('punchX', 0, 1); num('punchY', 0, 1);
         if ((!fr || e.transition !== undefined) && (!e.transition || R.xfadeMode(e.transition) === undefined)) no(`no transition ${e.transition} (studio_effect_catalog kind transition)`);
+        if (e.sfx != null && (!e.transition || !require('./sfx-plan.cjs').lookup(e.sfx))) no('sfx needs a transition and a pack sound id');
         if (e.edge !== undefined && !['start', 'end'].includes(e.edge)) no('edge is start or end');
         if (e.on !== undefined && !['scene', 'broll'].includes(e.on)) no('on is scene or broll');
       }
@@ -118,7 +121,7 @@ function read(jobDir) {
   if (v.errs.length) throw new Error('word-edits.json problems:\n- ' + v.errs.join('\n- '));
   return v.edits;
 }
-const idOf = e => norm(e.say).join(' ') + '#' + (e.nth || 1) + (e.edge || '');
+const idOf = e => e.at != null ? e.id + '@' + e.at : norm(e.say).join(' ') + '#' + (e.nth || 1) + (e.edge || '') + (e.id || '');
 // a new edit takes the place of a saved one of the same kind on the same words
 const merge = (old, add) => { const d = (add || {}).density || (old || {}).density, one = [...new Set([...((old || {}).together || []), ...((add || {}).together || [])])]; return { ...Object.fromEntries(KINDS.map(k => [k, [...((old || {})[k] || []).filter(o => !((add || {})[k] || []).some(n => idOf(n) === idOf(o))), ...((add || {})[k] || [])]])), ...(d ? { density: d } : {}), ...(one.length ? { together: one } : {}) }; };
 const flat = t => String(t || '').split(/[\s|]+/).filter(Boolean);
@@ -143,7 +146,7 @@ function inOrder(toks, said) {
   for (const t of toks) { const k = said.findIndex((x, i) => i >= j && norm(x.word).join(' ') === norm(t).join(' ')); if (k < 0) return {}; out.push([r3(said[k].start), r3(said[k].end), t]); j = k + 1; }
   return out.length ? { words: out } : {};
 }
-function applyCaptions(caps, edits, words, log = []) {
+function applyCaptions(caps, edits, words, log = [], authored = false) {
   const T = R.TITLE_MODE, hits = (a, b) => a.start < b.end - 0.02 && b.start < a.end - 0.02;
   let flips = (caps.flips || []).filter(f => !f.wordEdit);
   const at = (e, what) => { const w = find(words, e.say, e.nth || 1); if (!w) log.push(`WARNING: ${what} on "${e.say}" left out: those words are not said in this cut`); return w; };
@@ -156,20 +159,24 @@ function applyCaptions(caps, edits, words, log = []) {
     if (l.stack === 'italic-over') { const over = t => { const [i, n] = inText(t, hero) || [0, 1], r = t.length > n ? BT.rows(t, i, i + n - 1) : { rows: [], over: 0 }; return String(r.rows[r.over]); }; if (g.lead && over(flat(say(w.i - g.lead, g.lead + w.n))) !== over(toks)) g.lead = 0; }
     return g.lead || g.tail ? { e: { ...e, text: say(w.i - g.lead, g.lead + w.n + g.tail), hero }, w: { i: w.i - g.lead, n: w.n + g.lead + g.tail, start: words[w.i - g.lead].start, end: words[w.i + w.n + g.tail - 1].end } } : { e, w };
   };
-  rows.map(grow).forEach(({ e, w }, i, rows) => {
+  (authored ? rows : rows.map(grow)).forEach(({ e, w }, i, rows) => {
     const said = words.slice(w.i, w.i + w.n), { heroLine, ...look } = Object.assign({}, ...effectsOf(e).map(lookOf));
     const list = ['built-list', 'line'].includes(look.build) && stickyOf(said.map(x => x.word).join(' '));
-    if (list && look.build === 'line' && !e.words?.some(w => w.at || w.place) && list.text.toLowerCase() === e.text?.trim().toLowerCase()) look.build = 'built-list'; // previously saved spoken lists
+    if (!authored && list && look.build === 'line' && !e.words?.some(w => w.at || w.place) && list.text.toLowerCase() === e.text?.trim().toLowerCase()) look.build = 'built-list'; // previously saved spoken lists
     const text = e.text?.trim() || (look.build === 'built-list' && list?.text) || said.map(x => clean(x.word)).join(' '), toks = flat(text);
     // each word's own look: one with a place makes the title a pile round the person
-    let from = 0; const each = (e.words || []).map(({ word, ...x }) => { const p = inText(toks, word, from) || inText(toks, word); if (!p) return null; from = p[0] + p[1]; const f = x.font && R.fontFaces()[x.font]; if (f && p[1] > 3 && R.SCRIPT.test(f.kind)) { log.push(`WARNING: "${word}" is not in ${f.family}: a ${f.kind} is for one to three words, people read it slowly`); delete x.font; } return { i: p[0], n: p[1], ...x }; }).filter(Boolean).sort((a, b) => a.i - b.i);
+    let from = 0; const each = (e.words || []).map(({ word, ...x }) => { const p = inText(toks, word, from) || inText(toks, word); if (!p) return null; from = p[0] + p[1]; const f = x.font && R.fontFaces()[x.font]; if (!authored && f && p[1] > 3 && R.SCRIPT.test(f.kind)) { log.push(`WARNING: "${word}" is not in ${f.family}: a ${f.kind} is for one to three words, people read it slowly`); delete x.font; } return { i: p[0], n: p[1], ...x }; }).filter(Boolean).sort((a, b) => a.i - b.i);
     if (each.length && (look.build === 'cluster' || (each.some(x => x.place || x.at) && !['arc', 'ring', 'built-list'].includes(look.build)))) look.build = 'pile';
-    const layer = e.layer || look.layer; if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
+    const layer = e.layer || look.layer || (authored ? caps.titleLayer || 'behind' : null);
+    if (authored && layer) look.layer = layer;
+    if (authored && layer === 'behind' && (e.y != null || e.size != null)) look.authoredBox = true;
+    if (authored && layer === 'behind' && !e.place && !e.lock && !each.length) look.place = 'face';
+    if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
     // a title that was already up here gives way; one that shows its words as they are said keeps the ones round this phrase
     const free = R.FREE_BUILDS.includes(look.build), next = rows[i + 1], end = r3(Math.max(w.end, Math.min(w.start + (e.seconds || Math.max(look.build === 'ring' ? 3 : 1.4, w.end - w.start + (free ? 1 : 0.6))), next ? next.w.start - 0.04 : Infinity))), me = { start: r3(w.start), end };
     if (flips.some(f => f.mode === T && (f.pinned || f.cardEdit) && hits(f,me))) return;
     const donor = flips.find(f => f.mode === T && hits(f, me) && !f.wordEdit);
-    const inherited = donor ? require('./authored-layout.cjs').replacement({...me,text}, [donor]) : {};
+    const inherited = !authored && donor ? require('./authored-layout.cjs').replacement({...me,text}, [donor]) : {};
     // The occurrence and its timing belong to the new edit.
     delete inherited.words;
     if (e.hero || e.key) { delete inherited.hero; delete inherited.key; }
@@ -257,7 +264,7 @@ function applyCut(cut, edits, words, log = []) {
   // an end card runs past the voice: the cut's tail is as long as it needs, and goes back to what it was when the card goes (kit/end-card.cjs)
   if ('tailWas' in cut) { cut.tail = cut.tailWas; delete cut.tailWas; }
   for (const e of edits.graphics) { const sc = SCN.get(e.graphic); if (!sc || !sc.endCard) continue; const w = find(words, e.say, e.nth || 1); if (!w) continue; const spoken = cut.segs.reduce((a, s) => a + (+s.out - +s.in) + (+s.pad || 0), 0); cut.tailWas = cut.tail ?? null; cut.tail = EC.tail(spoken, w.end + EC.LAND + (e.seconds || sc.seconds), cut.tail); log.push(`the end card: the reel runs ${cut.tail} s after the voice`); }
-  const WH = { added: [], held: [] };
+  const WH = { added: [], held: [] }, seamSounds = [];
   for (const e of edits.cuts) {
     const w = find(words, e.say, e.nth || 1); if (!w) { log.push(`WARNING: the ${e.transition || 'framed'} cut on "${e.say}" left out: those words are not said in this cut`); continue; }
     const T = r3(Math.round((e.edge === 'end' ? w.end : w.start) * 24) / 24), dur = e.seconds, inserts = (cut.inserts || []).filter(x => +x.dur > 0 && !x.skip), frame = CF.frameOf(e);
@@ -268,6 +275,7 @@ function applyCut(cut, edits, words, log = []) {
       if (br.side === 'in') { x.dur = r3(Math.max(0.3, end - T)); x.at = T; x.cutIn = { transition: e.transition, ...(dur ? { seconds: dur } : {}) }; }
       else { x.dur = r3(Math.max(0.3, T - x.at)); x.cutOut = { transition: e.transition, ...(dur ? { seconds: dur } : {}) }; }
       if (x.place && x.place !== 'full' && R.xfadeMode(e.transition)) log.push(`WARNING: the ${e.transition} on "${e.say}" is a plain cut: B-roll in a ${x.place} panel has no drawn transitions`);
+      if (e.sfx) seamSounds.push({id:e.sfx,at:br.side === 'in' ? x.at : x.at+x.dur});
       log.push(`word edit: B-roll ${br.side === 'in' ? 'comes in' : 'goes'} on "${e.say}" at ${T}s by ${e.transition}`); continue;
     }
     if (e.on === 'broll') { log.push(`WARNING: no B-roll starts or ends near "${e.say}", so its ${e.transition} is left out`); continue; }
@@ -286,12 +294,26 @@ function applyCut(cut, edits, words, log = []) {
     if (!e.transition) continue; // a frame alone: the cut stays as it was
     if (!s.wordCut && !s.wordWas) s.wordWas = { transition: s.transition ?? null, transitionDur: s.transitionDur ?? null };
     s.transition = e.transition; if (dur) s.transitionDur = dur; else delete s.transitionDur;
+    if (e.sfx) seamSounds.push({id:e.sfx,at:when});
     // the glitch shake on this cut goes, or comes when it is the one asked for
     WH.held.push(...(cut.hits || []).filter(h => Math.abs(h[0] - when) < 0.06)); cut.hits = (cut.hits || []).filter(h => Math.abs(h[0] - when) >= 0.06);
     if (e.transition === 'glitch') { const h = [when, 24]; cut.hits.push(h); WH.added.push(h); }
     log.push(`word edit: cut on "${e.say}" at ${when}s by ${e.transition}`);
   }
   if (WH.added.length || WH.held.length) cut.wordHits = WH;
+  if (edits.cuts.length) require('./transition-sounds.cjs').retime(cut);
+  const sounds = [...(edits.sounds || []),...seamSounds];
+  if (sounds.length || cut.sfxHits?.some(h => h.wordEdit)) {
+    const before = JSON.stringify(cut.sfxHits);
+    cut.sfxHits = (cut.sfxHits || []).filter(h => !h.wordEdit);
+    for (const e of sounds) {
+      const t = e.at ?? find(words,e.say,e.nth || 1)?.start;
+      if (t != null) {
+        if (!cut.sfxHits.some(h => h.id === e.id && h.t === t)) cut.sfxHits.push({id:e.id,t,named:true,wordEdit:true});
+      } else log.push('WARNING: sound '+e.id+' has no spoken anchor '+e.say);
+    }
+    if (JSON.stringify(cut.sfxHits) !== before) log.push('Updated the authored sound hits in cut.json.');
+  }
   return log;
 }
 
@@ -299,11 +321,21 @@ function applyCut(cut, edits, words, log = []) {
 function applyToBuild(build) {
   const jobDir = path.dirname(build), cutF = path.join(build, 'cut.json'), capF = path.join(build, 'captions.js');
   if (!fs.existsSync(cutF) || !fs.existsSync(capF)) return [];
-  const edits = read(jobDir), cut = JSON.parse(fs.readFileSync(cutF, 'utf8')), caps = R.readCaptions(capF), words = S.timeline(cut.segs, build), log = [], was = JSON.stringify(caps);
-  if (edits) { applyCaptions(caps, edits, words, log); applyCut(cut, edits, words, log); }
+  let edits = read(jobDir);
+  const cut = JSON.parse(fs.readFileSync(cutF, 'utf8')), caps = R.readCaptions(capF), words = S.timeline(cut.segs, build), log = [], was = JSON.stringify(caps);
+  const plan = PLAN.signed(jobDir), authored = plan?.authored;
+  // Older authored jobs stored timed placements in the plan alone. Reuse the
+  // same compiler on rebuild, respecting the person's locked card.
+  if (authored) {
+    const timed = plan.beats.flatMap(require('./sfx-plan.cjs').timedPlacements)
+      .filter(e => !require('./card-pins.cjs').lockedIn(jobDir,e.at,e.at+1/24).length);
+    if (timed.length) edits = {...EMPTY(),...edits,sounds:merge({sounds:timed},{sounds:edits?.sounds}).sounds};
+  }
+  if (authored) caps.authoredPlan = true; else delete caps.authoredPlan;
+  if (edits) { applyCaptions(caps, edits, words, log, authored); applyCut(cut, edits, words, log); }
   PLAN.only(caps, { jobDir, build, words, find, density: (edits || {}).density }, log); // with a plan they said yes to, the draft makes no title of its own
   // "Comment X": X is the big word. Then, where the text is dense, no talk without words on screen
-  const max = (cut.locks || {}).maxTitles, ask = max === 0 ? null : R.heroCta(caps, words); if (ask) log.push(`call to action: "${ask.key || ask.text}" is the big word`);
+  const max = (cut.locks || {}).maxTitles, ask = authored || max === 0 ? null : R.heroCta(caps, words); if (ask) log.push(`call to action: "${ask.key || ask.text}" is the big word`);
   const dense = (edits || {}).density || caps.density, want = dense === 'dense' || dense === 'filled';
   if (want && max !== 0) { fillGaps(caps, words, log, { merge: dense === 'dense' && max == null, max: max ?? Infinity }); caps.full = true; } else { caps.flips = (caps.flips || []).filter(f => !made(f)); delete caps.full; } // full: text is never off screen for long (kit/word-cover.cjs stay)
   if (!edits && JSON.stringify(caps) === was) return [];

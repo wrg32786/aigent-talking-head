@@ -92,12 +92,13 @@ def read(video, fps, until, observed=None):
         h = r["box"][3]
         size = "small" if h < 0.025 else "medium" if h < 0.05 else "big" if h < 0.09 else "huge"
         k = None
-        if size != "small":
+        if h*H >= 10:
             try:
-                k = (TL.read(r["img"], r["box"], r["text"]) or {}).get("key")
+                k = (TL.read(r["img"], r["box"], r["text"], accents=True) or {}).get("key")
             except Exception:
                 k = None
         out.append({"text": r["text"], "t0": round(r["t0"], 2), "t1": round(r["t1"] + 1 / fps, 2), "size": size, "color": (k or {}).get("color") or TD.text_fill(r["img"], r["box"]),
+                    **({"fontClass":"script-accent", "fontMatch":k["score"], "evidence":"nearest script outline"} if k and k.get("category") == "script" else {}),
                     "font": (k or {}).get("category"), **({"italic": True} if (k or {}).get("italic") else {}), "case": (k or {}).get("case") or ("upper" if r["text"].isupper() else None),
                     "place": place_of(r["box"], r["face"]), "box": [round(v, 3) for v in r["box"]]})
     return {"ocr": True, "texts": out}

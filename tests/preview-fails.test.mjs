@@ -29,6 +29,7 @@ try {
     Object.assign(s, { previewFails: { job: 'another-video', n: 5, toldAt: 1 } }); assert.strictEqual(PF.ended(s, 'failed'), null); assert.strictEqual(s.previewFails.n, 1, 'the count is of this video');
   });
 
+  process.env.STUDIO_MODE = 'gated'; // The legacy picker and planner enforce the selected effects and retry limits.
   await t('what they picked is not taken out behind their back: the line behind the head and the slow camera move of Loop 4c', () => {
     const use = [['line-behind-head', 'titleLayer:behind', 'has', 'The third line of the stack sits behind the person: the head covers its middle letters.'], ['slow-camera-drift', 'effect:slow-push', 'partial', 'Every shot moves slowly: a steady pull-back or push-in from the first frame to the cut.'], ['three-line-stack', 'titleBuild:line', 'has', 'Three lines stacked in the top band.'], ['rings', 'titleBuild:ring', 'missing', 'Rings of heavy capitals.']].map(([id, studio_effect, status, description]) => ({ ref: 'r2', id, studio_effect, status, description }));
     const s = { ...C.defaultState(), job: JOB }; s.reference.effects = { for: 'none', use, picks: ['effect:slow-push'], at: Date.now() - 5000 }; const before = said(s, 'all of those', -60000);
@@ -70,6 +71,7 @@ try {
     } finally { srv.kill(); rmSync(jd, { recursive: true, force: true }); }
   });
 
+  delete process.env.STUDIO_MODE;
   await t('the quick preview has one size, also with an effect of the last pass under a title behind the person (the crash of Loop 4c)', async () => {
     if (!FF || !CHROME || !CV || !PL.ready()) return skip('no ffmpeg, Chrome, Python with OpenCV or effects set up for the quick preview test');
     const b = join(jd, 'build'), ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]); mkdirSync(b, { recursive: true });

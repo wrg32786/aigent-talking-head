@@ -107,14 +107,14 @@ function lines(caps, build, sig, dir, file, picture, python = 'python3', warn = 
 // titles meant for behind you that would sit on the chest go above the head, and while B-roll covers you words behind your head are in
 // front (kit/overlay.html coverAt). Returns the titles that moved and whether anything changed
 function behind(caps, cut) {
-  const moved = R.placeBehind(caps, cut), cover = IG.snapInserts(cut.inserts).filter(IG.covers).map(x => [+(+x.at).toFixed(3), +(+x.at + +x.dur).toFixed(3)]), changed = JSON.stringify(cover) !== JSON.stringify(caps.cover || []);
+  const moved = caps.authoredPlan ? [] : R.placeBehind(caps, cut), cover = IG.snapInserts(cut.inserts).filter(IG.covers).map(x => [+(+x.at).toFixed(3), +(+x.at + +x.dur).toFixed(3)]), changed = JSON.stringify(cover) !== JSON.stringify(caps.cover || []);
   if (cover.length) caps.cover = cover; else delete caps.cover; return { moved, changed: changed || moved.length > 0 };
 }
 
 // the times of a draft as the render has them: cuts and titles on the beat, the closing words held. Returns { cut, caps }
 function timed(cut, caps, build, python = 'python3') {
   if (B.wantBeatSync(cut) && cut.bed) try { const grid = B.analyseBed(cut, build, { python }); if (grid) { const x = B.applySync(cut, caps, grid); cut = x.cut; caps = x.captions || caps; } } catch { /* no beat grid: as it is */ }
-  if (caps) R.holdCta(caps, cut); TE.into(build, cut, caps); if (cut.glitch === false) delete cut.dropHits; return { cut, caps };
+  if (!caps?.authoredPlan) { if (caps) R.holdCta(caps, cut); TE.into(build, cut, caps); } if (cut.glitch === false) delete cut.dropHits; return { cut, caps };
 }
 
 // the effects of the last pass decide where captions go while they are up (kit/fx.cjs): hidden, moved up, or left alone

@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'fs';
 import { createHash } from 'crypto';
 import { join, dirname } from 'path';
 
+import { gated } from './editor-mode.mjs';
 const r2 = x => +(+x).toFixed(2);
 export const fileOf = (root, job) => join(root, 'jobs', job, 'storyboard.ready.json');
 const empty = () => ({ version: 1, ready: {}, notes: [] });
@@ -25,6 +26,7 @@ function save(root, job, d) { const f = fileOf(root, job); mkdirSync(dirname(f),
 // what the person looks at on a card, nothing else (not thumbnails, not wps): a change here changes the card
 export function cardFp(c) {
   const pick = {
+    ...(gated() ? {} : { revision: c.revision, events: c.events, captions: c.captions, cuts: c.cuts }),
     n: c.n, start: r2(c.start), end: r2(c.end), said: c.said || '', cutIn: c.cutIn || null,
     titles: (c.titles || []).map(x => [x.text, r2(x.at), x.entrance || null, ...['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => x[k] != null).map(k => `${k} ${x[k]}`)]),
     graphics: (c.graphics || []).map(x => [x.kind, x.text || null, r2(x.at)]),
@@ -65,9 +67,9 @@ export function status(root, job, cards) {
   const d = read(root, job);
   return (cards || []).map(c => {
     const r = d.ready[String(c.n)], fp = cardFp(c), text = unreadable(d, c);
-    if (text.length) return { n: c.n, ready: false, why: text.map(p => `${clock(p.at)} ${p.what}`).join('; '), text };
+    if (gated() && text.length) return { n: c.n, ready: false, why: text.map(p => `${clock(p.at)} ${p.what}`).join('; '), text };
     // nothing is ready while the text check runs. Where it cannot run, the card says so and the person's own look decides
-    if (gateOn() && c.unchecked && !(r && c.unchecked.failed)) return { n: c.n, ready: false, why: c.unchecked.why };
+    if (gated() && gateOn() && c.unchecked && !(r && c.unchecked.failed)) return { n: c.n, ready: false, why: c.unchecked.why };
     if (!r) return { n: c.n, ready: false, why: 'not checked yet' };
     if (r.fp !== fp) return { n: c.n, ready: false, why: 'changed since you checked it' };
     const open = d.notes.filter(x => +x.n === +c.n && x.at > r.at);
@@ -97,7 +99,7 @@ export function addNote(root, job, card, text, now = Date.now()) {
 // sign-off of the board is their answer (lap3g: "looks good, render it" was refused until the clusters stood on a second line). Text nobody can read and a
 // drift from the plan they did not choose are never theirs to wave through: those are fixed (one they chose is waived, above)
 export const SOFT = ['motion'], soft = p => SOFT.includes(p && p.check), hard = text => (text || []).filter(p => !soft(p));
-export const gateOn = () => /^(1|on|true|yes)$/i.test(String(process.env.STUDIO_TX_SIGNOFF || ''));
+export const gateOn = () => !gated() || /^(1|on|true|yes)$/i.test(String(process.env.STUDIO_TX_SIGNOFF || ''));
 // summary used by render's 409, get_task_log, get_storyboard and the page header
 export function summary(root, job, cards) {
   const st = status(root, job, cards), open = st.filter(x => !x.ready);
@@ -108,8 +110,10 @@ export function summary(root, job, cards) {
 const KIND = { blob: 'letters that ran together', name: 'a name that is not written the way they write it', stack: 'lines of a title that do not hold together', still: 'a cutaway with something in it that does not belong there', motion: 'titles that stand still', unplanned: 'a title that is not in the plan they said yes to', brush: 'a brush word that covers what it lies on', head: 'a word that lies on the head, or is hidden behind it', plan: 'something drawn another way than the plan they said yes to' };
 export const textMessage = sum => `The storyboard is not ready: ${sum.text.length === 1 ? 'one place has' : `${sum.text.length} places have`} ${sum.text.every(p => p.check === sum.text[0].check) && KIND[sum.text[0].check] || (sum.text.some(p => ['still', 'motion', 'unplanned', 'plan'].includes(p.check)) ? 'something to fix first' : 'text nobody can read')}. ${sum.text.slice(0, 8).map(p => `Card ${p.n}, ${clock(p.at)}: ${p.what}`).join('. ')}${sum.text.length > 8 ? `. And ${sum.text.length - 8} more` : ''}. Tell them in plain words what is still off and how you would fix it (each "fix" says how), and fix it all in your next draft when they say go: one draft for each go. Nothing renders until it is fixed${sum.text.some(p => WAIVE.includes(p.check)) ? ', or, for a drift from the plan they chose on purpose ("keep it", "small letters for now"), waived: waive_flag with their message and why' : ''}.`;
 export function gateMessage(sum) {
-  if (!sum || sum.allReady) return null;
-  if ((sum.text || []).length) return textMessage(sum);
+  if ((!sum || !sum.total) && gated()) return null;
+  if (!sum || !sum.total) return 'Make a storyboard and have the person approve it before rendering.';
+  if (sum.allReady) return null;
+  if (gated() && (sum.text || []).length) return textMessage(sum);
   const list = sum.open.map(x => `card ${x.n} (${x.why})`);
   return `Waiting for the storyboard: ${sum.readyCount} of ${sum.total} cards are checked. Still open: ${list.slice(0, 12).join(', ')}${list.length > 12 ? `, and ${list.length - 12} more` : ''}. The person checks "looks good" under each card on the Storyboard tab, or says so in the chat (then approve_storyboard with that message; you cannot decide it for them). A card they change or write under unchecks. Walk them through the open cards, answer what they write under a card, change only that card, then wait.`;
 }

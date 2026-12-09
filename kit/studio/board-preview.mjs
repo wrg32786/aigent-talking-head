@@ -6,30 +6,69 @@
 import { check as checkEye } from './eye-check.mjs';
 import { createHash } from 'crypto';
 import { execFileSync, spawn } from 'child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
-import { dirname, join, resolve } from 'path';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
+import { basename, dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import {drawMotion} from './storyboard-motion.mjs';
+import Handles from '../handles.cjs';
 import { aheadFile, laneFile } from './as-rendered.mjs';
 import {moves as cameraMoves, writeStrips} from './camera-review.mjs';
 import { stage } from './quick-render.mjs';
 import { PY } from '../logo-fetch.mjs';
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), PFI = require('../plan-fidelity/index.cjs'), LK = require('../look.cjs');
+const Head = require('../head-front.cjs');
 const KIT = dirname(dirname(fileURLToPath(import.meta.url))), ROOT = dirname(KIT), ME = fileURLToPath(import.meta.url);
 const FXPY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 
-export const sigOf = build => createHash('sha1').update([...['captions.js', 'cut.json', 'theme.js'].map(f => join(build, f)), laneFile(build), aheadFile(build)].map(read).join('\0') + '6').digest('hex').slice(0, 16);
-export function saved(build) { try { const p = JSON.parse(read(join(build, 'storyboard', 'previews.json'))); return p.sig === sigOf(build) ? p : null; } catch { return null; } }
+export function sigOf(build, version = '10') {
+  const inputs = ['captions.js','cut.json','theme.js'].map(f => join(build,f)).concat(laneFile(build),aheadFile(build)).map(read);
+  const cut = parse(inputs[1]), lane = parse(inputs[3]);
+  const files = [cut?.segs, cut?.inserts, lane?.inserts].filter(Array.isArray).flat()
+    .map(entry => entry?.file).filter(file => typeof file === 'string' && file.length);
+  const media = [...new Set(files)];
+  const stamps = media.map(file => {
+    let st;
+    try { st = statSync(resolve(build,file), {throwIfNoEntry:false}); } catch { /* Unreadable media has no stamp. */ }
+    return [file,st?.size,st?.mtimeMs,st?.ctimeMs];
+  });
+  return createHash('sha1').update(JSON.stringify([version,inputs,stamps,read(join(build,'..','spoken-fx.json'))])).digest('hex').slice(0,16);
+}
+function hasPicture(shot) {
+  try {
+    const st = shot?.file && statSync(shot.file, {throwIfNoEntry:false});
+    return st?.isFile() && st.size > 0;
+  } catch { return false; }
+}
+// Text findings belong to the matching manifest even while its picture files are unavailable.
+export function previewState(build, version) {
+  const sig = sigOf(build, version);
+  const manifest = parse(read(join(build, 'storyboard', 'previews.json')));
+  const current = manifest?.sig === sig && Array.isArray(manifest.shots);
+  if (!current || !manifest.shots.length || !manifest.shots.every(hasPicture)) return {sig,current,pictures:null};
+  if (Array.isArray(manifest.motion)) {
+    const motion = manifest.motion.filter(hasPicture);
+    if (motion.length < manifest.motion.length) return {sig,current,pictures:{...manifest,motion,motionWarning:'Some motion previews are unavailable.'}};
+  }
+  return {sig,current,pictures:manifest};
+}
+export const saved = (build, version) => previewState(build, version).pictures;
 
 // every cut of a draft with the word it lands on: scene cuts, and B-roll coming in or going. caps: a cut that a title's exit owns is named as the render draws it
 // (planned: what the cut itself says, lead and dur: the move plays that much before the cut, for so long; lap5d: a shrink-to-card was called a cut)
-export function cutsOf(cut, words, caps = null) {
+export function cutsOf(cut, words, caps = null, sourceLength) {
   const word = t => { const w = (words || []).reduce((a, x) => (!a || Math.abs(x.start - t) < Math.abs(a.start - t) ? x : a), null); return w && Math.abs(w.start - t) < 0.6 ? String(w.word).trim() : null; };
-  const ends = x => (x.keepGap ? [] : [['broll out', +x.at + +x.dur, x.cutOut, (x.fx || {}).out]]), mv = caps ? LK.cutsOf(cut, caps) : [], own = (x, t) => (mv[x.i] && mv[x.i].exit ? { transition: mv[x.i].exit, planned: t, lead: mv[x.i].lead, dur: mv[x.i].d, title: mv[x.i].text } : { transition: t });
-  return [...R.timeline(cut).segs.slice(1).map(x => ({ kind: 'scene', at: r3(x.start), explicitCut: R.plainCuts(cut) || x.s.transition === 'cut', ...own(x, x.s.transition || (cut.glitch === false ? 'cut' : (cut.hits || []).some(h => Math.abs(h[0] - x.start) < 0.06) ? 'glitch' : 'cut')) })),
-    ...(cut.inserts || []).filter(x => !x.skip && +x.dur > 0).flatMap(x => [['broll in', +x.at, x.cutIn, (x.fx || {}).in], ...ends(x)]).map(([kind, at, c, fx]) => ({ kind, at: r3(at), transition: (c && c.transition) || fx || 'cut' }))]
+  const ends = x => (x.keepGap ? [] : [['broll out', +x.at + +x.dur, x.cutOut, (x.fx || {}).out]]), mv = caps ? LK.cutsOf(cut, caps) : [], own = (x, t) => (mv[x.i] && mv[x.i].exit ? { transition: mv[x.i].exit, planned: t, lead: mv[x.i].lead, dur: mv[x.i].d, title: mv[x.i].text } : { transition: t, dur: t === 'cut' ? 0 : (mv[x.i]?.d || x.s.transitionDur || 0), lead: mv[x.i]?.lead || 0 });
+  const handleOf = i => {
+    if (!sourceLength || !mv[i]?.m || mv[i].exit) return {};
+    const prev = cut.segs[i-1], handle = Handles.shortage(prev,sourceLength(prev.file),mv[i]);
+    return handle ? {handle} : {};
+  };
+  return [...R.timeline(cut).segs.slice(1).map(x => ({ ...handleOf(x.i), kind: 'scene', at: r3(x.start), explicitCut: R.plainCuts(cut) || x.s.transition === 'cut', ...own(x, x.s.transition || (cut.glitch === false ? 'cut' : (cut.hits || []).some(h => Math.abs(h[0] - x.start) < 0.06) ? 'glitch' : 'cut')) })),
+    ...(cut.inserts || []).filter(x => !x.skip && +x.dur > 0).flatMap(x => [['broll in', +x.at, x.cutIn, (x.fx || {}).in], ...ends(x)]).map(([kind, at, c, fx]) => ({ kind, at: r3(at), transition: (c && c.transition) || fx || 'cut', ...(c?.seconds ? {dur:c.seconds} : {}) }))]
     .sort((a, b) => a.at - b.at).map(c => ({ ...c, word: word(c.at) }));
 }
 
@@ -70,39 +109,65 @@ async function make(build, cards) {
   for (const s of shots) s.picture = join(tmp, `p${String(want.indexOf(frame(s.t)) + 1).padStart(3, '0')}.png`);
   // and the words on it
   const od = P.dir, py = existsSync(FXPY) ? FXPY : PY, env = { ...process.env, PYTHONUTF8: '1' }; for (const d of ['stills-front', 'stills-titles', 'stills-panels']) rmSync(join(od, d), { recursive: true, force: true });
-  execFileSync(process.execPath, [join(KIT, 'render.mjs'), P.len.toFixed(2), [...new Set(shots.map(s => s.t))].join(',')], { cwd: od, stdio: 'pipe', env: { ...process.env, STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0', FRAMECHECK: '1' } });
+  execFileSync(process.execPath, [join(KIT, 'render.mjs'), P.len.toFixed(2), [...new Set(shots.map(s => s.t))].join(',')], { cwd: od, stdio: 'pipe', env: { ...process.env, STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0', FRAMECHECK: '1', STORYBOARD_TITLE_INK: '1' } });
   let shows = []; try { shows = JSON.parse(read(join(od, 'framecheck.json'))); } catch {}
   for (const f of ['shown.json', 'layout.json', 'textflags.json', 'facezone.json']) if (existsSync(join(od, f))) copyFileSync(join(od, f), join(dir, f)); // what is where, for a click on a picture (kit/studio/point-at.mjs), and the text check
   shots.forEach(s => { const f = `t${s.t.toFixed(2)}.png`; Object.assign(s, { front: join(od, 'stills-front', f), behind: join(od, 'stills-titles', f), panels: join(od, 'stills-panels', f), out: join(dir, `pv-${sig}-${s.n}-${s.k}.jpg`) }); });
   if (shots.some(s => !existsSync(s.front))) throw new Error('The storyboard text layer was not captured.');
+  for (const s of shots) {
+    const titles = shows.find(f => f.t === s.t)?.titleInk;
+    const track = caps.faceTrack, zone = track?.zones[Math.round(s.t*track.fps)];
+    if (titles?.length) {
+      s.titleInk = titles;
+      if (zone) Object.assign(s,{headBox:Head.head(zone),zone});
+    }
+  }
+  for (const frame of shows) delete frame.titleInk;
   writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots }));
   let hid = []; { const o = execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split('\n').pop(); try { hid = JSON.parse(o); } catch {} }
+  let motion = [], motionWarning;
+  try { motion = await drawMotion(cards,P,dir,sig); }
+  catch { motionWarning = 'Motion previews are unavailable for this board. Check the selected processing backend and redraw.'; }
   const cameraStrips = writeStrips(strips, new Map(probes.map(s => [s.t,s.out])), {python:py, sheets:join(KIT,'sheets.py'), dir, sig});
   for (const f of readdirSync(dir)) if (f.startsWith('pv-') && !f.includes(sig)) rmSync(join(dir, f), { force: true });
-  writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, cameraStrips, ...(P.notes.length ? { notes: P.notes } : {}), shots: shots.map(({ n, k, t, out, tx }, i) => ({ n, k, t, file: out, ...(tx ? { transition: tx } : {}), shows: { ...(shows.find(x => x.t === t) || {}), covered: hid[i] ?? null } })) }));
+  writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, motion, motionWarning, picture:basename(P.picture), cameraStrips, ...(P.notes.length ? { notes: P.notes } : {}), shots: shots.map(({ n, k, t, out, tx }, i) => ({ n, k, t, file: out, ...(tx ? { transition: tx } : {}), shows: { ...(shows.find(x => x.t === t) || {}), covered: typeof hid[i] === 'number' ? hid[i] : hid[i]?.covered ?? null,...(hid[i]?.titles ? {titleOverlaps:hid[i].titles} : {}) } })) }));
   try { checkEye(dirname(build)); } catch (err) { console.warn('Eye check skipped:', err.message); }
   rmSync(tmp, { recursive: true, force: true }); for (const d of ['stills-front', 'stills-titles', 'stills-panels']) rmSync(join(od, d), { recursive: true, force: true });
 }
 
 // why a run failed, from what it printed: the exception, else the first thing the program that failed said. Never the line of code Node prints above an error
-export const whyOf = err => { const L = err.split('\n');
-  return (L.find(l => /^[\w.]*(error|exception)(: (?!command failed)|$)/i.test(l)) || L.slice(L.findIndex(l => /^Error: Command failed/.test(l)) + 1).find(l => !/^([\s[(}]|$|node[:.]|file:|note:|warning|error: command failed)/i.test(l)) || 'the pictures could not be drawn').replace(/^Error: /, '').slice(0, 300); };
+export function whyOf(err, fallback = 'the pictures could not be drawn') {
+  const lines = err.split('\n');
+  const cause = lines.slice(lines.findIndex(l => /^Error: Command failed/.test(l)) + 1);
+  const reason = lines.find(l => /^[\w.]*(error|exception)(: (?!command failed)|$)/i.test(l))
+    || cause.find(l => !/^([\s[(}]|$|node[:.]|file:|note:|warning|error: command failed)/i.test(l))
+    || cause.find(l => /^\[.+?\].*(?:error|failed|invalid|unavailable|cannot)/i.test(l));
+  if (reason) return reason.replace(/^Error: /, '').slice(0, 300);
+  const command = lines.filter(l => /^Error: Command failed: /.test(l)).at(-1) || '';
+  const tool = command.match(/\b(ffmpeg|assemble\.cjs|render\.mjs|outline\.py)\b/)?.[1];
+  const signal = lines.join('\n').match(/^\s*signal: '(SIG[A-Z]+)'/m)?.[1];
+  if (signal) return `${tool || 'A storyboard subprocess'} stopped with ${signal}.`;
+  return tool ? `${tool} failed while drawing the storyboard.` : fallback;
+}
 
 // ---------- Studio: one at a time, beside the server, never while a draft or render runs ----------
 let child = null; const failed = new Map();
 export const failedWhy = build => failed.get(sigOf(build)) || null;
 export const stop = () => { if (child) { const c = child; child = null; try { process.platform === 'win32' ? c.kill() : process.kill(-c.pid, 'SIGKILL'); } catch {} } };
 // -> { status: ready | building | failed | waiting, shots, why }
-export function ensure(build, cards, { busy = false } = {}) {
-  const p = saved(build); if (p) return { status: 'ready', shots: p.shots, notes: p.notes };
+export function ensure(build, cards, { busy = false, onReady } = {}) {
+  const p = saved(build); if (p && cards.every(c => p.shots.some(s => s.n === c.n))) return { status: 'ready', shots: p.shots, notes: p.notes };
   const sig = sigOf(build); if (failed.has(sig)) return { status: 'failed', shots: [], why: failed.get(sig) };
   if (busy || process.env.STUDIO_PREVIEWS === 'off') return { status: 'waiting', shots: [], why: busy ? 'a draft or render is running' : 'previews are off' };
   if (child && child.sig !== sig) stop();
   if (!child) {
     mkdirSync(join(build, 'storyboard'), { recursive: true }); const f = join(build, 'storyboard', 'cards.json'); writeFileSync(f, JSON.stringify(cards.map(({ n, start, end, cuts, effects }) => ({ n, start, end, cuts, effects }))));
     const c = spawn(process.execPath, [ME, build], { stdio: ['ignore', 'ignore', 'pipe'], detached: process.platform !== 'win32' }); child = c; c.sig = sig; let err = '';
-    c.stderr.on('data', d => { err = (err + d).slice(0, 40000); }); c.unref();
-    c.on('close', code => { if (child !== c) return; child = null; if (code) { failed.set(sig, whyOf(err)); console.warn('storyboard previews: ' + failed.get(sig)); } });
+    c.stderr.on('data', d => { err = (err + d).slice(-40000); }); c.unref();
+    c.on('close', (code, signal) => { if (child !== c) return; child = null; if (code || signal) { failed.set(sig, whyOf(err, signal ? `The storyboard worker stopped with ${signal}.` : `The storyboard worker exited with code ${code}.`)); console.warn('storyboard previews: ' + failed.get(sig)); } else {
+      try { if (sig === sigOf(build)) onReady?.(); }
+      catch (e) { console.warn('Publishing storyboard previews: '+e.message); }
+    } });
     c.on('error', e => { if (child === c) child = null; failed.set(sig, e.message); });
   }
   return { status: 'building', shots: [] };

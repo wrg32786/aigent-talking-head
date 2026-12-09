@@ -39,7 +39,8 @@ clip(TESTI, 15, XW, '0x604030');
 const DESK = join(STATE, 'desk.mp4'); ff(['-f', 'lavfi', '-i', 'testsrc2=s=540x960:d=4:r=24', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', DESK]);
 const TXW = join(STATE, 'words.json');
 writeFileSync(TXW, JSON.stringify({ 'spots-take': { duration: 9, words: TW }, 'testi-raw': { duration: 15, words: XW } }));
-const env = { ...process.env, FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_BROLL_LIBRARY: LIB, STUDIO_BROLL_AUTO: '', STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', PEXELS_API_KEY: '', PIXABAY_API_KEY: '',
+// This fixture exercises the legacy automatic post-draft B-roll picks.
+const env = { ...process.env, STUDIO_MODE: 'gated', FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_BROLL_LIBRARY: LIB, STUDIO_BROLL_AUTO: '', STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', PEXELS_API_KEY: '', PIXABAY_API_KEY: '',
   STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '50', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs' };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
@@ -141,7 +142,7 @@ try {
   });
   await t('MCP: pick_broll, add_spot and add_testimonial', async () => {
     client = new Client({ name: 'spots-e2e', version: '1.0.0' });
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'kit', 'mcp.mjs')], cwd: ROOT, env: { ...process.env, STUDIO_PORT: String(port) } }));
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'kit', 'mcp.mjs')], cwd: ROOT, env: { ...env, STUDIO_PORT: String(port) } }));
     const call = async (name, args) => { const r = await client.callTool({ name, arguments: args }); assert.ok(!r.isError, name + ': ' + r.content[0].text); return JSON.parse(r.content[0].text); };
     const sp = await call('add_spot', { at: 2.5 }); assert.ok(sp.spots.length >= 2);
     const pk = await call('pick_broll', { all: true }); assert.ok(Array.isArray(pk.spots));

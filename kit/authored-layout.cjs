@@ -77,12 +77,32 @@
   // A saved lock names the centre and width of the letters. A shadow or an
   // invisible helper in a cluster can extend far outside that ink.
   function lockBounds(f,times,measure,inkBox){
-    if(f.mode!==7 || !f.lock)return null;
+    if(f.mode!==7 || !(f.lock || f.authoredBox && f.y != null))return null;
     const owned=new Set(words(f.text).map(norm));
     const ink=times.flatMap(t=>measure(t).filter(q=>owned.has(norm(q.w))).map(inkBox));
     if(!ink.length)return null;
     return {x0:Math.min(...ink.map(b=>b.x0)),x1:Math.max(...ink.map(b=>b.x1)),
       y0:Math.min(...ink.map(b=>b.y0)),y1:Math.max(...ink.map(b=>b.y1))};
+  }
+  function titleLock(f,box) {
+    if (!f.authoredBox || f.y == null || f.lock?.at) return f.lock || {};
+    return {...f.lock,at:[(box.x0+box.x1)/2160,f.y/1920]};
+  }
+  // Sample the same back-layer letters as the composite, separately for each
+  // title. Removing the scratch canvas padding puts them in picture coordinates.
+  function titleInk(titles,t,draw,canvas,pad,runs) {
+    return titles.filter(c => c.layer === 'behind' && c[0] <= t && t < c[1]).map(c => {
+      const capture = layer => {
+        draw(c,layer);
+        const ink = document.createElement('canvas');
+        ink.width = canvas.width-2*pad;
+        ink.height = canvas.height-2*pad;
+        ink.getContext('2d').drawImage(canvas,-pad,-pad);
+        return ink.toDataURL().split(',')[1];
+      };
+      return {start:c[0],text:c[4].text,png:capture('titles'),allPng:capture('all'),
+        runs:runs(c,t).map(({w,box}) => ({w,box}))};
+    });
   }
   function warnings(flips, plan, flags, shown, safe) {
     const out = [];
@@ -105,5 +125,5 @@
     return {id:'authored placement disagreements', ok:at ? !at.length : null, at:at || [],
       fix:'Review the saved placement with the editor.'};
   }
-  return {fixed,replacement,settle,lockBounds,warnings,row};
+  return {fixed,replacement,settle,lockBounds,titleLock,titleInk,warnings,row};
 });

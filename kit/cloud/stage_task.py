@@ -16,6 +16,20 @@ import zipfile
 KIT = Path(__file__).resolve().parents[1]
 
 def run(stage, src, dst, opts):
+    if stage == "page_motion":
+        from page_motion import render
+        return render(src, dst, opts)
+    if stage == "brandmark":
+        from brand_mark import render
+        return render(src, dst, opts)
+    if stage == "motion":
+        from motion_preview import render
+        return render(src,dst,opts)
+    if stage == "head_region":
+        sys.path.insert(0, str(KIT))
+        from head_regions import sample
+        Path(dst).write_text(json.dumps(sample(src, opts)), encoding="utf-8")
+        return
     if stage == "speech":
         import re
         model = opts.get("model", "base.en")

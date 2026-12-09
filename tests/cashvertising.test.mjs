@@ -75,6 +75,7 @@ try {
     assert.deepStrictEqual([...SS.numbers('ten thousand, $5,000, 5k and four hundred')].sort((a, b) => a - b), [400, 5000, 10000]);
   });
 
+  process.env.STUDIO_MODE = 'gated'; // The legacy planner attaches pitch advice while saving beats.
   await t('never a block: the plan is saved and returned with its warnings, every fire stays, the storyboard is ready, and a script that cannot be read gives no warning and no error', () => {
     const s = { ...C.defaultState(), job: JOB }; mkdirSync(join(ROOT, 'jobs', JOB), { recursive: true });
     const said = ['Hey guys, so today I want to show you my program.', "I've coached 400 clients in ten years.", 'My program is $49 a month.', 'Like, comment and subscribe.'];
@@ -93,6 +94,7 @@ try {
     assert.deepStrictEqual(SS.claims([{ n: 1 }, null].filter(Boolean)), []);
   });
 
+  delete process.env.STUDIO_MODE;
   await t('the skill: one copy, crediting the book, honest about claims, pointing to script-craft for what they share; the guide lists the warnings', () => {
     const skill = readFileSync(join(ROOT, 'video-ai-skills/cashvertising/SKILL.md'), 'utf8'), guide = readFileSync(join(ROOT, 'skills/aigent-studio/topics/script-sense.md'), 'utf8');
     assert.ok(/Drew Eric Whitman/.test(skill) && /Cashvertising/.test(skill) && /script-craft/.test(skill) && !skill.includes('\u2014'));

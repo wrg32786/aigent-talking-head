@@ -39,6 +39,7 @@ try {
     assert.ok(ST.stick('Why is transformation so hard?').ok);
   });
 
+  process.env.STUDIO_MODE = 'gated'; // The legacy planner attaches book findings to its suggested beats.
   await t('never a block: the plan is saved and returned with the warning, every fire stays, and the storyboard is ready', () => {
     const s = { ...C.defaultState(), job: JOB }; mkdirSync(join(ROOT, 'jobs', JOB), { recursive: true });
     const r = BP.plan(s, lines(ABSTRACT), {});
@@ -58,6 +59,7 @@ try {
     assert.deepStrictEqual(ST.stick(''), { ok: true, concrete: false, gap: false, abstract: false });
   });
 
+  delete process.env.STUDIO_MODE;
   await t('the skill: one copy, crediting the book, pointing to Cashvertising for what they share, naming the check, and the guide lists it', () => {
     const skill = readFileSync(join(ROOT, 'video-ai-skills/made-to-stick/SKILL.md'), 'utf8'), guide = readFileSync(join(ROOT, 'skills/aigent-studio/topics/script-sense.md'), 'utf8');
     const index = readFileSync(join(ROOT, 'skills/aigent-studio/SKILL-INDEX.md'), 'utf8'), readme = readFileSync(join(ROOT, 'video-ai-skills/README.md'), 'utf8');

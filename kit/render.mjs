@@ -188,7 +188,7 @@ if (!only && process.env.FACECHECK !== '0' && (await p.evaluate(() => !!(window.
 const odd = oddLetters(await p.evaluate(() => (window.__titleFaces ? window.__titleFaces() : [])));
 for (const x of odd) console.warn(`WARNING: ${x.what}`);
 // FRAMECHECK=1 with stills: what each of them shows (framecheck.json), for the look at a draft (kit/studio/render-review.mjs)
-if (only && process.env.FRAMECHECK) writeFileSync(join(ROOT, 'framecheck.json'), JSON.stringify((await p.evaluate(ts => ts.map(t => ({ t, ...window.__frameCheck(t) })), only)).map(f => ({ ...f, letters: odd.filter(x => f.t >= x.start && f.t < x.end).map(x => x.what) }))) + '\n');
+if (only && process.env.FRAMECHECK) writeFileSync(join(ROOT, 'framecheck.json'), JSON.stringify((await p.evaluate(([ts,measure]) => ts.map(t => ({ t, ...window.__frameCheck(t,measure) })), [only,!!process.env.STORYBOARD_TITLE_INK])).map(f => ({ ...f, letters: odd.filter(x => f.t >= x.start && f.t < x.end).map(x => x.what) }))) + '\n');
 // every word on screen, frame by frame (shown.json): the judge of a render and a click on the picture read it. SHOWN=only writes it and stops
 if ((!only || process.env.FRAMECHECK) && process.env.SHOWN !== '0') {
   // and on the same frames what the word checks find (kit/word-checks.mjs): textflags.json

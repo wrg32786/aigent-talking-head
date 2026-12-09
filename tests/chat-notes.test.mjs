@@ -73,16 +73,22 @@ try {
       assert.deepStrictEqual(CH.reply({ text: 'I keep the elk to two seconds.', replyTo: m.id, agent: 'claude' }).errs, []); assert.ok(!/waiting for an answer/.test((await post('/api/draft', { by: 'agent' })).j.error || ''), 'answered: it goes on');
     } finally { srv.kill(); }
   });
-  await t('Studio: B-roll picks itself after every draft, and says so once: again only when something new is there', async () => {
+  for (const mode of ['ai-first', 'gated']) await t(`Studio: automatic B-roll notes after a ${mode} draft`, async () => {
     // a take, a draft by the stand-in engine (three lines, one with a number), no Chrome and no keys: the ideas wait, nothing is placed
-    const job = 'notes-' + process.pid, take = `inbox/studio/${job}/take.mp4`, clip = Buffer.alloc(40e3); clip.writeUInt32BE(32, 0); clip.write('ftypisom', 4); mkdirSync(dirname(join(ROOT, take)), { recursive: true }); writeFileSync(join(ROOT, take), clip);
+    const job = `notes-${mode}-${process.pid}`, take = `inbox/studio/${job}/take.mp4`, clip = Buffer.alloc(40e3); clip.writeUInt32BE(32, 0); clip.write('ftypisom', 4); mkdirSync(dirname(join(ROOT, take)), { recursive: true }); writeFileSync(join(ROOT, take), clip);
     C.save({ ...C.defaultState(), job, footage: [take], asIs: true });
-    const srv = spawn(process.execPath, [join(KIT, 'studio/server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...process.env, CI: '1', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_BRAIN: '0', STUDIO_VAULT: join(work, 'vault'), STUDIO_VLM: 'off', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(work, 'no-chrome'), PEXELS_API_KEY: '', PIXABAY_API_KEY: '' } });
+    const srv = spawn(process.execPath, [join(KIT, 'studio/server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...process.env, CI: '1', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_MODE: mode, STUDIO_BRAIN: '0', STUDIO_VAULT: join(work, 'vault'), STUDIO_VLM: 'off', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(work, 'no-chrome'), PEXELS_API_KEY: '', PIXABAY_API_KEY: '' } });
     try {
       let out = ''; const url = await new Promise((yes, no) => { srv.stdout.on('data', d => { out += d; const m = /Studio: (http:\/\/127\.0\.0\.1:\d+)/.exec(out); if (m) yes(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => no(new Error(`server exited ${c}: ${out}`))); });
       const wait = ms => new Promise(r => setTimeout(r, ms)), until = async (fn, why) => { for (let i = 0; i < 300; i++) { if (await fn()) return; await wait(100); } throw new Error('timed out: ' + why + '\n' + out.slice(-800)); }, said = () => C.load().chat.filter(m => /^B-roll picked itself/.test(m.text || ''));
       const draft = async () => { const r = await fetch(url + '/api/draft', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); assert.strictEqual(r.status, 202, await r.text()); await until(() => (C.load().task || {}).status === 'done', 'the draft'); };
-      await draft(); await until(() => said().length === 1, 'the note after the first draft'); assert.match(said()[0].text, /^B-roll picked itself: \d+ ideas? waits? for you\. See the B-roll step\.$/); const told = C.load().broll[job].pickTold; assert.ok(told.waits >= 1, JSON.stringify(told));
+      await draft();
+      if (mode === 'ai-first') {
+        assert.equal(said().length, 0);
+        assert.deepEqual(C.load().broll[job]?.ideas || {}, {});
+        return;
+      }
+      await until(() => said().length === 1, 'the note after the first draft'); assert.match(said()[0].text, /^B-roll picked itself: \d+ ideas? waits? for you\. See the B-roll step\.$/); const told = C.load().broll[job].pickTold; assert.ok(told.waits >= 1, JSON.stringify(told));
       // they write something, so a note with the same words could be said again (kit/studio/chat-notes.mjs note): it is not, nothing is new.
       // The mark goes when the pick of this draft has looked at what was said, so the test knows it is through
       { const s = C.load(); s.broll[job].pickTold.mark = 1; C.applyPatch(s, { say: 'ok' }); C.save(s); } await draft(); await until(() => !C.load().broll[job].pickTold.mark, 'the pick after the second draft'); assert.strictEqual(said().length, 1, 'the second draft changed nothing on the B-roll spots');

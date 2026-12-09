@@ -18,7 +18,7 @@ save(join(state,'state.json'),{...C.defaultState(),job});
 save(join(build,'cut.json'),{segs:[{file:'sample.mp4',in:0,out:2}],titles:'ovlt/%04d.png',mask:'mask.mkv',tail:0});
 save(join(build,'words.json'),{'sample.mp4':[[0,.25,'Why'],[.25,.5,'three'],[.5,.8,'cameras?'],[1,1.2,'Save'],[1.3,1.7,'time.']]});
 writeFileSync(join(build,'captions.js'),'window.CAPTIONS={"flips":[]};');
-const opts = {...process.env,CI:'1',STUDIO_DIR:state,STUDIO_CHAT:'agent',STUDIO_PREVIEWS:'off',STUDIO_VLM:'off',MEMCHECK_FREE_GB:'4'};
+const opts = {...process.env,STUDIO_MODE:'gated',CI:'1',STUDIO_DIR:state,STUDIO_CHAT:'agent',STUDIO_PREVIEWS:'off',STUDIO_VLM:'off',STUDIO_CLOUD:'off',MASK_MODEL:'fast',MEMCHECK_FREE_GB:'4'};
 const child = spawn(process.execPath,['kit/studio/server.mjs','--port','0','--no-open'],{cwd:root,env:opts,stdio:['ignore','pipe','ignore']});
 const client = new Client({name:'book-editor',version:'1'});
 try {
@@ -69,6 +69,8 @@ try {
   assert.equal(fixed.scorecard.pass,true); assert.equal(fixed.scorecard.books[id].score,9);
   assert.deepEqual(fixed.plan.beats,below.plan.beats);
   assert.ok(!(await call('approve_storyboard',{message:await say('The revised cut looks good')})).isError);
+  const reply = await call('studio_reply',{text:'I’ll use the revised cut you approved.'});
+  assert.ok(!reply.isError,reply.content[0].text);
   const damaged = Notes.read(job).plan;
   damaged.books[id].decisions = []; Notes.setPlan(job,damaged);
   const blocked = await api('/api/render',{}); assert.equal(blocked.status,409); assert.match(blocked.data.error,/grammar-of-the-edit/);

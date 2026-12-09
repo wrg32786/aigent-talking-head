@@ -4,6 +4,7 @@
 // the storyboard is inside the app's top strip, when the person asked to see the storyboard and it is not shown at the end of the next draft, or when the agent
 // can draft more than three times with no word to them (kit/studio/draft-loop.mjs).
 // Run: node tests/studio-chat-path.e2e.mjs   (needs ffmpeg, Chrome and the kit's Python; says so and skips without them; part of npm run check)
+process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import assert from 'assert';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';

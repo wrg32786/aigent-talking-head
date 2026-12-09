@@ -1,3 +1,4 @@
+import {approveBoard} from './fixtures/approve-board.mjs';
 // Best lines and Your clip (the server calls them pieces and the Combo), and the Outputs library, in a real Chrome, on
 // synthetic media only (no keys, no network):
 // - the Best lines layer of Cut: every line sorted by what it does, asides and retakes hidden until you ask
@@ -125,11 +126,12 @@ try {
   });
   await t('Render writes the settings beside the reel; Outputs lists each version with them; Compare marks what changed', async () => {
     await pg.click('#stepper button[data-step="render"]'); await pg.waitForSelector('#s-render:not([hidden])'); await pg.waitForFunction(() => document.querySelector('#render') && document.querySelector('#render').getAttribute('aria-disabled') !== 'true');
+    await approveBoard(url, env);
     const [response] = await Promise.all([pg.waitForResponse(r => r.url().endsWith('/api/render')),pg.click('#render')]);
     assert.ok(response.ok(),await response.text()); assert.strictEqual((await waitTask()).task.status, 'done');
     const st = JSON.parse(readFileSync(join(ROOT, 'jobs', JOB, 'reel-v1.settings.json'), 'utf8'));
     assert.strictEqual(st.version, 1); assert.ok(st.look && st.pieces.length >= 2 && st.files.includes(`jobs/${JOB}/reel-v1.mp4`), JSON.stringify(st));
-    await api('/api/pieces', { remove: (await ids())[1] }); await api('/api/draft', {}); await waitTask(); await api('/api/render', {}); await waitTask();
+    await api('/api/pieces', { remove: (await ids())[1] }); await api('/api/draft', {}); await waitTask(); await approveBoard(url, env); await api('/api/render', {}); await waitTask();
     await pg.click('#more-open'); await pg.click('#more-outputs'); await pg.waitForSelector('#out-list .ov[data-version="2"]');
     assert.deepStrictEqual(await pg.$$eval('#out-list .ov', x => x.map(e => e.dataset.version)), ['2', '1']);
     assert.ok(/Latest/.test(await pg.textContent('#out-list .ov[data-version="2"]')));

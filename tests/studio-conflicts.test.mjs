@@ -61,6 +61,7 @@ try {
     for (const it of Object.values(cat.items)) { const b = CF.blockOf(it, CF.contextOf({ ...fresh(), pack: 'minimal-clean', picks: { captionStyle: { allow: ['pill'], deny: [] } }, music: { bed: 'none' }, sound: { sfx: 'off' }, pace: { tighten: 'off', punch: 'off' } }, cat));
       if (b) { assert.ok(b.reason.length <= 60 && !/[\u2014\u2013]/.test(b.reason + b.why + b.act), b.reason); } }
   });
+  process.env.STUDIO_MODE = 'gated'; // The legacy picker switches conflicting controls and offers Undo.
   await t('a pick that rules something out turns it off with one line, and Undo puts it back', async () => {
     const s = fresh();
     assert.deepStrictEqual(C.applyPatch(s, { picks: { 'captionEntrance:typewriter': 'allow' } }).errs, []);
@@ -112,6 +113,7 @@ try {
     m.picks = { editing: { allow: [], deny: ['sfx-map'] } }; assert.ok(C.compose(m).args.includes('--no-sfx-map'));
     const reel = readFileSync(join(ROOT, 'kit', 'reel.cjs'), 'utf8'); assert.ok(reel.includes("flag('no-sfx-map')") && reel.includes("flag('sfx-map')"));
   });
+  delete process.env.STUDIO_MODE;
   await t('the page reads the same rules file', async () => {
     const src = join(ROOT, 'kit', 'studio', 'web', 'src');
     assert.ok(/from '\.\.\/\.\.\/conflicts\.mjs'/.test(readFileSync(join(src, 'Style.jsx'), 'utf8')));
@@ -120,12 +122,13 @@ try {
     const built = readdirSync(join(ROOT, 'kit', 'studio', 'public', 'assets')).filter(f => f.endsWith('.js')).map(f => readFileSync(join(ROOT, 'kit', 'studio', 'public', 'assets', f), 'utf8')).join('\n');
     assert.ok(built.includes('Caption entrances only move Kinetic captions.'), 'the built page carries the rules (npm run studio:build)');
   });
+  process.env.STUDIO_MODE = 'gated'; // The legacy MCP picker offers the same conflict resolution.
   await t('MCP: studio_set_selections refuses a ruled out pick with the reason, turns off what a change rules out, switches', async () => {
     mkdirSync(SDIR, { recursive: true }); writeFileSync(join(SDIR, 'state.json'), JSON.stringify(fresh()));
     client = new Client({ name: 'conflicts-test', version: '1.0.0' });
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'kit', 'mcp.mjs')], cwd: ROOT, env: { ...process.env, STUDIO_DIR: SDIR, STUDIO_PORT: '1' } }));
     const tool = (await client.listTools()).tools.find(x => x.name === 'studio_set_selections');
-    assert.ok(/caption entrances only move Kinetic captions/.test(tool.description)); assert.ok(tool.inputSchema.properties.switchFor && tool.inputSchema.properties.undoChange);
+    assert.match(tool.description, /caption entrances only move Kinetic captions/i); assert.ok(tool.inputSchema.properties.switchFor && tool.inputSchema.properties.undoChange);
     const call = async args => { const r = await client.callTool({ name: 'studio_set_selections', arguments: args }); return { err: r.isError, body: r.isError ? r.content[0].text : (r.structuredContent || JSON.parse(r.content[0].text)) }; };
     assert.ok(!(await call({ picks: { 'captionEntrance:typewriter': 'allow' } })).err);
     const off = await call({ picks: { 'captionStyle:one-word': 'allow' } });

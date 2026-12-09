@@ -1,5 +1,6 @@
 // A reference's colours and title place reach the reel: measured from the frames, confirmed by the person, drawn.
 // Run: node tests/reference-match.test.mjs   (needs Chrome, Python with OpenCV and ffmpeg; npm run check runs it)
+process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import assert from 'assert';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -80,8 +81,9 @@ try {
     const r = s.reference, ask = x => C.needsColorOk({ ...r, ...x });
     assert.strictEqual(ask({ out: 'teardown/other' }), true, 'another reference asks again');
     assert.strictEqual(ask({ extracted: { ...r.extracted, colors: [{ hex: '#00aaff', role: 'key words' }] } }), true, 'other colours in the same folder ask again');
-    const html = readFileSync(join(KIT, 'studio/web/static/chat.html'), 'utf8'), banner = new Function('V', 'esc', 'richText', html.match(/^function colBanner[\s\S]*?^ return.*$/m)[0] + ';return colBanner()');
-    const shown = x => !!banner({ state: { reference: { ...r, ...x } } }, String, String);
+    const html = readFileSync(join(KIT, 'studio/web/static/chat.html'), 'utf8'), banner = new Function('V', 'board', 'esc', 'richText', html.match(/^function colBanner[\s\S]*?^ return.*$/m)[0] + ';return colBanner()');
+    const shown = (x, editorMode = 'gated') => !!banner({ state: { reference: { ...r, ...x } } }, {editorMode}, String, String);
+    assert.equal(shown({out:'teardown/other'},'ai-first'),false,'AI-first never asks for legacy palette sign-off');
     assert.deepStrictEqual([shown({}), shown({ out: 'teardown/other' })], [false, true], 'the page follows the same rule');
   });
   await t('switched colours are in the saved look', () => {
@@ -160,7 +162,7 @@ try {
   await t('a missing tool is announced, a failed install is said, and PYTHON is kept', () => {
     if (process.platform === 'win32') return; // the stand-in Python is a shell script
     const py = join(work, 'py'); writeFileSync(py, '#!/bin/sh\nexit 1\n', { mode: 0o755 }); writeFileSync(join(work, 'a.mp4'), 'x');
-    const o = spawnSync(process.execPath, [join(KIT, 'teardown.mjs'), join(work, 'a.mp4'), '--out', join(work, 'bad'), '--install'], { encoding: 'utf8', env: { ...process.env, PYTHON: py } }).stdout;
+    const o = spawnSync(process.execPath, [join(KIT, 'teardown.mjs'), join(work, 'a.mp4'), '--out', join(work, 'bad'), '--install'], { encoding: 'utf8', env: { ...process.env, PYTHON: py, STUDIO_CLOUD: 'off', REA_VIDEO: '', PATH: process.env.PATH.split(':').filter(d => !existsSync(join(d,'rea-video'))).join(':') } }).stdout;
     assert.ok(/^stage install: .*requirements\.txt.*GitHub.*216 MB/m.test(o), o); assert.ok(/^install failed: The Python packages did not install/m.test(o), o); assert.ok(/^> py .*teardown\.py analyze/m.test(o), 'PYTHON is still the one used: ' + o);
     const run = STG.newRun(); STG.feed(run, 'stage cuts'); STG.feed(run, 'stage install: x'); assert.strictEqual(STG.view(run).label, 'Installing tools');
     STG.feed(run, 'stage cuts'); assert.strictEqual(STG.view(run).label, 'Finding cuts');

@@ -7,6 +7,9 @@ import { existsSync, readFileSync, mkdirSync, statSync, readdirSync } from 'fs';
 import { join, resolve, relative, sep, basename } from 'path';
 import { execFile } from 'child_process';
 import { createRequire } from 'module';
+import Handles from '../handles.cjs';
+import { eventsOf } from './storyboard-export.mjs';
+import { ahead } from './as-rendered.mjs';
 import * as BP from './board-preview.mjs';
 import * as NOTES from './notes.mjs';
 import * as SBR from './sb-ready.mjs';
@@ -85,7 +88,7 @@ function boardOf(root, s, catalog) {
   const ch = rd(join(jd, 'choices.json')) || {};
   let words = []; try { words = SP.timeline(cut.segs, build).filter(w => w.end >= w.start).sort((x, y) => x.start - y.start); } catch {} // odd clips.json: no words, the cards still draw
   const seconds = r2(cut.segs.reduce((a, x) => a + (+x.out - (+x.in || 0)) + (+x.pad || 0), 0));
-  const fxPlan = arr(((rd(join(build, 'fx', 'plan.resolved.json')) || rd(join(build, 'plan.resolved.json'))) || {}).effects);
+  const fxPlan = existsSync(join(build,'storyboard','ahead.json')) ? ahead(build).effects : arr(((rd(join(build, 'fx', 'plan.resolved.json')) || rd(join(build, 'plan.resolved.json'))) || {}).effects);
   const spoken = arr((rd(join(jd, 'spoken-fx.json')) || {}).effects);
   // effects pinned to a word (kit/word-edits.cjs), as the render will place them
   let onWord = []; try { onWord = WE.fxOf(WE.read(jd), words, seconds + (cut.tail ?? 0.3)).map(x => ({ id: x.fx, ...x })); } catch {}
@@ -99,9 +102,10 @@ function boardOf(root, s, catalog) {
   const items = (catalog && catalog.items) || {};
   // seams: where one segment ends and the next starts, with the cut chosen for it
   const seams = []; { let off = 0; for (const x of cut.segs) { if (off > 0) seams.push({ at: r2(off), transition: x.transition || 'cut' }); off += (+x.out - (+x.in || 0)) + (+x.pad || 0); } }
-  const allCuts = BP.cutsOf({ ...cut, inserts }, words, caps0 || null), pv = BP.saved(build);
+  const allCuts = BP.cutsOf({ ...cut, inserts }, words, caps0 || {}, file => Handles.lengthOf(resolve(build,file)));
+  const { sig, current, pictures: pv } = BP.previewState(build);
   // text nobody can read, from the text check of the pictures (kit/text-check.cjs): the board is not ready while there is any
-  const flags = pv ? arr((rd(join(build, 'storyboard', 'textflags.json')) || {}).flags) : [], bad = !pv && process.env.STUDIO_PREVIEWS !== 'off' ? BP.failedWhy(build) : null, unchecked = pv || process.env.STUDIO_PREVIEWS === 'off' ? null : bad ? { why: `its text could not be checked (${bad})`, failed: true } : { why: 'its text is still being checked' };
+  const flags = current ? arr((rd(join(build, 'storyboard', 'textflags.json')) || {}).flags) : [], bad = !pv && process.env.STUDIO_PREVIEWS !== 'off' ? BP.failedWhy(build) : null, unchecked = pv || process.env.STUDIO_PREVIEWS === 'off' ? null : bad ? { why: `its text could not be checked (${bad})`, failed: true } : { why: 'its text is still being checked' };
   const capFlips = arr((caps0 || {}).flips), waived = SBR.read(root, s.job);
   // how a title is drawn, when it is more than its entrance: its style, build, effect, layer and shadow, as the title has them. drawn is the effect and
   // layer the render gives it (kit/rules.cjs). A render can change those by itself, so they are no part of what the person checked
@@ -147,7 +151,7 @@ function boardOf(root, s, catalog) {
         .concat(spoken.filter(x => overlaps(+x.start, +x.end, a, b)).map(x => ({ id: x.id, at: r2(x.start), seconds: r2(x.end - x.start), label: x.name || null, placed: 'spoken' }))),
     };
   });
-  if (endCard) cards.push({ n: cards.length + 1, start: r2(endCard.start), end: r2(Math.max(+endCard.end, seconds)), said: String(endCard.text || ''), endCard: { button: endCard.button || null, at: endCard.at ?? null }, previews: [], problems: [], cuts: [], thumb: null, wps: 0, deadAir: [], beats: null, cutIn: null, titles: [], captions: [], graphics: [{ kind: 'end card', text: String(endCard.text || ''), at: r2(endCard.start) }], broll: [], extras: [], effects: [], cameraStrips: [] }); // the end card is the last card, with every list a card has (the page and the render estimate loop over them)
+  if (endCard) cards.push({ n: cards.length + 1, start: r2(endCard.start), end: r2(Math.max(+endCard.end, seconds)), said: String(endCard.text || ''), endCard: { button: endCard.button || null, at: endCard.at ?? null }, previews: (pv?.shots || []).filter(x => x.n === cards.length+1).map(x => ({at:x.t,file:rel(root,x.file)})), problems: [], cuts: [], thumb: null, wps: 0, deadAir: [], beats: null, cutIn: null, titles: [], captions: [], graphics: [{ kind: 'end card', text: String(endCard.text || ''), at: r2(endCard.start) }], broll: [], extras: [], effects: [], cameraStrips: [] }); // the end card is the last card, with every list a card has (the page and the render estimate loop over them)
   const eyeDiffs = rd(join(build, 'storyboard', 'eye.json'))?.diffs || [];
   for (const c of cards) {
     const here = eyeDiffs.filter(d => d.t == null || d.t < cards[0].start ? c === cards[0] : d.t >= c.start && d.t < c.end);
@@ -156,6 +160,8 @@ function boardOf(root, s, catalog) {
   }
   for (const c of cards) {
     c.previews = (pv?.shots || []).filter(s => s.n === c.n).map(s => ({at:s.t,file:rel(root,s.file),...(s.transition ? {transition:s.transition} : {})}));
+    c.motionPreviews = (pv?.motion || []).filter(m => m.n === c.n).map(m => ({...m,file:rel(root,m.file)}));
+    if (pv?.motionWarning) c.motionWarning = pv.motionWarning;
     c.thumb = c.previews[0]?.file || null;
   }
   // music: what the draft plays, with a file the page can play
@@ -185,5 +191,10 @@ function boardOf(root, s, catalog) {
   const picked = Object.keys(s.picks || {}).filter(k => k.startsWith('effect:')).map(k => k.slice(7));
   // pace of the whole draft: words per second of video, the longest gap, and how many gaps are dead air
   const pace = { wps: seconds > 0 ? r2(words.length / seconds) : 0, longestPause: r2(Math.max(0, ...gaps.map(g => g.seconds))), pausesOver05: gaps.filter(g => g.seconds > PAUSE).length };
-  return { ready: true, changedAt: cutM, job: s.job, seconds, words: words.length, pace, cards, music, preview, motion, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length + onWord.filter(x => !fxPlan.some(q => q.fx === x.id && Math.abs(q.start - x.start) < 0.1)).length, seams, thumbsPending: stillsPending() };
+  const effects = [...new Map(cards.flatMap(c => c.effects).map(e => [JSON.stringify([e.id,e.at,e.seconds]), e])).values()];
+  const titleLayers = R.resolveTitles(caps0 || {},cut);
+  const events = eventsOf({flips:capFlips.map(f => f.mode === 7 && !f.layer ? {...f,layer:titleLayers.find(t=>t.start===f.start && t.text===f.text)?.layer} : f),cut:{...cut,inserts},cuts:allCuts,effects,shots:pv?.shots});
+  for (const x of cards.flatMap(c => c.extras || [])) if (!events.some(e => e.id === x.kind && e.start === x.at)) events.push({kind:'effect',id:x.kind,text:x.text,start:x.at,end:x.at+x.seconds});
+  events.sort((a,b)=>a.start-b.start);
+  return { ready: true, signature: sig, events, changedAt: cutM, job: s.job, seconds, words: words.length, pace, cards, music, preview, motion, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length + onWord.filter(x => !fxPlan.some(q => q.fx === x.id && Math.abs(q.start - x.start) < 0.1)).length, seams, thumbsPending: stillsPending() };
 }

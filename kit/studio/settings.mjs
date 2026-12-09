@@ -45,7 +45,7 @@ export function brainOn(s, env = process.env) {
   const r = (s && s.reference) || {}; // the same rule as core.mjs compose "copied" (reference.mjs copiesStyle)
   if ((['recreate', 'look'].includes(r.mode) && (r.extracted || r.out)) || (s && s.styleLook && !(r.mode && r.mode !== 'off' && r.extracted))) return false;
   if (env.STUDIO_BRAIN === '1') return true; if (env.STUDIO_BRAIN === '0') return false;
-  const on = loadFile().brain.on; return on !== false;
+  const on = loadFile().brain.on; return on === true || env.STUDIO_MODE === 'gated' && on !== false;
 }
 export const POST_DEFAULTS = { host: null, r2: { account: null, bucket: null, publicBase: null, prefix: null }, cloudinary: { cloud: null, preset: null, folder: null }, channels: [], youtubeCategory: '22' };
 const postOf = j => { const p = (j && j.post) || {}; return { ...POST_DEFAULTS, ...p, r2: { ...POST_DEFAULTS.r2, ...(p.r2 || {}) }, cloudinary: { ...POST_DEFAULTS.cloudinary, ...(p.cloudinary || {}) }, channels: Array.isArray(p.channels) ? p.channels : [] }; };

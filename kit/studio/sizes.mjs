@@ -65,7 +65,7 @@ export const WHERE = 'Reels and Stories get the 9:16 file. The Instagram Feed ge
 const madeAt = (root, f) => { try { return root ? statSync(resolve(root, f)).mtime.toISOString() : null; } catch { return null; } };
 export function viewOf(s, outputs = [], root = null) { const on = sizesOf(s); return { list: SIZES.map(z => ({ ...z, on: !!z.always || on.includes(z.id) })), on, files: Object.fromEntries(outputs.map(f => { const i = info(f) || {}; return [f, { use: labelIn(f, outputs), size: i.size || null, v: i.v || null, at: madeAt(root, f) }]; })), where: WHERE, makeFeed: MAKE_FEED }; }
 
-export function mount({ ROOT, C, json, readBody, runTask, needFor }) {
+export function mount({ ROOT, C, json, readBody, runTask, needFor, approve }) {
   async function route(p, M, u, req, res) {
     if (p !== '/api/sizes/make' || M !== 'POST') return false;
     const b = await readBody(req).catch(() => ({})), s = C.load(), n = norm([b.size == null ? 'feed45' : b.size]);
@@ -76,7 +76,7 @@ export function mount({ ROOT, C, json, readBody, runTask, needFor }) {
     const miss = needFor && !process.env.STUDIO_EXPORT ? needFor('render') : null; // a stand-in (the tests) needs no tools
     if (miss) { json(res, 400, miss); return true; }
     const out = X.outName(src, size);
-    try { requireBooks(s.job); runTask('render', () => [[process.env.STUDIO_EXPORT || 'kit/export.mjs', [s.job, '--export', size, '--file', resolve(ROOT, src), '--json']]], () => ({ outputs: C.outputsOf(C.load()), made: out, size })); }
+    try { if (approve) approve(s); else requireBooks(s.job); runTask('render', () => [[process.env.STUDIO_EXPORT || 'kit/export.mjs', [s.job, '--export', size, '--file', resolve(ROOT, src), '--json']]], () => ({ outputs: C.outputsOf(C.load()), made: out, size })); }
     catch (e) { json(res, e.code || 500, { error: e.message }); return true; }
     json(res, 202, { ok: true, size, from: src, file: out });
     return true;

@@ -205,7 +205,8 @@ if (target) {
     if (!existsSync(doc)) errs.push('docs/packs.md is missing; run npm run pack:preview -- --docs-only');
     else { const md = readFileSync(doc, 'utf8'); for (const p of K.shipped()) { if (!md.includes(`### ${p.name} `)) errs.push(`docs/packs.md is missing pack ${p.name}`); if (md.includes('\u2014')) { errs.push('docs/packs.md has an em dash'); break; } } }
     results.push({ label: 'style packs (packs/)', errs, warns: [] });
-    for (const f of readdirSync(join(ROOT,'tests')).filter(f => /^book-gates.*(?:test|e2e)\.mjs$/.test(f))) runTest(f,'Mandatory editing books: '+f);
+    for (const f of JSON.parse(readFileSync(join(ROOT,'kit','check-studio.json'),'utf8'))) runTest(f,'AI-first Studio: '+f);
+    for (const f of readdirSync(join(ROOT,'tests')).filter(f => /^book-gates.*(?:test|e2e)\.mjs$/.test(f))) runTest(f,'Editing book feedback: '+f);
     runTest('packs.test.cjs', 'pack tests (tests/packs.test.cjs)');
     runTest('cut-points.test.cjs', 'cut point tests (tests/cut-points.test.cjs: audio envelope, word ends, lead-ins, tighten, hidden pauses, noises)');
     runTest('python-json-utf8.test.cjs', 'Python reads text files as UTF-8 (tests/python-json-utf8.test.cjs: no open() or read_text() in the platform encoding)');
@@ -388,6 +389,7 @@ if (target) {
       ['sound-rule.test.mjs', 'a sound ask covers every sound source and the render check reads the mix (tests/sound-rule.test.mjs: lap5f, no sounds keeps out the cues of the cuts, a copied look and the effects pass alike, heard as silence on the mix itself; sounds on cuts only keeps the whooshes; the effects pass hands its cues to the mix in their own file and never writes them into cut.json, and old ones left there stay out of the plain copy; every mix keeps a record beside the video and the judge\'s sounds row flags a cue the ask does not allow, with its time and source)'],
       ['one-reel.test.mjs', 'one right file (tests/one-reel.test.mjs: lap5f, the reel of a version is its effects copy when the render made one and the plain copy beside it is Without effects on the Render step, in the Outputs library and list_outputs and on Post; the effects copy takes the version of the reel it adds the effects to; a reply that names the plain copy beside its effects copy is refused with the one file to name, unless the person named it)'],
       ['caption-borrow.test.mjs', 'borrowed captions are the reference\'s captions, not its titles (tests/caption-borrow.test.mjs: lap5e, on a coffee reel of our own the caption-sized text on its frames gives classic, small and the case of its lines; a caption effect saved as karaoke and the breakdown\'s guess take the style its frames show, a reel with no such band keeps its own; the draft is sent classic and draws small mixed-case captions where karaoke drew big capitals; the second reel of lap5e where its breakdown is here)'],
+      ['page-section.test.mjs', 'public offer capture from a local page, including its landing, masks and hold'],
       ['authored-layout.test.mjs', 'authored title geometry and lettering survive layout'],
       ['opening-frames.test.mjs', 'measure opening headline ink on its deadline frame'],
       ['pile-coverage.test.mjs', 'the selected pile treatment covers long runs of speech between and across picture cuts'],

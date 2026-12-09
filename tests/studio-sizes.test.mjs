@@ -78,9 +78,17 @@ try {
   });
 
   const env = { ...process.env, CI: '1', STUDIO_CHAT: '', STUDIO_EXPORT: relative(ROOT, STUB) };
-  srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
-  let out = '';
-  const url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
+  const start = async mode => {
+    srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...env, STUDIO_MODE: mode } });
+    let out = '';
+    return new Promise((ok, bad) => {
+      srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); });
+      srv.once('error', bad);
+      srv.once('close', c => bad(new Error('server exited ' + c)));
+    });
+  };
+  const stop = () => new Promise(resolve => { srv.once('close', resolve); srv.kill(); });
+  let url = await start('ai-first');
   const req = async (path, b) => { const r = await fetch(url + path, { method: b !== undefined ? 'POST' : 'GET', headers: b !== undefined ? { 'content-type': 'application/json' } : {}, body: b !== undefined ? JSON.stringify(b) : undefined }); let j = {}; try { j = await r.json(); } catch {} return { status: r.status, j }; };
   const idle = async () => { for (let i = 0; i < 300; i++) { const v = (await req('/api/state')).j; if (!v.task || v.task.status !== 'running') return v; await new Promise(z => setTimeout(z, 100)); } throw new Error('task did not end'); };
 
@@ -99,6 +107,12 @@ try {
     r = await req('/api/sizes/make', { size: '9:16' }); assert.strictEqual(r.status, 400, 'the 9:16 is the reel itself');
     r = await req('/api/sizes/make', { size: 'feed45', file: 'jobs/other-job/reel-v1.mp4' }); assert.strictEqual(r.status, 400); assert.match(r.j.error, /not one of this video/);
     r = await req('/api/sizes/make', { size: 'feed45', file: `jobs/${JOB}/reel-v1.mp4` });
+    assert.equal(r.status, 409);
+    assert.match(r.j.error, /approve.*before rendering/);
+    assert.ok(!existsSync(join(jobDir, 'reel-v1-feed-4x5.mp4')));
+    await stop();
+    url = await start('gated'); // Same reel, with the legacy book decision.
+    r = await req('/api/sizes/make', { size: 'feed45', file: `jobs/${JOB}/reel-v1.mp4` });
     assert.equal(r.status,409); assert.match(r.j.error,/Book decisions are missing/);
     setPlan(JOB,bookPlan());
     r = await req('/api/sizes/make', { size: 'feed45', file: `jobs/${JOB}/reel-v1.mp4` });
@@ -112,8 +126,10 @@ try {
     r = await req('/api/sizes/make', { size: '1:1' }); assert.strictEqual(r.status, 202); assert.strictEqual(r.j.file, `jobs/${JOB}/reel-v2-square-1x1.mp4`); await idle();
   });
   await t('MCP: the same tools, and sizes on get_edit, studio_run, studio_set_selections and render', async () => {
+    await stop();
+    url = await start('ai-first');
     client = new Client({ name: 'sizes-test', version: '1' });
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'kit', 'mcp.mjs')], cwd: ROOT, env: { ...env, STUDIO_PORT: new URL(url).port }, stderr: 'ignore' }));
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'kit', 'mcp.mjs')], cwd: ROOT, env: { ...env, STUDIO_MODE: 'ai-first', STUDIO_PORT: new URL(url).port }, stderr: 'ignore' }));
     const tools = (await client.listTools()).tools, by = Object.fromEntries(tools.map(x => [x.name, x]));
     const pinned = JSON.parse(readFileSync(join(ROOT, 'contract.json'), 'utf8')); const count = JSON.stringify(pinned).match(/"(?:toolCount|tool_count|tools_count)":\s*(\d+)/); if (count) assert.strictEqual(tools.length, +count[1], 'the tool count did not change');
     assert.deepStrictEqual(by.studio_run.inputSchema.properties.sizes.items.enum, ['9:16', '4:5', '1:1', 'reels', 'feed45', 'square']);

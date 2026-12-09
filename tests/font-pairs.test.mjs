@@ -48,6 +48,7 @@ try {
     for (const type of require('../kit/brain.cjs').TYPES) assert.ok(top('', { type }), type);
   });
 
+  process.env.STUDIO_MODE = 'gated'; // The legacy planner automatically chooses the title pair.
   await t('the planner sets it by itself, says why, and never goes over what a person chose', () => {
     const elk = lines('I spent two weeks hunting elk in the mountains.', 'Comment dunes and I will send you the map.'), s = video(); let p = BP.plan(s, elk);
     assert.deepStrictEqual([p.fonts.pair, s.fontPair], ['rugged', { id: 'rugged', by: 'studio' }]); assert.match(p.tellThem, /^Titles in Oswald \+ Protest Revolution\. .*trail sign/); assert.ok(p.read[0].endsWith('font-pairing.md') && existsSync(join(ROOT, p.read[0])), 'the rules are read with every plan');
@@ -59,6 +60,7 @@ try {
     const later = video(); BP.plan(later, elk); assert.match(at(later, '--font-roles'), /oswald/); C.applyPatch(later, { pack: 'magazine', from: 'ui' }); assert.strictEqual(at(later, '--font-roles'), null, 'also one they pick after the plan');
   });
 
+  delete process.env.STUDIO_MODE;
   await t('a script is for three words, and a video has two fonts and one accent: put right, and said', () => {
     const s = video(), set = fontRoles => { const r = C.applyPatch(s, { fontRoles }); assert.deepStrictEqual(r.errs, [], 'an older style is never refused'); return [s.fontRoles, r.log.slice(1).join()]; };
     let [roles, say] = set({ hero: 'anton', small: 'caveat-brush' }); assert.deepStrictEqual(roles, { hero: 'anton' }); assert.match(say, /Caveat Brush is a brush, for one to three words/);
@@ -105,6 +107,7 @@ try {
     writeFileSync(join(out, 'fonts.json'), JSON.stringify({ roles, words, near: ['torn-brush', 'marker', 'rugged', 'street'], picture: null })); return { id, out, file: join(out, 'x.mp4'), status: 'ready', title }; };
   const W = [['GOOD', 'hero', [0.1, 0.1, 0.8, 0.14]], ['AFFORDABLE', 'accent', [0.08, 0.15, 0.84, 0.06]], ['MICROPHONE', 'sub', [0.3, 0.22, 0.4, 0.03]]].map(([text, role, box]) => ({ t: 0.5, text, role, box })), gold = { hero: { font: 'alumni-sans', match: 'matched', fill: ['#f6c45a', '#caa04a', '#bc9645'], caps: true, over: true }, accent: { font: 'protest-revolution', match: 'close', fill: ['#dc5639'], caps: true }, sub: { font: 'alumni-sans', match: 'matched', fill: ['#e2ecda'], caps: true } };
 
+  process.env.STUDIO_MODE = 'gated'; // The legacy palette question proposes fonts for confirmation.
   await t('the question in the chat: the fonts as a picture with one line of why and the swatches, others to swap them for, and a click changes the next draft', async () => {
     const q = [reel(1, 'wide reel', { hero: { font: 'anybody-wide', match: 'matched', fill: ['#d1fc00'], caps: true }, accent: { font: 'kristi', match: 'close', fill: ['#ffffff'], caps: true } }, W.slice(0, 2)), reel(2, 'gold reel', gold, W)], s = video({ clips: 'clips' });
     Object.assign(s.reference, { mode: 'look', status: 'ready', active: 1, queue: q, out: q[0].out, file: q[0].file, extracted: { colors: [{ hex: '#f0b840', role: 'key words' }, { hex: '#ffffff', role: 'small words' }] } });
@@ -126,6 +129,7 @@ try {
     } finally { srv.kill(); }
   });
 
+  delete process.env.STUDIO_MODE;
   await t('one more open font: only with a license Studio may pass on, and never anything else', async () => {
     const meta = 'name: "Test Face"\ncategory: "SANS_SERIF"\nfonts {\n  style: "normal"\n  weight: 400\n  filename: "TestFace-Regular.ttf"\n}\n', ttf = readFileSync(join(FONTS, 'Anton-Regular.ttf')), ask = [];
     const net = o => async (url, kind) => { ask.push(url); const k = url.split('/').pop(), b = o[k]; if (b === undefined || (o.folder && !url.includes(`/${o.folder}/`))) throw new Error(`404 for ${url}`); return { body: Buffer.from(b) }; }, dir = join(work, 'fetched'), ok = { folder: 'apache', 'METADATA.pb': meta, 'LICENSE.txt': 'Apache License\n Version 2.0, January 2004', 'TestFace-Regular.ttf': ttf };

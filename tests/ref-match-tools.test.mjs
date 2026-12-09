@@ -108,6 +108,7 @@ cv2.imwrite(sys.argv[2],im)`, String(seed), f);
     for (const [name, want] of Object.entries(TX)) assert.ok(got[name].includes(want), `${name}: ${got[name]}`);
   });
 
+  process.env.STUDIO_MODE = 'gated'; // The legacy effect picker carries the chosen reference effects to a new lead.
   await t('the lead reference can change, and the chosen effects stay on', () => {
     const ref = (id, name) => { const out = join(work, name); mkdirSync(out); writeFileSync(join(out, 'Reel.md'), '# x\n'); return { id, out, file: join(work, name + '.mp4'), status: 'ready', title: name }; };
     const s = C.defaultState(), q = [ref(1, 'one'), ref(2, 'two')], lead = x => Object.assign(s.reference, { active: x.id, out: x.out, file: x.file });
@@ -120,6 +121,7 @@ cv2.imwrite(sys.argv[2],im)`, String(seed), f);
     const a = C.compose(s).args; assert.strictEqual(a[a.indexOf('--title-mix') + 1], 'arc'); assert.deepStrictEqual(s.picks.transition.allow, ['whip-pan']); assert.deepStrictEqual(s.fontRoles, { accent: 'caveat-brush' });
   });
 
+  delete process.env.STUDIO_MODE;
   await t('previews: a card is drawn with its title, its B-roll and the name of its cut', () => {
     const card = { start: 0, end: 2 }; assert.deepStrictEqual(BP.momentsOf(card, [], []), [1]);
     assert.strictEqual(BP.momentsOf(card, [{ mode: 7, start: 0, end: 0.9 }], [{ at: 1, dur: 1 }]).length, 2, 'apart in time, so two pictures');
@@ -151,6 +153,9 @@ print(sum(1 for r,g,b in zip(*[iter(Image.open(sys.argv[1]).convert('RGB').tobyt
     say('python outline.py compose', `WARNING: Logging before InitGoogle()\nE0000 engine.h:258] Failed to register engine\nTraceback (most recent call last):\n  File "outline.py", line 111, in compose\n    im = Image.open(s["picture"])\n         ^^^^^^^^^^\nFileNotFoundError: [Errno 2] ${gone}: 'a12/p011.png'\nException ignored in: <function ImageSegmenter.__del__>\nTraceback (most recent call last):\nAttributeError: 'NoneType' object has no attribute 'SHUTTING_DOWN'`, `FileNotFoundError: [Errno 2] ${gone}: 'a12/p011.png'`);
     say('node assemble.cjs o.mp4', `clip-004.mp4: ${gone}\n[in#0 @ 0x55d] Error opening input: ${gone}\n${run('ffmpeg -i clip-004.mp4', '')}`, `clip-004.mp4: ${gone}`);
     say('node render.mjs 6', 'file:///kit/chrome.mjs:22\n  throw new Error(`nothing is at ${env}`);\n        ^\n\nError: nothing is at /no/chrome\n    at findChrome (chrome.mjs:22:53)', 'nothing is at /no/chrome');
+    say('ffmpeg -i take.mp4','[png @ 0x123] ff_frame_thread_encoder_init failed','[png @ 0x123] ff_frame_thread_encoder_init failed');
+    say('python outline.py compose', "  signal: 'SIGKILL',", 'outline.py stopped with SIGKILL.');
+    say('ffmpeg -i take.mp4','','ffmpeg failed while drawing the storyboard.');
     say('node assemble.cjs o.mp4', 'unknown transition "swoosh" on seg 3', 'unknown transition "swoosh" on seg 3'); assert.strictEqual(BP.whyOf(''), 'the pictures could not be drawn');
   });
 

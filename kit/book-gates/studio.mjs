@@ -1,6 +1,7 @@
 // Evaluates the saved Studio plan and the current draft at both sign-off boundaries.
 // In: the job name, current draft artifacts and recorded person waivers
 // Out: located flags for the storyboard, or a blocking error for the caller
+import { gated } from '../studio/editor-mode.mjs';
 import {existsSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -79,7 +80,7 @@ export function reviewJob(job, opts = {}) {
 export const evaluate = job => reviewJob(job).flags;
 export function requireBooks(job) {
   const {card,flags,report} = reviewJob(job);
-  if (card.pass) return;
+  if (!gated() || card.pass) return {card,flags,report};
   const open = flags.filter(f => !f.waived);
   throw Object.assign(new Error([report,...open.map(f => f.what+' '+f.fix)].join('\n')), {code:409,bookGates:open,scorecard:card});
 }

@@ -6,7 +6,7 @@
 //   3. plain cuts (the person's words, or the transition pick): no title's exit owns a cut, the cut stays a hard cut in the picture and in the overlay
 //   4. the print's border is the look's paper, never green: the xfade expression gets its picture in the planes it was written for
 import assert from 'assert';
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -36,6 +36,7 @@ await ok('with plain cuts nothing that plays at a cut is switched on, even where
   assert.ok(!use.includes('whip') && !use.includes('print-out'), use.join());
   assert.ok(use.includes('word-top') && use.includes('warm-grade'));
 });
+process.env.STUDIO_MODE = 'gated'; // The legacy chat infers plain cuts from a request.
 await ok('plain cuts are heard in the person\'s own words, and a no or a complaint is not an ask', () => {
   for (const t of ['plain cuts, music low, no whooshes', 'just hard cuts please', 'Straight cuts only.', 'no transitions', 'keep it simple: cuts only']) assert.ok(PU.hearsPlainCuts(t), t);
   for (const t of ['no plain cuts', "don't do hard cuts", 'the plain cuts feel boring, add some whips', 'cut the intro', 'make the cuts snappier', 'the hard cuts at 0:05 feel jumpy', 'fewer hard cuts']) assert.ok(!PU.hearsPlainCuts(t), t);
@@ -44,6 +45,7 @@ await ok('plain cuts are heard in the person\'s own words, and a no or a complai
   assert.ok(PU.plainCuts(s));
   const t = C.defaultState(); C.applyPatch(t, { say: 'the plain cuts feel boring', from: 'ui' }); assert.ok(!PU.plainCuts(t));
 });
+delete process.env.STUDIO_MODE;
 await ok('any effect switches off with nothing in its place: a title\'s exit too, and the reel is told', () => {
   const s = C.defaultState(), cat = C.catalog();
   assert.deepStrictEqual(C.applyPatch(s, { picks: { 'titleExit:polaroid': 'allow' } }, cat).errs, []);
@@ -58,6 +60,7 @@ await ok('any effect switches off with nothing in its place: a title\'s exit too
   assert.deepEqual(R.resolveTitles({flips}, {locks}).map(t=>t.exit), [null,'dip-black']);
   assert.deepStrictEqual(C.applyPatch(s, { picks: { 'titleEffect:decode': 'deny' } }, cat).errs, [], 'a title effect too');
 });
+process.env.STUDIO_MODE = 'gated'; // The legacy planner restores reference choices unless explicitly denied.
 await ok('an effect switched off stays off when the references\' effects are chosen again (a yes to a plan, another lead)', async () => {
   const RFX = await import('../kit/studio/ref-effects.mjs');
   writeFileSync(join(process.env.STUDIO_DIR, 'effects-library.json'), JSON.stringify({ [loud.ref]: { ref: loud.ref, savedAt: 1, effects: loud.effects }, [lead.ref]: { ref: lead.ref, savedAt: 1, effects: lead.effects } }));
@@ -80,6 +83,7 @@ await ok('two measured exits land on separate titles after the reference selecti
   mix.apply(caps,RFX.titleMix(s));
   assert.deepEqual(new Set(caps.flips.map(f => f.exit)), new Set(['dip-black','polaroid',false]));
 });
+delete process.env.STUDIO_MODE;
 await ok('plain cuts: no title\'s exit owns a cut, in the picture or in the overlay', () => {
   const cut = { segs: [{ file: 'a.mp4', in: 0, out: 2 }, { file: 'b.mp4', in: 0, out: 2, transition: 'cut' }], tail: 0 };
   const caps = { titleExit: 'polaroid', flips: [{ start: 0.3, end: 1.98, mode: 7, text: 'CLAY|Wheel', phrase: true }] };
@@ -92,7 +96,9 @@ await ok('plain cuts: no title\'s exit owns a cut, in the picture or in the over
   assert.strictEqual(LK.cutsOf(locked, caps)[1], null, 'a hard cut in the picture');
   assert.strictEqual(R.resolveTitles({ ...caps, titleExit: 'blow-up' }, locked)[0].exit, 'blow-up', 'an exit of the title alone still plays');
 });
-await ok('the print\'s border is the look\'s paper and never green, whatever planes the finished shot is in', () => {
+if (spawnSync('ffmpeg',['-version'],{stdio:'ignore'}).status !== 0) {
+  console.log('skip the rendered print border: ffmpeg unavailable');
+} else await ok('the print\'s border is the look\'s paper and never green, whatever planes the finished shot is in', () => {
   const d = join(TMP, 'asm'), ff = a => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], { cwd: d, stdio: 'pipe' }); mkdirSync(d);
   for (const [f, c] of [['a.mp4', '0x3a5a7a'], ['b.mp4', '0x7a5a3a']]) ff(['-f', 'lavfi', '-i', `color=c=${c}:s=1080x1920:r=24:d=2`, '-f', 'lavfi', '-i', 'sine=f=300:d=2', '-shortest', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', f]);
   // a graded second shot: the teal grade (colorbalance) works in RGB planes, as on lap5d's 0:03 and 0:07

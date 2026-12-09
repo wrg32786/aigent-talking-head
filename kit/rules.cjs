@@ -11,13 +11,13 @@ const KIT = __dirname;
 // key moment gets the loudest sound (give it [time, gain] with a higher gain, or use boom).
 // F and D are the original two picks (same files as MP3), kept so older cut.json files sound the same.
 const SFX = {
-  whoosh: { file: 'sfx/whoosh.wav', peak: 0.69, vol: 0.45, use: 'entrances and the big cuts (the original cinematic woosh pick, Freesound 648729, CC0)' },
-  swipe: { file: 'sfx/swipe.wav', peak: 0.24, vol: 0.4, use: 'cards or titles sliding in or out (quick woosh, Freesound 683101, CC0)' },
-  boom: { file: 'sfx/boom.wav', peak: 0.03, vol: 0.5, use: 'the one big moment: payoff or end card (motion-pack snd.hit.deep_impact, CC0)' },
-  click: { file: 'sfx/click.wav', peak: 0.0, vol: 0.4, use: 'on-screen UI clicks (motion-pack snd.ui.click, CC0)' },
-  typing: { file: 'sfx/typing.wav', peak: 0.0, vol: 0.3, use: 'text typing on screen (motion-pack snd.ui.typing_burst, CC0)' },
-  F: { file: 'sfx/F-cinematic-woosh-648729.mp3', peak: 0.69, vol: 0.6, use: 'legacy name for whoosh at the old level' },
-  D: { file: 'sfx/D-quick-woosh-683101.mp3', peak: 0.24, vol: 0.5, use: 'legacy name for swipe at the old level' },
+  whoosh: { duration: 1.752, file: 'sfx/whoosh.wav', peak: 0.69, vol: 0.45, use: 'entrances and the big cuts (the original cinematic woosh pick, Freesound 648729, CC0)' },
+  swipe: { duration: 2.053, file: 'sfx/swipe.wav', peak: 0.24, vol: 0.4, use: 'cards or titles sliding in or out (quick woosh, Freesound 683101, CC0)' },
+  boom: { duration: 2.4, file: 'sfx/boom.wav', peak: 0.03, vol: 0.5, use: 'the one big moment: payoff or end card (motion-pack snd.hit.deep_impact, CC0)' },
+  click: { duration: 0.101, file: 'sfx/click.wav', peak: 0.0, vol: 0.4, use: 'on-screen UI clicks (motion-pack snd.ui.click, CC0)' },
+  typing: { duration: 1.426, file: 'sfx/typing.wav', peak: 0.0, vol: 0.3, use: 'text typing on screen (motion-pack snd.ui.typing_burst, CC0)' },
+  F: { duration: 1.776, file: 'sfx/F-cinematic-woosh-648729.mp3', peak: 0.69, vol: 0.6, use: 'legacy name for whoosh at the old level' },
+  D: { duration: 2.088, file: 'sfx/D-quick-woosh-683101.mp3', peak: 0.24, vol: 0.5, use: 'legacy name for swipe at the old level' },
 };
 const CUT_SOUNDS = ['whoosh', 'swipe', 'boom', 'F', 'D'];
 // an sfx entry is a time or [time, gain]
@@ -60,6 +60,7 @@ const PUNCH = { zoom: 0.10, big: 0.12, bigDur: 0.3, y: 0.4 };
 
 const TRANSITIONS = JSON.parse(fs.readFileSync(path.join(KIT, 'transitions.json'), 'utf8'));
 const XFADE_MODES = new Set(['custom', 'fade', 'wipeleft', 'wiperight', 'wipeup', 'wipedown', 'slideleft', 'slideright', 'slideup', 'slidedown', 'circlecrop', 'rectcrop', 'distance', 'fadeblack', 'fadewhite', 'radial', 'smoothleft', 'smoothright', 'smoothup', 'smoothdown', 'circleopen', 'circleclose', 'vertopen', 'vertclose', 'horzopen', 'horzclose', 'dissolve', 'pixelize', 'diagtl', 'diagtr', 'diagbl', 'diagbr', 'hlslice', 'hrslice', 'vuslice', 'vdslice', 'hblur', 'fadegrays', 'wipetl', 'wipetr', 'wipebl', 'wipebr', 'squeezeh', 'squeezev', 'zoomin', 'fadefast', 'fadeslow', 'hlwind', 'hrwind', 'vuwind', 'vdwind', 'coverleft', 'coverright', 'coverup', 'coverdown', 'revealleft', 'revealright', 'revealup', 'revealdown']);
+const transitionNames = () => [...new Set([...Object.keys(TRANSITIONS.names), ...XFADE_MODES])].filter(name => xfadeMode(name) !== undefined);
 // name -> xfade mode, null for the default glitch seam / hard cut, undefined if unknown
 function xfadeMode(name) {
   if (name == null || name === '') return null;
@@ -134,7 +135,7 @@ function resolveTitles(CAP, cut) {
   // the entrance, takes none from the pool and has no flicker. "exit": false on a title leaves the job's titleExit out.
   const plain = plainCuts(cut), moves = x => cut?.locks?.noTitleExits?.includes(x) || plain && x && (titleRow(x).needs || []).includes('cut') ? null : x; // plain cuts: an exit that moves the picture at the cut is none
   const out = ts.map((t, i) => { const effect = TITLE_EFFECTS.includes(t.effect) ? t.effect : t.swap ? 'slot-roll' : t.count ? 'count-up' : t.effect == null && TITLE_EFFECTS.includes(CAP.titleEffect) ? CAP.titleEffect : null, exit = moves(TITLE_EXITS.includes(t.exit) ? t.exit : t.exit == null && TITLE_EXITS.includes(CAP.titleExit) ? CAP.titleExit : null);
-    const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) || CAP.titleEntrance === 'none' ? CAP.titleEntrance : null) || free.shift() || ENTRANCES[i % ENTRANCES.length]; return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && !FREE_BUILDS.includes(t.build) && entrance !== 'typewriter' ? (t.flicker ?? CAP.titleFlicker) !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
+    const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) || CAP.titleEntrance === 'none' ? CAP.titleEntrance : null) || (CAP.authoredPlan ? 'none' : free.shift() || ENTRANCES[i % ENTRANCES.length]); return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && !FREE_BUILDS.includes(t.build) && entrance !== 'typewriter' ? (t.flicker ?? CAP.titleFlicker ?? !CAP.authoredPlan) !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
   const job = normalizeLayer((CAP && CAP.titleLayer) != null ? CAP.titleLayer : (cut && cut.titleLayer), 'front') || 'front';
   // no person mask: nothing sits behind you. A card is always in front. A ring is half behind you, and a title placed at your face is behind your head, whatever its layer says
   const raw = out.map(t => (CAP.personMask === false || t.build === 'card' ? 'front' : t.place === 'face' || t.build === 'ring' ? 'behind' : normalizeLayer(t.layer, job) || job));
@@ -409,4 +410,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { plainCuts, scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { plainCuts, scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, transitionNames, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };

@@ -42,7 +42,8 @@ try {
   });
   await ok('boost off reaches the render as well as the draft (one boostArgs for both)', async () => {
     const C = await import('../kit/studio/core.mjs'), s = { ...C.defaultState(), job: 'boost-test' };
-    assert.deepStrictEqual(C.boostArgs(s), [], 'on by default');
+    assert.deepStrictEqual(C.boostArgs(s), ['--no-boost'], 'AI-first leaves titles clean by default');
+    C.applyPatch(s, {boost:'on'}); assert.deepStrictEqual(C.boostArgs(s), []);
     C.applyPatch(s, { boost: 'off' }); assert.deepStrictEqual(C.boostArgs(s), ['--no-boost']);
     assert.ok(C.compose(s).args.includes('--no-boost'), 'the draft');
     assert.ok(/args\.push\(\.\.\.C\.boostArgs\(s\)\)/.test(readFileSync(join(KIT, 'studio', 'server.mjs'), 'utf8')), 'the render (renderSteps) sends it too');

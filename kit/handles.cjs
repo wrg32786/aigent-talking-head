@@ -9,17 +9,32 @@
 //      lengthOf(file) the length of a file's picture, read once
 'use strict';
 const { execFileSync } = require('child_process');
+const { basename } = require('node:path');
+const { statSync } = require('node:fs');
 const FPS = 24;
+const needed = tr => Math.max(0,Math.ceil((tr.d - (tr.lead || 0))*FPS - 1e-6));
 function frames(seg, fileLen, tr) {
   if (!tr) return 0;
-  const need = Math.ceil((+tr.d - (+tr.lead || 0)) * FPS - 1e-6); if (need <= 0) return 0;
+  const need = needed(tr); if (need <= 0) return 0;
   return Math.floor((fileLen - +seg.out) * FPS + 1e-6) >= need ? need : null;
 }
-const LEN = {};
-const lengthOf = file => (LEN[file] ??= (() => {
+function shortage(seg, len, tr) {
+  if (!tr?.m || tr.exit || frames(seg,len,tr) !== null) return null;
+  if (!(len > 0)) return {drawn:'cut',fix:'Check the duration of '+basename(seg.file)+' before placing this blend.'};
+  const need = needed(tr), available = Math.floor((len-seg.out)*FPS+1e-6);
+  const missing = (need-available)/FPS, latestOut = Math.floor(len*FPS+1e-6)/FPS-need/FPS;
+  const fix = latestOut > seg.in ? 'Move the out point to '+latestOut.toFixed(3)+' s or earlier.' : 'Use a shorter blend or a take with more footage.';
+  return {drawn:'cut',missing,latestOut,fix:basename(seg.file)+' needs '+missing.toFixed(3)+' s more after the out point. '+fix};
+}
+const cache = new Map();
+function lengthOf(file) {
+  let st;
+  try { st = statSync(file); } catch { return 0; }
+  const key = st.size+':'+st.mtimeMs, cached = cache.get(file);
+  if (cached?.key === key) return cached.len;
   for (const what of [['-select_streams', 'v:0', '-show_entries', 'stream=duration'], ['-show_entries', 'format=duration']]) {
-    try { const v = +execFileSync('ffprobe', ['-v', 'error', ...what, '-of', 'csv=p=0', file]).toString().trim().split('\n')[0]; if (v > 0) return v; } catch { /* the next way */ }
+    try { const v = +execFileSync('ffprobe', ['-v', 'error', ...what, '-of', 'csv=p=0', file]).toString().trim().split('\n')[0]; if (v > 0) { cache.set(file,{key,len:v}); return v; } } catch { /* the next way */ }
   }
   return 0;
-})());
-module.exports = { FPS, frames, lengthOf };
+}
+module.exports = { FPS, frames, lengthOf, shortage };

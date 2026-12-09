@@ -109,7 +109,7 @@ def _case(text):
     return "upper" if up >= 0.6 * len(letters) else "lower" if lo >= 0.6 * len(letters) else "as-said"
 
 
-def _kind(mask, text):
+def _kind(mask, text, accents=False):
     """serif, sans, condensed or blackletter for one line, and the face of ours nearest to it: the line's letters set
     against the same words drawn in every hero face we ship (kit/fontmatch.py). None when the words were not read
     well enough to compare."""
@@ -120,7 +120,7 @@ def _kind(mask, text):
         sys.path.insert(0, HERE)
         import fontmatch
         best, bs = None, 0.0
-        for face in fontmatch.library():
+        for face in fontmatch.library() + (fontmatch.accent_faces() if accents else []):
             try:
                 r = fontmatch.render_mask(face, text)
             except Exception:
@@ -194,7 +194,7 @@ def _case_shape(m):
     return "upper" if full >= 0.8 else "lower" if full <= 0.55 else None
 
 
-def read(img, bbox, text, before=None):
+def read(img, bbox, text, before=None, accents=False):
     """One title. img: the frame with the title up (BGR). bbox: [x, y, w, h] in fractions of the frame: the key word's
     box, or the whole title's. text: the OCR text, lines joined with "/". before: a frame of the same shot with no
     title, for the dim. Returns a dict, or None when no letters are found there.
@@ -253,11 +253,11 @@ def read(img, bbox, text, before=None):
         ktext, ptext = (said[1], said[0]) if partner["y0"] < key["y0"] else (said[0], said[1])
     else:
         ktext, ptext = (said[0] if said else ""), ""
-    kc, kface, ksc = _kind(key["mask"], ktext)
+    kc, kface, ksc = _kind(key["mask"], ktext, accents)
     sl = slant(key["mask"])
     out["key"] = {"category": kc, "face": kface, "score": ksc, "italic": sl >= 0.11, "slant": sl, "case": _case(ktext), "color": key["color"], "h": round(key["h"] / H, 4)}
     if two:
-        pc, pface, psc = _kind(partner["mask"], ptext)
+        pc, pface, psc = _kind(partner["mask"], ptext, accents)
         out["partner"] = {"category": pc, "face": pface, "score": psc, "italic": slant(partner["mask"]) >= 0.11, "case": _case(ptext) if ptext else _case_shape(partner["mask"]), "color": partner["color"],
                           "place": "above" if partner["y0"] < key["y0"] else "below", "scale": round(partner["h"] / max(1, key["h"]), 3)}
     # the glow, read on the key line with room round it

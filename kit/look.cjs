@@ -236,4 +236,6 @@ function assemblyStyles(dir) {
   const c = path.join(dir, 'captions.js'), t = path.join(dir, 'theme.js');
   return { ...(fs.existsSync(c) ? { captions: R.readCaptions(c) } : {}), ...(fs.existsSync(t) ? { theme: themeOf(fs.readFileSync(t, 'utf8')) } : {}) };
 }
-module.exports = { portableAssembly, assemblyStyles, PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, setWords, serifInto, themeOf, themeColors, themeInto, paint, frameOf, inkOn, effectsIn, open };
+// Fallback only when the Studio editor and the brief leave the look open.
+const editorDefaults = {colors:'#fbc03d,#ffffff,#b7351e',fontRoles:'hero=anton,accent=caveat-brush'};
+module.exports = { editorDefaults, portableAssembly, assemblyStyles, PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, setWords, serifInto, themeOf, themeColors, themeInto, paint, frameOf, inkOn, effectsIn, open };

@@ -12,4 +12,10 @@ for (const [word, file] of Object.entries(files)) {
 const pattern = [...names.keys()].sort((a, b) => b.length - a.length).map(n => n.replaceAll('.', '\\.')).join('|');
 const mentioned = text => [...String(text).matchAll(new RegExp('\\b(' + pattern + ')\\b', 'gi'))].map(m => m[0]);
 const lookup = name => names.get(String(name).toLowerCase());
-module.exports = { lookup, mentioned };
+const sources = require('./sources.json');
+function officialMark(name) {
+  const key = (lookup(name)?.word || String(name)).trim().toLowerCase();
+  const source = Object.hasOwn(sources,key) && sources[key];
+  return source ? { ...source, file: path.resolve(__dirname, source.file) } : null;
+}
+module.exports = { lookup, mentioned, officialMark };

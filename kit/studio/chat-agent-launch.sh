@@ -19,8 +19,6 @@ node -e 'const [cfg, node, mcp, py, dir, port] = process.argv.slice(1); const en
 require("fs").writeFileSync(cfg, JSON.stringify({ mcpServers: { "aigent-talking-head": { type: "stdio", command: node, args: [mcp], env } } }));' \
   "$CFG" "$NODE_BIN" "$ROOT/kit/mcp.mjs" "${PYTHON:-}" "$SDIR" "$PORT"
 PROMPT="$(sed "s/{{PORT}}/$PORT/g" "$ROOT/skills/aigent-studio/chat-agent-prompt.md")"
-PROMPT="$PROMPT
-Required editing rules: $(node -e 'process.stdout.write(JSON.stringify(require(process.argv[1]).load()))' "$ROOT/kit/book-gates/index.cjs")"
 cd "$ROOT" && unset PYTHONPATH
 MODEL_ARGS=(); [ -n "${CLAUDE_MODEL:-}" ] && MODEL_ARGS=(--model "$CLAUDE_MODEL")
 "${CLAUDE:-claude}" -p "$PROMPT" ${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"} --strict-mcp-config --mcp-config "$CFG" \

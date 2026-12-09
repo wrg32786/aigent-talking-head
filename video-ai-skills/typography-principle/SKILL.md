@@ -51,3 +51,5 @@ Act on it as [Designing with Type](../designing-with-type/SKILL.md) says under "
 voice-by-role | role | type-sense:flat title,small title,role,two leads | Resize each role for a clear order of reading. | A consistent hierarchy gives each line a voice.
 consistent-pair | reel | type-sense:too many faces,near twins | Re-pair the roles so the same voices recur. | Consistent faces connect the individual lines.
 ```
+
+A short cursive accent can give a secondary word its own voice. Search `studio_effect_index` for `script-accent` and compare the connected strokes, word height and placement with the reference’s timed title runs. Confirm an OCR guess on its frame. An explicit title word font applies the chosen face only to that word.

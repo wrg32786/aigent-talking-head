@@ -20,9 +20,16 @@ test('raw thumbnail never substitutes for the title composition',t => {
   const card = () => storyboard(root,{job},null).cards[0];
   assert.equal(card().thumb,null);
   const file = join(board,'composed.jpg');
-  writeFileSync(file,'');
+  writeFileSync(file,readFileSync(new URL('../showcase/source/presenter.jpg',import.meta.url)));
   writeFileSync(join(board,'previews.json'),JSON.stringify({sig:sigOf(build),shots:[{n:1,t:1,file}]}));
-  assert.equal(card().thumb,'jobs/sample/build/storyboard/composed.jpg');
+  const thumb = 'jobs/sample/build/storyboard/composed.jpg';
+  assert.equal(card().thumb,thumb);
+  const motion = [{n:1,file:join(board,'lost.webp')}];
+  writeFileSync(join(board,'previews.json'),JSON.stringify({sig:sigOf(build),shots:[{n:1,t:1,file}],motion}));
+  const partial = card();
+  assert.equal(partial.thumb,thumb);
+  assert.deepEqual(partial.motionPreviews,[]);
+  assert.match(partial.motionWarning,/motion/i);
 });
 
 test('a composed title has visible ink over a black take',async t => {

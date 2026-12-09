@@ -21,6 +21,8 @@ const shots = process.argv.includes('--shots') ? process.argv[process.argv.index
 if (shots) mkdirSync(shots, { recursive: true });
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// Recreate automatically applies the reference caption style in the legacy workflow.
+process.env.STUDIO_MODE = 'gated';
 process.env.STUDIO_DIR = SDIR; mkdirSync(SDIR, { recursive: true }); mkdirSync(TD, { recursive: true });
 const C = await import('../kit/studio/core.mjs');
 writeFileSync(join(TD, 'Reel.md'), readFileSync(join(ROOT, 'examples', 'recipes', 'cinematic.Reel.md'), 'utf8'));

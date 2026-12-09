@@ -53,6 +53,7 @@ try {
     assert.ok(!VP.validate(VP.normalize({ content: { bands: { repo: 0.9, captions: 0.1, you: 0.1 } } }), cat).ok, 'band shares have to add up');
   });
 
+  process.env.STUDIO_MODE = 'gated'; // The wizard translates classic picks and pace into automatic draft settings.
   await t('a plan sets the same picks as the same clicks on the classic steps', () => {
     const cases = [
       [{ words: { type: 'kinetic', entrance: 'pop' } }, { picks: { 'captionStyle:kinetic': 'allow', 'captionEntrance:pop': 'allow' } }],

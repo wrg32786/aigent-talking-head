@@ -1,0 +1,50 @@
+// Read reference title geometry and verify that research reminders remain advisory.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {skillText} from '../kit/studio/editor-library.mjs';
+import {layoutFor} from '../kit/studio/ref-titles.mjs';
+import {consultation,record} from '../kit/studio/consulted.mjs';
+test('reference runs keep their own sizes and positions and homework is tracked per reference',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'reference-layout-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const title={start:1,end:3,text:'Two words',band:'top',layer:'behind',build:'pile'};
+  const runs=[{text:'Two',t0:1,t1:3,size:'huge',box:[.1,.2,.4,.18]},{text:'words',t0:1.5,t1:3,size:'small',box:[.2,.3,.2,.05]}];
+  writeFileSync(join(dir,'title-look.json'),JSON.stringify({pairing:'anton'}));
+  writeFileSync(join(dir,'titles.json'),JSON.stringify([title]));
+  writeFileSync(join(dir,'screen-text.json'),JSON.stringify({texts:runs}));
+  const observed=[{studio_effect:'titleBuild:cluster',times:[{start:1,end:3}]}];
+  const layout=layoutFor({dir},{observed});
+  assert.equal(layout.look.pairing,'anton');
+  assert.deepEqual([layout.titles,layout.runs,layout.clusters],[[title],runs,observed]);
+  const check=()=>consultation(dir,{beats:[]},[3,4]);
+  const skill='video-ai-skills/typography-principle/SKILL.md';
+  for(const id of [skill,'kit/studio/ref-titles.mjs','kit/studio/ref-clusters.mjs']) assert.ok(skillText({id}).text);
+  assert.equal(check().nudges.length,3);
+  record(dir,'studio_read_skill',{id:skill},skillText({id:skill}));
+  for(const id of [3,4]) record(dir,'studio_reference_frames',{ref:id},{});
+  record(dir,'studio_get_reference_teardown',{id:3},{teardown:{id:3,extracted:{}},titleLayout:layout});
+  assert.equal(check().nudges.length,1);
+  assert.match(check().nudges[0],/reference 4/);
+  assert.ok(!check().missing.includes(check().nudges[0]));
+  record(dir,'studio_get_reference_teardown',{id:4},{teardown:{id:4,extracted:{}},titleLayout:{...layout,next:16}});
+  assert.match(check().nudges[0],/layoutOffset 16/);
+  record(dir,'studio_get_reference_teardown',{id:4,layoutOffset:16},{teardown:{id:4,extracted:{}},titleLayout:{...layout,offset:16}});
+  assert.deepEqual(check().nudges,[]);
+});
+
+test('a separately observed cursive partner survives a teardown and names a usable face',async()=>{
+  const {default:phrases}=await import('../kit/teardown/phrases.cjs');
+  const {effectDetail,effectsIndex}=await import('../kit/studio/editor-library.mjs');
+  const accent={text:'away',fontClass:'script-accent',box:[.3,.4,.21,.06]};
+  const entry={start:1,end:2,lines:['Travel away'],key:'Travel',accents:[accent]};
+  const read=phrases.validateAgentTitles([entry]);
+  assert.equal(read.ok,true);
+  const title=phrases.withAgent([],read.titles,[])[0];
+  assert.deepEqual(title.accents,[{...accent,size:.06,evidence:'visual read'}]);
+  assert.equal(phrases.validateAgentTitles([{...entry,accents:[{...accent,box:[.9,.9,.5,.5]}]}]).ok,false);
+  for(const face of effectsIndex({q:'script-accent:'}).items) assert.ok(effectDetail(face.id).how.includes('font'));
+  assert.equal(effectDetail('script-accent:allura').family,'Allura');
+});

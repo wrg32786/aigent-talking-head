@@ -1,5 +1,6 @@
 // The effects of a reference: frames to look at, the list the agent saves, the person's choice, the draft gate, the drawn title.
 // Run: node tests/effect-inventory.test.mjs   (parts need ffmpeg, Chrome and Python; each says so and skips without them)
+process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import assert from 'assert';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';

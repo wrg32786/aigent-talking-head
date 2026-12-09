@@ -105,6 +105,7 @@ try {
     const noPlan = fresh(); assert.deepStrictEqual(patch(noPlan, { contentType: 'news' }).errs, []); assert.ok(!noPlan.videoPlan, 'no plan is made for it');
   });
 
+  process.env.STUDIO_MODE = 'gated'; // Changing the kind invalidates a draft that Studio planned.
   ok('a new kind marks a draft the brain planned as out of date; the same kind does not', () => {
     const drafted = () => fresh({ footage: ['inbox/studio/kind-test/take.mp4'], drafted: { key: 'take:x', at: 1 } });
     process.env.STUDIO_BRAIN = '0'; // on by default since v2.0
@@ -122,6 +123,7 @@ try {
     } finally { delete process.env.STUDIO_BRAIN; }
   });
 
+  delete process.env.STUDIO_MODE;
   ok('the kind belongs to its video: a fresh edit and a new video start from the guess', () => {
     const s = fresh({ videoPlan: PLAN.blank() }); patch(s, { contentType: 'opinion' });
     C.resetEdit(s); assert.strictEqual(pickedType(s), null);

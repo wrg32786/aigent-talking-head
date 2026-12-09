@@ -13,6 +13,7 @@ import { tmpdir } from 'os';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
+process.env.STUDIO_MODE = 'gated'; // This fixture starts on Influence and exercises the legacy Copy the look workflow.
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const STATE = mkdtempSync(join(tmpdir(), 'studio-looks-td-test-')), LOOKS = join(STATE, 'looks'), JOB = 'looks-td-test-' + process.pid;
 process.env.STUDIO_DIR = STATE; process.env.LOOKS_DIR = LOOKS;

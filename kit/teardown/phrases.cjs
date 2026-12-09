@@ -37,6 +37,18 @@ function validateAgentTitles(input) {
     const lines = Array.isArray(t.lines) ? t.lines : typeof t.text === 'string' ? t.text.split(LINE_SPLIT) : null;
     if (!lines || lines.length < 1 || lines.length > 3 || !lines.every(str)) return e('lines is 1 to 3 lines of text, each up to 80 letters');
     const o = { start: r2(start), end: r2(end), lines: lines.map(l => l.trim().replace(/\s+/g, ' ')) };
+    if (t.accents != null) {
+      if (!Array.isArray(t.accents) || t.accents.length > 12) return e('accents must be a list of up to 12 observed runs');
+      o.accents = [];
+      for (const a of t.accents) {
+        if (!str(a?.text) || !o.lines.some(l => l.includes(a.text)) || a.fontClass !== 'script-accent')
+          return e('each script-accent run needs its exact visible words');
+        if (!Array.isArray(a.box) || a.box.length !== 4 || !a.box.every(Number.isFinite) ||
+            a.box.some(v => v < 0 || v > 1) || !a.box[2] || !a.box[3] || a.box[0]+a.box[2]>1.001 || a.box[1]+a.box[3]>1.001)
+          return e('accent box must fit the frame in fractional left, top, width and height');
+        o.accents.push({text:a.text,fontClass:a.fontClass,box:a.box,size:a.box[3],evidence:'visual read'});
+      }
+    }
     if (t.key != null && t.key !== '') {
       if (!str(t.key)) return e('key is the key word, as it is written in the lines');
       if (!o.lines.some(l => l.toLowerCase().includes(t.key.trim().toLowerCase()))) return e(`key "${t.key}" is not in one of the lines`);
@@ -194,7 +206,7 @@ function withAgent(ocr, agent, shots, unread = []) {
   return [...kept, ...(agent || []).map((t, i) => {
     const near = (ocr || []).filter(o => o.start < t.end && t.start < o.end).sort((a, z) => (Math.min(z.end, t.end) - Math.max(z.start, t.start)) - (Math.min(a.end, t.end) - Math.max(a.start, t.start)))[0];
     return { n: i + 1, start: t.start, end: t.end, text: t.lines.join(LINE_JOIN), lines: t.lines, key: t.key || null, band: near ? near.band : 'top', y: near ? near.y : null, build: t.build || (near && near.build) || null,
-      effect: t.effect || null, exit: t.exit || null, ...(t.swap ? { swap: t.swap } : {}), ...(t.count ? { count: t.count } : {}), ...(t.font ? { font: t.font } : {}), ...(t.over ? { over: true } : {}), ...(t.glow != null ? { glow: t.glow } : {}),
+      ...(t.accents ? {accents:t.accents} : {}), effect: t.effect || null, exit: t.exit || null, ...(t.swap ? { swap: t.swap } : {}), ...(t.count ? { count: t.count } : {}), ...(t.font ? { font: t.font } : {}), ...(t.over ? { over: true } : {}), ...(t.glow != null ? { glow: t.glow } : {}),
       ...cutFlags(t.start, t.end, shots), conf: 1, fill: near ? near.fill : null, source: 'agent', from: 'agent', state: 'fixed' };
   })].sort((a, z) => a.start - z.start).map((t, i) => ({ ...t, n: i + 1 }));
 }

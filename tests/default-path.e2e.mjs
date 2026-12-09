@@ -12,6 +12,8 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), TMP = mkdtempSync(join(tmpdir(), 'default-path-'));
+// The untouched Cinematic look and automatic B-roll plan are gated defaults.
+process.env.STUDIO_MODE = 'gated';
 process.env.STUDIO_DIR = join(TMP, 'state'); mkdirSync(process.env.STUDIO_DIR); delete process.env.STUDIO_BRAIN;
 const C = await import('../kit/studio/core.mjs'), { autoRun } = await import('../kit/plan-check.mjs');
 let n = 0; const ok = async (m, f) => { await f(); n++; console.log('ok ' + m); };

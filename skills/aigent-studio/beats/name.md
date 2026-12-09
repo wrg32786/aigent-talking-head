@@ -11,7 +11,7 @@ Made by `npm run effects:skills` from kit/beat-hints.json. It fires by itself: n
 ## Call these without being asked
 
 - `fetch_logo`: every product or company named, before you draw anything
-- `capture_page`: its page, when the line is about what it does. It comes up as a page card with its name
+- `capture_page`: its public page when the line names the site. Choose the header for recognition or an anchored offer section for a specific benefit
 - `match_mascot`: a character from the reference
 
 ## Try these first

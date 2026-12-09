@@ -7,6 +7,8 @@
 //       written to jobs/<job>/reel-vN.mp4
 //   node kit/studio/cut-run.mjs cta --name <job> --text "Learn more" [--sub @handle]
 //       a call-to-action end card (graphic cta-card) over the last 3 s of a drafted job's captions.js
+import { excerptRanges } from './approved-excerpt.mjs';
+import { outputsOf } from './core.mjs';
 import { spawnSync } from 'child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
@@ -19,15 +21,28 @@ const die = m => { console.error('error: ' + m); process.exit(1); };
 const ff = args => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdio: ['ignore', 'inherit', 'inherit'] }); if (r.error) die('ffmpeg is missing. Studio shows how to install it in Settings, Setup check.'); if (r.status) die('ffmpeg failed'); };
 const hasAudio = f => /audio/.test(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout || '');
 
-if (cmd === 'extract') {
-  const src = resolve(ROOT, opt('src', '')), out = resolve(ROOT, opt('out', ''));
-  if (!existsSync(src)) die('no such file: ' + opt('src'));
-  const ranges = String(opt('ranges', '')).split(',').map(x => x.split('-').map(Number)).filter(([a, b]) => b > a);
+if (cmd === 'extract' || cmd === 'excerpt') {
+  let src = resolve(ROOT,opt('src','')), out = resolve(ROOT,opt('out',''));
+  let ranges = String(opt('ranges','')).split(',').map(x => x.split('-').map(Number)).filter(([a,b]) => b>a);
+  if (cmd === 'excerpt') {
+    const parent = opt('parent'), build = join(ROOT,'jobs',parent,'build');
+    const video = outputsOf({job:parent})[0];
+    if (!video) die('Render the approved storyboard first.');
+    ranges = excerptRanges(build,JSON.parse(readFileSync(join(build,'cut.json'),'utf8')),src,ranges);
+    if (!ranges.length) die('The selected clip is outside this storyboard. Make a storyboard for those lines first.');
+    src = join(ROOT,video);
+    const dir = join(ROOT,'jobs',opt('name')); mkdirSync(dir,{recursive:true});
+    const version = Math.max(0,...readdirSync(dir).map(f => Number(/^reel-v(\d+)\.mp4$/.exec(f)?.[1] || 0)))+1;
+    out = join(dir,'reel-v'+version+'.mp4');
+  }
+  if (!existsSync(src)) die('Source media is missing.');
   if (!ranges.length) die('--ranges: start-end pairs in seconds, comma separated');
   mkdirSync(dirname(out), { recursive: true });
   const audio = hasAudio(src), parts = [], labels = [];
   ranges.forEach(([a, b], k) => {
-    parts.push(`[0:v]trim=${a}:${b},setpts=PTS-STARTPTS[v${k}]`); labels.push(`[v${k}]`);
+    const size = {'16:9':[1920,1080],'1:1':[1080,1080],'9:16':[1080,1920],'4:5':[1080,1350]}[opt('aspect')];
+    const fit = size ? `,scale=${size.join(':')}:force_original_aspect_ratio=decrease,pad=${size.join(':')}:(ow-iw)/2:(oh-ih)/2,setsar=1` : '';
+    parts.push(`[0:v]trim=${a}:${b},setpts=PTS-STARTPTS${fit}[v${k}]`); labels.push(`[v${k}]`);
     if (audio) { parts.push(`[0:a]atrim=${a}:${b},asetpts=PTS-STARTPTS,afade=t=in:d=0.01,afade=t=out:st=${Math.max(0, b - a - 0.01)}:d=0.01[a${k}]`); labels.push(`[a${k}]`); }
   });
   const graph = parts.join(';') + `;${labels.join('')}concat=n=${ranges.length}:v=1:a=${audio ? 1 : 0}[v]${audio ? '[a]' : ''}`;

@@ -1,6 +1,7 @@
 // Colors to pick from: two to four named palettes as swatches in the chat, one from each reel with the way its color runs down the letters, and
 // the colors the person used before. Their pick sets the color of each title role (kit/studio/palettes.mjs, kit/palette_read.py).
 // Run: node tests/palettes.test.mjs   (the gradient needs ffmpeg, Chrome and Python with OpenCV; it says so and skips without them)
+process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import assert from 'assert';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';

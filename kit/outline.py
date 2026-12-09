@@ -128,7 +128,7 @@ def compose(job):
     Prints, for each shot, how much of the letters behind the person the person covers (0 to 1), or null."""
     from PIL import Image, ImageDraw, ImageFont
     import cv2
-    fn, hid = None, []
+    fn, detector, hid = None, None, []
     for s in job["shots"]:
         hid.append(None)
         im = Image.open(s["picture"]).convert("RGBA").resize((540, 960))
@@ -143,6 +143,29 @@ def compose(job):
                 ink = np.asarray(back.getchannel("A")) > 128
                 if 150 < ink.sum() < ink.size * 0.5:  # more than that is a scene behind the person, not letters
                     hid[-1] = round(float((ink & (m > 128)).sum()) / float(ink.sum()), 3)
+                zone, box = s.get("zone"), s.get("headBox")
+                if s.get("titleInk") and not box:
+                    # A revised cut can put a sample between tracked faces. Measure this picture directly.
+                    import facezone as F
+                    from head_top import regions
+                    if not m.any():
+                        box = dict.fromkeys(("x0", "y0", "x1", "y1"), 0)
+                    else:
+                        detector = detector or cv2.FaceDetectorYN.create(F.YUNET, "", (F.AW, F.AH), 0.6, 0.3, 20)
+                        face = F.pick(detector.detect(cv2.cvtColor(np.asarray(base), cv2.COLOR_RGBA2BGR))[1], None)
+                        if face is not None:
+                            zone = F.zone_of(face)
+                            measured = regions(m > 128, zone)
+                            head = (measured or {}).get("head") or [zone[0], min(zone[1], zone[4]), zone[2], zone[3]]
+                            box = dict(zip(("x0", "y0", "x1", "y1"), head))
+                if s.get("titleInk"):
+                    from title_occlusion import anatomy, report
+                    parts = anatomy(m > 128, zone, box)
+                    titles = [report(title, parts) for title in s["titleInk"]]
+                    if not box:
+                        for title in titles:
+                            title["overlap"] = None
+                    hid[-1] = {"covered": hid[-1], "titles": titles}
                 base.putalpha(Image.fromarray(cv2.GaussianBlur(m, (0, 0), 1.2)))
                 im.alpha_composite(base)
             except (Exception, SystemExit) as e:

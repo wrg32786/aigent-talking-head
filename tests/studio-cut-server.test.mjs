@@ -153,7 +153,9 @@ try {
     const r = await req('/api/state', { point: POINT }); assert.strictEqual(r.status, 200); assert.strictEqual(r.state.point, POINT); assert.strictEqual(r.cut.point, POINT);
     assert.ok(r.pieces.pieces.filter(x => x.fits).length >= 3); assert.strictEqual(r.pieces.point, POINT);
     assert.strictEqual((await req('/api/edit')).point, POINT, 'get_edit reads it'); assert.strictEqual((await req('/api/cut')).point, POINT, 'get_cuts reads it');
+    assert.equal(r.edit.from.mode, 'take', 'the original take until lines are selected');
     const ch = await req('/api/pieces', { choose: true }); assert.match(ch.note, /^Picked \d+ lines, \d+ s, for your clip/); assert.ok(Object.values(ch.pieces.combo.reasons).some(x => x.includes(PT.FITS)));
+    assert.equal(ch.edit.from.mode, 'pieces');
     assert.match(ch.edit.from.text, /^our \d+ best lines?, \d+ s$/, 'Your edit says lines: ' + ch.edit.from.text);
   });
   await t('server: a new point finds the suggested clips again and keeps what you dropped', async () => {

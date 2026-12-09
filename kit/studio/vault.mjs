@@ -213,7 +213,7 @@ function addFile(src, m) {
   const rights = RIGHTS.includes(m.rights) ? m.rights : m.mine ? 'mine' : rightsOf(source);
   const it = { id, file: rel, name: m.title ? String(m.title).slice(0, 80) : name, source, kind: IMAGE.test(name) ? 'image' : 'video', rights,
     license: m.license || (source === 'upload' || source === 'screen' ? LICENSES.own : source === 'agent' ? LICENSES.agent : source === 'capture' ? LICENSES.capture : source === 'run' ? LICENSES.run : { name: 'unknown', url: null }),
-    author: m.author || null, sourceUrl: m.sourceUrl || null, from: m.sourceUrl && source === 'capture' ? { type: 'link', url: m.sourceUrl, site: siteOf(m.sourceUrl), what: 'page' } : { type: 'file' },
+    author: m.author || null, sourceUrl: m.sourceUrl || null, from: m.sourceUrl && source === 'capture' ? { type: 'link', url: m.sourceUrl, site: siteOf(m.sourceUrl), what: 'page', ...(m.exact ? {exact:true} : {}) } : { type: 'file' },
     tags, brand: brandList(m.brand), ...(m.describe ? { describe: String(m.describe).slice(0, 300) } : {}), ...meta, bytes, hash, thumb: thumbOf(file, id), frames: framesOf(file, id), addedAt: new Date().toISOString(),
     ...(source === 'capture' ? { captured: new Date().toISOString() } : {}),
     ...(m.prompt ? { prompt: String(m.prompt).slice(0, 500) } : {}), ...(m.provider ? { provider: m.provider, model: m.model || null } : {}), ...(m.extId ? { extId: String(m.extId) } : {}),

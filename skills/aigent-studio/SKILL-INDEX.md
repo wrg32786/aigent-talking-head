@@ -52,6 +52,14 @@ Ids for `studio_plan_video` and `set_word_edits`; the `spoken:` ones go on after
 - **cta** (the ask at the end): effect:comment-box, effect:tap, effect:pastel-word, effect:apple-toggles, effect:led-sign, effect:slow-push, effect:place-in-grid, effect:tape-label, spoken:comment-rain, titleStyle:hero-word, titleLayer:front, graphic:checklist, graphic:sticker-pop, graphic:price-tag, graphic:cta-card, graphic:logo-bug, graphic:cta-button, graphic:end-card
 - **transition** (the cut between two parts): effect:uninstall, effect:rabbit-hole, effect:dot-reveal, spoken:letter-window, spoken:paper-rip, spoken:dust-away, graphic:chapter-card, transition:glitch, transition:cut, transition:match-cut, transition:zoom-punch, transition:shake, transition:glitch-slice, transition:whip-pan, transition:zoom-blur, transition:zoom, transition:whip, transition:whip-right, transition:swipe-up, transition:swipe-down, transition:cover-left, transition:cover-right, transition:cover-up, transition:reveal-left, transition:reveal-right, transition:wipe, transition:wipe-right, transition:wipe-up, transition:wipe-down, transition:luma-wipe, transition:crossfade, transition:dissolve, transition:fade-fast, transition:fade-slow, transition:film, transition:dip, transition:flash, transition:iris, transition:iris-close, transition:circle-crop, transition:doorway, transition:barn-door, transition:pixelate, transition:blur, transition:radial, transition:squeeze, transition:slice, transition:slats, transition:checkerboard, transition:wind, transition:warp, transition:distance, transition:light-leak, transition:news-ribbon, transition:torn-paper, transition:film-burn
 
+## Reviewing the storyboard
+
+For a public offer page, search `page:still`, `page:scroll` or `page:zoom`. Target the terms, included list or join button by text, selector or document box. Inspect the landing at phone size. [Offer capture](topics/broll.md#capture-an-offer)
+
+For a moving cue, open the `preview:motion` brush and play the card’s labelled loop. For mixed type, search `script-accent`. For behind titles, read the event’s per-word matte report.
+
+For a named product, search `brand-mark:` in the effect index. Compare the owner’s silhouette at the intended screen size. `fetch_logo` accepts `style` of `extruded`, `glass`, `badge` or `raised`. Each returns a PNG, its source and a placement you can choose. A wide wordmark may need more width.
+
 ## One line per effect skill
 
 The whole skill is `effects/<name>.md` in this folder.

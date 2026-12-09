@@ -17,6 +17,7 @@ import { fileURLToPath } from 'url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
+process.env.STUDIO_MODE = 'gated'; // Automatic reference styling belongs to the legacy planner.
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const STATE = mkdtempSync(join(tmpdir(), 'studio-refstyle-test-')), SDIR = join(STATE, 'studio'), DL = join(STATE, 'downloads'), JOB = 'refstyle-test-' + process.pid;
 process.env.STUDIO_DIR = SDIR;
@@ -117,5 +118,5 @@ try {
   srv.kill(); media.close();
   rmSync(STATE, { recursive: true, force: true });
   rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true }); rmSync(join(ROOT, 'teardown-in', 'studio', JOB), { recursive: true, force: true });
-  rmSync(join(ROOT, 'teardowns', 'studio', JOB), { recursive: true, force: true }); rmSync(join(ROOT, 'packs', 'local', `ref-${JOB}`), { recursive: true, force: true });
+  rmSync(join(ROOT, 'teardown', `studio-${JOB}-r1`), { recursive: true, force: true }); rmSync(join(ROOT, 'packs', 'local', `ref-${JOB}`), { recursive: true, force: true });
 }

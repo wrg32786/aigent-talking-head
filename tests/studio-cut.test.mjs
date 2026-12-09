@@ -43,7 +43,7 @@ const llm = http.createServer((req, res) => {
   });
 });
 await new Promise(r => llm.listen(0, '127.0.0.1', r));
-const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '120', STUDIO_AGENT_CLIENT: '',
+const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', STUDIO_MODEL: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '120', STUDIO_AGENT_CLIENT: '',
   STUDIO_TEARDOWN: 'tests/fixtures/fake-teardown.mjs', FAKE_TEARDOWN_HOLD: STATE, // with the fail file below: an uploaded reference is never really broken down here
   STUDIO_AUTOREAD: '0' }; // these tests press Find themselves; the read on landing has its own test (tests/studio-read-on-land.test.mjs)
 writeFileSync(join(STATE, 'fail'), '');
@@ -174,7 +174,9 @@ try {
     c = (await req('/api/cut/edit', { id: 'm1', move: -1 })).j.cut; assert.strictEqual(c.candidates[c.candidates.length - 2].id, 'm1');
     c = (await req('/api/cut/edit', { id: 'm1', remove: true })).j.cut; assert.ok(!c.candidates.some(x => x.id === 'm1'));
     assert.strictEqual((await req('/api/cut/edit', { id: 'nope', keep: true })).status, 404);
-    assert.strictEqual((await req('/api/cut/render', { ids: [] })).status, 400, 'nothing to render');
+    const empty = await req('/api/cut/render', { ids: [] });
+    assert.strictEqual(empty.status, 400);
+    assert.strictEqual(empty.j.error, 'keep at least one clip');
   });
   const call = async (name, args) => { const r = await client.callTool({ name, arguments: args }); assert.ok(!r.isError, name + ': ' + JSON.stringify(r.content)); return r.structuredContent; };
   await t('MCP: set_output, get_cuts and set_cuts; the agent\'s picks are labelled with its name', async () => {

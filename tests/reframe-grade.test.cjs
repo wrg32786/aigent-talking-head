@@ -40,7 +40,7 @@ t('no reference: a small, far-off face is framed with headroom, a closer take st
   const segs = [{ file: 'none.mp4', in: 0, out: 2 }];
   RC.frameSubject({ segs, build: dir, python: path.join(dir, 'no-python'), log: () => {} }); assert.deepStrictEqual(segs, [{ file: 'none.mp4', in: 0, out: 2 }]);
   // any edit with no reference shots and no Look, a recipe without --recut too
-  assert.ok(/if \(!RECUT && !flag\('no-reframe'\)\) RC\.frameSubject/.test(fs.readFileSync(path.join(KIT, 'reel.cjs'), 'utf8')));
+  assert.ok(/if \(!authored && !RECUT && !flag\('no-reframe'\)\) RC\.frameSubject/.test(fs.readFileSync(path.join(KIT, 'reel.cjs'), 'utf8')));
 });
 t('no reference: the move-in is decided once for the whole edit, so no cut jumps between framed and as filmed', () => {
   // two files either side of the "small" line, with noisy measures: one crop, the same on every segment

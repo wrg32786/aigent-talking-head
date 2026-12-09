@@ -11,7 +11,8 @@
 import { readFileSync, writeFileSync, existsSync, renameSync } from 'fs';
 import { createHash } from 'crypto';
 
-export const gateOn = () => /^(1|on|true|yes)$/i.test(String(process.env.STUDIO_TX_SIGNOFF || ''));
+import { gated } from './editor-mode.mjs';
+export const gateOn = () => gated() && /^(1|on|true|yes)$/i.test(String(process.env.STUDIO_TX_SIGNOFF || ''));
 export const sig = words => createHash('sha1').update(JSON.stringify((words || []).map(w => [+(+w[0]).toFixed(2), +(+w[1]).toFixed(2), String(w[2])]))).digest('hex').slice(0, 16);
 export const fileOf = txFile => String(txFile).replace(/\.tx\.json$/, '') + '.tx.review.json';
 const r2 = x => +(+x).toFixed(2);

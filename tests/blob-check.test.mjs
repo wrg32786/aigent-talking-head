@@ -40,6 +40,7 @@ try {
     assert.ok(ink[0] > 1e6 && ink[0] === ink[1], `a heavier weight of a font that has one weight is the same letters: ${ink}`); await p.close();
   });
 
+  process.env.STUDIO_MODE = 'gated'; // Unreadable text vetoes legacy sign-off.
   await t("a scene of the agent's is checked too, and a card with a blob is not ready before it is fixed", () => {
     const scene = (start, css, text = 'GOOD GEAR') => ({ start, end: start + 1, mode: 39, scene: 'ref-x' + start, html: `<div>${text}</div>`, css: `div{position:absolute;left:0;right:0;top:300px;text-align:center;font:900 170px Arial;color:#f2b632;${css}}`, seconds: 1, x: 0, y: 0, w: 1, h: 1, layer: 'front' });
     const { flags } = draw({ flips: [scene(0, 'text-shadow:0 4px 18px rgba(0,0,0,.35)'), scene(1, '-webkit-text-stroke:22px #000;paint-order:stroke fill'), scene(2, '-webkit-text-stroke:8px #f2b632'), scene(3, 'letter-spacing:-22px')] }, 4);
@@ -48,6 +49,7 @@ try {
     assert.ok(SB.status(work, 'j', [{ ...card, problems: [] }])[0].ready, 'and it is, once they are gone');
   });
 
+  delete process.env.STUDIO_MODE;
   await t('words that grow in a scene are as sharp as words of that size', async () => {
     const { sceneFrames } = await import('../kit/studio/broll-make.mjs'), SC = require('../kit/scenes.cjs'), css = { own: 'font:900 200px Arial', grown: 'font:900 40px Arial;will-change:transform;animation:g .4s forwards}@keyframes g{from{transform:scale(1)}to{transform:scale(5)}' };
     const p = await br.newPage(), soft = {}, jobs = Object.entries(css).map(([k, c]) => ({ k, page: SC.page({ html: '<div>GOOD</div>', css: `body{display:grid;place-items:center;color:#fff}div{${c}}` }, ''), w: 1080, h: 400, seconds: 0.5, dir: join(work, k) })), F = await sceneFrames(jobs);

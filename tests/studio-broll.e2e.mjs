@@ -1,3 +1,4 @@
+import {approveBoard} from './fixtures/approve-board.mjs';
 // The B-roll step (step 5 of 8, #step=broll) and API keys in a real Chrome, on synthetic media only, with mock Pexels and Higgsfield servers
 // (no real keys, no network):
 // - the lane: beats from a draft (tests/fixtures/fake-reel.mjs), upload onto a beat, full cutaway, split top panel and
@@ -84,7 +85,11 @@ const browser = patient(await chromium.launch({ executablePath: findChrome(), ar
 try {
   await api('/api/settings', { chat: { backend: 'keywords' } });
   await api('/api/state', { job: JOB, sound: { sfx: 'off' }, music: { bed: 'none' } });
-  assert.ok((await upload('footage', TAKE, 'take.mp4')).path);
+  const take = (await upload('footage', TAKE, 'take.mp4')).path;
+  assert.ok(take);
+  const lines = ['Editing used to eat my whole weekend.', 'Now the dashboard shows every sale.', 'Revenue doubled in three months.'];
+  const words = lines.flatMap((text,n) => text.split(' ').map((w,i) => [4*n+.2+i*.45,4*n+.55+i*.45,w]));
+  writeFileSync(join(ROOT,dirname(take),'clips.json'),JSON.stringify({clips:[{file:take.split('/').at(-1),words}]}));
   const errs = [];
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['camera', 'microphone'] });
   const pg = await ctx.newPage();
@@ -202,6 +207,7 @@ try {
     await until(async () => { const b = await beatOf(2); return b.slot && b.slot.clip.id !== before && b.slot.clip.source === 'screen'; }, 30000);
   });
   await t('render: the lane goes into cut.json with placements, and credits.txt is written next to the reel', async () => {
+    await approveBoard(url, env);
     const r = await api('/api/render', {}); assert.ok(!r.error, r.error); const v = await waitTask(); assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task && v.task.lines.slice(-5)));
     const cut = JSON.parse(readFileSync(join(ROOT, 'jobs', JOB, 'build', 'cut.json'), 'utf8'));
     const places = cut.inserts.map(x => x.place).sort(); assert.ok(places.includes('top') && places.includes('full'), JSON.stringify(cut.inserts));

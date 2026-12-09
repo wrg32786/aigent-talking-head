@@ -3,7 +3,7 @@
 // button, kept pauses, and a render whose cancel lands after it finished ends done.
 // Run: node tests/studio-session.test.mjs   (npm run check runs it too)
 import assert from 'assert';
-import { spawn, spawnSync } from 'child_process';
+import { spawn } from 'child_process';
 import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname } from 'path';
@@ -14,7 +14,7 @@ import { setTimeout as sleep } from 'timers/promises';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(import.meta.url);
 const STATE = mkdtempSync(join(tmpdir(), 'studio-session-'));
-const FAKE_LOG = join(STATE, 'ytdlp.log'), FAKE_MP4 = join(STATE, 'fake.mp4');
+const FAKE_LOG = join(STATE, 'ytdlp.log'), FAKE_MP4 = join(ROOT, 'kit/example/demo-reel/demo-reel.mp4');
 // the downloader reads these when it loads: a "Python" without instaloader (node refuses -c and -m), a stand-in yt-dlp
 process.env.STUDIO_DIR = STATE;
 process.env.PYTHON = process.execPath;
@@ -46,6 +46,7 @@ try {
     assert.strictEqual(C.applyPatch(s, { asIs: true }).noop, false);
     assert.strictEqual(C.applyPatch(s, { asIs: true }).noop, true);
     assert.strictEqual(C.applyPatch(s, { say: 'hi' }).noop, false, 'a chat line is not a change request');
+    C.applyPatch(s, {music:{bed:'auto'}});
     assert.strictEqual(C.applyPatch(s, { music: { bed: 'none' } }).noop, false);
     assert.strictEqual(C.applyPatch(s, { music: { bed: 'none' } }).noop, true);
     const st = C.defaultState(); st.job = JOB; st.asIs = true; C.save(st);
@@ -98,8 +99,6 @@ try {
   });
   const F = await import('../kit/studio/fetch.mjs');
   if (process.platform !== 'win32') await t('Instagram: no instaloader, so yt-dlp fetches it, with no config and no cookies', async () => {
-    if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0) spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=90x160:rate=24:duration=1', '-pix_fmt', 'yuv420p', FAKE_MP4]);
-    else { const b = Buffer.alloc(4096); b.writeUInt32BE(32, 0); b.write('ftypisom', 4); writeFileSync(FAKE_MP4, b); }
     const tl = F.tools({ fresh: true }); assert.strictEqual(tl.instaloader, false); assert.ok(tl.ytdlp);
     assert.strictEqual(F.missingFor(F.classify('https://www.instagram.com/reel/ABC123xyz/')), null);
     assert.ok(F.missingFor(F.classify('https://www.instagram.com/reel/ABC123xyz/'), { ytdlp: null, instaloader: false }));

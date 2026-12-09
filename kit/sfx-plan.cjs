@@ -21,6 +21,16 @@ function lookup(id, man) {
   return (M.sounds || []).find(s => s.id === id) || null;
 }
 
+// Pack placements name a peak on the edit clock. Other placement ids can credit
+// legacy samples already supplied by the cut.
+function timedPlacements(beat) {
+  return (beat.placements || []).flatMap(p => {
+    if (p.kind !== 'SFX' || !Number.isFinite(p.at)) return [];
+    const id = p.id.replace(/^sfx:/,'');
+    return lookup(id) ? [{id,at:p.at,plan:true}] : [];
+  });
+}
+
 // Errors (fail check) and notes (warnings).
 function validateManifest(man) {
   const M = man || loadManifest();
@@ -127,4 +137,4 @@ function planHits(effects, opts = {}) {
   return rows;
 }
 
-module.exports = { CATEGORIES, MANIFEST, loadManifest, lookup, soundPath, validateManifest, defaultMap, planHits };
+module.exports = { CATEGORIES, MANIFEST, loadManifest, lookup, timedPlacements, soundPath, validateManifest, defaultMap, planHits };

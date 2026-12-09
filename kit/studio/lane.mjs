@@ -7,6 +7,7 @@
 // over its top edge (kit/split.cjs)
 // card (1.28.0): a framed panel under your face, drawn as a screen card in the overlay (kit/broll-slots.cjs flipOf)
 // stacked-bands: the clip above and below you, your face in a band across the middle; flicker: the clip strobes in, then holds (kit/broll-places.cjs)
+import { gated } from './editor-mode.mjs';
 import BS from '../broll-slots.cjs';
 export const PLACES = ['full', 'top', 'pip', 'frame', 'card', 'stacked-bands', 'flicker'];
 export const PLACE_LABEL = { full: 'Full cutaway', top: 'Split top panel', pip: 'Picture in picture', frame: 'Framed cards', card: 'Panel under you', 'stacked-bands': 'Bands round you', flicker: 'Flicker in' };
@@ -16,7 +17,7 @@ const r2 = x => +(+x).toFixed(2);
 // a page they captured (not a picture by its own address): over the talking take it is always a split, the page on the top half and the person
 // below, the head in front of its edge, whatever place was asked. Loop 4e: put on full, a tall phone page showed as a small strip on black
 export const isPage = c => !!(c && c.kind === 'image' && c.from && c.from.what === 'page' && !/\.(jpe?g|png|webp|gif)([?#]|$)/i.test(c.sourceUrl || ''));
-export const placeFor = (c, asked) => (isPage(c) ? 'top' : asked);
+export const placeFor = (c, asked) => (isPage(c) && (!asked || gated() && !c.from.exact) ? 'top' : asked);
 export const PAGE_SPLIT = 'A page over you is always a split screen: the page fills the top half, you stay in the bottom half with your head in front of its edge.';
 
 export function beats(cut, caps) {
@@ -64,7 +65,7 @@ export function inserts(slots, bts, clipOf, pathOf) {
     const rs = b.ref && b.ref.slot ? b.ref.slot : null;
     out.push({ file: pathOf(c), at: t.at, dur: t.dur, in: c.kind === 'image' ? 0 : t.in, place: placeFor(c, PLACES.includes(sl.place) ? sl.place : rs?.kind === 'split' ? BS.placeOf(rs) : 'full'), ...(sl.box ? { box: sl.box } : {}), ...(sl.region ? { region: sl.region } : {}), ...(c.kind === 'image' ? { image: true } : {}), beat: b.n, clip: c.id, studio: true, ...(c.source === 'agent' ? { card: true } : {}), // a made card has its own text: titles stay off it (kit/overlay.html)
       ...(OWN.has(c.source) ? { own: true } : {}), // a file they put in themselves: the people in it are theirs to show (kit/clean-still.mjs)
-      ...(isPage(c) ? { page: { name: c.name, url: c.sourceUrl } } : {}), // a captured page, not a picture by its own address: it is shown as a page card (kit/page-card.mjs)
+      ...(c.from?.what === 'page' && c.from.exact || isPage(c) && !gated() ? { fit: 'whole' } : isPage(c) ? { page: { name: c.name, url: c.sourceUrl } } : {}), // a captured page, not a picture by its own address: it is shown as a page card (kit/page-card.mjs)
       // a fast run goes to the render as its own clips: kit/reel.cjs cuts them again on the real beats of the bed
       // (kit/fastrun.cjs), starting on the beat nearest this spot. The library clip is the preview, and what plays if
       // one of its clips is gone. It is shown whole.

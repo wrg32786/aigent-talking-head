@@ -78,7 +78,8 @@ try {
     const words = [{ start: -0.1, word: 'Claude' }, { start: 2, word: 'STARLINK' }, { start: 2.3, word: 'MINI' }, { start: 5.1, word: 'GitHub' }];
     const { flips, files } = BR.plan(words, [], { dir: DIR, titles: [{ start: 0, end: 1, mode: 7, text: 'Claude' }], total: 3 });
     assert.deepStrictEqual(flips.map(f => [f.brand, f.start, f.end]), [['Claude', 0, 0.9], ['Starlink', 2, 3]]);
-    assert.ok(flips[0].x < 0.5 && files[flips[0].logo] === mark.icon);
+    assert.equal(flips[0].x, undefined, 'the layout places this mark against measured headline ink');
+    assert.equal(files[flips[0].logo], mark.icon);
     assert.ok(flips[1].standIn && files[flips[1].logo].endsWith('kubai/satellite.svg'));
     assert.strictEqual(LG.logoFor(JOB, 'STARLINK MINI').standIn, true);
     const Q = { beats: [{ said: 'STARLINK MINI', fires: [{ id: 'graphic:app-label', say: 'STARLINK MINI', why: 'satellite service' }], moments: ['name'] }] };

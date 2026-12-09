@@ -57,3 +57,5 @@ Good type does not call attention to itself: it carries the message. Choose a fa
 title-hierarchy | role | type-sense | Resize or space the title roles so the main word reads first. | Display and reading faces serve different jobs at phone size.
 pair-contrast | reel | type-sense:near twins,close accent,role | Re-pair the faces by weight, width, posture or texture. | A deliberate contrast distinguishes reading text from display type.
 ```
+
+A short cursive accent can give a secondary word its own voice. Search `studio_effect_index` for `script-accent` and compare the connected strokes, word height and placement with the reference’s timed title runs. Confirm an OCR guess on its frame. An explicit title word font applies the chosen face only to that word.
