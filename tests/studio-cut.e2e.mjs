@@ -60,7 +60,6 @@ for (let n=0,t=0.4;t<109;n++) {
 }
 writeFileSync(TXW, JSON.stringify({ 'long-take': {duration:112,words:cameraWords}, 'synthetic-speech': { duration: 9, words: [[1.0, 1.6, 'One'], [1.75, 2.25, 'two.'], [3.3, 4.0, 'Three'], [4.1, 5.1, 'four.'], [6.3, 6.7, 'Five'], [6.8, 7.5, 'six.']] } }));
 const env = { ...process.env, FAKE_REEL_EDIT:'transcript', FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '300', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs',
-  STUDIO_TEARDOWN: 'tests/fixtures/fake-teardown.mjs', // Pull script uses the transcript of the reference.
   STUDIO_AUTOREAD: '0' }; // this test presses Show transcript and Find the clips itself; the read on landing has its own test (tests/studio-read-on-land.test.mjs)
 let srv;
 async function startStudio(mode) {
@@ -263,6 +262,15 @@ try {
     assert.ok(cj.precut && e1 && Array.isArray(e1.words) && e1.words.length && Math.abs(e1.dur - want) < 0.05, JSON.stringify(e1).slice(0, 300));
     await pg.waitForSelector('#cut-outputs figure');
     assert.strictEqual(await pg.$$eval('#cut-outputs figure', x => x.length), 3);
+    // plain clips: each kept cut joined as it is, no reel edit
+    const plain = join(ROOT, 'inbox', 'studio', JOB, 'cuts', 'c1.mp4'), reelLog = join(ROOT, 'jobs', `${JOB}-c1`, 'fake-reel.log'), logBefore = readFileSync(reelLog, 'utf8');
+    rmSync(plain);
+    await pg.click('#exp-plain'); await pg.waitForSelector('#exp-plain[aria-pressed="true"]'); await pg.click('#exp-clips'); await pg.waitForSelector('#exp-clips[aria-pressed="false"]');
+    await pg.click('#render');
+    const pv = await waitTask(); assert.strictEqual(pv.task.status, 'done', JSON.stringify(pv.task).slice(0, 800));
+    assert.ok(existsSync(plain) && Math.abs(+probe(plain).format.duration - want) < 0.6, 'the plain clip');
+    assert.strictEqual(readFileSync(reelLog, 'utf8'), logBefore, 'a plain clip does not run the reel edit');
+    if (shots) { await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(300); await shot(pg, '#s-render', 'finish-pieces.png'); }
     await api('/api/state', { finish: { reel: true, clips: false, plain: false } });
   });
   await t('long form: a clip through the real 16:9 pass is 1920x1080; an ad gets the CTA end card and tighter cuts', async () => {
