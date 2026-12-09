@@ -8,7 +8,7 @@ from mathutils import Matrix, Vector
 from pathlib import Path
 import sys
 
-spec = json.loads(Path(sys.argv[-1]).read_text())
+spec = json.loads(Path(sys.argv[-1]).read_text(encoding="utf-8"))
 style = spec["style"]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene

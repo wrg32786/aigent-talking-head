@@ -27,14 +27,14 @@ def pack(folder, picture, dst):
         files[f.as_uri()] = str(f)
         if name not in ('gfx.js','fonts.js'):
             continue
-        for url in set(re.findall(r'file:///[^"\s]+', f.read_text())):
+        for url in set(re.findall(r'file:///[^"\s]+', f.read_text(encoding="utf-8"))):
             p = Path(unquote(urlsplit(url).path)).resolve()
             if not any(p.is_relative_to(parent) for parent in [KIT/'fonts',folder/'gfx']) or p.suffix.lower() not in {'.ttf','.woff2','.otf','.png','.jpg','.webp'}:
                 raise ValueError('Unsupported external preview asset')
             files[url] = str(p)
     with tempfile.TemporaryDirectory() as tmp:
         manifest = Path(tmp)/'page.json'
-        manifest.write_text(json.dumps(dict(page=(folder/'overlay.html').as_uri(),assets=files)))
+        manifest.write_text(json.dumps(dict(page=(folder/'overlay.html').as_uri(),assets=files)), encoding="utf-8")
         pack_page(manifest,dst)
     with zipfile.ZipFile(dst,'a') as archive:
         archive.write(picture,'picture.mp4')
@@ -106,7 +106,7 @@ def spoken_frames(frames, opts, folder):
     from PIL import Image
     start = opts['times'][0]
     plan = {'effects':[{**e,'start':e['start']-start,'end':e['end']-start} for e in opts['spoken']]}
-    (folder/'spoken.json').write_text(json.dumps(plan))
+    (folder/'spoken.json').write_text(json.dumps(plan), encoding="utf-8")
     for i, im in enumerate(frames):
         im.save(folder/f'input-{i:03}.png')
     src = folder/'spoken.mp4'
@@ -122,4 +122,4 @@ if __name__ == '__main__':
     if sys.argv[1]=='pack':
         pack(*sys.argv[2:])
     else:
-        render(sys.argv[2],sys.argv[3],json.loads(Path(sys.argv[4]).read_text()),sys.argv[5])
+        render(sys.argv[2],sys.argv[3],json.loads(Path(sys.argv[4]).read_text(encoding="utf-8")),sys.argv[5])
