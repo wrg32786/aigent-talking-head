@@ -126,7 +126,7 @@ try {
     client = new Client({ name: 'conflicts-test', version: '1.0.0' });
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'kit', 'mcp.mjs')], cwd: ROOT, env: { ...process.env, STUDIO_DIR: SDIR, STUDIO_PORT: '1' } }));
     const tool = (await client.listTools()).tools.find(x => x.name === 'studio_set_selections');
-    assert.ok(/caption entrances only move Kinetic captions/.test(tool.description)); assert.ok(tool.inputSchema.properties.switchFor && tool.inputSchema.properties.undoChange);
+    assert.match(tool.description, /caption entrances only move Kinetic captions/i); assert.ok(tool.inputSchema.properties.switchFor && tool.inputSchema.properties.undoChange);
     const call = async args => { const r = await client.callTool({ name: 'studio_set_selections', arguments: args }); return { err: r.isError, body: r.isError ? r.content[0].text : (r.structuredContent || JSON.parse(r.content[0].text)) }; };
     assert.ok(!(await call({ picks: { 'captionEntrance:typewriter': 'allow' } })).err);
     const off = await call({ picks: { 'captionStyle:one-word': 'allow' } });
