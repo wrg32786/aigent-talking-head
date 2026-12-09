@@ -4,7 +4,7 @@
 import { appendFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import marks from '../brand-marks/index.cjs';
 import { effectIds } from './editor-library.mjs';
-import { creditProblem, referenceId } from './decision-credit.mjs';
+import { creditProblem, iconNames, referenceId } from './decision-credit.mjs';
 import { join } from 'node:path';
 
 const file = dir => join(dir,'storyboard','consulted.jsonl');
@@ -17,6 +17,7 @@ export function record(dir, tool, a, result, active) {
     kind = 'effects'; item = a.q || 'full catalog';
     if (!a.q) { seen = result.items?.length || 0; total = result.total; }
   } else if (tool === 'studio_get_effect') { kind = 'effect'; item = a.id;
+  } else if (tool === 'find_icon') { kind = 'icons'; item = a.q || (a.names || []).join(', ');
   } else if (tool === 'find_reference_recipes') {
     references = a.id ? [String(a.id)] : (result.results || []).map(r => String(r.id));
     kind = 'recipes'; item = a.id || a.text || [].concat(a.topics || a.style || 'reference library').join(', ');
@@ -78,6 +79,8 @@ export function consultation(dir, plan, references = []) {
   if (plan?.beats?.some(b => marks.mentioned(b.said || '').length || [...(b.placements || []),...(b.fires || [])].some(f => /brand|logo|app-label|mark-in-relief/i.test([f.id,f.kind,f.logo,f.brand,f.fields?.scene,f.scene].join(' ')))) &&
       !trail.some(r => String(r.item).startsWith('brand-mark:')))
     nudges.push('Check the owner mark and compare the raised tile, extruded, glass and badge brushes at the intended size.');
+  if (plan?.beats?.some(b => [...(b.placements || []),...(b.fires || [])].some(p => iconNames(p.source))) && !trail.some(r => r.kind === 'icons'))
+    nudges.push('Search the Lucide icons with find_icon and compare candidates on a sheet before settling on one.');
   const captures = join(dir,'assets','pages');
   let entries = [];
   try { entries = readdirSync(captures); } catch (e) { if (e.code !== 'ENOENT') throw e; }

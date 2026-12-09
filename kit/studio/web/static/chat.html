@@ -272,7 +272,7 @@ document.addEventListener('change',e=>{if(e.target.id==='szon'){localStorage.set
  if(e.target.id==='szpre')post('/api/state',{safe:{preset:e.target.value}}).then(()=>api('/api/storyboard')).then(b=>{board=b;safeZones(1)}).catch(x=>note(x.message))});
 function decisionHtml(label,credits){
  return '<section class="decision"><strong>'+esc(label)+'</strong>'+credits.map(c=>
-  '<dl>'+(c.id?'<dt>Choice</dt><dd>'+esc(c.id)+'</dd>':'')+'<dt>Skill</dt><dd>'+esc(c.skill)+'</dd><dt>'+(c.source.includes('@')?'Reference':'Library entry')+'</dt><dd>'+esc(c.source)+'</dd><dt>Why</dt><dd>'+esc(c.why)+'</dd></dl>').join('')+'</section>';
+  '<dl>'+(c.id?'<dt>Choice</dt><dd>'+esc(c.id)+'</dd>':'')+'<dt>Skill</dt><dd>'+esc(c.skill)+'</dd><dt>'+(c.source.includes('@')?'Reference':/^lucide:/.test(c.source)?'Icon':'Library entry')+'</dt><dd>'+esc(/^lucide:/.test(c.source)?'Lucide: '+c.source.slice(7).split(',').join(', '):c.source)+'</dd><dt>Why</dt><dd>'+esc(c.why)+'</dd></dl>').join('')+'</section>';
 }
 function drawBoard(){const b=board;if(!b)return'<p class="dim">Loading…</p>';
  if(!b.ready)return`<p class="dim">Storyboard: ${esc(b.why)}.</p><p class="dim">This is where the draft shows up: every line you say as a card, with the cut, titles, B-roll and effects on it, the draft to watch and the music to hear. You change it by asking in the chat ("on card 3, swap the B-roll").</p>`;

@@ -166,7 +166,7 @@ function resolveWith(t, words, missed) {
       html += mc.html; css += '\n' + mc.css; anim = [...anim, ...mc.anim]; sounds.push(...mc.sfx);
     });
     [].concat(s.rings || []).forEach((g, i) => { const q = LIB.ring({ ...g, at: g.at == null ? 0 : rel(g.at) }, i, { seconds: r3(b - a), theme, w: W }); html += q.html; css += '\n' + q.css; anim = [...anim, ...q.anim]; });
-    for (const m of String(html).matchAll(/\{\{\s*icon:([a-z0-9-]+)\s*\}\}/g)) if (!icon(m[1])) out.warnings.push(`scene ${s.id}: no icon ${m[1]} (motion_library lists the icon ids)`);
+    for (const m of String(html).matchAll(/\{\{\s*icon:((?:lucide:)?[a-z0-9-]+)\s*\}\}/g)) if (!icon(m[1])) out.warnings.push(`scene ${s.id}: no icon ${m[1]} (motion_library lists the icon ids)`);
     anim = anim.map(x => ({ ...x, at: rel(x.at) }));
     const steps = expand(anim);
     for (const x of steps.sfx) sounds.push(x);
@@ -214,13 +214,14 @@ function expand(anim) {
 
 // ---- the page ----
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const ICON_DIR = path.join(KIT, 'icons');
+const ICON_DIR = path.join(KIT, 'icons'), LUCIDE = require('../lucide/index.cjs');
 const EXTRA_ICONS = {
   footprint: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none"><ellipse cx="10" cy="15" rx="3.6" ry="5.2"/><circle cx="7.2" cy="7.4" r="1.25"/><circle cx="9.6" cy="6.1" r="1.35"/><circle cx="12.3" cy="6.3" r="1.3"/><circle cx="14.6" cy="7.7" r="1.15"/><circle cx="16.2" cy="9.8" r="1"/></svg>',
   claude: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(12 12)">' + [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((r, i) => `<rect x="-1.1" y="-10" width="2.2" height="${i % 2 ? 7.5 : 9.5}" rx="1.1" transform="rotate(${r})"/>`).join('') + '</g></svg>',
 };
 function iconIds() { let f = []; try { f = fs.readdirSync(ICON_DIR).filter(x => x.endsWith('.svg')).map(x => x.slice(0, -4)); } catch {} return [...new Set([...Object.keys(EXTRA_ICONS), ...f])].sort(); }
 function icon(name) {
+  if (/^lucide:/.test(String(name))) { const l = String(name).slice(7); return LUCIDE.exists(l) ? LUCIDE.svg(l).replace(/\swidth="\d+"|\sheight="\d+"/g, '') : ''; } // a Lucide icon (ISC) by name, from the lucide-static package
   const n = String(name || '').replace(/[^a-z0-9-]/g, '');
   if (EXTRA_ICONS[n]) return EXTRA_ICONS[n];
   try { return fs.readFileSync(path.join(ICON_DIR, n + '.svg'), 'utf8').replace(/<\?xml[^>]*>/, '').replace(/\swidth="\d+"|\sheight="\d+"/g, ''); } catch { return ''; }
@@ -228,7 +229,7 @@ function icon(name) {
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gif': 'image/gif' };
 function fill(str, assetsDir) {
   return String(str || '')
-    .replace(/\{\{\s*icon:([a-z0-9-]+)\s*\}\}/g, (_, n) => icon(n))
+    .replace(/\{\{\s*icon:((?:lucide:)?[a-z0-9-]+)\s*\}\}/g, (_, n) => icon(n))
     .replace(/asset:([A-Za-z0-9._-]+)/g, (m, f) => {
       if (!assetsDir) return m;
       const p = path.join(assetsDir, f); if (!p.startsWith(assetsDir) || !fs.existsSync(p)) return m;

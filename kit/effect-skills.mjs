@@ -181,6 +181,8 @@ For a public offer page, search \`page:still\`, \`page:scroll\` or \`page:zoom\`
 
 For a moving cue, open the \`preview:motion\` brush and play the card’s labelled loop. For mixed type, search \`script-accent\`. For behind titles, read the event’s per-word matte report.
 
+For a small picture of an idea (money, growth, a lock), search \`icon:\` in the effect index. \`find_icon\` searches the Lucide library by tag and draws a sheet to compare; \`make_icon\` draws one icon at any size, color and stroke width in a plain, raised, extruded, glass or badge finish. Lucide has no brand logos. Credit an icon with source \`lucide:<name>\`. [Icons](topics/icons.md)
+
 For a named product, search \`brand-mark:\` in the effect index. Compare the owner’s silhouette at the intended screen size. \`fetch_logo\` accepts \`style\` of \`extruded\`, \`glass\`, \`badge\` or \`raised\`. Each returns a PNG, its source and a placement you can choose. A wide wordmark may need more width.
 
 ## One line per effect skill

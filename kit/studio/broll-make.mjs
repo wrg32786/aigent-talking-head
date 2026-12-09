@@ -7,8 +7,8 @@
 //   html      { html, css }                                      your own HTML and CSS scene (no scripts, no network)
 //   kinetic   { words: [1 to 4], emphasis, style: stack | slam | type }   big key words, one after another
 //   list      { title, items: [2 to 6], at: [seconds], numbered }         rows build one by one
-//   icon      { icon, label, sub }                               an icon draws on, the label pops (ids: kit/icons/map.json)
-//   diagram   { nodes: [2 to 4], shape: chain | cycle | fork, icons }     boxes joined by arrows
+//   icon      { icon, label, sub, strokeWidth }                  an icon draws on, the label pops (ids: kit/icons/map.json, or lucide:<name> from find_icon)
+//   diagram   { nodes: [2 to 4], shape: chain | cycle | fork, icons }     boxes joined by arrows (icons take the same ids)
 //   versus    { left: { label, value }, right: { label, value }, win }    two sides, a strike on the losing one
 //   mockup    { frame: browser | phone | chat | search, title, lines, typed }   a drawn window
 //   emoji     { emoji, count: 1 | 3 | burst }                    an emoji pops or bursts (ids: kit/emoji/map.json)
@@ -30,7 +30,7 @@ import { pageWords } from '../scene-words.mjs';
 import LK from '../look.cjs';
 import RouteMap from '../route-map.cjs';
 
-const require = createRequire(import.meta.url), INK = require('../text-ink.cjs'), N = require('../names.cjs');
+const require = createRequire(import.meta.url), INK = require('../text-ink.cjs'), N = require('../names.cjs'), LUCIDE = require('../lucide/index.cjs');
 export const KINDS = ['chart', 'counter', 'quote', 'code', 'terminal', 'html', 'kinetic', 'list', 'icon', 'diagram', 'versus', 'mockup', 'emoji', 'headline', 'still', 'map'];
 const KIT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bad = m => Object.assign(new Error(m), { code: 400 });
@@ -39,7 +39,13 @@ const num = (v, d) => (Number.isFinite(+v) ? +v : d);
 const SIZES = { '9:16': [540, 960], '16:9': [960, 540], '1:1': [720, 720] };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // a bundled drawing by id: kit/icons (Tabler Icons, MIT) or kit/emoji (Fluent Emoji, MIT)
-function svgOf(dir, id) {
+function svgOf(dir, id, { strokeWidth } = {}) {
+  const lucide = dir === 'icons' && /^lucide:/.test(String(id));
+  if (lucide) { // a Lucide icon (ISC) by name: it has no file in the kit, it comes from the lucide-static package
+    const name = id.slice(7);
+    if (!LUCIDE.exists(name)) throw bad(`icon: Lucide has no icon called "${name.slice(0, 30)}" (find_icon searches them)`);
+    try { return LUCIDE.svg(name, { strokeWidth }).replace(/ xmlns="[^"]*"/, ''); } catch (e) { throw bad('icon: ' + e.message); }
+  }
   const what = dir === 'icons' ? 'icon' : 'emoji', f = join(KIT, dir, `${id}.svg`);
   if (!/^[a-z0-9-]+$/.test(String(id || '')) || !existsSync(f)) throw bad(`${what}: no ${what} called "${String(id).slice(0, 30)}" (the ids are in kit/${dir}/map.json)`);
   const svg = readFileSync(f, 'utf8').trim();
@@ -156,10 +162,10 @@ function drawn(s, { P, accent, ink, secs, names = [] }) {
       .r b{flex:none;width:8vmin;height:8vmin;border-radius:2vmin;background:${accent};color:${ink};display:grid;place-items:center;font-size:4.6vmin}.r b:empty{width:3.2vmin;height:3.2vmin;border-radius:50%}${KF}` };
   }
   if (s.kind === 'icon') {
-    const svg = svgOf('icons', s.icon), label = String(s.label || '').trim(); if (!label) throw bad('icon: label');
+    const svg = svgOf('icons', s.icon, { strokeWidth: s.strokeWidth }), label = String(s.label || '').trim(); if (!label) throw bad('icon: label');
     return { body: `<div class="ic">${svg}</div><div class="lb">${esc(label.slice(0, 40))}</div>${s.sub ? `<div class="sb">${esc(String(s.sub).slice(0, 60))}</div>` : ''}`,
       css: `.ic{width:40vmin;height:40vmin;color:${accent}}.ic svg{width:100%;height:100%}.ic path{stroke-dasharray:120;stroke-dashoffset:120;animation:draw 1.1s ease-out .1s forwards}
-      .lb{font-size:9vmin;font-weight:800;margin-top:4vmin;text-align:center;opacity:0;transform:scale(.6);animation:pop .4s cubic-bezier(.2,.9,.2,1.4) .7s forwards}.sb{font-size:4.6vmin;color:${muted};margin-top:2vmin;text-align:center;opacity:0;animation:in .4s ease 1.1s forwards}@keyframes draw{to{stroke-dashoffset:0}}${KF}` };
+      .lb{font-size:9vmin;font-weight:800;margin-top:4vmin;text-align:center;opacity:0;transform:scale(.6);animation:pop .4s cubic-bezier(.2,.9,.2,1.4) .7s forwards}.sb{font-size:4.6vmin;color:${muted};margin-top:2vmin;text-align:center;opacity:0;animation:in .4s ease 1.1s forwards}@keyframes draw{to{stroke-dashoffset:0}}${KF}${/^lucide:/.test(s.icon) ? '.ic :is(circle,rect,line,polyline,polygon,ellipse){stroke-dasharray:120;stroke-dashoffset:120;animation:draw 1.1s ease-out .1s forwards}' : ''}` };
   }
   if (s.kind === 'diagram') {
     const nodes = rows(s.nodes, 2, 4, 'diagram: nodes (2 to 4 labels)').map(x => x.slice(0, 32)), shape = s.shape || 'chain', icons = Array.isArray(s.icons) ? s.icons : [];
