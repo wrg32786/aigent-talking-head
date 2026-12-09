@@ -1,6 +1,5 @@
 // Transcript review (kit/studio/tx-review.mjs): corrections laid over Whisper's read, with a sign-off.
 // node --test test/tx-review.test.mjs   (no server; works in a temp dir)
-process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync } from 'fs';
@@ -213,12 +212,17 @@ test('flags on the real garbled read', () => {
 
 test('gateOn reads STUDIO_TX_SIGNOFF', () => {
   const was = process.env.STUDIO_TX_SIGNOFF;
+  const mode = process.env.STUDIO_MODE;
   try {
+    process.env.STUDIO_TX_SIGNOFF = '1';
+    assert.equal(TXR.gateOn(), false, 'AI-first can review the transcript without requiring sign-off');
+    process.env.STUDIO_MODE = 'gated';
     for (const v of ['1', 'on', 'TRUE', 'yes']) { process.env.STUDIO_TX_SIGNOFF = v; assert.equal(TXR.gateOn(), true, v); }
     for (const v of ['0', '', 'off', 'no']) { process.env.STUDIO_TX_SIGNOFF = v; assert.equal(TXR.gateOn(), false, v); }
     delete process.env.STUDIO_TX_SIGNOFF; assert.equal(TXR.gateOn(), false);
     process.env.STUDIO_TX_SIGNOFF = '1'; assert.equal(TXR.view(null, 'x.tx.json').gate, true);
-  } finally { if (was === undefined) delete process.env.STUDIO_TX_SIGNOFF; else process.env.STUDIO_TX_SIGNOFF = was; }
+  } finally { if (mode === undefined) delete process.env.STUDIO_MODE; else process.env.STUDIO_MODE = mode;
+    if (was === undefined) delete process.env.STUDIO_TX_SIGNOFF; else process.env.STUDIO_TX_SIGNOFF = was; }
 });
 
 // fix-the-rest additions: word times from the speech (heard), old times outside the span are not kept, smeared words flagged
