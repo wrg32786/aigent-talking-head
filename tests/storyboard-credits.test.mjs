@@ -1,7 +1,7 @@
 // Test the plan tool, exported decisions and the served card markup without starting Studio.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, mkdirSync, mkdtempSync, rmSync, statSync, utimesSync} from 'node:fs';
+import {copyFileSync, readFileSync, mkdirSync, mkdtempSync, rmSync, statSync, utimesSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -75,7 +75,8 @@ test('every type of decision on one card shows its own skill, cited entry or tim
   const entrance = {...fire,id:'entrance:stagger-rise',why:'Let each word arrive as the speaker counts.'};
   const beat = {...line,...base,placements,fires:[fire,entrance]};
   const plan = {...author([line],null,{skills:[skill],beats:[beat]},editsOf),at:1};
-  const card = {...line,titles:[],graphics:[],effects:[],broll:[]};
+  const card = {...line,previews:[{at:.5,file:'frame.jpg'}],titles:[],graphics:[],effects:[],broll:[]};
+  copyFileSync(new URL('../showcase/source/presenter.jpg',import.meta.url),join(root,'frame.jpg'));
   const board = {ready:true,cards:[card],changedAt:2,events};
   const prepare = () => prepareBoard(root,s,board,plan,{publish:true});
   record(dir,'studio_read_skill',{id:skill},{id:skill,text:'Timing and type.'});
@@ -96,7 +97,7 @@ test('every type of decision on one card shows its own skill, cited entry or tim
   const ui = readFileSync(new URL('../kit/studio/public/chat.html',import.meta.url),'utf8');
   const drawing = ui.slice(ui.indexOf('function decisionHtml'),ui.indexOf('async function drawLib'));
   const html = runInNewContext(drawing+'\ndrawBoard()', {
-    board:shown,cmp:'',ts:String,esc:s=>String(s).replaceAll('<','&lt;').replaceAll('>','&gt;'),
+    board:shown,cmp:'',ts:String,fileUrl:String,esc:s=>String(s).replaceAll('<','&lt;').replaceAll('>','&gt;'),
     fontsHtml:()=>'',motionHtml:()=>'',cardEdit:()=>'',
   }).split('data-cardn="1"')[1];
   const sections = [...html.matchAll(/<section class="decision">([\s\S]*?)<\/section>/g)].map(m=>m[1]);

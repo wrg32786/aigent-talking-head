@@ -77,6 +77,12 @@ function write(file,text) {
   const tmp = file + '.'+process.pid+'.tmp';
   writeFileSync(tmp,text); renameSync(tmp,file);
 }
+export function drawingStatus(board, previews) {
+  if (!board.drawing) return board;
+  const progress = previews(board);
+  return {...board,previews:progress,thumbsPending:['building','waiting'].includes(progress.status) ? 1 : 0,
+    why:progress.why ? 'Storyboard stills: '+progress.why : board.why};
+}
 export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
   if (!board.ready) return board;
   const dir = join(root,'jobs',s.job), out = join(dir,'storyboard');
@@ -106,19 +112,23 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
   const manifestFile = join(out,'plan.json');
   let prior;
   try { prior = JSON.parse(readFileSync(manifestFile,'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  if (prior?.revision === revision) result.presentedAt = prior.presentedAt;
+  const complete = cards.length && cards.every(c => c.previews?.length && c.previews.every(p => {
+    const st = p.file && statSync(join(root,p.file),{throwIfNoEntry:false});
+    return st?.isFile() && st.size > 0;
+  }));
+  if (complete && prior?.revision === revision) result.presentedAt = prior.presentedAt;
   if (!publish) return result;
+  if (!complete) return {...result,ready:false,drawing:true,why:'Storyboard stills drawing'};
   mkdirSync(join(out,'stills'),{recursive:true});
   const saved = cards.map(c => {
-    const files = c.previews || [];
-    const stills = files.filter(p => existsSync(join(root,p.file))).map((p,i) => {
+    const stills = c.previews.map((p,i) => {
       const file = 'stills/card-'+c.n+'-'+(i+1)+'.jpg', src = join(root,p.file), dest = join(out,file);
       if (prior?.revision !== revision || !existsSync(dest) || statSync(src).mtimeMs > statSync(dest).mtimeMs || statSync(src).size !== statSync(dest).size) copyFileSync(src,dest);
       return {at:p.at,file};
     });
     return {n:c.n,start:c.start,end:c.end,said:c.said,...creditOf(c),placements:c.placements,unmatchedPlacements:c.unmatchedPlacements,plain:c.plain,choices:c.choices,events:c.events,stills};
   });
-  if (saved.length && saved.every(c => c.stills.length)) result.presentedAt ||= Date.now();
+  result.presentedAt ||= Date.now();
   const manifest = {nudges,presentedAt:result.presentedAt,job:s.job,revision,look:plan.whole,skills:plan.skills,beats:plan.beats,events:cards.flatMap(c => c.events),music:board.music,consulted:trail,cards:saved};
   write(manifestFile,JSON.stringify(manifest,null,2)+'\n');
   const md = ['# Storyboard',plan.whole,'## What I consulted',...trail.map(r => '- '+r.tool+' · '+r.item),

@@ -33,7 +33,16 @@ export function sigOf(build, version = '8') {
   });
   return createHash('sha1').update(JSON.stringify([version,inputs,stamps])).digest('hex').slice(0,16);
 }
-export function saved(build, version) { try { const p = JSON.parse(read(join(build, 'storyboard', 'previews.json'))); return p.sig === sigOf(build, version) ? p : null; } catch { return null; } }
+export function saved(build, version) {
+  try {
+    const p = JSON.parse(read(join(build,'storyboard','previews.json')));
+    if (p.sig !== sigOf(build,version) || !p.shots?.length) return null;
+    return p.shots.every(s => {
+      const st = s.file && statSync(s.file,{throwIfNoEntry:false});
+      return st?.isFile() && st.size > 0;
+    }) ? p : null;
+  } catch { return null; }
+}
 
 // every cut of a draft with the word it lands on: scene cuts, and B-roll coming in or going. caps: a cut that a title's exit owns is named as the render draws it
 // (planned: what the cut itself says, lead and dur: the move plays that much before the cut, for so long; lap5d: a shrink-to-card was called a cut)
@@ -119,8 +128,8 @@ let child = null; const failed = new Map();
 export const failedWhy = build => failed.get(sigOf(build)) || null;
 export const stop = () => { if (child) { const c = child; child = null; try { process.platform === 'win32' ? c.kill() : process.kill(-c.pid, 'SIGKILL'); } catch {} } };
 // -> { status: ready | building | failed | waiting, shots, why }
-export function ensure(build, cards, { busy = false } = {}) {
-  const p = saved(build); if (p) return { status: 'ready', shots: p.shots, notes: p.notes };
+export function ensure(build, cards, { busy = false, onReady } = {}) {
+  const p = saved(build); if (p && cards.every(c => p.shots.some(s => s.n === c.n))) return { status: 'ready', shots: p.shots, notes: p.notes };
   const sig = sigOf(build); if (failed.has(sig)) return { status: 'failed', shots: [], why: failed.get(sig) };
   if (busy || process.env.STUDIO_PREVIEWS === 'off') return { status: 'waiting', shots: [], why: busy ? 'a draft or render is running' : 'previews are off' };
   if (child && child.sig !== sig) stop();
@@ -128,7 +137,10 @@ export function ensure(build, cards, { busy = false } = {}) {
     mkdirSync(join(build, 'storyboard'), { recursive: true }); const f = join(build, 'storyboard', 'cards.json'); writeFileSync(f, JSON.stringify(cards.map(({ n, start, end, cuts, effects }) => ({ n, start, end, cuts, effects }))));
     const c = spawn(process.execPath, [ME, build], { stdio: ['ignore', 'ignore', 'pipe'], detached: process.platform !== 'win32' }); child = c; c.sig = sig; let err = '';
     c.stderr.on('data', d => { err = (err + d).slice(0, 40000); }); c.unref();
-    c.on('close', code => { if (child !== c) return; child = null; if (code) { failed.set(sig, whyOf(err)); console.warn('storyboard previews: ' + failed.get(sig)); } });
+    c.on('close', code => { if (child !== c) return; child = null; if (code) { failed.set(sig, whyOf(err)); console.warn('storyboard previews: ' + failed.get(sig)); } else {
+      try { if (sig === sigOf(build)) onReady?.(); }
+      catch (e) { console.warn('Publishing storyboard previews: '+e.message); }
+    } });
     c.on('error', e => { if (child === c) child = null; failed.set(sig, e.message); });
   }
   return { status: 'building', shots: [] };

@@ -105,7 +105,7 @@ test('redrawing after replacing the take invalidates the sampled overlap even wi
   mkdirSync(cache);
   writeFileSync(join(build,'cut.json'),JSON.stringify({segs:[{file:'take.mp4',in:0,out:1}]}));
   writeFileSync(take,'first take');
-  writeFileSync(join(cache,'previews.json'),JSON.stringify({sig:sigOf(build),shots:[{shows:{titleOverlaps:[{overlap:true}]}}]}));
+  writeFileSync(join(cache,'previews.json'),JSON.stringify({sig:sigOf(build),shots:[{file:take,shows:{titleOverlaps:[{overlap:true}]}}]}));
   assert.ok(saved(build));
   writeFileSync(take,'replacement take');
   assert.equal(saved(build),null);

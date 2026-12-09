@@ -17,7 +17,7 @@ import * as SBR from './sb-ready.mjs';
 import { PY } from '../logo-fetch.mjs';
 const bad = (m, code = 400) => Object.assign(new Error(m), { code });
 
-export function mount({ json, readBody, update, boardNow, beatsNow, waitsFor = () => null }) {
+export function mount({ json, readBody, update, boardNow, publishBoard, beatsNow, waitsFor = () => null }) {
   const page = req => { if (req.headers['x-studio-page'] !== '1') throw bad('Only the person changes or deletes what Studio remembers, on the Memory page.', 403); };
   const view = () => ({ dir: MEM.dir(), bytes: MEM.total(), caps: MEM.CAPS, moments: BEATS.MOMENTS, entries: MEM.list().map(e => { const files = MEM.get(e.kind, e.name).files.map(f => basename(f)); return { ...e, pictures: files.filter(f => /\.jpg$/i.test(f)).map(f => `/api/memory/file/${e.kind}/${e.name}/${f}`) }; }) });
   return async function route(req, res, u) {
@@ -51,7 +51,7 @@ export function mount({ json, readBody, update, boardNow, beatsNow, waitsFor = (
       if (gated()) await BEATS.prepareLogos(s, beatsNow(s), body);
       const current = C.load(); if (current.job !== s.job) throw bad('The open video changed while looking for logos.', 409);
       const wait = waitsFor(current); if (wait) throw bad(wait, 409);
-      const r = BEATS.plan(current, beatsNow(current), body); const review = BookGates.reviewJob(s.job); r.bookFindings = review.flags.filter(f => !f.waived); r.scorecard = review.card; r.bookReview = review.report; update(() => {}); return json(res, 200, r);
+      const r = BEATS.plan(current, beatsNow(current), body); const review = BookGates.reviewJob(s.job); r.bookFindings = review.flags.filter(f => !f.waived); r.scorecard = review.card; r.bookReview = review.report; update(() => {}); if (!gated()) publishBoard(C.load()); return json(res, 200, r);
     }
     // "looks good" said in the chat: the cards the person means, with the id of their message (the page's checkboxes do the same)
     if (p === '/api/storyboard/approve' && M === 'POST') {

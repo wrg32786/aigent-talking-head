@@ -1,5 +1,5 @@
 import { renderEffects } from './render-effects.mjs';
-import { draftStyle, prepareBoard } from './storyboard-export.mjs';
+import { draftStyle, prepareBoard, drawingStatus } from './storyboard-export.mjs';
 import { referenceSpots } from './ref-spots.mjs';
 import { renderPreflight } from './render-preflight.mjs';
 import { gated } from './editor-mode.mjs';
@@ -271,7 +271,7 @@ function runTask(kind, steps, done, hooks = {}) {
       if (code !== 0) { me.status = 'failed'; me.result = { code }; break; }
     }
     if (me.status === 'running') { me.status = 'done'; try { me.result = (await done(out)) || {}; } catch (e) { me.status = 'failed'; log('error: ' + e.message); }  if (me.status === 'done' && kind === 'draft') log(DRAFT_DONE); }
-  })().finally(() => { me.endedAt = Date.now(); if (lane) refTasks.delete(hooks.item); if (hooks.end) try { hooks.end(me.status, me.lines); } catch (e) { log('error: ' + e.message); } if (!lane && !me.gone) { update(s => { s.task = { id: me.id, kind, status: me.status }; s.outputs = C.outputsOf(s); const n = CH.failNotice(me, S.load().chat.backend); if (n) C.applyPatch(s, n); }); send('task', { id: me.id, status: me.status }); if (kind === 'draft' && me.status === 'done') keepVersion('draft'); } setImmediate(pump); setImmediate(readOnLand); });
+  })().finally(() => { me.endedAt = Date.now(); if (lane) refTasks.delete(hooks.item); if (hooks.end) try { hooks.end(me.status, me.lines); } catch (e) { log('error: ' + e.message); } if (!lane && !me.gone) { update(s => { s.task = { id: me.id, kind, status: me.status }; s.outputs = C.outputsOf(s); const n = CH.failNotice(me, S.load().chat.backend); if (n) C.applyPatch(s, n); }); send('task', { id: me.id, status: me.status }); if (kind === 'draft' && me.status === 'done') { keepVersion('draft'); if (!gated()) publishBoard(C.load()); } } setImmediate(pump); setImmediate(readOnLand); });
   return me;
 }
 
@@ -417,7 +417,12 @@ function boardNow(s, publish = false) {
 const estimateNow = (s, b = boardNow(s)) => { try { return b.ready ? EST.estimate(s, b) : null; } catch (e) { console.error('render estimate: ' + e.message); return null; } };
 // every change after the first draft is a version (kit/studio/versions.mjs); asked again when nothing changed, it keeps nothing
 const keepVersion = (by, s = C.load(), b = boardNow(s)) => { if (task && task.status === 'running') return null; /* its files are being made */ try { return VER.snap(s, b, { by }); } catch (e) { console.error('versions: ' + e.message); return null; } };
-function previewsNow(s, b) { const { status, why, notes } = BP.ensure(join(ROOT, 'jobs', s.job, 'build'), b.cards, { busy: !!task && task.status === 'running' }); return { status, ...(why ? { why } : {}), ...(notes ? { notes } : {}) }; } // notes: what Studio had to place elsewhere
+const publishBoard = s => drawingStatus(boardNow(s,true), b => previewsNow(s,b));
+function previewsNow(s,b) {
+  const onReady = () => { const current = C.load(); if (!gated() && current.job === s.job) boardNow(current,true); };
+  const {status,why,notes} = BP.ensure(join(ROOT,'jobs',s.job,'build'),b.cards,{busy:task?.status === 'running',onReady});
+  return {status,...(why && {why}),...(notes && {notes})};
+}
 function sbSummary(s) { const b = boardNow(s); return b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null; }
 function sbGateErr(s) {
   if (!SBR.gateOn() || gated() && (s.clips || !s.job)) return;
@@ -1356,7 +1361,7 @@ let chromeSeen = null; const chromeOk = () => { if (chromeSeen == null) { try { 
 const sceneApi = mountScenes({ json, readBody, update, chromeOk });
 const FOLDERS = mountFolders({ ROOT, json, readBody, extraFolders: () => { const st = S.load(); return [st.downloads, st.renders, st.broll && st.broll.library, join(ROOT, 'teardown-in', 'studio'), join(ROOT, 'jobs')]; },
   ensure: [join(ROOT, 'teardown-in', 'studio'), join(ROOT, 'jobs')] });
-const MEMORY = mountMemory({ json, readBody, update, boardNow, beatsNow, waitsFor: effectsWait });
+const MEMORY = mountMemory({ json, readBody, update, boardNow, publishBoard, beatsNow, waitsFor: effectsWait });
 const POSTR = mountPost({ ROOT, C, json, readBody });
 HL = mountHighlights({ ROOT, C, update, json, readBody, view, startTranscribe, okFootage, durOf, runTask, pushState });
 PUB = mountPublish({ ROOT, C, json, readBody, view });
@@ -2124,7 +2129,7 @@ async function api(req, res, u) {
     } catch (e) { return json(res, e.code || 500, { error: e.message }); }
   }
   if (p === '/api/storyboard' && M === 'GET') {
-    const s = C.load(), b = boardNow(s,true);
+    const s = C.load(), b = publishBoard(s);
     if (!b || !b.ready) return json(res, 200, b);
     BookGates.onBoard(s.job,b);
     keepVersion(null, s, b); { const v = VER.list(s.job); b.versions = { at: v.at, count: v.versions.length, undo: v.undo, redo: v.redo }; }

@@ -46,6 +46,29 @@ try {
   const api = async p => (await fetch(url + p)).json();
   await authorFixtureBoard(url, env);
   await asCurrentDraft(api, ROOT, STATE, JOB);
+  await t('a revision publishes every current still without a storyboard request', async () => {
+    const {read} = await import('../kit/studio/notes.mjs');
+    const plan = read(JOB).plan;
+    const manifest = join(JD,'storyboard','plan.json');
+    for (const look of ['first export','revised export']) {
+      // Change the actual pictures as well as the written plan.
+      const theme = look === 'first export' ? 'neutral.js' : 'magazine.js';
+      writeFileSync(join(BUILD,'theme.js'),readFileSync(join(ROOT,'kit','themes',theme)));
+      const response = await fetch(url+'/api/beat-plan',{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({beats:plan.beats,skills:plan.skills,whole:look})});
+      assert.equal(response.status,200);
+      const deadline=Date.now()+90000;
+      let current;
+      do {
+        try { current=JSON.parse(readFileSync(manifest)); } catch(e) { if(e.code!=='ENOENT') throw e; }
+        if (current?.look===look) break;
+        if (look==='revised export') assert.equal(current?.look,'first export');
+        await new Promise(resolve=>setTimeout(resolve,200));
+      } while (Date.now()<deadline);
+      assert.equal(current?.look,look);
+      assert.ok(current.cards.every(c=>c.stills.length && c.stills.every(p=>readFileSync(join(JD,'storyboard',p.file)).length>0)));
+    }
+  });
   browser = await chromium.launch({ executablePath: findChrome(), args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
   const pg = await browser.newPage({ viewport: { width: 1360, height: 900 } });
   const errs = []; pg.on('pageerror', e => errs.push(e.message));

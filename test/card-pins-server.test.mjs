@@ -41,6 +41,13 @@ test('server + MCP: page-only locks, refusals with a reason, state in get_storyb
     const drawn = new Date();
     for (const file of ['cut.json','captions.js']) utimesSync(join(BUILD,file),drawn,drawn);
     await asCurrentDraft(async p => (await req(p)).j, ROOT, STATE, JOB);
+    // This saved-board API fixture includes a composed still, as a draft opened from disk would.
+    const {sigOf}=await import('../kit/studio/board-preview.mjs');
+    const cache=join(BUILD,'storyboard');
+    mkdirSync(cache,{recursive:true});
+    writeFileSync(join(cache,'previews.json'),JSON.stringify({sig:sigOf(BUILD),shots:[
+      {n:1,t:2,file:join(ROOT,'showcase','source','presenter.jpg')}
+    ]}));
     const b0 = (await req('/api/storyboard')).j;
     assert.equal(b0.ready, true);
     assert.equal(b0.preview.current, false); assert.match(b0.preview.olderThan, /^(the cut|the captions)$/); assert.ok(b0.preview.file.endsWith('reel-v1.mp4'));
