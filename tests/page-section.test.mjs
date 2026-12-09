@@ -9,6 +9,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { capturePage, snap } from '../kit/web-media.mjs';
+import { dispatch } from '../kit/cloud/stages.mjs';
 import { effectsIndex, effectDetail } from '../kit/studio/editor-library.mjs';
 import { consultation } from '../kit/studio/consulted.mjs';
 import { findChrome } from '../kit/chrome.mjs';
@@ -16,7 +17,7 @@ import { inserts } from '../kit/studio/lane.mjs';
 import { sizeOf } from '../kit/repo-broll.mjs';
 
 const chrome = (()=>{try{return !!findChrome()}catch{return false}})();
-const ffmpeg = !spawnSync('ffmpeg',['-version']).error;
+const ffmpeg = spawnSync('ffmpeg', ['-version']).error?.code !== 'ENOENT';
 const fixture = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>*{box-sizing:border-box}body{margin:0;font:16px sans-serif}header,footer{height:800px;background:#f00}
 section{height:380px;background:#0f0;padding:20px}button{width:180px;height:50px}.private{height:30px;background:repeating-linear-gradient(to right,#000 0 4px,#fff 4px 8px)}
@@ -87,6 +88,30 @@ test('anchor still measures the inline price, included text and missing anchors'
 
 const frame=(file,time)=>execFileSync('ffmpeg',['-v','error','-ss',String(time),'-i',file,'-frames:v','1','-vf','scale=36:64','-pix_fmt','rgb24','-f','rawvideo','pipe:1']);
 const pixel=(rgb,x,y)=>Array.from(rgb.subarray((y*36+x)*3,(y*36+x)*3+3));
+
+test('zoom packets stay on the 24 fps clock through the end hold', {skip:!ffmpeg}, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'zoom-clock-'));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const src = join(dir, 'pixels.mjpg'), dst = join(dir, 'clip.mp4');
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=360x720',
+    '-frames:v', '1', '-threads', '1', '-f', 'mjpeg', src]);
+
+  const fps = 24, duration = 1, hold = 2.4;
+  const frames = Math.round(duration * fps), holdFrames = Math.round(hold * fps);
+  await dispatch('page_motion', 'local', src, dst, {
+    mode:'zoom', frames, holdFrames, sourceHeight:2160, zoom:2, x:0.5, y:0.75,
+  });
+  const {format, streams:[stream], packets} = JSON.parse(execFileSync('ffprobe', [
+    '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+    'format=duration:stream=nb_frames,time_base:packet=pts', '-of', 'json', dst,
+  ]));
+  assert.ok(Math.abs(Number(format.duration) - (duration + hold)) < 0.1,
+    `expected about ${duration + hold}s, got ${format.duration}s`);
+  assert.equal(Number(stream.nb_frames), frames + holdFrames);
+  assert.equal(packets.length, frames + holdFrames);
+  const [num, den] = stream.time_base.split('/').map(Number);
+  packets.forEach(({pts}, i) => assert.equal(pts * num * fps, i * den, `packet ${i} PTS`));
+});
 
 test('scroll and zoom land on the masked offer and hold on a 1080×1920 clock', {skip:!chrome||!ffmpeg}, async t=>{
   const prior=process.env.STUDIO_CLOUD;

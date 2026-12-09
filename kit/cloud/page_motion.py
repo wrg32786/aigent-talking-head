@@ -17,6 +17,7 @@ def render(src, dst, opts):
     args = ["ffmpeg", "-nostdin", "-y", "-v", "error", "-threads", "2",
             "-f", "mjpeg", "-framerate", str(FPS), "-i", src]
     filters = []
+    output_clock = []
     if mode == "zoom":
         x, y, z = (opts[k] for k in ("x", "y", "zoom"))
         if not all(math.isfinite(n) for n in (x, y, z)) or not (0 <= x <= 1 and 0 <= y <= 1 and 1 <= z <= 4):
@@ -26,6 +27,8 @@ def render(src, dst, opts):
             raise ValueError("Invalid page height")
         t = f"(on/{frames - 1})"
         ease = f"({t}*{t}*(3-2*{t}))"
+        # zoompan expands each input frame into the entire move.
+        filters.append("trim=end_frame=1")
         # Translate in source pixels as the window shrinks. Both corners are
         # reachable without letting the crop extend beyond the source image.
         filters.append(f"zoompan=z='1+{z-1}*{ease}':x='(iw-iw/zoom)*{x}':"
@@ -37,8 +40,13 @@ def render(src, dst, opts):
         raise ValueError("Unknown page motion")
     if hold:
         filters.append(f"tpad=stop_mode=clone:stop={hold}")
+    if mode == "zoom":
+        # Count both the move and the hold on one clock, independent of MJPEG EOF timing.
+        filters.extend([f"settb=1/{FPS}", "setpts=N"])
+        # Keep packet order equal to presentation order as well.
+        output_clock = ["-r", str(FPS), "-fps_mode", "cfr", "-bf", "0"]
     filters.append("setsar=1")
     subprocess.run(args + ["-vf", ",".join(filters), "-frames:v", str(frames + hold),
-                   "-an", "-c:v", "libx264", "-threads", "2", "-crf", "17",
+                   *output_clock, "-an", "-c:v", "libx264", "-threads", "2", "-crf", "17",
                    "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
                    "-f", "mp4", dst], check=True)
