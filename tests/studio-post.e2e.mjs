@@ -1,5 +1,4 @@
-import {bookPlan} from './fixtures/book-plan.mjs';
-import {setPlan} from '../kit/studio/notes.mjs';
+import {approveBoard} from './fixtures/approve-board.mjs';
 // Post (the second view of the Render step) in a real Chrome, against a local mock of Buffer, R2 and the public link check (no network, no real keys):
 // - Connect: Next stays off until the Buffer key is saved and a host is saved; R2 fields and the key pair; Check host
 // - Channels: the reel, your Buffer channels, Facebook Reels marked "Can't post this one" for a 100 s reel, the caption count
@@ -10,7 +9,7 @@ import {setPlan} from '../kit/studio/notes.mjs';
 import assert from 'assert';
 import http from 'http';
 import { spawn, spawnSync } from 'child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, existsSync } from 'fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync, linkSync, existsSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname, relative } from 'path';
 import { fileURLToPath } from 'url';
@@ -24,10 +23,16 @@ const shots = process.argv.includes('--shots') ? process.argv[process.argv.index
 if (shots) mkdirSync(shots, { recursive: true });
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 mkdirSync(jobDir, { recursive: true });
-setPlan(JOB,bookPlan());
 spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=360x640:rate=24:duration=100', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=100', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-pix_fmt', 'yuv420p', '-shortest', join(jobDir, 'reel-v1.mp4')]);
 
 const BUF = 'buf-e2e-key-0123456789', posts = [], objects = new Set();
+// The Feed test opens an existing 100-second master. Give the editor its source and transcript.
+const clips = join(jobDir,'clips');
+mkdirSync(clips);
+linkSync(join(jobDir,'reel-v1.mp4'),join(clips,'take.mp4'));
+writeFileSync(join(clips,'clips.json'),JSON.stringify({clips:[{file:'take.mp4',dur:100,status:'keep',
+  text:'Our latest reel.',words:[[0,.3,'Our'],[.3,.6,'latest'],[.6,1,'reel.']]}]}));
+
 const CH = [{ id: 'ch-ig', name: 'aigent.ig', displayName: 'AIgent on Instagram', service: 'instagram', isQueuePaused: false }, { id: 'ch-fb', name: 'aigent.fb', displayName: 'AIgent Page', service: 'facebook', isQueuePaused: false },
   { id: 'ch-tt', name: 'aigent.tt', displayName: 'AIgent on TikTok', service: 'tiktok', isQueuePaused: false }, { id: 'ch-li', name: 'will', displayName: 'Will Gwyn', service: 'linkedin', isQueuePaused: false }];
 const jsonRes = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
@@ -52,13 +57,12 @@ const STUB = join(TMP, 'export-stub.mjs');
 writeFileSync(STUB, `import { spawnSync } from 'child_process'; import { createRequire } from 'module';
 const X = createRequire(import.meta.url)(${JSON.stringify(join(ROOT, 'kit', 'exports.cjs'))}), a = process.argv.slice(2), ex = a[a.indexOf('--export') + 1], file = a[a.indexOf('--file') + 1], out = X.outName(file, ex);
 spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', file, '-t', '6', '-vf', 'crop=360:450:0:60', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-pix_fmt', 'yuv420p', out]); console.log(JSON.stringify({ ok: true, export: ex, file: out }));\n`);
-// Making the Feed version in this posting fixture renders without storyboard approval.
-const env = { ...process.env, STUDIO_MODE: 'gated', CI: '1', STUDIO_EXPORT: relative(ROOT, STUB), STUDIO_DIR: join(TMP, 'studio'), STUDIO_CHAT: '', BUFFER_API_KEY: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '', CLOUDINARY_API_KEY: '', CLOUDINARY_API_SECRET: '',
+const env = { ...process.env, CI: '1', STUDIO_EXPORT: relative(ROOT, STUB), STUDIO_DIR: join(TMP, 'studio'), STUDIO_CHAT: '', BUFFER_API_KEY: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '', CLOUDINARY_API_KEY: '', CLOUDINARY_API_SECRET: '',
   STUDIO_API_BASE_BUFFER: M + '/gql', STUDIO_API_BASE_R2: M + '/r2', STUDIO_API_BASE_PUBLIC: M + '/pub' };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out.slice(-400)))); });
 const post = (p, b) => fetch(url + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
-await post('/api/settings', { chat: { backend: 'keywords' } }); await post('/api/state', { job: JOB });
+await post('/api/settings', { chat: { backend: 'keywords' } }); await post('/api/state', { job: JOB, clips: 'jobs/'+JOB+'/clips' });
 // a fresh load of a link: via about:blank, because a new hash alone does not reload the page
 const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#stepper'); };
 const browser = patient(await chromium.launch({ executablePath: findChrome(), args: ['--no-sandbox'] }));
@@ -126,6 +130,10 @@ try {
     assert.ok(await pg.$('.post-ch-list li[data-id="ch-ig"] #post-make-feed'), 'the fix sits on the channel row'); assert.strictEqual(await pg.$('.post-ch-list li[data-id="ch-ig"] .pc-why'), null, 'the reason is said once');
     await pg.waitForSelector('.post-ch-list li[data-id="ch-ig"] >> text=Can\'t post yet'); assert.match(await pg.textContent('.post-ch-list li[data-id="ch-ig"] .pc-file'), /Needs the 4:5 version/);
     await pg.locator('#post-where').scrollIntoViewIfNeeded(); await snap(pg, 'post-feed-make-dark.png');
+    const draft = await post('/api/draft',{});
+    assert.equal(draft.status,202);
+    await pg.waitForFunction(async () => (await (await fetch('/api/state')).json()).task?.status === 'done',null,{timeout:120000});
+    await approveBoard(url,env);
     await pg.click('#post-make-feed'); await pg.waitForSelector('.post-ch-list li[data-id="ch-ig"] .pc-file >> text=Gets the 4:5 version', { timeout: 60000 });
     assert.strictEqual(await pg.getAttribute('.post-ch-list li[data-id="ch-ig"] .pc-file', 'title'), 'reel-v1-feed-4x5.mp4', 'the file name is in the tooltip only'); assert.ok(existsSync(join(jobDir, 'reel-v1-feed-4x5.mp4')));
     await pg.waitForSelector('#post-make-feed', { state: 'detached' }); await pg.waitForSelector('.post-ch-list li[data-id="ch-ig"] >> text=Can\'t post yet', { state: 'detached' });
