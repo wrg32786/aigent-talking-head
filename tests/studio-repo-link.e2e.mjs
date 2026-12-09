@@ -16,6 +16,8 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const STATE = mkdtempSync(join(tmpdir(), 'studio-repo-link-e2e-')), JOB = 'repo-link-e2e-' + process.pid, INBOX = join(ROOT, 'inbox', 'studio', JOB);
 const REPO = 'https://github.com/wrg32786/governed-agent-organizations';
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
+// The legacy repo starter plans the B-roll and requires a repo link before drafting.
+process.env.STUDIO_MODE = 'gated';
 process.env.STUDIO_DIR = STATE;
 const C = await import('../kit/studio/core.mjs');
 // a take on disk so Draft is on (never read: the draft is refused before anything runs)
