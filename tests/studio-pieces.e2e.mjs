@@ -1,3 +1,4 @@
+import {approveBoard} from './fixtures/approve-board.mjs';
 // Best lines and Your clip (the server calls them pieces and the Combo), and the Outputs library, in a real Chrome, on
 // synthetic media only (no keys, no network):
 // - the Best lines layer of Cut: every line sorted by what it does, asides and retakes hidden until you ask
@@ -36,8 +37,7 @@ const TW = []; { let at = 0.6; for (const s of SENT) { for (const w of s.split('
 const SECS = Math.ceil(TW[TW.length - 1][1] + 1);
 const TAKE = join(STATE, 'pieces-take.mp4'); clip(TAKE, SECS, TW, '0x303840');
 const TXW = join(STATE, 'words.json'); writeFileSync(TXW, JSON.stringify({ 'pieces-take': { duration: SECS, words: TW } }));
-// Regression coverage for the original Pieces render, which renders without a storyboard sign-off (gated).
-const env = { ...process.env, STUDIO_MODE: 'gated', FAKE_REEL_EDIT:'transcript', FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_BROLL_LIBRARY: LIB, STUDIO_BROLL_AUTO: '', STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', PEXELS_API_KEY: '', PIXABAY_API_KEY: '',
+const env = { ...process.env, FAKE_REEL_EDIT:'transcript', FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_BROLL_LIBRARY: LIB, STUDIO_BROLL_AUTO: '', STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', PEXELS_API_KEY: '', PIXABAY_API_KEY: '',
   STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '50', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs' };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
@@ -66,10 +66,7 @@ const browser = patient(await chromium.launch({ executablePath: findChrome(), ar
 let client;
 try {
   await api('/api/settings', { chat: { backend: 'keywords' } });
-  // The stand-in reel tests export bookkeeping. Keep the optional real effects pass out of this fixture.
-  const effects = Object.values((await api('/api/catalog')).items).filter(item => item.kind === 'effect');
-  const picks = Object.fromEntries(effects.map(item => [item.ref, 'deny']));
-  await api('/api/state', { job: JOB, picks, sound: { sfx: 'off' }, music: { bed: 'none' } });
+  await api('/api/state', { job: JOB, sound: { sfx: 'off' }, music: { bed: 'none' } });
   const take = (await upload('footage', TAKE, 'pieces take.mp4')).path;
   await api('/api/cut/transcribe', { path: take }); await until(async () => { const c = await api('/api/cut'); return c.tx && c.tx.status === 'ready'; }, 30000);
   const P = await until(async () => { const j = await api('/api/pieces'); return j.pieces && j.pieces.length === SENT.length ? j : null; }, 30000);
@@ -129,11 +126,12 @@ try {
   });
   await t('Render writes the settings beside the reel; Outputs lists each version with them; Compare marks what changed', async () => {
     await pg.click('#stepper button[data-step="render"]'); await pg.waitForSelector('#s-render:not([hidden])'); await pg.waitForFunction(() => document.querySelector('#render') && document.querySelector('#render').getAttribute('aria-disabled') !== 'true');
+    await approveBoard(url, env);
     const [response] = await Promise.all([pg.waitForResponse(r => r.url().endsWith('/api/render')),pg.click('#render')]);
     assert.ok(response.ok(),await response.text()); assert.strictEqual((await waitTask()).task.status, 'done');
     const st = JSON.parse(readFileSync(join(ROOT, 'jobs', JOB, 'reel-v1.settings.json'), 'utf8'));
     assert.strictEqual(st.version, 1); assert.ok(st.look && st.pieces.length >= 2 && st.files.includes(`jobs/${JOB}/reel-v1.mp4`), JSON.stringify(st));
-    await api('/api/pieces', { remove: (await ids())[1] }); await api('/api/draft', {}); await waitTask(); await api('/api/render', {}); await waitTask();
+    await api('/api/pieces', { remove: (await ids())[1] }); await api('/api/draft', {}); await waitTask(); await approveBoard(url, env); await api('/api/render', {}); await waitTask();
     await pg.click('#more-open'); await pg.click('#more-outputs'); await pg.waitForSelector('#out-list .ov[data-version="2"]');
     assert.deepStrictEqual(await pg.$$eval('#out-list .ov', x => x.map(e => e.dataset.version)), ['2', '1']);
     assert.ok(/Latest/.test(await pg.textContent('#out-list .ov[data-version="2"]')));
