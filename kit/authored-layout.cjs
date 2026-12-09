@@ -88,6 +88,18 @@
     if (!f.authoredBox || f.y == null || f.lock?.at) return f.lock || {};
     return {...f.lock,at:[(box.x0+box.x1)/2160,f.y/1920]};
   }
+  // Sample the same back-layer letters as the composite, separately for each
+  // title. Removing the scratch canvas padding puts them in picture coordinates.
+  function titleInk(titles,t,draw,canvas,pad) {
+    return titles.filter(c => c.layer === 'behind' && c[0] <= t && t < c[1]).map(c => {
+      draw(c);
+      const ink = document.createElement('canvas');
+      ink.width = canvas.width-2*pad;
+      ink.height = canvas.height-2*pad;
+      ink.getContext('2d').drawImage(canvas,-pad,-pad);
+      return {start:c[0],text:c[4].text,png:ink.toDataURL().split(',')[1]};
+    });
+  }
   function warnings(flips, plan, flags, shown, safe) {
     const out = [];
     for (const f of flips.filter(fixed)) {
@@ -109,5 +121,5 @@
     return {id:'authored placement disagreements', ok:at ? !at.length : null, at:at || [],
       fix:'Review the saved placement with the editor.'};
   }
-  return {fixed,replacement,settle,lockBounds,titleLock,warnings,row};
+  return {fixed,replacement,settle,lockBounds,titleLock,titleInk,warnings,row};
 });

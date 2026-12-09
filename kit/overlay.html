@@ -1861,14 +1861,7 @@ window.__boxesAt=t=>flips.filter(c=>t>=c[0]&&t<c[1]&&!DECO(c)).map(c=>({kind:kin
 // what one frame shows, for the look at a draft before the person sees it (kit/studio/render-review.mjs): every text that should be
 // up at t, how tall its biggest line is, whether it is hidden, and the letters on the face
 window.__frameCheck=(t,measureTitles)=>{const runs=()=>{const d=MSX.getImageData(0,0,270,480).data;let best=0,n=0;for(let y=0;y<=480;y++){let ink=false;if(y<480)for(let x=0;x<270&&!ink;x++)ink=d[(y*270+x)*4+3]>140;if(ink)n++;else{best=Math.max(best,n);n=0}}return best*4};
- // Isolate each title's back-layer letters, including its animation and layout transform.
- const titleInk = measureTitles ? TITLES.filter(c=>c.layer==='behind'&&c[0]<=t&&t<c[1]).map(c=>{
-   boxNow([c],t,false,true,'titles');
-   const ink=document.createElement('canvas');ink.width=270;ink.height=480;
-   ink.getContext('2d').drawImage(MSC,-BXP,-BXP);
-   return {start:c[0],text:c[4].text,png:ink.toDataURL().split(',')[1]};
- }) : undefined;
- return{titleInk,face:((window.__faceInk(t)||{}).hits||[]).filter(h=>h.px>=200).map(h=>h.text),texts:flips.filter(c=>String(c[2]||'').trim()&&c[3]!==39&&t>=c[0]+.05&&t<c[1]).map(c=>{const bs=boxesNow(c,t);boxNow([c],t,false,true);return{kind:kindOf(c),start:c[0],text:String(c[2]).replace(/\|/g,' ').slice(0,60),...(c[4].build==='ring'?{ring:true}:{}),behind:c.layer==='behind',px:!bs.length?0:OWNP(c)&&bs.length>1?Math.max(...bs.map(b=>b.y1-b.y0)):runs(),hidden:c[3]===7&&!bs.length&&t>c[0]+.3}})}};
+ return{titleInk:measureTitles?AuthoredLayout.titleInk(TITLES,t,c=>boxNow([c],t,false,true,'titles'),MSC,BXP):undefined,face:((window.__faceInk(t)||{}).hits||[]).filter(h=>h.px>=200).map(h=>h.text),texts:flips.filter(c=>String(c[2]||'').trim()&&c[3]!==39&&t>=c[0]+.05&&t<c[1]).map(c=>{const bs=boxesNow(c,t);boxNow([c],t,false,true);return{kind:kindOf(c),start:c[0],text:String(c[2]).replace(/\|/g,' ').slice(0,60),...(c[4].build==='ring'?{ring:true}:{}),behind:c.layer==='behind',px:!bs.length?0:OWNP(c)&&bs.length>1?Math.max(...bs.map(b=>b.y1-b.y0)):runs(),hidden:c[3]===7&&!bs.length&&t>c[0]+.3}})}};
 // the words of each title, in the face they are drawn in (the ones that came as a file): kit/render.mjs looks up every letter in that file
 window.__titleFaces=()=>TITLES.map(c=>{DRAWN=[];boxNow([c],(c[0]+Math.min(c[1],c[0]+2))/2,true,true);const d=DRAWN,has=(f,r)=>r.family===(/px "?([^",]+)/.exec(f)||[])[1]&&(r.style==='italic')===f.startsWith('italic');DRAWN=null;
  return{start:c[0],end:c[1],text:String(c[2]).replace(/\|/g,' '),faces:SHIPPED.map(r=>({...r,text:d.filter(x=>has(x[0],r)||r.spare&&has(x[0],r.spare)).map(x=>x[1]).join('')})).filter(r=>r.text&&!r.has)}});
