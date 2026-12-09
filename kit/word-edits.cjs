@@ -168,6 +168,7 @@ function applyCaptions(caps, edits, words, log = [], authored = false) {
     if (each.length && (look.build === 'cluster' || (each.some(x => x.place || x.at) && !['arc', 'ring', 'built-list'].includes(look.build)))) look.build = 'pile';
     const layer = e.layer || look.layer || (authored ? caps.titleLayer || 'behind' : null);
     if (authored && layer) look.layer = layer;
+    if (authored && layer === 'behind' && (e.y != null || e.size != null)) look.authoredBox = true;
     if (authored && layer === 'behind' && !e.place && !e.lock && !each.length) look.place = 'face';
     if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
     // a title that was already up here gives way; one that shows its words as they are said keeps the ones round this phrase

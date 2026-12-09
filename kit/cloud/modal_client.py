@@ -17,7 +17,7 @@ def main(app, stage, src, dst, options):
     if stage == "warm":
         modal.Function.from_name(app, "whole_ocr").spawn("warm")
         return
-    name = "assembly" if stage in {"base", "sound", "preview", "picture"} else stage if stage in {"extras", "reference_text", "screen", "speech", "capture"} else "decompose" if stage == "teardown" else "media"
+    name = "extras" if stage == "head_region" else "assembly" if stage in {"base", "sound", "preview", "picture"} else stage if stage in {"extras", "reference_text", "screen", "speech", "capture"} else "decompose" if stage == "teardown" else "media"
     func = modal.Function.from_name(app, name)
     func.hydrate()
     if stage == "check":

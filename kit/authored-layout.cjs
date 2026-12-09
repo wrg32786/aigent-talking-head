@@ -77,12 +77,16 @@
   // A saved lock names the centre and width of the letters. A shadow or an
   // invisible helper in a cluster can extend far outside that ink.
   function lockBounds(f,times,measure,inkBox){
-    if(f.mode!==7 || !f.lock)return null;
+    if(f.mode!==7 || !(f.lock || f.authoredBox && f.y != null))return null;
     const owned=new Set(words(f.text).map(norm));
     const ink=times.flatMap(t=>measure(t).filter(q=>owned.has(norm(q.w))).map(inkBox));
     if(!ink.length)return null;
     return {x0:Math.min(...ink.map(b=>b.x0)),x1:Math.max(...ink.map(b=>b.x1)),
       y0:Math.min(...ink.map(b=>b.y0)),y1:Math.max(...ink.map(b=>b.y1))};
+  }
+  function titleLock(f,box) {
+    if (!f.authoredBox || f.y == null || f.lock?.at) return f.lock || {};
+    return {...f.lock,at:[(box.x0+box.x1)/2160,f.y/1920]};
   }
   function warnings(flips, plan, flags, shown, safe) {
     const out = [];
@@ -105,5 +109,5 @@
     return {id:'authored placement disagreements', ok:at ? !at.length : null, at:at || [],
       fix:'Review the saved placement with the editor.'};
   }
-  return {fixed,replacement,settle,lockBounds,warnings,row};
+  return {fixed,replacement,settle,lockBounds,titleLock,warnings,row};
 });

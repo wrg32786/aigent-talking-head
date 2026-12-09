@@ -8,7 +8,7 @@
 The person is cut out of a few frames of the stretch with the small MediaPipe model and the cut-outs are added up, so the
 line stays off them however they move. It never climbs steeper than about 55 degrees, so every letter stays readable.
 """
-import json, os, subprocess, sys
+import base64, io, json, os, subprocess, sys
 import numpy as np
 
 W, H, S = 270, 480, 4
@@ -143,6 +143,17 @@ def compose(job):
                 ink = np.asarray(back.getchannel("A")) > 128
                 if 150 < ink.sum() < ink.size * 0.5:  # more than that is a scene behind the person, not letters
                     hid[-1] = round(float((ink & (m > 128)).sum()) / float(ink.sum()), 3)
+                box = s.get("headBox")
+                if box and s.get("titleInk"):
+                    x0, y0 = max(0, int(box["x0"]/2)), max(0, int(box["y0"]/2))
+                    x1, y1 = max(0, int(np.ceil(box["x1"]/2))), max(0, int(np.ceil(box["y1"]/2)))
+                    head = (m > 128)[y0:y1, x0:x1]
+                    titles = []
+                    for title in s["titleInk"]:
+                        glyphs = Image.open(io.BytesIO(base64.b64decode(title["png"]))).getchannel("A").resize(im.size)
+                        overlap = (np.asarray(glyphs)[y0:y1, x0:x1] > 128) & head
+                        titles.append({"start": title["start"], "text": title["text"], "overlap": bool(overlap.any())})
+                    hid[-1] = {"covered": hid[-1], "titles": titles}
                 base.putalpha(Image.fromarray(cv2.GaussianBlur(m, (0, 0), 1.2)))
                 im.alpha_composite(base)
             except (Exception, SystemExit) as e:

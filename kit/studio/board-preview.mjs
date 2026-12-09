@@ -7,7 +7,7 @@ import { check as checkEye } from './eye-check.mjs';
 import { createHash } from 'crypto';
 import { execFileSync, spawn } from 'child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
-import { dirname, join, resolve } from 'path';
+import { basename, dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import Handles from '../handles.cjs';
@@ -16,13 +16,14 @@ import {moves as cameraMoves, writeStrips} from './camera-review.mjs';
 import { stage } from './quick-render.mjs';
 import { PY } from '../logo-fetch.mjs';
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), PFI = require('../plan-fidelity/index.cjs'), LK = require('../look.cjs');
+const Head = require('../head-front.cjs');
 const KIT = dirname(dirname(fileURLToPath(import.meta.url))), ROOT = dirname(KIT), ME = fileURLToPath(import.meta.url);
 const FXPY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
-export const sigOf = build => createHash('sha1').update([...['captions.js', 'cut.json', 'theme.js'].map(f => join(build, f)), laneFile(build), aheadFile(build)].map(read).join('\0') + '6').digest('hex').slice(0, 16);
-export function saved(build) { try { const p = JSON.parse(read(join(build, 'storyboard', 'previews.json'))); return p.sig === sigOf(build) ? p : null; } catch { return null; } }
+export const sigOf = (build,version = '7') => createHash('sha1').update([...['captions.js', 'cut.json', 'theme.js'].map(f => join(build, f)), laneFile(build), aheadFile(build)].map(read).join('\0') + version).digest('hex').slice(0, 16);
+export function saved(build, version) { try { const p = JSON.parse(read(join(build, 'storyboard', 'previews.json'))); return p.sig === sigOf(build, version) ? p : null; } catch { return null; } }
 
 // every cut of a draft with the word it lands on: scene cuts, and B-roll coming in or going. caps: a cut that a title's exit owns is named as the render draws it
 // (planned: what the cut itself says, lead and dur: the move plays that much before the cut, for so long; lap5d: a shrink-to-card was called a cut)
@@ -76,16 +77,25 @@ async function make(build, cards) {
   for (const s of shots) s.picture = join(tmp, `p${String(want.indexOf(frame(s.t)) + 1).padStart(3, '0')}.png`);
   // and the words on it
   const od = P.dir, py = existsSync(FXPY) ? FXPY : PY, env = { ...process.env, PYTHONUTF8: '1' }; for (const d of ['stills-front', 'stills-titles', 'stills-panels']) rmSync(join(od, d), { recursive: true, force: true });
-  execFileSync(process.execPath, [join(KIT, 'render.mjs'), P.len.toFixed(2), [...new Set(shots.map(s => s.t))].join(',')], { cwd: od, stdio: 'pipe', env: { ...process.env, STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0', FRAMECHECK: '1' } });
+  execFileSync(process.execPath, [join(KIT, 'render.mjs'), P.len.toFixed(2), [...new Set(shots.map(s => s.t))].join(',')], { cwd: od, stdio: 'pipe', env: { ...process.env, STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0', FRAMECHECK: '1', STORYBOARD_TITLE_INK: '1' } });
   let shows = []; try { shows = JSON.parse(read(join(od, 'framecheck.json'))); } catch {}
   for (const f of ['shown.json', 'layout.json', 'textflags.json', 'facezone.json']) if (existsSync(join(od, f))) copyFileSync(join(od, f), join(dir, f)); // what is where, for a click on a picture (kit/studio/point-at.mjs), and the text check
   shots.forEach(s => { const f = `t${s.t.toFixed(2)}.png`; Object.assign(s, { front: join(od, 'stills-front', f), behind: join(od, 'stills-titles', f), panels: join(od, 'stills-panels', f), out: join(dir, `pv-${sig}-${s.n}-${s.k}.jpg`) }); });
   if (shots.some(s => !existsSync(s.front))) throw new Error('The storyboard text layer was not captured.');
+  for (const s of shots) {
+    const titles = shows.find(f => f.t === s.t)?.titleInk;
+    const track = caps.faceTrack, zone = track?.zones[Math.round(s.t*track.fps)];
+    if (titles?.length && zone) {
+      s.titleInk = titles;
+      s.headBox = Head.head(zone);
+    }
+  }
+  for (const frame of shows) delete frame.titleInk;
   writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots }));
   let hid = []; { const o = execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split('\n').pop(); try { hid = JSON.parse(o); } catch {} }
   const cameraStrips = writeStrips(strips, new Map(probes.map(s => [s.t,s.out])), {python:py, sheets:join(KIT,'sheets.py'), dir, sig});
   for (const f of readdirSync(dir)) if (f.startsWith('pv-') && !f.includes(sig)) rmSync(join(dir, f), { force: true });
-  writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, cameraStrips, ...(P.notes.length ? { notes: P.notes } : {}), shots: shots.map(({ n, k, t, out, tx }, i) => ({ n, k, t, file: out, ...(tx ? { transition: tx } : {}), shows: { ...(shows.find(x => x.t === t) || {}), covered: hid[i] ?? null } })) }));
+  writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, picture:basename(P.picture), cameraStrips, ...(P.notes.length ? { notes: P.notes } : {}), shots: shots.map(({ n, k, t, out, tx }, i) => ({ n, k, t, file: out, ...(tx ? { transition: tx } : {}), shows: { ...(shows.find(x => x.t === t) || {}), covered: typeof hid[i] === 'number' ? hid[i] : hid[i]?.covered ?? null,...(hid[i]?.titles ? {titleOverlaps:hid[i].titles} : {}) } })) }));
   try { checkEye(dirname(build)); } catch (err) { console.warn('Eye check skipped:', err.message); }
   rmSync(tmp, { recursive: true, force: true }); for (const d of ['stills-front', 'stills-titles', 'stills-panels']) rmSync(join(od, d), { recursive: true, force: true });
 }

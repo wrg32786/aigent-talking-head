@@ -231,7 +231,7 @@ effects_image = (modal.Image.debian_slim(python_version="3.12")
                  .apt_install("ffmpeg", "libgl1", "libegl1", "libgles2", "libglib2.0-0", "fonts-dejavu-core")
                  .pip_install("numpy==2.5.5", "pillow==13.0.0", "opencv-python==5.1.0.95", "mediapipe==1.3.0"))
 effects_image = effects_image.add_local_dir(kit / "fonts", "/studio/kit/fonts", ignore=lambda path: "local" in Path(path).parts)
-for path in ["teardown.py", "framing.py", "grade_match.py", "camera_move.py", "fontmatch.py", "title_roles.py", "titlelook.py"]:
+for path in ["cloud/stage_task.py", "head_regions.py", "head_top.py", "facezone.py", "teardown.py", "framing.py", "grade_match.py", "camera_move.py", "fontmatch.py", "title_roles.py", "titlelook.py"]:
     effects_image = effects_image.add_local_file(kit / path, "/studio/kit/" + path)
 model_dir = "effects/vendor/claude-video-effects/models/"
 for model in ["selfie_segmenter.tflite", "yunet.onnx"]:
@@ -265,6 +265,8 @@ def title_style(digest, kind, shots, titles, cues):
 
 @app.function(image=effects_image, **resources)
 def extras(stage, digest, opts, job):
+    if stage == "head_region":
+        return execute(stage, digest, opts, job)
     import zipfile
     from types import SimpleNamespace
     sys.path.insert(0, "/studio/kit")

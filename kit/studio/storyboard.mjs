@@ -189,7 +189,8 @@ function boardOf(root, s, catalog) {
   // pace of the whole draft: words per second of video, the longest gap, and how many gaps are dead air
   const pace = { wps: seconds > 0 ? r2(words.length / seconds) : 0, longestPause: r2(Math.max(0, ...gaps.map(g => g.seconds))), pausesOver05: gaps.filter(g => g.seconds > PAUSE).length };
   const effects = [...new Map(cards.flatMap(c => c.effects).map(e => [JSON.stringify([e.id,e.at,e.seconds]), e])).values()];
-  const events = eventsOf({flips:capFlips,cut:{...cut,inserts},cuts:allCuts,effects});
+  const titleLayers = R.resolveTitles(caps0 || {},cut);
+  const events = eventsOf({flips:capFlips.map(f => f.mode === 7 && !f.layer ? {...f,layer:titleLayers.find(t=>t.start===f.start && t.text===f.text)?.layer} : f),cut:{...cut,inserts},cuts:allCuts,effects,shots:pv?.shots});
   for (const x of cards.flatMap(c => c.extras || [])) if (!events.some(e => e.id === x.kind && e.start === x.at)) events.push({kind:'effect',id:x.kind,text:x.text,start:x.at,end:x.at+x.seconds});
   events.sort((a,b)=>a.start-b.start);
   return { ready: true, signature: pv?.sig || BP.sigOf(build), events, changedAt: cutM, job: s.job, seconds, words: words.length, pace, cards, music, preview, motion, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length + onWord.filter(x => !fxPlan.some(q => q.fx === x.id && Math.abs(q.start - x.start) < 0.1)).length, seams, thumbsPending: stillsPending() };

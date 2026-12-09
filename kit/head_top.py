@@ -37,6 +37,26 @@ def top_of(mask, zone):
     return None if top is None else top / sy
 
 
+def regions(mask, zone):
+    """Mask extents around the tracked face and in the upper shoulder band below its chin, in editing pixels."""
+    if zone is None:
+        return None
+    top = top_of(mask, zone)
+    if top is None:
+        return None
+    h, w = mask.shape
+    x0, y0, x1, chin = zone[:4]
+    def bounds(left, upper, right, lower):
+        a, b = max(0, int(left*w/OW)), max(0, int(upper*h/OH))
+        ys, xs = np.nonzero(mask[b:min(h, int(np.ceil(lower*h/OH))), a:min(w, int(np.ceil(right*w/OW)))])
+        if not len(xs):
+            return None
+        return [round((a+int(xs.min()))*OW/w), round((b+int(ys.min()))*OH/h),
+                round((a+int(xs.max())+1)*OW/w), round((b+int(ys.max())+1)*OH/h)]
+    return {"head": bounds(x0, top, x1, chin),
+            "shoulders": bounds(0, chin, OW, chin+(chin-top)*0.65)}
+
+
 def raise_crowns(fz, tops):
     """fz: facezone.json. tops: {zone index: measured top}. Each zone takes the nearest measured top within a second; a crown only goes up, never more than
     MOST face heights over the face. Returns how many were raised and the most in px."""
@@ -63,6 +83,7 @@ def main():
     seg = vision.ImageSegmenter.create_from_options(vision.ImageSegmenterOptions(base_options=BaseOptions(model_asset_path=MODEL), running_mode=vision.RunningMode.IMAGE, output_confidence_masks=True, output_category_mask=False))
     dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', a.video, '-vf', f'fps={a.fps},scale={SW}:{SH}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
     tops, n, zones, zf = {}, 0, fz['zones'], fz.get('fps', 8)
+    samples = {}
     while True:
         buf = dec.stdout.read(SW * SH * 3)
         if len(buf) < SW * SH * 3: break
@@ -70,8 +91,10 @@ def main():
         if i >= len(zones) or not zones[i]: continue
         m = seg.segment(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.frombuffer(buf, np.uint8).reshape(SH, SW, 3))).confidence_masks[0].numpy_view().squeeze() > 0.5
         tops[i] = top_of(m, zones[i])
+        samples[i] = regions(m, zones[i])
     dec.wait(); seg.close()
     raised, most = raise_crowns(fz, tops)
+    fz['regions'] = samples
     fz['heads'] = {'fps': a.fps, 'raised': raised, 'most': most}
     tmp = a.facezone + '.tmp'; json.dump(fz, open(tmp, 'w', encoding='utf-8')); os.replace(tmp, a.facezone)
     print(json.dumps(fz['heads']))

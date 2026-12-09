@@ -11,6 +11,7 @@
 // keep the terminal conversation in the terminal.
 // Built on the official MCP TypeScript SDK (@modelcontextprotocol/sdk, MIT). Logs go to stderr; stdout is the protocol.
 import {renderApproved} from './studio/render-tools.mjs';
+import { headRegion } from './studio/head-region.mjs';
 import { libraryTools } from './studio/editor-library.mjs';
 import { record } from './studio/consulted.mjs';
 import { gated } from './studio/editor-mode.mjs';
@@ -439,6 +440,9 @@ TOOLS.push(
     inputSchema: { type: 'object', properties: { slug: { type: 'string' }, title: { type: 'string' }, breakdown: { type: 'string' }, script: { type: 'string' }, cues: { type: 'string' }, port: { type: 'number' } }, required: ['slug'], additionalProperties: false },
     direct: async a => { const { port, ...b } = a; const j = await studioPost(a, '/api/teardowns/bank/save', b); return { saved: j.teardown, next: 'studio_reply with the script in a ```script block and the cues in a ```cues block' }; } },
   ...Learn.tools({ seen, agentName, studioPost, studioGet }), // an editor that learns (kit/studio/memory-tools.mjs)
+  { name:'studio_head_region', description:'Measure head and upper shoulder boxes at times in draft seconds, or on a numbered source take before drafting. Coordinates are 1080×1920 editing pixels.',
+    inputSchema:{type:'object',properties:{times:{type:'array',minItems:1,maxItems:24,items:{type:'number',minimum:0}},take:{type:'integer',minimum:1}},required:['times'],additionalProperties:false},
+    direct:a=>headRegion(jobDir().dir,Studio.load().footage,a) },
   ...libraryTools, ...RefLib.tools(), // recipes of real top reels, before a storyboard (kit/studio/library-tools.mjs)
   ...Names.tools(), // the names of a video: read them, take back one that was learned wrongly, add one (kit/studio/names.mjs)
   ...GradeAsk.tools({ seen, load: Studio.load, save: Studio.save }), // the grade darker, lighter, stronger or softer in their words (kit/studio/grade-ask.mjs)

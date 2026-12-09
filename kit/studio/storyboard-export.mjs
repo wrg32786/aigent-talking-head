@@ -16,7 +16,7 @@ export function draftStyle(s) {
   return createHash('sha256').update(JSON.stringify([keys.map(k => s[k]),s.reference?.colors])).digest('hex');
 }
 
-export function eventsOf({flips,cut,cuts,effects}) {
+export function eventsOf({flips,cut,cuts,effects,shots = []}) {
   const events = [], add = (kind,id,start,end,data = {}) => events.push({kind,id,start,end,...data});
   for (const f of flips.filter(f => f.mode > 1)) {
     if (f.mode === 11 && f.src) {
@@ -24,7 +24,11 @@ export function eventsOf({flips,cut,cuts,effects}) {
       continue;
     }
     const kind = f.mode === 7 ? 'title' : f.brand || f.logo || f.icon ? 'brand card' : 'graphic';
-    add(kind,f.brand || f.scene || f.graphic || graphics.find(g => g.mode === f.mode)?.id || String(f.mode),f.start,f.end,{text:f.text,entrance:f.entrance,layer:f.layer});
+    const measured = kind === 'title' ? shots.flatMap(s => (s.shows?.titleOverlaps || [])
+      .filter(t => t.start === f.start && t.text === f.text).map(t => ({at:s.t,overlap:t.overlap}))) : [];
+    const behind = kind === 'title' && (f.layer === 'behind' || measured.length > 0);
+    const headOverlap = measured.length ? measured.some(s => s.overlap) : null;
+    add(kind,f.brand || f.scene || f.graphic || graphics.find(g => g.mode === f.mode)?.id || String(f.mode),f.start,f.end,{text:f.text,entrance:f.entrance,layer:f.layer,...(behind ? {headOverlap,sampledAt:measured.map(s=>s.at)} : {})});
   }
   for (const c of cuts) add('transition',c.transition,Math.max(0,c.at-(c.lead || 0)),c.at-(c.lead || 0)+(c.dur || 0),{at:c.at,...(c.handle ? {handle:c.handle} : {})});
   for (const b of cut.inserts || []) if (!b.skip) add('B-roll',basename(b.file || 'insert'),b.at,b.at+b.dur,{place:b.place});
@@ -117,7 +121,7 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
     ...saved.flatMap(c => ['## '+c.start+'–'+c.end+' s',c.said,...[c.plain,describeCredit(c)].filter(Boolean),...c.stills.map(p => '![Card '+c.n+']('+p.file+')'),
       ...c.choices.map(f => '- '+f.id+' on “'+f.say+'” · '+describeCredit(f)),
       ...c.unmatchedPlacements.map(p => '- Planned '+p.kind+' · '+p.id+' (no matching draft event) · '+describeCredit(p)),
-      ...c.events.map(e => '- '+e.start.toFixed(2)+'–'+e.end.toFixed(2)+' s · '+e.kind+' · '+(e.text || e.id)+(e.handle ? ' · Hard cut. '+e.handle.fix : '')+' · '+e.attributions.map(a => (a.id ? a.id+' · ' : '')+describeCredit(a)).join(' / '))])];
+      ...c.events.map(e => '- '+e.start.toFixed(2)+'–'+e.end.toFixed(2)+' s · '+e.kind+' · '+(e.text || e.id)+('headOverlap' in e ? ' · Head overlap in sampled stills: '+(e.headOverlap ?? 'unmeasured') : '')+(e.handle ? ' · Hard cut. '+e.handle.fix : '')+' · '+e.attributions.map(a => (a.id ? a.id+' · ' : '')+describeCredit(a)).join(' / '))])];
   write(join(out,'plan.md'),md.join('\n\n')+'\n');
   const referenced = new Set(saved.flatMap(c => c.stills.map(p => basename(p.file))));
   for (const entry of readdirSync(join(out,'stills'),{withFileTypes:true})) {
