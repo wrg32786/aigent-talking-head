@@ -46,8 +46,11 @@ export function Builder({ s: st, CAT, V: appV, apply, patch, go, page, setPage }
   const ask = useRef(0), head = useRef(null), moved = useRef(!!window.__buildFocus);
   const known = BUILT.includes(page);
   useEffect(() => { api('/api/wizard/steps').then(setSteps).catch(e => setErr(e.message)); }, []);
-  // read the plan again whenever the session changes anywhere; an older reply never replaces a newer one
-  useEffect(() => { const k = ++ask.current; api('/api/video-plan').then(v => { if (k === ask.current) { setView(v); setErr(''); if (!drain.current) setShown(null); } }).catch(e => { if (k === ask.current) setErr(e.message); }); }, [st.rev, st.videoSeq]);
+  // read the plan again whenever the session changes anywhere; an older reply never replaces a newer one. Not while
+  // choices are saving (each save answers with the plan that holds it): a change that comes in then is read after the
+  // last one has saved, so a save's answer is never overtaken and dropped
+  const load = () => { const k = ++ask.current; api('/api/video-plan').then(v => { if (k === ask.current) { setView(v); setErr(''); } }).catch(e => { if (k === ask.current) setErr(e.message); }); };
+  useEffect(() => { if (drain.current) drain.again = true; else load(); }, [st.rev, st.videoSeq]);
   // a link to a step that has no screen starts at the beginning: the Start step
   useEffect(() => { if (!known) go('start'); }, [known, go]);
   // a move made with the browser's Back or a typed link (not open) forgets the way back to Your notes too
@@ -71,10 +74,11 @@ export function Builder({ s: st, CAT, V: appV, apply, patch, go, page, setPage }
     if (drain.current) return drain.current;
     setBusy(true);
     return (drain.current = (async () => {
-      // a refused choice says why and keeps you on the screen (resolves false); the plan shown is the saved one
-      let ok = true, stale = false;
-      try { while (queue.current.length) { const b = queue.current.shift(), k = ++ask.current; try { const v = await api('/api/video-plan', b); if (k === ask.current) setView(v); else stale = true; apply(v); setSaveErr(''); } catch (e) { ok = false; setSaveErr(e.message || 'it did not save'); } } }
-      finally { drain.current = null; setBusy(false); if (!stale) setShown(null); } // a save the plan re-read overtook keeps your choices shown until that re-read lands (above), so nothing flicks back
+      // a refused choice says why and keeps you on the screen (resolves false), and stops showing at once: the page shows
+      // the saved plan and the choices still waiting. Each save's answer is the plan with it, and is shown as it comes
+      let ok = true;
+      try { while (queue.current.length) { const b = queue.current.shift(), kind = kindOf(b), k = ++ask.current; try { const v = await api('/api/video-plan', b); if (k === ask.current) setView(v); apply(v); setSaveErr(''); } catch (e) { ok = false; setSaveErr(e.message || 'it did not save'); const wait = queue.current.filter(x => kindOf(x) === kind); setShown(sh => { const n = { ...(sh || {}) }; if (wait.length) n[kind] = wait.reduce((a, x) => join(kind, a, x[kind]), undefined); else delete n[kind]; return n; }); } } }
+      finally { drain.current = null; setBusy(false); setShown(null); if (drain.again) { drain.again = false; load(); } }
       return ok;
     })());
   };

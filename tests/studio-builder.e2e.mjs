@@ -303,16 +303,41 @@ try {
     await pg.evaluate(() => localStorage.setItem('studio.theme', 'dark'));
   });
 
-  await t('a choice stays shown while the plan is read again: the save\'s own answer comes back first and the count never flicks back', async () => {
+  await t('a pick shows until the plan holds it: no plan re-read while picks save, one after, in either order; a refused pick stops showing at once', async () => {
     await pg.setViewportSize({ width: 1440, height: 900 }); await open(pg, '#build=captionType'); await pg.waitForSelector('#build-type');
-    // the re-read that the save's state push starts is held back, as on a slow CI box, so the save's own answer is overtaken
-    const slow = async r => { if (r.request().method() !== 'GET') return r.continue(); const res = await r.fetch(); await new Promise(z => setTimeout(z, 700)); await r.fulfill({ response: res }); };
-    const to = (await pg.getAttribute('#build-type [data-opt="kinetic"]', 'aria-checked')) === 'true' ? 'captions' : 'kinetic', want = to === 'kinetic' ? /^Words, 1 of 9$/ : /^Words, 1 of 6$/;
-    await pg.route('**/api/video-plan', slow);
-    await pg.click(`#build-type [data-opt="${to}"]`); const seen = [];
-    for (let i = 0; i < 60; i++) { seen.push(await pg.evaluate(o => document.querySelector('#build-count').textContent + ' ' + document.querySelector(`#build-type [data-opt="${o}"]`).getAttribute('aria-checked'), to)); await pg.waitForTimeout(30); }
-    await pg.unroute('**/api/video-plan', slow);
-    for (const x of seen) assert.match(x, new RegExp(want.source.slice(0, -1) + ' true$'), `the count and the tile stay on the choice: ${[...new Set(seen)].join(' / ')}`);
+    // the test holds each answer itself: the save's (POST) and the plan re-read's (GET), and can refuse a save
+    const gate = () => { let go; const p = new Promise(r => { go = r; }); return { p, go }; };
+    let reads = 0, postGate = null, getGate = null, refuse = false;
+    const route = async r => {
+      if (r.request().method() === 'GET') { reads++; if (getGate) await getGate.p; return r.continue(); }
+      if (refuse) return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'refused by the test' }) });
+      const res = await r.fetch(); if (postGate) await postGate.p; return r.fulfill({ response: res });
+    };
+    const until = async (f, what) => { for (let i = 0; i < 200 && !(await f()); i++) await pg.waitForTimeout(25); assert.ok(await f(), what); };
+    const shows = async o => pg.evaluate(o => document.querySelector('#build-count').textContent + ' ' + document.querySelector(`#build-type [data-opt="${o}"]`).getAttribute('aria-checked'), o);
+    const count = o => (o === 'kinetic' ? 'Words, 1 of 9' : 'Words, 1 of 6') + ' true';
+    await pg.route('**/api/video-plan', route);
+    try {
+      const a = (await pg.getAttribute('#build-type [data-opt="kinetic"]', 'aria-checked')) === 'true' ? 'captions' : 'kinetic', b = a === 'kinetic' ? 'captions' : 'kinetic';
+      // order 1: the save's own state push arrives while its answer is held. Nothing reads the plan until the save has answered
+      postGate = gate(); getGate = gate(); reads = 0;
+      await pg.click(`#build-type [data-opt="${a}"]`);
+      await pg.waitForTimeout(800); assert.strictEqual(reads, 0, 'no plan re-read while a pick is saving'); assert.strictEqual(await shows(a), count(a));
+      postGate.go(); await until(() => reads === 1, 'the plan is read once the save has answered');
+      assert.strictEqual(await shows(a), count(a), 'the save\'s answer holds the pick while that read is held');
+      getGate.go(); await pg.waitForTimeout(400); assert.strictEqual(await shows(a), count(a));
+      // order 2: the save answers at once, then its state push starts a read, held: the pick stays, before and after
+      postGate = null; getGate = gate(); reads = 0;
+      await pg.click(`#build-type [data-opt="${b}"]`);
+      await until(() => reads === 1, 'the state push reads the plan'); assert.strictEqual(await shows(b), count(b));
+      getGate.go(); await pg.waitForTimeout(400); assert.strictEqual(await shows(b), count(b));
+      // a refused pick queued behind a saving one: the error shows, the refused pick does not, the saved one does
+      postGate = gate(); getGate = null;
+      await pg.click(`#build-type [data-opt="${a}"]`); await pg.waitForTimeout(300); refuse = true;
+      await pg.click(`#build-type [data-opt="${b}"]`); postGate.go();
+      await pg.waitForSelector('#build-save-err'); await pg.waitForTimeout(400);
+      assert.strictEqual(await shows(a), count(a), 'the saved pick shows'); assert.strictEqual(await pg.getAttribute(`#build-type [data-opt="${b}"]`, 'aria-checked'), 'false', 'the refused pick does not');
+    } finally { refuse = false; await pg.unroute('**/api/video-plan', route); }
   });
 
   assert.deepStrictEqual(errs, []);
