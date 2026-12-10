@@ -47,7 +47,7 @@ export function Builder({ s: st, CAT, V: appV, apply, patch, go, page, setPage }
   const known = BUILT.includes(page);
   useEffect(() => { api('/api/wizard/steps').then(setSteps).catch(e => setErr(e.message)); }, []);
   // read the plan again whenever the session changes anywhere; an older reply never replaces a newer one
-  useEffect(() => { const k = ++ask.current; api('/api/video-plan').then(v => { if (k === ask.current) { setView(v); setErr(''); } }).catch(e => { if (k === ask.current) setErr(e.message); }); }, [st.rev, st.videoSeq]);
+  useEffect(() => { const k = ++ask.current; api('/api/video-plan').then(v => { if (k === ask.current) { setView(v); setErr(''); if (!drain.current) setShown(null); } }).catch(e => { if (k === ask.current) setErr(e.message); }); }, [st.rev, st.videoSeq]);
   // a link to a step that has no screen starts at the beginning: the Start step
   useEffect(() => { if (!known) go('start'); }, [known, go]);
   // a move made with the browser's Back or a typed link (not open) forgets the way back to Your notes too
@@ -72,9 +72,9 @@ export function Builder({ s: st, CAT, V: appV, apply, patch, go, page, setPage }
     setBusy(true);
     return (drain.current = (async () => {
       // a refused choice says why and keeps you on the screen (resolves false); the plan shown is the saved one
-      let ok = true;
-      try { while (queue.current.length) { const b = queue.current.shift(), k = ++ask.current; try { const v = await api('/api/video-plan', b); if (k === ask.current) setView(v); apply(v); setSaveErr(''); } catch (e) { ok = false; setSaveErr(e.message || 'it did not save'); } } }
-      finally { drain.current = null; setBusy(false); setShown(null); }
+      let ok = true, stale = false;
+      try { while (queue.current.length) { const b = queue.current.shift(), k = ++ask.current; try { const v = await api('/api/video-plan', b); if (k === ask.current) setView(v); else stale = true; apply(v); setSaveErr(''); } catch (e) { ok = false; setSaveErr(e.message || 'it did not save'); } } }
+      finally { drain.current = null; setBusy(false); if (!stale) setShown(null); } // a save the plan re-read overtook keeps your choices shown until that re-read lands (above), so nothing flicks back
       return ok;
     })());
   };

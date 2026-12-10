@@ -303,6 +303,18 @@ try {
     await pg.evaluate(() => localStorage.setItem('studio.theme', 'dark'));
   });
 
+  await t('a choice stays shown while the plan is read again: the save\'s own answer comes back first and the count never flicks back', async () => {
+    await pg.setViewportSize({ width: 1440, height: 900 }); await open(pg, '#build=captionType'); await pg.waitForSelector('#build-type');
+    // the re-read that the save's state push starts is held back, as on a slow CI box, so the save's own answer is overtaken
+    const slow = async r => { if (r.request().method() !== 'GET') return r.continue(); const res = await r.fetch(); await new Promise(z => setTimeout(z, 700)); await r.fulfill({ response: res }); };
+    const to = (await pg.getAttribute('#build-type [data-opt="kinetic"]', 'aria-checked')) === 'true' ? 'captions' : 'kinetic', want = to === 'kinetic' ? /^Words, 1 of 9$/ : /^Words, 1 of 6$/;
+    await pg.route('**/api/video-plan', slow);
+    await pg.click(`#build-type [data-opt="${to}"]`); const seen = [];
+    for (let i = 0; i < 60; i++) { seen.push(await pg.evaluate(o => document.querySelector('#build-count').textContent + ' ' + document.querySelector(`#build-type [data-opt="${o}"]`).getAttribute('aria-checked'), to)); await pg.waitForTimeout(30); }
+    await pg.unroute('**/api/video-plan', slow);
+    for (const x of seen) assert.match(x, new RegExp(want.source.slice(0, -1) + ' true$'), `the count and the tile stay on the choice: ${[...new Set(seen)].join(' / ')}`);
+  });
+
   assert.deepStrictEqual(errs, []);
   console.log(`\n${n} studio builder e2e tests passed`);
 } finally { await browser.close(); srv.kill(); rmSync(STATE, { recursive: true, force: true }); }
