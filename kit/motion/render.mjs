@@ -29,11 +29,12 @@ export function soundFile(name) {
 
 // which file:// URLs the page may load: the page itself and files under the allowed folders. A URL is first matched by
 // its name, with no disk access, so anything else (another folder, a file://host/ share) is refused untouched; then by
-// where it really is, links and junctions followed, so a link in frames/ that points out is refused too. Case is
-// ignored on Windows only. The folders themselves are the operator's and are trusted wherever they are
+// where it really is, links and junctions followed, so a link in frames/ that points out is refused too. The name test
+// ignores case on Windows only; the real paths are compared exactly, as the disk spells them, so a folder that differs
+// only in case is not the allowed one. The folders themselves are the operator's and are trusted wherever they are
 export function fileGuard(page, allowed, realpath = realpathSync.native) {
   const fold = s => (process.platform === 'win32' ? s.toLowerCase() : s), under = (p, dirs) => dirs.some(a => p.startsWith(a.endsWith(sep) ? a : a + sep));
-  const real = f => { try { return fold(realpath(f)); } catch { return null; } };
+  const real = f => { try { return realpath(f); } catch { return null; } };
   const named = allowed.map(a => fold(pres(a))), self = fold(pres(page)); let reals = null;
   return u => {
     let p; try { p = pres(fileURLToPath(u)); } catch { return false; }
