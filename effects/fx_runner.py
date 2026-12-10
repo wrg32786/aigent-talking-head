@@ -243,24 +243,37 @@ def backdrop_letters(g):
         cut = lambda im, cuts: [(im.crop((a, 0, b, im.height)), (a + b) / 2) for a, b in zip(cuts, cuts[1:]) if b > a]
         letters, gap = cut(im, cuts), 0.03 * size
         lo, hi = reach(letters, gap)
-        if hi - lo > c.W * 0.94:   # too wide even at the smallest size: scale the drawn word down until it fits
-            k = c.W * 0.94 / (hi - lo) * 0.98
+        for _ in range(8):   # too wide even at the smallest size: scale the drawn word down until its whole reach fits 94%
+            if hi - lo <= c.W * 0.94: break
+            k = min(0.9, c.W * 0.94 / (hi - lo) * 0.98)   # at least a tenth smaller each try
             im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))))
             cuts, gap = [round(x * k) for x in cuts[:-1]] + [im.width], gap * k
-            letters = cut(im, cuts); lo, hi = reach(letters, gap)
+            letters, was = cut(im, cuts), hi - lo; lo, hi = reach(letters, gap)
+            if hi - lo >= was: break   # one-pixel letters stop shrinking
+        if hi - lo > c.W * 0.94:   # it cannot fit the frame: leave the word out rather than draw past the margins
+            print(f'note: backdrop-word "{word[:24]}" is too long to fit the frame; it is left out', flush=True)
+            return [], im.width, im.height, gap, 0.0, 0.0
         return letters, im.width, im.height, gap, lo, hi
 
+    # every scale and tilt a letter takes as it comes in (scale 1 + 0.12 * (1 - ease_out(t / 0.35)), tilt 7 degrees times
+    # 1 - ease_out(t / 0.5), as fx() draws it), then at rest
+    POSES = [(1 + 0.12 * (1 - ease_out(t / 0.35)), 7 * (1 - ease_out(t / 0.5))) for t in [i * 0.025 for i in range(21)]]
+
     def reach(letters, gap):
-        """How far left and right of the word image's left edge the row draws, letters and shadow, with every letter at
-        its widest pose: 12% larger and tilted 7 degrees about its centre as it comes in."""
-        lo, hi, tilt = math.inf, -math.inf, math.sin(math.radians(7))
+        """How far left and right of the word image's left edge the row draws: each letter resized and turned as place()
+        does it, in every pose it takes coming in, every pixel it touches counted (the faint edge of the shadow too),
+        and a pixel more each side for place()'s rounding."""
+        lo, hi = math.inf, -math.inf
         for i, (im, mx) in enumerate(letters):
-            box = im.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox()
-            if not box: continue
-            dy = max(im.height / 2 - box[1], box[3] - im.height / 2) * tilt
-            lo = min(lo, mx + i * gap - 1.12 * (im.width / 2 - box[0] + dy))
-            hi = max(hi, mx + i * gap + 1.12 * (box[2] - im.width / 2 + dy))
-        return lo, hi
+            a = im.getchannel('A')
+            for s, r in POSES:
+                x = a.resize((max(1, int(a.width * s)), max(1, int(a.height * s))), g['Image'].BILINEAR) if abs(s - 1) > 0.005 else a
+                if r > 0.05: x = x.rotate(r if i % 2 else -r, g['Image'].BICUBIC, expand=True)
+                box = x.getbbox()
+                if not box: continue
+                lo = min(lo, mx + i * gap - (x.width / 2 - box[0]) - 1)
+                hi = max(hi, mx + i * gap + (box[2] - x.width / 2) + 1)
+        return (lo, hi) if lo <= hi else (0.0, 0.0)
 
     def fx(c, e):
         letters, w, h, gap, lo, hi = cached(e, 'letters', lambda: build(c, e))
