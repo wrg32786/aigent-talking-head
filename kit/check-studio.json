@@ -9,5 +9,6 @@
   "storyboard-motion.test.mjs",
   "storyboard-prune.test.mjs",
   "transition-brush.test.mjs",
-  "storyboard-credits.test.mjs"
+  "storyboard-credits.test.mjs",
+  "storyboard-old-render.test.mjs"
 ]
