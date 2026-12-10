@@ -51,18 +51,30 @@ let MATTE = opt('mask') || opt('matte') || process.env.FX_MATTE || process.env.M
 // "fast" (the person-mask default, kit/mask.py) is keyframes plus flow there; the effects pass mattes every frame, so
 // fast means the MediaPipe matte here and "best" means birefnet-portrait
 const matteModel = m => { if (!m) return undefined; const key = String(m).toLowerCase(); const k = key === 'birefnet' ? 'birefnet' : ({ fast: 'mediapipe', best: 'birefnet-portrait' })[R.MASK_MODELS[key]] || R.MASK_MODELS[key]; if (!k) die('unknown mask model ' + m + ' (use fast, best, birefnet, birefnet-portrait, birefnet-general, birefnet-lite or mediapipe)'); return k === 'mediapipe' ? undefined : k; };
-const runFx = args => {
+// the cloud GPU (kit/cloud/cloud_env.py: STUDIO_CLOUD=modal and set up), asked of the effects' Python once, and only
+// when nobody chose a cut-out
+let CLOUD;
+const cloudOn = () => CLOUD ??= (() => { try { return execFileSync(PY, ['-c', 'import sys; sys.path[:0] = sys.argv[1:]; import cloud_env; print(cloud_env.provider() is not None)', path.join(KIT, 'cloud'), KIT], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'ignore'] }).trim() === 'True'; } catch { return false; } })();
+// cacheDir: the job's build/fx (none in direct mode)
+const runFx = (args, cacheDir) => {
   // PYTHONUTF8: Windows Python reads the plan as cp1252 otherwise, and "·" in a plan comes out as "Â·" on screen
-  if (matteModel(MATTE)) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: matteModel(MATTE), FX_MATTE_CACHE: path.dirname(args[2]), FX_TRACK_W: process.env.FX_TRACK_W || '1080' });
-  // MediaPipe chosen (or nothing set): an FX_MATTE left in the environment must not switch the runner to a matte.
-  // FX_MATTE_AUTO: nothing was chosen, so the runner may take the best cut-out on the cloud GPU when that is on; the
-  // cache is there for it and for the birefnet fallback when MediaPipe cannot load
-  if (!WSL) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: '', FX_MATTE_AUTO: MATTE ? '' : '1', FX_MATTE_CACHE: path.dirname(args[2]) });
+  // Nothing chosen and the cloud GPU on (Will, 2026-12-10: "studio should use modal gpu for birefnet rembg highest
+  // setting"): birefnet-portrait there, the default kit/mask.py takes on the cloud. FX_MATTE_CLOUD=only: the runner uses
+  // the cloud and nothing else, and exits 75 before drawing when it cannot; then the local cut-out below runs as before.
+  if (!MATTE && cacheDir && cloudOn()) {
+    try { return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: 'birefnet-portrait', FX_MATTE_CLOUD: 'only', FX_MATTE_CACHE: cacheDir, FX_TRACK_W: process.env.FX_TRACK_W || '1080' }); }
+    catch (e) { if (e.status !== 75) throw e; console.log('note: the cloud cut-out could not run; the effects use the local cut-out'); }
+  }
+  // a chosen BiRefNet model may use the cloud when it is on (FX_MATTE_CLOUD=allow), and is made here otherwise
+  if (matteModel(MATTE)) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: matteModel(MATTE), FX_MATTE_CLOUD: 'allow', FX_MATTE_CACHE: path.dirname(args[2]), FX_TRACK_W: process.env.FX_TRACK_W || '1080' });
+  // MediaPipe chosen (or nothing set): an FX_MATTE left in the environment must not switch the runner to a matte, and
+  // its BiRefNet fallback (MediaPipe blocked) never uses the cloud
+  if (!WSL) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: '', FX_MATTE_CLOUD: '' });
   const i = args.indexOf('--plan'), pf = args[i + 1], plan = JSON.parse(fs.readFileSync(pf, 'utf8'));
   const wpf = pf.replace(/\.json$/, '.wsl.json'); fs.writeFileSync(wpf, JSON.stringify(plan, (k, v) => wp(v), 1));   // image folders in the plan too
   const a = args.slice(); a[i + 1] = wpf;
   // --exec runs the Python straight, without the Linux shell, so a file name like take$(id).mp4 or O'Brien.mp4 stays a name
-  sh('wsl.exe', [...(process.env.FX_WSL_DISTRO ? ['-d', process.env.FX_WSL_DISTRO] : []), '--exec', WSL, wp(RUNNER), ...a.map(wp)], undefined, { FX_MATTE: '' });
+  sh('wsl.exe', [...(process.env.FX_WSL_DISTRO ? ['-d', process.env.FX_WSL_DISTRO] : []), '--exec', WSL, wp(RUNNER), ...a.map(wp)], undefined, { FX_MATTE: '', FX_MATTE_CLOUD: '' });
 };
 
 if (flag('list')) {
@@ -174,7 +186,7 @@ const base = path.join(dir, 'base.mp4');
   else { console.log('> base cut (no captions) for the effects'); sh(process.execPath, [path.join(KIT, 'assemble.cjs'), base], build, { BASEONLY: '1' }); } }
 if (still) {
   for (const f of fs.readdirSync(dir)) if (/^check.*\.png$/.test(f)) fs.rmSync(path.join(dir, f));
-  runFx(['--plan', pf, base, path.join(dir, 'check.png'), '--still', still]);
+  runFx(['--plan', pf, base, path.join(dir, 'check.png'), '--still', still], dir);
   const pngs = fs.readdirSync(dir).filter(f => /^check(_[0-9.]+)?\.png$/.test(f));
   for (const f of pngs) {
     const png = path.join(dir, f), m = f.match(/_([0-9.]+)\.png$/), t = m ? +m[1] : +still;
@@ -188,7 +200,7 @@ if (still) {
   process.exit(0);
 }
 const fxv = path.join(dir, 'base-fx.mp4');
-runFx(['--plan', pf, base, fxv]);
+runFx(['--plan', pf, base, fxv], dir);
 // the person's sound ask holds here too (kit/sound-rule.cjs): with no sounds the effects bring none (lap5f: two sparkles of moody after "no whooshes")
 const sfxOff = opt('sfx') === 'off' || flag('no-sfx') || process.env.NOSFX || SR.rule(cut) === 'none';
 let sfxHits = [];
