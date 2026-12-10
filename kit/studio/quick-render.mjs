@@ -87,6 +87,15 @@ export function stage(build, log = () => {}) {
   return { dir, picture, cameraEffects: picture !== picture0 ? fx.effects : [], cut: px, real: cut2, caps, len, behind, env, notes };
 }
 
+// the finished quick render takes its place. On Windows the Studio page's video keeps the last one open, which blocks a
+// rename over it (EPERM) but not a rename of it: the old one is moved aside first, and asides from earlier runs are
+// removed once nothing holds them. The board only ever shows quick.mp4 from this folder
+export function publish(part, out) {
+  const dir = dirname(out), aside = basename(out, '.mp4') + '.old-';
+  for (const f of readdirSync(dir)) if (f.startsWith(aside) && f.endsWith('.mp4')) try { rmSync(join(dir, f)); } catch {}
+  try { renameSync(part, out); } catch (e) { if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e; renameSync(out, join(dir, aside + Date.now() + '.mp4')); renameSync(part, out); }
+}
+
 export function make(job, log = () => {}) {
   const build = buildOf(job), dir = dirOf(job), out = fileOf(job), t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(0), sig = existsSync(join(build, 'cut.json')) ? sigOf(build) : null, sf = join(dir, 'quick.sig');
   if (isFresh(job)) { log('quick preview: nothing changed since the last one'); return out; } rmSync(sf, { force: true });
@@ -105,7 +114,7 @@ export function make(job, log = () => {}) {
   const below = layer ? `[2:v]${sc}[t];` + (mask ? `[0:v]split[b][p];[b][t]overlay=eof_action=repeat${on}[bt];[3:v]format=gray,${sc},fps=24[m];[p][m]alphamerge[pp];[bt][pp]overlay=eof_action=pass[g];` : `[0:v][t]overlay=eof_action=repeat${on}[g];`) : '[0:v]null[g];';
   const over = cards ? `[${si - 1}:v]${sc}[c];[g][c]overlay=eof_action=repeat[gc];` : ''; // screen cards, over the picture and under the words
   if (!quickComposite({ len, dir, picture, mask, sound: join(snd, 'o.mp4'), out: out + '.part.mp4', full: (cut.inserts || []).filter(x => !x.skip && +x.dur > 0 && (!x.place || x.place === 'full')).map(x => [+(+x.at).toFixed(3), +(+x.at + +x.dur - .01).toFixed(3)]) })) ff(...a, '-filter_complex', `${below}${over}[1:v]${sc}[o];[${cards ? 'gc' : 'g'}][o]overlay=eof_action=repeat,format=yuv420p[v]`, '-map', '[v]', '-map', `${si}:a`, '-r', '24', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out + '.part.mp4');
-  renameSync(out + '.part.mp4', out); writeFileSync(sf, sig); for (const d of ['parts', 'ovl', 'ovlt', 'ovlp', 'mask.mkv', 'maskcache']) rmSync(join(dir, d), { recursive: true, force: true });
+  publish(out + '.part.mp4', out); writeFileSync(sf, sig); for (const d of ['parts', 'ovl', 'ovlt', 'ovlp', 'mask.mkv', 'maskcache']) rmSync(join(dir, d), { recursive: true, force: true });
   log(`quick preview: ${len.toFixed(1)} s of video in ${sec()} s`); return out;
 }
 // every frame from a to b of the quick preview, 48 a sheet, at most 4 sheets at a time
