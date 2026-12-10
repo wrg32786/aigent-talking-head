@@ -234,46 +234,43 @@ def backdrop_letters(g):
     def build(c, e):
         word, kind = str(e.o.get('text', 'CLAUDE')), e.o.get('font', 'anton')
         size = int(c.H * 0.26)
-        # 0.84 of the frame, not 0.94: the shadow pad and the 12% landing overshoot need the rest (2026-12-10)
-        while size > 10 and font(kind, size).getlength(word) + 0.03 * size * (len(word) - 1) > c.W * 0.84: size = int(size * 0.95)
+        while size > 10 and font(kind, size).getlength(word) + 0.03 * size * (len(word) - 1) > c.W * 0.94: size = int(size * 0.95)
         f, im = font(kind, size), text_img(word, size, kind, fill=rgb(e.o.get('color'), g['CREAM']), shadow=10)
         bb = f.getbbox(word); x0 = (im.width - (bb[2] - bb[0])) / 2 - bb[0]   # where the text origin sits in the image
         # one slice per letter, cut at the advance boundaries so every letter keeps the shared baseline
         cuts = [0] + [round(x0 + f.getlength(word[:i])) for i in range(1, len(word))] + [im.width]
         cut = lambda im, cuts: [(im.crop((a, 0, b, im.height)), (a + b) / 2) for a, b in zip(cuts, cuts[1:]) if b > a]
         letters, gap = cut(im, cuts), 0.03 * size
-        lo, hi = reach(letters, gap)
-        for _ in range(8):   # too wide even at the smallest size: scale the drawn word down until its whole reach fits 94%
-            if hi - lo <= c.W * 0.94: break
-            k = min(0.9, c.W * 0.94 / (hi - lo) * 0.98)   # at least a tenth smaller each try
+        span, shown = reach(letters, gap), im.getchannel('A').getbbox() is not None
+        for _ in range(8):   # wider than the frame even at the smallest size: scale the drawn word down until all it can draw fits
+            if span is None or span[1] - span[0] <= c.W: break   # a word that fits is left as it was set
+            k = min(0.9, c.W / (span[1] - span[0]) * 0.98)   # at least a tenth smaller each try
             im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))))
             cuts, gap = [round(x * k) for x in cuts[:-1]] + [im.width], gap * k
-            letters, was = cut(im, cuts), hi - lo; lo, hi = reach(letters, gap)
-            if hi - lo >= was: break   # one-pixel letters stop shrinking
-        if hi - lo > c.W * 0.94:   # it cannot fit the frame: leave the word out rather than draw past the margins
+            letters, was = cut(im, cuts), span[1] - span[0]; span = reach(letters, gap)
+            if span is not None and span[1] - span[0] >= was: break   # one-pixel letters stop shrinking
+        # it cannot fit the frame, or shrinking it left nothing to see: leave the word out, and say so
+        if (span is None and shown) or (span is not None and span[1] - span[0] > c.W):
             print(f'note: backdrop-word "{word[:24]}" is too long to fit the frame; it is left out', flush=True)
             return [], im.width, im.height, gap, 0.0, 0.0
-        return letters, im.width, im.height, gap, lo, hi
+        return letters, im.width, im.height, gap, *(span or (0.0, 0.0))
 
-    # every scale and tilt a letter takes as it comes in (scale 1 + 0.12 * (1 - ease_out(t / 0.35)), tilt 7 degrees times
-    # 1 - ease_out(t / 0.5), as fx() draws it), then at rest
-    POSES = [(1 + 0.12 * (1 - ease_out(t / 0.35)), 7 * (1 - ease_out(t / 0.5))) for t in [i * 0.025 for i in range(21)]]
+    COS, SIN = math.cos(math.radians(7)), math.sin(math.radians(7))
 
     def reach(letters, gap):
-        """How far left and right of the word image's left edge the row draws: each letter resized and turned as place()
-        does it, in every pose it takes coming in, every pixel it touches counted (the faint edge of the shadow too),
-        and a pixel more each side for place()'s rounding."""
-        lo, hi = math.inf, -math.inf
+        """How far left and right of the word image's left edge the row can draw, bound by construction for any frame
+        time: each letter's alpha box (every pixel above 0, the faint edge of the shadow too) as a rectangle scaled by up
+        to 1.12 and turned by up to 7 degrees either way about the letter's centre, the most fx() does on the way in,
+        plus 4 px for place()'s resize, its bicubic turn and its rounding. None when no letter has a visible pixel."""
+        lo = hi = None
         for i, (im, mx) in enumerate(letters):
-            a = im.getchannel('A')
-            for s, r in POSES:
-                x = a.resize((max(1, int(a.width * s)), max(1, int(a.height * s))), g['Image'].BILINEAR) if abs(s - 1) > 0.005 else a
-                if r > 0.05: x = x.rotate(r if i % 2 else -r, g['Image'].BICUBIC, expand=True)
-                box = x.getbbox()
-                if not box: continue
-                lo = min(lo, mx + i * gap - (x.width / 2 - box[0]) - 1)
-                hi = max(hi, mx + i * gap + (box[2] - x.width / 2) + 1)
-        return (lo, hi) if lo <= hi else (0.0, 0.0)
+            box = im.getchannel('A').getbbox()
+            if not box: continue
+            y = max(im.height / 2 - box[1], box[3] - im.height / 2) * SIN
+            out = lambda x: (lambda v: v * 1.12 if v > 0 else v)(max(x, x * COS) + y)   # the furthest that side reaches from the centre
+            l, r = mx + i * gap - out(im.width / 2 - box[0]) - 4, mx + i * gap + out(box[2] - im.width / 2) + 4
+            lo, hi = (l, r) if lo is None else (min(lo, l), max(hi, r))
+        return None if lo is None else (lo, hi)
 
     def fx(c, e):
         letters, w, h, gap, lo, hi = cached(e, 'letters', lambda: build(c, e))
@@ -282,9 +279,9 @@ def backdrop_letters(g):
         n = len(letters); st = min(0.06, 0.5 / max(1, n))   # the whole word is in by about 0.9 s
         cx, cy = c.W / 2 * 0.6 + c.fx * 0.4, c.fy - c.fw * 0.95 - h * 0.08
         left = cx - (w + gap * (n - 1)) / 2
-        # the shift toward the face pushed a frame-wide word off the edge (BACKDROP, effects reel 2, 2026-12-10): keep it inside,
-        # all it draws between 3% and 97% of the frame (build fits that span to 94%)
-        left = min(max(left, c.W * 0.03 - lo), c.W * 0.97 - hi)
+        # the shift toward the face pushed a frame-wide word off the edge (BACKDROP, effects reel 2, 2026-12-10): all it
+        # draws stays inside the frame (build fits it); a word already inside is not moved
+        left = min(max(left, -lo), c.W - hi)
         land = (n - 1) * st + 0.42   # the last letter has settled
         cy -= float(e.o.get('rise', 0.3)) * h * ease_out(clamp((c.lt - land - 0.15) / 0.45))
         for i, (im, mx) in enumerate(letters):
