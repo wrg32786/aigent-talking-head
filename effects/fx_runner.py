@@ -242,35 +242,62 @@ def backdrop_letters(g):
         cut = lambda im, cuts: [(im.crop((a, 0, b, im.height)), (a + b) / 2) for a, b in zip(cuts, cuts[1:]) if b > a]
         letters, gap = cut(im, cuts), 0.03 * size
         span, shown = reach(letters, gap), im.getchannel('A').getbbox() is not None
-        for _ in range(8):   # wider than the frame even at the smallest size: scale the drawn word down until all it can draw fits
-            if span is None or span[1] - span[0] <= c.W: break   # a word that fits is left as it was set
+        fits = lambda: span is None or span[1] - span[0] <= c.W or widest(letters, gap, c.W) <= c.W   # the quick bound, then frame by frame
+        for _ in range(8):   # wider than the frame even at the smallest size: scale the drawn word down until every frame of it fits
+            if fits(): break   # a word that fits is left as it was set
             k = min(0.9, c.W / (span[1] - span[0]) * 0.98)   # at least a tenth smaller each try
             im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))))
             cuts, gap = [round(x * k) for x in cuts[:-1]] + [im.width], gap * k
             letters, was = cut(im, cuts), span[1] - span[0]; span = reach(letters, gap)
             if span is not None and span[1] - span[0] >= was: break   # one-pixel letters stop shrinking
         # it cannot fit the frame, or shrinking it left nothing to see: leave the word out, and say so
-        if (span is None and shown) or (span is not None and span[1] - span[0] > c.W):
+        if (span is None and shown) or not fits():
             print(f'note: backdrop-word "{word[:24]}" is too long to fit the frame; it is left out', flush=True)
             return [], im.width, im.height, gap, 0.0, 0.0
         return letters, im.width, im.height, gap, *(span or (0.0, 0.0))
 
-    COS, SIN = math.cos(math.radians(7)), math.sin(math.radians(7))
+    # a letter t seconds into its entrance: its scale and its tilt in degrees (the side it leans to alternates), as fx() draws it
+    pose = lambda t: (1 + 0.12 * (1 - ease_out(t / 0.35)), 7 * (1 - ease_out(t / 0.5)))
+
+    def ext(im, box, k, r):
+        """How far a letter can draw left and right of its centre when scaled by k and turned r degrees about it, bound by
+        construction: its alpha box (every pixel above 0, the faint edge of the shadow too) as a turned rectangle, plus
+        4 px for place()'s resize, its bicubic turn and its rounding."""
+        cos, y = math.cos(math.radians(r)), max(im.height / 2 - box[1], box[3] - im.height / 2) * math.sin(math.radians(r))
+        out = lambda x: (lambda v: v * k if v > 0 else v)(max(x, x * cos) + y)   # the furthest that side reaches from the centre
+        return -out(im.width / 2 - box[0]) - 4, out(box[2] - im.width / 2) + 4
 
     def reach(letters, gap):
-        """How far left and right of the word image's left edge the row can draw, bound by construction for any frame
-        time: each letter's alpha box (every pixel above 0, the faint edge of the shadow too) as a rectangle scaled by up
-        to 1.12 and turned by up to 7 degrees either way about the letter's centre, the most fx() does on the way in,
-        plus 4 px for place()'s resize, its bicubic turn and its rounding. None when no letter has a visible pixel."""
+        """How far left and right of the word image's left edge the row can draw at any frame time: every letter at the
+        most it is scaled and turned on the way in (1.12, 7 degrees). None when no letter has a visible pixel."""
         lo = hi = None
         for i, (im, mx) in enumerate(letters):
             box = im.getchannel('A').getbbox()
             if not box: continue
-            y = max(im.height / 2 - box[1], box[3] - im.height / 2) * SIN
-            out = lambda x: (lambda v: v * 1.12 if v > 0 else v)(max(x, x * COS) + y)   # the furthest that side reaches from the centre
-            l, r = mx + i * gap - out(im.width / 2 - box[0]) - 4, mx + i * gap + out(box[2] - im.width / 2) + 4
-            lo, hi = (l, r) if lo is None else (min(lo, l), max(hi, r))
+            l, r = ext(im, box, 1.12, 7)
+            lo, hi = (mx + i * gap + l, mx + i * gap + r) if lo is None else (min(lo, mx + i * gap + l), max(hi, mx + i * gap + r))
         return None if lo is None else (lo, hi)
+
+    def widest(letters, gap, W):
+        """The widest the row is in any one frame, each letter at the pose fx() gives it then: at rest its alpha box and
+        place()'s rounding, coming in its bound (ext). Taken a millisecond apart through the entrance, plus the most the
+        bound can change in a millisecond (the scale's and the tilt's fastest change), so it holds between frames too."""
+        n, boxes = len(letters), [im.getchannel('A').getbbox() for im, _ in letters]; st = min(0.06, 0.5 / max(1, n))
+        rest = [(mx + i * gap + b[0] - im.width / 2 - 0.5, mx + i * gap + b[2] - im.width / 2 + 0.5) for i, ((im, mx), b) in enumerate(zip(letters, boxes)) if b]
+        if not rest or max(r for _, r in rest) - min(l for l, _ in rest) > W: return math.inf   # it does not fit even at rest
+        size = max(max(im.width / 2 - b[0], b[2] - im.width / 2) + max(im.height / 2 - b[1], b[3] - im.height / 2) for (im, _), b in zip(letters, boxes) if b)
+        most = 0.0
+        for k in range(int(((n - 1) * st + 0.5) * 1000) + 2):
+            T, lo, hi = k / 1000, math.inf, -math.inf
+            for i, ((im, mx), b) in enumerate(zip(letters, boxes)):
+                t = T - i * st
+                if t <= 0: break
+                if not b: continue
+                sc, r = pose(t)
+                l, rr = (b[0] - im.width / 2 - 0.5, b[2] - im.width / 2 + 0.5) if abs(sc - 1) <= 0.005 and r <= 0.05 else ext(im, b, sc, r)
+                lo, hi = min(lo, mx + i * gap + l), max(hi, mx + i * gap + rr)
+            most = max(most, hi - lo)
+        return most + 2 * 0.001 * 1.3 * size   # each side moves at most about 1.3 x the letter's reach a second
 
     def fx(c, e):
         letters, w, h, gap, lo, hi = cached(e, 'letters', lambda: build(c, e))
@@ -280,16 +307,28 @@ def backdrop_letters(g):
         cx, cy = c.W / 2 * 0.6 + c.fx * 0.4, c.fy - c.fw * 0.95 - h * 0.08
         left = cx - (w + gap * (n - 1)) / 2
         # the shift toward the face pushed a frame-wide word off the edge (BACKDROP, effects reel 2, 2026-12-10): all it
-        # draws stays inside the frame (build fits it); a word already inside is not moved
-        left = min(max(left, -lo), c.W - hi)
+        # draws stays inside the frame (build fits it). Only when the most it could reach crosses an edge are this frame's
+        # letters looked at, as place() puts them: a letter at rest exactly to the pixel, one still coming in by its bound.
+        # A word that fits where base puts it is not moved; one that does not moves by whole pixels, just enough
+        if left + lo < 0 or left + hi > c.W:
+            boxes, a, b = cached(e, 'boxes', lambda: [im.getchannel('A').getbbox() for im, _ in letters]), 0.0, 0.0
+            for i, (im, mx) in enumerate(letters):
+                t, box = c.lt - i * st, boxes[i]
+                if t <= 0: break
+                if not box: continue
+                k, r = pose(t)
+                if abs(k - 1) <= 0.005 and r <= 0.05:   # place() neither resizes nor turns it: its pixels land exactly here
+                    x = round(left + mx + i * gap - im.width / 2); l, rr = x + box[0], x + box[2]
+                else: l, rr = (left + mx + i * gap + d for d in ext(im, box, k, r))
+                a, b = max(a, -l), max(b, rr - c.W)
+            left += math.ceil(a) if a > 0 else -math.ceil(b) if b > 0 else 0
         land = (n - 1) * st + 0.42   # the last letter has settled
         cy -= float(e.o.get('rise', 0.3)) * h * ease_out(clamp((c.lt - land - 0.15) / 0.45))
         for i, (im, mx) in enumerate(letters):
             t = c.lt - i * st
             if t <= 0: break
-            k = ease_back(t / 0.42)
-            place(c, im, left + mx + i * gap, cy + (1 - k) * h * 0.55, 1 + 0.12 * (1 - ease_out(t / 0.35)),
-                  (1 - ease_out(t / 0.5)) * (7 if i % 2 else -7), al * clamp(t / 0.1), behind=True)
+            k, (sc, r) = ease_back(t / 0.42), pose(t)
+            place(c, im, left + mx + i * gap, cy + (1 - k) * h * 0.55, sc, r if i % 2 else -r, al * clamp(t / 0.1), behind=True)
     return fx
 
 
