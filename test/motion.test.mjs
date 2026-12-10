@@ -3,9 +3,10 @@
 // node --test test/motion.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, existsSync, statSync, readFileSync } from 'fs';
+import { mkdtempSync, existsSync, statSync, readFileSync, mkdirSync, symlinkSync, unlinkSync, rmdirSync } from 'fs';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
 import { spawnSync } from 'child_process';
 import { createRequire } from 'module';
 process.env.STUDIO_DIR = mkdtempSync(join(tmpdir(), 'motion-'));
@@ -115,4 +116,23 @@ test('a tiny track renders the same frame twice and a contact sheet', { skip: (!
   const s2 = await stills('tiny', [0.1, 0.5, 0.9], { out: join(E.trackDir('tiny'), 'b.jpg') });
   assert.ok(readFileSync(s.file).equals(readFileSync(s2.file)), 'the same moments draw the same pictures');
   const r = await render('tiny', { audio: true }); assert.ok(existsSync(r.file)); assert.equal(r.frames, 12); assert.deepEqual(r.warnings, []);
+});
+
+// a checkout under a folder with a space and an apostrophe (and ffmpeg's [ ] , ; for good measure): the page's font
+// URLs and the drawtext font are still that path. The checkout is reached through a link of that name
+test("a checkout under Studio Files/O'Brien keeps its fonts: the page's url('...') and ffmpeg's drawtext", { skip: !ffOk && 'no ffmpeg' }, async () => {
+  const { ffFont } = await import('../kit/motion/render.mjs');
+  const d = join(mkdtempSync(join(tmpdir(), 'motion-path-')), 'Studio Files', "O'Brien [a], b; c"); mkdirSync(dirname(d), { recursive: true });
+  symlinkSync(join(dirname(fileURLToPath(import.meta.url)), '..'), d, 'junction');
+  try {
+    const draw = f => spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=black:s=64x64:d=0.1', '-vf', `drawtext=fontfile=${ffFont(f)}:text=a`, '-frames:v', '1', '-f', 'null', '-']).status;
+    assert.equal(draw(join(d, 'kit', 'fonts', 'JetBrainsMono-VF.ttf')), 0, 'drawtext loads the font');
+    assert.notEqual(draw(join(d, 'kit', 'fonts', 'none.ttf')), 0, 'a font that is not there fails, so the line above can');
+    // --preserve-symlinks: the engine finds its fonts through the link's name, as it would in such a checkout
+    const js = "const h = require(process.argv[1]).page({ theme: {}, w: 64, h: 64, scenes: [] }); console.log(JSON.stringify([...h.matchAll(/src:url\\('([^']*)'\\)/g)].map(m => m[1])))";
+    const r = spawnSync(process.execPath, ['--preserve-symlinks', '-e', js, join(d, 'kit', 'motion', 'engine.cjs')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr); const urls = JSON.parse(r.stdout);
+    assert.equal(urls.length, 7, 'every @font-face url() is whole');
+    for (const u of urls) { const f = fileURLToPath(u); assert.ok(f.includes("O'Brien") && existsSync(f), f); }
+  } finally { try { unlinkSync(d); } catch { rmdirSync(d); } } // the link only: never a recursive remove through it
 });

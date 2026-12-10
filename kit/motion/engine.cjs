@@ -239,7 +239,7 @@ function fill(str, assetsDir) {
 const FONTS = [['Inter Tight', 'InterTight-VF.ttf', '100 900'], ['JetBrains Mono', 'JetBrainsMono-VF.ttf', '100 800'], ['Oswald', 'Oswald-VF.ttf', '200 700'], ['Anton', 'Anton-Regular.ttf', '400'], ['Bebas Neue', 'BebasNeue-Regular.ttf', '400'], ['Archivo Black', 'ArchivoBlack-Regular.ttf', '400'], ['Sofia Sans Extra Condensed', 'SofiaSansExtraCondensed-VF.ttf', '100 900']];
 function page(res, { frameUrl = n => n, only = null, transparent = false, assetsDir = null } = {}) {
   const th = res.theme, W = res.w, H = res.h;
-  const fonts = FONTS.map(([f, file, wt]) => `@font-face{font-family:'${f}';src:url('${require('url').pathToFileURL(path.join(KIT, 'fonts', file)).href}');font-weight:${wt};font-display:block}`).join('\n');
+  const fonts = FONTS.map(([f, file, wt]) => `@font-face{font-family:'${f}';src:url('${require('url').pathToFileURL(path.join(KIT, 'fonts', file)).href.replace(/'/g, '%27')}');font-weight:${wt};font-display:block}`).join('\n');
   const scenes = res.scenes.filter(s => !s.full && (!only || only.includes(s.id)));
   const body = scenes.map(s => {
     const layers = (s.layers || []).map(l => `<img class="mf-frames" data-frames="${esc(frameUrl(l.name))}" data-fps="${+l.fps || res.fps}" data-count="${+l.count || 0}" data-at="${+l.at || 0}" style="position:absolute;left:${+l.x || 0}px;top:${+l.y || 0}px;width:${+l.w || W}px;height:${+l.h || H}px;object-fit:contain${l.z != null ? ';z-index:' + (+l.z) : ''}" alt="">`).join('');

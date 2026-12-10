@@ -5,8 +5,8 @@
 //   node kit/motion/render.mjs --track <name> --compare <reference.mp4> [--out compare.mp4]  (side by side)
 // Only the page's own fonts, icons and the track's frames/ load; every other request is refused.
 import { spawn, spawnSync } from 'child_process';
-import { existsSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'fs';
-import { join, dirname, resolve as pres } from 'path';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, rmSync, realpathSync, renameSync } from 'fs';
+import { join, dirname, sep, resolve as pres } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { createRequire } from 'module';
 import { findChrome } from '../chrome.mjs';
@@ -35,11 +35,13 @@ async function openPage(res, { assetsDir, framesDir, transparent } = {}) {
   const html = E.page(res, { assetsDir, transparent, frameUrl: n => pathToFileURL(join(framesDir || '/nonexistent', n)).href });
   const tmp = join(framesDir ? dirname(framesDir) : KIT, `.motion-page-${process.pid}.html`);
   writeFileSync(tmp, html);
+  // a file loads when it really is the page or under an allowed folder on this disk: links and junctions followed, case
+  // ignored on Windows only. A network share is refused before it is looked up, and so is a path that cannot be read
+  const real = f => { try { const x = realpathSync.native(f); return process.platform === 'win32' ? x.toLowerCase() : x; } catch { return null; } };
+  const self = real(tmp), roots = allowed.map(real).filter(Boolean).map(a => (a.endsWith(sep) ? a : a + sep));
   await page.route('**/*', r => { const u = r.request().url(); if (u.startsWith('data:')) return r.continue(); if (u.startsWith('file://')) {
-    // compare as file paths: on Windows the URL path is /C:/x and the path is C:\x, so the page itself was refused
-    let p = ''; try { p = pres(fileURLToPath(u)); } catch {}
-    const lc = s => (process.platform === 'win32' ? s.toLowerCase() : s);
-    if (p && (lc(p) === lc(pres(tmp)) || allowed.some(a => lc(p).startsWith(lc(join(pres(a), '/')))))) return r.continue(); } return r.abort(); });
+    let p = null; try { p = fileURLToPath(u); } catch {}
+    if (p && !/^[\\/]{2}/.test(p) && (p = real(p)) && (p === self || roots.some(a => p.startsWith(a)))) return r.continue(); } return r.abort(); });
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto(pathToFileURL(tmp).href);
   await page.evaluate(() => window.MOTION_READY);
@@ -106,8 +108,8 @@ export async function render(trackOrName, { words, out, from = 0, to = null, fps
   if (audio) {
     const a = mixAudio(res, out.replace(/\.mp4$/, '') + '.m4a', { from, to: end });
     if (a) { const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', a, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'copy', '-shortest', out]); if (r.status !== 0) throw new Error('mux: ' + String(r.stderr).slice(-300)); file = out; rmSync(silent, { force: true }); }
-    else { spawnSync('mv', [silent, out]); file = out; }
-  } else { spawnSync('mv', [silent, out]); file = out; }
+    else { renameSync(silent, out); file = out; }
+  } else { renameSync(silent, out); file = out; }   // not mv: Windows has none, and the panel was reported but not there
   const ins = E.inserts(res, file);
   writeFileSync(join(dir, 'inserts.json'), JSON.stringify(ins, null, 1));
   return { file, frames: n, fps: F, seconds: +((Date.now() - t0) / 1000).toFixed(1), msPerFrame: Math.round((Date.now() - t0) / n), warnings: [...res.warnings, ...errs.map(e => 'page: ' + e)], inserts: ins, sfx: res.sfx.length };
@@ -168,8 +170,9 @@ export async function stills(trackOrName, times, { words, out, cols = 4, width =
 // graphics differ), each labelled; the reference's sound
 // the full-frame beats (a scene with full: true, so no insert there): the panel is not on the reel, so the right side
 // shows the reference's own full frame there too, not the panel's backdrop over the face
-// a font path as a drawtext option: a Windows path (C:\x) breaks the filter at its colon and backslashes
-const ffFont = p => "'" + String(p).replace(/\\/g, '/').replace(/:/g, '\\:') + "'";
+// a font path as a drawtext option, escaped for both of ffmpeg's parsers (the option's \ ' : then the graph's \ ' [ ] , ;),
+// so C:\x, a space or O'Brien in the path stays the path. Backslashes become slashes on Windows only: elsewhere one is part of a name
+export const ffFont = p => String(process.platform === 'win32' ? String(p).replace(/\\/g, '/') : p).replace(/[\\':]/g, '\\$&').replace(/[\\'[\],;]/g, '\\$&');
 export function gapsOf(inserts, duration) {
   const sp = (inserts || []).map(x => [+x.at, +x.at + +x.dur]).sort((a, b) => a[0] - b[0]), g = []; let at = 0;
   for (const [a, b] of sp) { if (a - at > 0.05) g.push([at, a]); at = Math.max(at, b); }
