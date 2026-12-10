@@ -6,7 +6,7 @@ The vendored file stays upstream's apart from the identity scrub in effects/upda
 stop upstream demo identity from leaking into a teammate's reel; each one has to match upstream exactly, and
 `npm run effects:check` fails loudly if an update breaks one. Fonts and models still load from the vendor folder.
 """
-import json, os, re, sys
+import json, math, os, re, sys
 
 VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'claude-video-effects', 'scripts', 'fx.py')
 
@@ -240,18 +240,38 @@ def backdrop_letters(g):
         bb = f.getbbox(word); x0 = (im.width - (bb[2] - bb[0])) / 2 - bb[0]   # where the text origin sits in the image
         # one slice per letter, cut at the advance boundaries so every letter keeps the shared baseline
         cuts = [0] + [round(x0 + f.getlength(word[:i])) for i in range(1, len(word))] + [im.width]
-        letters = [(im.crop((a, 0, b, im.height)), (a + b) / 2) for a, b in zip(cuts, cuts[1:]) if b > a]
-        return letters, im.width, im.height, 0.03 * size
+        cut = lambda im, cuts: [(im.crop((a, 0, b, im.height)), (a + b) / 2) for a, b in zip(cuts, cuts[1:]) if b > a]
+        letters, gap = cut(im, cuts), 0.03 * size
+        lo, hi = reach(letters, gap)
+        if hi - lo > c.W * 0.94:   # too wide even at the smallest size: scale the drawn word down until it fits
+            k = c.W * 0.94 / (hi - lo) * 0.98
+            im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))))
+            cuts, gap = [round(x * k) for x in cuts[:-1]] + [im.width], gap * k
+            letters = cut(im, cuts); lo, hi = reach(letters, gap)
+        return letters, im.width, im.height, gap, lo, hi
+
+    def reach(letters, gap):
+        """How far left and right of the word image's left edge the row draws, letters and shadow, with every letter at
+        its widest pose: 12% larger and tilted 7 degrees about its centre as it comes in."""
+        lo, hi, tilt = math.inf, -math.inf, math.sin(math.radians(7))
+        for i, (im, mx) in enumerate(letters):
+            box = im.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox()
+            if not box: continue
+            dy = max(im.height / 2 - box[1], box[3] - im.height / 2) * tilt
+            lo = min(lo, mx + i * gap - 1.12 * (im.width / 2 - box[0] + dy))
+            hi = max(hi, mx + i * gap + 1.12 * (box[2] - im.width / 2 + dy))
+        return lo, hi
 
     def fx(c, e):
-        letters, w, h, gap = cached(e, 'letters', lambda: build(c, e))
+        letters, w, h, gap, lo, hi = cached(e, 'letters', lambda: build(c, e))
         al = clamp((e.d - c.lt) / 0.2)
         if al <= 0: return
         n = len(letters); st = min(0.06, 0.5 / max(1, n))   # the whole word is in by about 0.9 s
         cx, cy = c.W / 2 * 0.6 + c.fx * 0.4, c.fy - c.fw * 0.95 - h * 0.08
         left = cx - (w + gap * (n - 1)) / 2
-        # the shift toward the face pushed a frame-wide word off the edge (BACKDROP, effects reel 2, 2026-12-10): keep it inside
-        left = min(max(left, c.W * 0.03), c.W * 0.97 - (w + gap * (n - 1)))
+        # the shift toward the face pushed a frame-wide word off the edge (BACKDROP, effects reel 2, 2026-12-10): keep it inside,
+        # all it draws between 3% and 97% of the frame (build fits that span to 94%)
+        left = min(max(left, c.W * 0.03 - lo), c.W * 0.97 - hi)
         land = (n - 1) * st + 0.42   # the last letter has settled
         cy -= float(e.o.get('rise', 0.3)) * h * ease_out(clamp((c.lt - land - 0.15) / 0.45))
         for i, (im, mx) in enumerate(letters):
