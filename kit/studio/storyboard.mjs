@@ -159,7 +159,7 @@ function boardOf(root, s, catalog) {
     c.problems.push(...here.filter(d=>d.fix).map(d=>({check:'eye',at:d.t ?? c.start,what:d.say,fix:d.fix})));
   }
   for (const c of cards) {
-    c.previews = (pv?.shots || []).filter(s => s.n === c.n).map(s => ({at:s.t,file:rel(root,s.file),...(s.transition ? {transition:s.transition} : {})}));
+    c.previews = (pv?.shots || []).filter(s => s.n === c.n).map(s => ({at:s.t,file:rel(root,s.file),...(s.transition ? {transition:s.transition} : {})})).sort((a, b) => a.at - b.at);
     c.motionPreviews = (pv?.motion || []).filter(m => m.n === c.n).map(m => ({...m,file:rel(root,m.file)}));
     if (pv?.motionWarning) c.motionWarning = pv.motionWarning;
     c.thumb = c.previews[0]?.file || null;
