@@ -26,3 +26,11 @@ export function maskNotes({ mem, choice, cutoutFx = [], hasMaskTitles = false, i
   }
   return out;
 }
+
+// the effects cut-out made on this computer instead of the cloud GPU, and why (effects/fx_runner.py prints it as a
+// WARNING line): out is everything the render printed. Studio says it in the chat when the render ends and keeps it in
+// the result (effectsCutout), as effectsSkipped and effectsUnplaced are said when it starts. null when it did not happen.
+export function cutoutNote(out) {
+  const m = [...String(out || '').matchAll(/^WARNING: (the effects cut-out was made on this computer.*)$/gm)].pop();
+  return m ? m[1].trim().replace(/^./, c => c.toUpperCase()) + (/[.!?]$/.test(m[1].trim()) ? '' : '.') : null;
+}

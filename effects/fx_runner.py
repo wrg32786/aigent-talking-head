@@ -92,6 +92,17 @@ def cloud_provider():
 
 
 CLOUD_EXIT = 75   # FX_MATTE_CLOUD=only and the cloud cannot do it: kit/fx.cjs runs the local cut-out instead
+CLOUD_MAX_FRAMES = 3000   # the most frames one render sends to the cloud GPU; FX_CLOUD_MAX_FRAMES can lower it, never raise it
+
+
+def cloud_budget():
+    """FX_CLOUD_MAX_FRAMES, read only when frames are about to go to the cloud. Above the cap it is the cap; 0 or less
+    sends nothing; a value that is not a whole number is the cap, said once."""
+    v = os.environ.get('FX_CLOUD_MAX_FRAMES', '').strip()
+    try: return max(0, min(int(v), CLOUD_MAX_FRAMES)) if v else CLOUD_MAX_FRAMES
+    except ValueError:
+        print(f'note: FX_CLOUD_MAX_FRAMES={v!r} is not a whole number, so the cloud limit stays {CLOUD_MAX_FRAMES} frames', flush=True)
+        return CLOUD_MAX_FRAMES
 
 
 def matte_tracker(g):
@@ -106,7 +117,7 @@ def matte_tracker(g):
     Cleanup always runs fresh.
     FX_MATTE_CLOUD (kit/fx.cjs): "only" uses the cloud GPU and nothing else, exiting 75 before anything is drawn when it
     cannot; "allow" uses the cloud when it is on and this machine for the rest; anything else never uses the cloud.
-    The cloud gets the frames in one deduplicated job, at most FX_CLOUD_MAX_FRAMES (3000) a render.
+    The cloud gets the frames in one deduplicated job, at most CLOUD_MAX_FRAMES a render (cloud_budget()).
     """
     import hashlib
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'kit'))
@@ -120,7 +131,6 @@ def matte_tracker(g):
     mode = os.environ.get('FX_MATTE_CLOUD', '')
     prov = cloud_provider() if mode in ('only', 'allow') and cache else None
     if mode == 'only' and not prov: sys.exit(CLOUD_EXIT)
-    budget = int(os.environ.get('FX_CLOUD_MAX_FRAMES') or 3000)
 
     def key(rgb, where):   # the frame's pixels and size, and where the matte was made (cloud or here)
         return os.path.join(cache, f'{hashlib.sha1(rgb.tobytes()).hexdigest()}-{rgb.shape[1]}x{rgb.shape[0]}-{where}.png')
@@ -147,9 +157,10 @@ def matte_tracker(g):
             print(f'matte: {MR.MATTE_MODELS[model]} on {"cloud:" + prov.name if self.cloud else self.sess.inner_session.get_providers()[0]}, {aw}x{ah}', flush=True)
 
         def local(self, why):   # "allow": the rest of the frames are made here; "only": kit/fx.cjs runs the local cut-out
+            # a WARNING line: kit/studio/server.mjs keeps it with the finished render (effectsCutout) and in its notes
             if mode == 'only':
-                print(f'note: {why}; the effects go back to the local cut-out', flush=True); sys.exit(CLOUD_EXIT)
-            print(f'note: {why}; the cut-out is made on this machine', flush=True); self.cloud = False
+                print(f'WARNING: the effects cut-out was made on this computer, not the cloud GPU: {why}', flush=True); sys.exit(CLOUD_EXIT)
+            print(f'WARNING: the effects cut-out was made on this computer, not the cloud GPU: {why}', flush=True); self.cloud = False
 
         def prefetch(self, src, aw, ah, fr, fps, inwin, until):
             """Before the tracking pass: matte every frame it will use that is not in the cache, on the cloud GPU in one
@@ -158,22 +169,24 @@ def matte_tracker(g):
             a frame over four GPUs. Identical frames go once; past the frame budget nothing is sent."""
             if not self.cloud: return
             import shutil, tempfile, time
-            job, want, t0 = tempfile.mkdtemp(prefix='studio-fx-matte-'), {}, time.time()
+            job, want, t0, budget = None, {}, time.time(), cloud_budget()
             try:
-                for i, rgb in enumerate(g['read_frames'](src, aw, ah, fr)):   # the same decode as the pass, so the same keys
-                    if i / fps >= until: break   # past the last effect: no frame after it is tracked
-                    if not inwin(i / fps): continue
-                    f = key(rgb, 'cloud')
-                    if f in want or read(f, rgb.shape[:2]) is not None: continue
-                    if len(want) >= budget: return self.local(f'the effects need more than {budget} frames from the cloud (FX_CLOUD_MAX_FRAMES); none were sent')
-                    ok, jpg = cv2.imencode('.jpg', cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
-                    with open(os.path.join(job, f'f{i:06d}.jpg'), 'wb') as fh: fh.write(jpg.tobytes())
-                    want[f] = f'f{i:06d}.jpg'
-                if not want: return
-                files = [{'id': os.path.basename(f)[:-4], 'file': n} for f, n in want.items()]
-                with open(os.path.join(job, 'job.json'), 'w', encoding='utf-8') as fh: json.dump({'model': model, 'frames': files}, fh)
-                print(f'cloud: matting {len(files)} effect frames on {prov.name} in one job', flush=True)
-                try: res = prov.run('matte', job, timeout=max(300, 6 * len(files)))
+                try:   # staging the frames and the cloud call: either failing hands the cut-out back (exit 75 on "only")
+                    job = tempfile.mkdtemp(prefix='studio-fx-matte-')
+                    for i, rgb in enumerate(g['read_frames'](src, aw, ah, fr)):   # the same decode as the pass, so the same keys
+                        if i / fps >= until: break   # past the last effect: no frame after it is tracked
+                        if not inwin(i / fps): continue
+                        f = key(rgb, 'cloud')
+                        if f in want or read(f, rgb.shape[:2]) is not None: continue
+                        if len(want) >= budget: return self.local(f'it needs more than {budget} frames, the cloud limit for one render, so none were sent')
+                        ok, jpg = cv2.imencode('.jpg', cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
+                        with open(os.path.join(job, f'f{i:06d}.jpg'), 'wb') as fh: fh.write(jpg.tobytes())
+                        want[f] = f'f{i:06d}.jpg'
+                    if not want: return
+                    files = [{'id': os.path.basename(f)[:-4], 'file': n} for f, n in want.items()]
+                    with open(os.path.join(job, 'job.json'), 'w', encoding='utf-8') as fh: json.dump({'model': model, 'frames': files}, fh)
+                    print(f'cloud: matting {len(files)} effect frames on {prov.name} in one job', flush=True)
+                    res = prov.run('matte', job, timeout=max(300, 6 * len(files)))
                 except Exception as e: return self.local(f'the cloud cut-out did not run ({e})')
                 put = 0
                 for name, p in res.get('frames', {}).items():
@@ -183,7 +196,7 @@ def matte_tracker(g):
                 print(f'cloud: {put} of {len(files)} effect mattes in {time.time() - t0:.0f} s (GPU {res.get("infer_s", 0)} s)', flush=True)
                 if put < len(files) and mode == 'only': self.local(f'{len(files) - put} frames came back without a matte')
             finally:
-                shutil.rmtree(job, ignore_errors=True)
+                if job: shutil.rmtree(job, ignore_errors=True)
 
         @property
         def prev(self): return self._prev
@@ -198,8 +211,8 @@ def matte_tracker(g):
                 a = read(key(rgb, 'cloud'), rgb.shape[:2])
                 if a is not None: self.hit += 1; return a
                 if mode == 'only': self.local('a frame the cloud job did not matte')   # exits before anything is drawn
-            f = cache and key(rgb, 'here')
-            a = f and read(f, rgb.shape[:2])
+            f = key(rgb, 'here') if cache else None
+            a = read(f, rgb.shape[:2]) if f else None   # FX_MATTE_CACHE='' is no cache: never an empty string for a matte
             if a is not None: self.hit += 1; return a
             if self.sess is None: self.sess = MR.matte_session(model)
             a = MR.matte_raw(self.sess, rgb)
