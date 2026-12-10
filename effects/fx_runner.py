@@ -234,7 +234,8 @@ def backdrop_letters(g):
     def build(c, e):
         word, kind = str(e.o.get('text', 'CLAUDE')), e.o.get('font', 'anton')
         size = int(c.H * 0.26)
-        while size > 10 and font(kind, size).getlength(word) + 0.03 * size * (len(word) - 1) > c.W * 0.94: size = int(size * 0.95)
+        # 0.84 of the frame, not 0.94: the shadow pad and the 12% landing overshoot need the rest (2026-12-10)
+        while size > 10 and font(kind, size).getlength(word) + 0.03 * size * (len(word) - 1) > c.W * 0.84: size = int(size * 0.95)
         f, im = font(kind, size), text_img(word, size, kind, fill=rgb(e.o.get('color'), g['CREAM']), shadow=10)
         bb = f.getbbox(word); x0 = (im.width - (bb[2] - bb[0])) / 2 - bb[0]   # where the text origin sits in the image
         # one slice per letter, cut at the advance boundaries so every letter keeps the shared baseline
@@ -249,6 +250,8 @@ def backdrop_letters(g):
         n = len(letters); st = min(0.06, 0.5 / max(1, n))   # the whole word is in by about 0.9 s
         cx, cy = c.W / 2 * 0.6 + c.fx * 0.4, c.fy - c.fw * 0.95 - h * 0.08
         left = cx - (w + gap * (n - 1)) / 2
+        # the shift toward the face pushed a frame-wide word off the edge (BACKDROP, effects reel 2, 2026-12-10): keep it inside
+        left = min(max(left, c.W * 0.03), c.W * 0.97 - (w + gap * (n - 1)))
         land = (n - 1) * st + 0.42   # the last letter has settled
         cy -= float(e.o.get('rise', 0.3)) * h * ease_out(clamp((c.lt - land - 0.15) / 0.45))
         for i, (im, mx) in enumerate(letters):
