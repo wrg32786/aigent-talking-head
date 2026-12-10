@@ -243,7 +243,7 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)retur
 });
 // ---- play one card's moment of the draft: hover plays it (silent), its button plays it with sound until pressed again
 const playAt={};
-function cardVid(box){let v=box.querySelector('video.cardvid');if(v)return v;const pv=board&&board.preview;if(!pv||pv.current===false)return null;v=document.createElement('video');v.className='cardvid';v.muted=true;v.playsInline=true;v.preload='auto';v.src=fileUrl(pv.file);const a=+box.dataset.start,z=+box.dataset.end,n=+box.dataset.card;
+function cardVid(box){const pv=board&&board.preview;if(!pv||pv.current===false)return null;let v=box.querySelector('video.cardvid');if(v)return v;v=document.createElement('video');v.className='cardvid';v.muted=true;v.playsInline=true;v.preload='auto';v.src=fileUrl(pv.file);const a=+box.dataset.start,z=+box.dataset.end,n=+box.dataset.card;
  const hold=()=>{if(v.currentTime>=z-0.03||v.currentTime<a-0.2)v.currentTime=a;playAt[n]={t:v.currentTime,ts:Date.now()};const w=box.querySelector('.nowat');if(w)w.textContent='watching '+ts(v.currentTime)+' · your note goes with this moment'};
  v.addEventListener('loadedmetadata',()=>{v.currentTime=a});const tick=()=>{if(!v.isConnected)return;if(!v.paused&&v.currentTime>=z-0.03)v.currentTime=a;requestAnimationFrame(tick)};requestAnimationFrame(tick);v.addEventListener('timeupdate',hold);v.addEventListener('pause',()=>{playAt[n]={t:v.currentTime,ts:Date.now()};box.classList.add('seen')});
  const im=box.querySelector('img');if(im)im.style.display='none';box.insertBefore(v,box.firstChild);return v}

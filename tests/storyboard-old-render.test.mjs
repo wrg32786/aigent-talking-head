@@ -36,6 +36,8 @@ test('the cards of a draft with an older render do not play it, in either view',
   const box = {querySelector: () => null, dataset: {start: '0', end: '2', card: '1'}, appendChild() {}, insertBefore() {}};
   assert.equal(runInNewContext(cardVid + '\ncardVid(box)', {board: {preview: old}, box, document: doc, fileUrl: String}), null);
   assert.equal(made.length, 0, 'no video is made for an older render');
+  const cached = {querySelector: () => ({cached: true}), dataset: {start: '0', end: '2', card: '1'}};
+  assert.equal(runInNewContext(cardVid + '\ncardVid(box)', {board: {preview: old}, box: cached, document: doc, fileUrl: String}), null, 'a video already made before the render went old is not played again');
 });
 
 test('a render of this draft, or one whose age is not known, is shown as before with no claim about its age', () => {
@@ -46,7 +48,7 @@ test('a render of this draft, or one whose age is not known, is shown as before 
   }
 });
 
-test('a quick render still being written (quick.mp4.part.mp4) is never the board\'s video', async () => {
+test('from build/quick only the finished quick.mp4 is the board\'s video: not one being written, nor the face pass\'s head.mp4', async () => {
   const {mkdirSync, writeFileSync, rmSync, utimesSync} = await import('node:fs'), {join} = await import('node:path');
   const C = await import('../kit/studio/core.mjs'), SB = await import('../kit/studio/storyboard.mjs');
   const JOB = 'old-render-test-' + process.pid, jd = join(C.ROOT, 'jobs', JOB), build = join(jd, 'build');
@@ -58,6 +60,7 @@ test('a quick render still being written (quick.mp4.part.mp4) is never the board
     for (const f of ['cut.json', 'words.json']) utimesSync(join(build, f), old, old);
     writeFileSync(join(build, 'quick', 'quick.mp4'), 'done'); utimesSync(join(build, 'quick', 'quick.mp4'), old + 60, old + 60);
     writeFileSync(join(build, 'quick', 'quick.mp4.part.mp4'), 'half');   // newer: a quick render being written, or one that failed
+    writeFileSync(join(build, 'quick', 'head.mp4'), 'take');   // newest: the take a stopped quick render's face pass left there
     const B = SB.storyboard(C.ROOT, {...C.defaultState(), job: JOB}, C.catalog());
     assert.ok(B.preview && /quick\/quick\.mp4$/.test(B.preview.file), JSON.stringify(B.preview));
   } finally { rmSync(jd, {recursive: true, force: true}); }
