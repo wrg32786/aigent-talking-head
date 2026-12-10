@@ -35,7 +35,11 @@ async function openPage(res, { assetsDir, framesDir, transparent } = {}) {
   const html = E.page(res, { assetsDir, transparent, frameUrl: n => pathToFileURL(join(framesDir || '/nonexistent', n)).href });
   const tmp = join(framesDir ? dirname(framesDir) : KIT, `.motion-page-${process.pid}.html`);
   writeFileSync(tmp, html);
-  await page.route('**/*', r => { const u = r.request().url(); if (u.startsWith('data:')) return r.continue(); if (u.startsWith('file://')) { const p = decodeURIComponent(new URL(u).pathname); if (p === tmp || allowed.some(a => p.startsWith(a + '/'))) return r.continue(); } return r.abort(); });
+  await page.route('**/*', r => { const u = r.request().url(); if (u.startsWith('data:')) return r.continue(); if (u.startsWith('file://')) {
+    // compare as file paths: on Windows the URL path is /C:/x and the path is C:\x, so the page itself was refused
+    let p = ''; try { p = pres(fileURLToPath(u)); } catch {}
+    const lc = s => (process.platform === 'win32' ? s.toLowerCase() : s);
+    if (p && (lc(p) === lc(pres(tmp)) || allowed.some(a => lc(p).startsWith(lc(join(pres(a), '/')))))) return r.continue(); } return r.abort(); });
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto(pathToFileURL(tmp).href);
   await page.evaluate(() => window.MOTION_READY);
@@ -148,7 +152,7 @@ export async function stills(trackOrName, times, { words, out, cols = 4, width =
   const track = trackOf(trackOrName);
   const dir = E.trackDir(track.name); out = out || join(dir, 'preview.jpg');
   const tmp = join(dir, `.stills-${process.pid}`), { res, errs } = await frames(track, times, tmp, { words });
-  const font = join(KIT, 'fonts', 'JetBrainsMono-VF.ttf');
+  const font = ffFont(join(KIT, 'fonts', 'JetBrainsMono-VF.ttf'));
   const rows = Math.ceil(times.length / cols), h = Math.round(width * res.h / res.w);
   const inputs = times.flatMap((_, i) => ['-i', join(tmp, `s${String(i).padStart(3, '0')}.png`)]);
   const fc = times.map((t, i) => `[${i}:v]scale=${width}:${h},drawtext=fontfile=${font}:text='${(+t).toFixed(2)}s':x=10:y=10:fontsize=26:fontcolor=yellow:box=1:boxcolor=black@0.6[v${i}]`).join(';') +
@@ -164,6 +168,8 @@ export async function stills(trackOrName, times, { words, out, cols = 4, width =
 // graphics differ), each labelled; the reference's sound
 // the full-frame beats (a scene with full: true, so no insert there): the panel is not on the reel, so the right side
 // shows the reference's own full frame there too, not the panel's backdrop over the face
+// a font path as a drawtext option: a Windows path (C:\x) breaks the filter at its colon and backslashes
+const ffFont = p => "'" + String(p).replace(/\\/g, '/').replace(/:/g, '\\:') + "'";
 export function gapsOf(inserts, duration) {
   const sp = (inserts || []).map(x => [+x.at, +x.at + +x.dur]).sort((a, b) => a[0] - b[0]), g = []; let at = 0;
   for (const [a, b] of sp) { if (a - at > 0.05) g.push([at, a]); at = Math.max(at, b); }
@@ -171,7 +177,7 @@ export function gapsOf(inserts, duration) {
   return g.map(([a, b]) => [+a.toFixed(3), +b.toFixed(3)]);
 }
 export function compare(panel, reference, out, { split = 0.5, w = 540, gaps = null } = {}) {
-  const font = join(KIT, 'fonts', 'InterTight-VF.ttf'), H = Math.round(w * 16 / 9), top = Math.round(H * split);
+  const font = ffFont(join(KIT, 'fonts', 'InterTight-VF.ttf')), H = Math.round(w * 16 / 9), top = Math.round(H * split);
   if (!gaps) { try { const ins = JSON.parse(readFileSync(join(dirname(panel), 'inserts.json'), 'utf8')); gaps = gapsOf(ins, null); } catch { gaps = []; } }
   const lab = t => `drawtext=fontfile=${font}:text='${t}':x=(w-tw)/2:y=h-46:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=8`;
   const en = gaps.length ? gaps.map(([a, b]) => `between(t,${a},${b})`).join('+') : '0';
