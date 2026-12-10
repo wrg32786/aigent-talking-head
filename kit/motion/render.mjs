@@ -5,8 +5,8 @@
 //   node kit/motion/render.mjs --track <name> --compare <reference.mp4> [--out compare.mp4]  (side by side)
 // Only the page's own fonts, icons and the track's frames/ load; every other request is refused.
 import { spawn, spawnSync } from 'child_process';
-import { existsSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'fs';
-import { join, dirname, resolve as pres } from 'path';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, rmSync, realpathSync, renameSync } from 'fs';
+import { join, dirname, sep, resolve as pres } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { createRequire } from 'module';
 import { findChrome } from '../chrome.mjs';
@@ -27,6 +27,23 @@ export function soundFile(name) {
   return null;
 }
 
+// which file:// URLs the page may load: the page itself and files under the allowed folders. A URL is first matched by
+// its name, with no disk access, so anything else (another folder, a file://host/ share) is refused untouched; then by
+// where it really is, links and junctions followed, so a link in frames/ that points out is refused too. The name test
+// ignores case on Windows only; the real paths are compared exactly, as the disk spells them, so a folder that differs
+// only in case is not the allowed one. The folders themselves are the operator's and are trusted wherever they are
+export function fileGuard(page, allowed, realpath = realpathSync.native) {
+  const fold = s => (process.platform === 'win32' ? s.toLowerCase() : s), under = (p, dirs) => dirs.some(a => p.startsWith(a.endsWith(sep) ? a : a + sep));
+  const real = f => { try { return realpath(f); } catch { return null; } };
+  const named = allowed.map(a => fold(pres(a))), self = fold(pres(page)); let reals = null;
+  return u => {
+    let p; try { p = pres(fileURLToPath(u)); } catch { return false; }
+    if (fold(p) !== self && !under(fold(p), named)) return false;
+    reals ??= { self: real(page), roots: allowed.map(real).filter(Boolean) };   // looked up once, on the first URL that passes by name
+    const x = real(p); return !!x && (x === reals.self || under(x, reals.roots));
+  };
+}
+
 async function openPage(res, { assetsDir, framesDir, transparent } = {}) {
   const { chromium } = await import('playwright-core');
   const browser = await chromium.launch({ executablePath: findChrome(), args: ['--no-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none', '--disable-gpu'] });
@@ -35,7 +52,8 @@ async function openPage(res, { assetsDir, framesDir, transparent } = {}) {
   const html = E.page(res, { assetsDir, transparent, frameUrl: n => pathToFileURL(join(framesDir || '/nonexistent', n)).href });
   const tmp = join(framesDir ? dirname(framesDir) : KIT, `.motion-page-${process.pid}.html`);
   writeFileSync(tmp, html);
-  await page.route('**/*', r => { const u = r.request().url(); if (u.startsWith('data:')) return r.continue(); if (u.startsWith('file://')) { const p = decodeURIComponent(new URL(u).pathname); if (p === tmp || allowed.some(a => p.startsWith(a + '/'))) return r.continue(); } return r.abort(); });
+  const may = fileGuard(tmp, allowed);
+  await page.route('**/*', r => { const u = r.request().url(); if (u.startsWith('data:') || (u.startsWith('file://') && may(u))) return r.continue(); return r.abort(); });
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto(pathToFileURL(tmp).href);
   await page.evaluate(() => window.MOTION_READY);
@@ -102,8 +120,8 @@ export async function render(trackOrName, { words, out, from = 0, to = null, fps
   if (audio) {
     const a = mixAudio(res, out.replace(/\.mp4$/, '') + '.m4a', { from, to: end });
     if (a) { const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', a, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'copy', '-shortest', out]); if (r.status !== 0) throw new Error('mux: ' + String(r.stderr).slice(-300)); file = out; rmSync(silent, { force: true }); }
-    else { spawnSync('mv', [silent, out]); file = out; }
-  } else { spawnSync('mv', [silent, out]); file = out; }
+    else { renameSync(silent, out); file = out; }
+  } else { renameSync(silent, out); file = out; }   // not mv: Windows has none, and the panel was reported but not there
   const ins = E.inserts(res, file);
   writeFileSync(join(dir, 'inserts.json'), JSON.stringify(ins, null, 1));
   return { file, frames: n, fps: F, seconds: +((Date.now() - t0) / 1000).toFixed(1), msPerFrame: Math.round((Date.now() - t0) / n), warnings: [...res.warnings, ...errs.map(e => 'page: ' + e)], inserts: ins, sfx: res.sfx.length };
@@ -148,7 +166,7 @@ export async function stills(trackOrName, times, { words, out, cols = 4, width =
   const track = trackOf(trackOrName);
   const dir = E.trackDir(track.name); out = out || join(dir, 'preview.jpg');
   const tmp = join(dir, `.stills-${process.pid}`), { res, errs } = await frames(track, times, tmp, { words });
-  const font = join(KIT, 'fonts', 'JetBrainsMono-VF.ttf');
+  const font = ffFont(join(KIT, 'fonts', 'JetBrainsMono-VF.ttf'));
   const rows = Math.ceil(times.length / cols), h = Math.round(width * res.h / res.w);
   const inputs = times.flatMap((_, i) => ['-i', join(tmp, `s${String(i).padStart(3, '0')}.png`)]);
   const fc = times.map((t, i) => `[${i}:v]scale=${width}:${h},drawtext=fontfile=${font}:text='${(+t).toFixed(2)}s':x=10:y=10:fontsize=26:fontcolor=yellow:box=1:boxcolor=black@0.6[v${i}]`).join(';') +
@@ -164,6 +182,9 @@ export async function stills(trackOrName, times, { words, out, cols = 4, width =
 // graphics differ), each labelled; the reference's sound
 // the full-frame beats (a scene with full: true, so no insert there): the panel is not on the reel, so the right side
 // shows the reference's own full frame there too, not the panel's backdrop over the face
+// a font path as a drawtext option, escaped for both of ffmpeg's parsers (the option's \ ' : then the graph's \ ' [ ] , ;),
+// so C:\x, a space or O'Brien in the path stays the path. Backslashes become slashes on Windows only: elsewhere one is part of a name
+export const ffFont = p => String(process.platform === 'win32' ? String(p).replace(/\\/g, '/') : p).replace(/[\\':]/g, '\\$&').replace(/[\\'[\],;]/g, '\\$&');
 export function gapsOf(inserts, duration) {
   const sp = (inserts || []).map(x => [+x.at, +x.at + +x.dur]).sort((a, b) => a[0] - b[0]), g = []; let at = 0;
   for (const [a, b] of sp) { if (a - at > 0.05) g.push([at, a]); at = Math.max(at, b); }
@@ -171,7 +192,7 @@ export function gapsOf(inserts, duration) {
   return g.map(([a, b]) => [+a.toFixed(3), +b.toFixed(3)]);
 }
 export function compare(panel, reference, out, { split = 0.5, w = 540, gaps = null } = {}) {
-  const font = join(KIT, 'fonts', 'InterTight-VF.ttf'), H = Math.round(w * 16 / 9), top = Math.round(H * split);
+  const font = ffFont(join(KIT, 'fonts', 'InterTight-VF.ttf')), H = Math.round(w * 16 / 9), top = Math.round(H * split);
   if (!gaps) { try { const ins = JSON.parse(readFileSync(join(dirname(panel), 'inserts.json'), 'utf8')); gaps = gapsOf(ins, null); } catch { gaps = []; } }
   const lab = t => `drawtext=fontfile=${font}:text='${t}':x=(w-tw)/2:y=h-46:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=8`;
   const en = gaps.length ? gaps.map(([a, b]) => `between(t,${a},${b})`).join('+') : '0';

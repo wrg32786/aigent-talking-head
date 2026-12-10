@@ -159,7 +159,8 @@
   function fitText() {
     [].forEach.call(document.querySelectorAll('[data-fit]'), function (el) {
       var sc = el.closest('.scene'), shown = sc.style.display; sc.style.display = 'block';
-      var lay = el.closest('.lay'), tf = lay.style.transform; lay.style.transform = '';
+      // a fixed element (data-fixed, a header) is outside the layout layer: there is no layer to straighten for it
+      var lay = el.closest('.lay') || { style: {} }, tf = lay.style.transform; lay.style.transform = '';
       var max = +el.getAttribute('data-fit'), base = parseFloat(getComputedStyle(el).fontSize), w = 0;
       [].forEach.call(el.childNodes, function (n) { if (n.nodeType === 3) { var r = document.createRange(); r.selectNodeContents(n); [].forEach.call(r.getClientRects(), function (q) { w = Math.max(w, q.width); }); } });
       if (w > max) el.style.fontSize = (base * max / w).toFixed(2) + 'px';
