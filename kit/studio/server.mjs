@@ -578,7 +578,7 @@ function renderSteps(s, memory) {
   steps.push(reel);
   const { fx, pinned } = effectsAhead(s, comp);
   if (!gated() && pinned.length && !fx) throw Object.assign(new Error('The storyboard uses presenter effects. Enable the effects renderer in Setup to draw them.'),{code:503});
-  if (fx && fx.plan.effects.length) { const p = join('jobs', s.job, 'fx.json'); writeFileSync(join(ROOT, p), JSON.stringify(fx.plan, null, 2)); steps.push(['kit/fx.cjs', ['--name', s.job, '--plan', p], { REEL_EFFORT: EF.id }]); }
+  if (fx && fx.plan.effects.length) { const p = join('jobs', s.job, 'fx.json'); writeFileSync(join(ROOT, p), JSON.stringify(fx.plan, null, 2)); steps.push(['kit/fx.cjs', ['--name', s.job, '--plan', p, ...(mask ? ['--mask', mask] : [])], { REEL_EFFORT: EF.id }]); } // the effects cut out the person with the effort's mask too
   // effects placed where their names are said (set_spoken_effects): onto the reel, after the effects pass if there is one
   try { if (JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')).effects.length) steps.push(['kit/spoken-fx.cjs', ['--name', s.job]]); } catch {}
   if (gated() && judges()) steps.push(['kit/studio/judge.mjs', ['--name', s.job, '--on', 'render']]); // the numbers on the finished reel

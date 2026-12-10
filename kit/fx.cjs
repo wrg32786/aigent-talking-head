@@ -54,8 +54,10 @@ const matteModel = m => { if (!m) return undefined; const key = String(m).toLowe
 const runFx = args => {
   // PYTHONUTF8: Windows Python reads the plan as cp1252 otherwise, and "·" in a plan comes out as "Â·" on screen
   if (matteModel(MATTE)) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: matteModel(MATTE), FX_MATTE_CACHE: path.dirname(args[2]), FX_TRACK_W: process.env.FX_TRACK_W || '1080' });
-  // MediaPipe chosen (or nothing set): an FX_MATTE left in the environment must not switch the runner to a matte
-  if (!WSL) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: '' });
+  // MediaPipe chosen (or nothing set): an FX_MATTE left in the environment must not switch the runner to a matte.
+  // FX_MATTE_AUTO: nothing was chosen, so the runner may take the best cut-out on the cloud GPU when that is on; the
+  // cache is there for it and for the birefnet fallback when MediaPipe cannot load
+  if (!WSL) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: '', FX_MATTE_AUTO: MATTE ? '' : '1', FX_MATTE_CACHE: path.dirname(args[2]) });
   const i = args.indexOf('--plan'), pf = args[i + 1], plan = JSON.parse(fs.readFileSync(pf, 'utf8'));
   const wpf = pf.replace(/\.json$/, '.wsl.json'); fs.writeFileSync(wpf, JSON.stringify(plan, (k, v) => wp(v), 1));   // image folders in the plan too
   const a = args.slice(); a[i + 1] = wpf;

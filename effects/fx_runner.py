@@ -11,6 +11,9 @@ import json, os, re, sys
 VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'claude-video-effects', 'scripts', 'fx.py')
 
 PATCHES = [
+    # the cloud cut-out mattes every frame the tracking pass will use in one parallel batch first (Tracker.prefetch, matte_tracker)
+    ("""trk = Tracker(aw, ah); masks, faces, thumbs = {}, [], []""",
+     """trk = Tracker(aw, ah); getattr(trk, 'prefetch', lambda *a: None)(src, aw, ah, fr, fps, inwin, max(f.end for f in fxs) + 0.5); masks, faces, thumbs = {}, [], []"""),
     # headline-wall: the per-card handle was hard-coded (upstream's author, scrubbed to @yourhandle); use the plan's "handle" (blank if none)
     ("""('@yourhandle  ·  ' + meta) if meta else '@yourhandle'""",
      """('  ·  '.join(x for x in (e.o.get('handle', ''), meta) if x))"""),
@@ -74,6 +77,20 @@ def glass_widgets_v2(c, e):"""),
 ]
 
 
+def cloud_matte():
+    """kit/cloud/cloud_matte.py, the cloud cut-out kit/mask.py uses for the titles (STUDIO_CLOUD=modal and set up,
+    kit/cloud/README.md), or None when it cannot load here. Its active() is None when the cloud is off."""
+    kit = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'kit')
+    for p in (kit, os.path.join(kit, 'cloud')):
+        if p not in sys.path: sys.path.insert(0, p)
+    try:
+        import cloud_matte as CM
+        return CM
+    except Exception as e:
+        print(f'note: no cloud cut-out here ({e}); the effects cut-out runs on this machine', flush=True)
+        return None
+
+
 def matte_tracker(g):
     """FX_MATTE=<birefnet | birefnet-portrait>: cut the person out with rembg instead of MediaPipe's selfie segmenter.
 
@@ -94,14 +111,58 @@ def matte_tracker(g):
     cache = os.environ.get('FX_MATTE_CACHE') and os.path.join(os.environ['FX_MATTE_CACHE'], 'matte-' + MR.MATTE_MODELS[model])
     if cache: os.makedirs(cache, exist_ok=True)
 
+    CM = cloud_matte()
+
     class Tracker:
         def __init__(self, aw, ah):
-            self.sess = MR.matte_session(model)
+            # on the cloud GPU when STUDIO_CLOUD is on (Will, 2026-12-10: the cut-out on Modal's GPU), else the model here
+            self.cloud = CM and CM.session(model)
+            self.sess = None if self.cloud else MR.matte_session(model)
             # the face detector stays at upstream's 540 px: at full size it misses a close face and the layout drifts
             self.k = aw / 540; self.fs = (540, int(round(ah / self.k / 2)) * 2)
             self.fd = cv2.FaceDetectorYN.create(os.path.join(g['ROOT'], 'models', 'yunet.onnx'), '', self.fs, 0.6, 0.3, 20)
             self.state = {'prev_a': None, 'prev_g': None, 'grid': None}; self._prev = None; self.made = self.hit = 0
-            print(f'matte: {MR.MATTE_MODELS[model]} on {self.sess.inner_session.get_providers()[0]}, {aw}x{ah}', flush=True)
+            print(f'matte: {MR.MATTE_MODELS[model]} on {self.cloud.provider if self.cloud else self.sess.inner_session.get_providers()[0]}, {aw}x{ah}', flush=True)
+
+        def infer(self, rgb):
+            if self.cloud:
+                try: return self.cloud.boxed(rgb)[0]
+                except Exception as e:   # the cloud went away mid-run: the rest of the frames are matted here, as kit/mask.py does
+                    print(f'note: cloud cut-out stopped ({e}); going on with the model on this machine', flush=True)
+                    self.cloud.close(); self.cloud = None
+            if self.sess is None: self.sess = MR.matte_session(model)
+            return MR.matte_raw(self.sess, rgb)
+
+        def prefetch(self, src, aw, ah, fr, fps, inwin, until):
+            """Before the tracking pass: matte every frame it will use that is not in the cache, on the cloud GPU in one
+            parallel job (the provider's "matte" stage, as kit/cloud/cloud_matte.py prefetches the titles' keyframes), into
+            the cache, so the pass reads them there. One frame per round trip is about 2.4 s; a frame it misses still goes alone."""
+            if not (self.cloud and cache): return
+            import shutil, tempfile, time
+            job, files, t0 = tempfile.mkdtemp(prefix='studio-fx-matte-'), [], time.time()
+            try:
+                for i, rgb in enumerate(g['read_frames'](src, aw, ah, fr)):   # the same decode as the pass, so the same pixel hashes
+                    if i / fps >= until: break   # past the last effect: no frame after it is tracked
+                    if not inwin(i / fps): continue
+                    h = hashlib.sha1(rgb.tobytes()).hexdigest()
+                    if os.path.exists(os.path.join(cache, h + '.png')): continue
+                    ok, jpg = cv2.imencode('.jpg', cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, CM.JPEG_Q])
+                    with open(os.path.join(job, f'f{i:06d}.jpg'), 'wb') as f: f.write(jpg.tobytes())
+                    files.append({'id': h, 'file': f'f{i:06d}.jpg'})
+                if not files: return
+                with open(os.path.join(job, 'job.json'), 'w', encoding='utf-8') as f: json.dump({'model': model, 'frames': files}, f)
+                print(f'cloud: matting {len(files)} effect frames on {self.cloud.provider} in one job', flush=True)
+                res, put = CM.active().run('matte', job, timeout=max(300, 6 * len(files))), 0
+                for h, p in res['frames'].items():
+                    m = cv2.imread(p, cv2.IMREAD_UNCHANGED)
+                    if m is None or m.shape != (ah, aw): continue
+                    a = m.astype(np.float32) / (65535 if m.dtype == np.uint16 else 255)   # the cache keeps 8 bits, as raw() writes it
+                    Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(cache, h + '.png')); put += 1
+                print(f'cloud: {put} of {len(files)} effect mattes in {time.time() - t0:.0f} s (GPU {res.get("infer_s", 0)} s)', flush=True)
+            except Exception as e:
+                print(f'note: the cloud batch did not run ({e}); the frames go one at a time', flush=True)
+            finally:
+                shutil.rmtree(job, ignore_errors=True)
 
         @property
         def prev(self): return self._prev
@@ -114,7 +175,7 @@ def matte_tracker(g):
         def raw(self, rgb):
             f = cache and os.path.join(cache, hashlib.sha1(rgb.tobytes()).hexdigest() + '.png')
             if f and os.path.exists(f): self.hit += 1; return np.asarray(Image.open(f), np.float32) / 255
-            a = MR.matte_raw(self.sess, rgb)
+            a = self.infer(rgb)
             if f: Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8)).save(f)
             self.made += 1
             if self.made % 50 == 0: print(f'matte: {self.made} masks made, {self.hit} from cache', flush=True)
@@ -201,6 +262,11 @@ def load(plan=None):
     g = {'__name__': 'fx_vendored', '__file__': VENDOR}
     exec(compile(src, VENDOR, 'exec'), g)
     if look.get('faces'): set_in(g, look['faces'], json.dumps(look['effects'], ensure_ascii=False))
+    if not os.environ.get('FX_MATTE') and os.environ.get('FX_MATTE_AUTO') == '1':   # kit/fx.cjs: nobody picked a cut-out
+        CM = cloud_matte()
+        if CM and CM.active():   # on the cloud GPU the default is the best cut-out, as kit/mask.py takes for the titles
+            os.environ['FX_MATTE'] = 'birefnet-portrait'; os.environ.setdefault('FX_TRACK_W', '1080')
+            print('note: no cut-out picked and the cloud GPU is on: the effects use birefnet-portrait there', flush=True)
     if os.environ.get('FX_MATTE'): g['Tracker'] = matte_tracker(g)
     else:
         up = g['Tracker']
