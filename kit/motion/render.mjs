@@ -5,7 +5,7 @@
 //   node kit/motion/render.mjs --track <name> --compare <reference.mp4> [--out compare.mp4]  (side by side)
 // Only the page's own fonts, icons and the track's frames/ load; every other request is refused.
 import { spawn, spawnSync } from 'child_process';
-import { existsSync, mkdirSync, writeFileSync, readFileSync, rmSync, realpathSync, renameSync } from 'fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, rmSync, realpathSync, renameSync, accessSync, constants } from 'fs';
 import { join, dirname, sep, resolve as pres } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { createRequire } from 'module';
@@ -34,14 +34,17 @@ async function openPage(res, { assetsDir, framesDir, transparent } = {}) {
   const allowed = [join(KIT, 'fonts'), join(KIT, 'icons'), ...(framesDir ? [framesDir] : [])];
   const html = E.page(res, { assetsDir, transparent, frameUrl: n => pathToFileURL(join(framesDir || '/nonexistent', n)).href });
   const tmp = join(framesDir ? dirname(framesDir) : KIT, `.motion-page-${process.pid}.html`);
+  const remote = f => /^[\\/]{2}/.test(f);   // \\server\share or //server/share
+  if ([tmp, ...allowed].some(remote)) throw new Error('motion renders need a local folder, not a network path');   // before the page is written
   writeFileSync(tmp, html);
   // a file loads when it really is the page or under an allowed folder on this disk: links and junctions followed, case
-  // ignored on Windows only. A network share is refused before it is looked up, and so is a path that cannot be read
-  const real = f => { try { const x = realpathSync.native(f); return process.platform === 'win32' ? x.toLowerCase() : x; } catch { return null; } };
+  // ignored on Windows only. A network share is refused before it is looked up, and so is anything that resolves to one
+  // (a link, a mapped drive) or cannot be read
+  const real = f => { try { const x = realpathSync.native(f); if (remote(x)) return null; accessSync(x, constants.R_OK); return process.platform === 'win32' ? x.toLowerCase() : x; } catch { return null; } };
   const self = real(tmp), roots = allowed.map(real).filter(Boolean).map(a => (a.endsWith(sep) ? a : a + sep));
   await page.route('**/*', r => { const u = r.request().url(); if (u.startsWith('data:')) return r.continue(); if (u.startsWith('file://')) {
     let p = null; try { p = fileURLToPath(u); } catch {}
-    if (p && !/^[\\/]{2}/.test(p) && (p = real(p)) && (p === self || roots.some(a => p.startsWith(a)))) return r.continue(); } return r.abort(); });
+    if (p && !remote(p) && (p = real(p)) && (p === self || roots.some(a => p.startsWith(a)))) return r.continue(); } return r.abort(); });
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto(pathToFileURL(tmp).href);
   await page.evaluate(() => window.MOTION_READY);

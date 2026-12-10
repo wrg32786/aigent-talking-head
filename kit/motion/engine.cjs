@@ -38,10 +38,13 @@ const okName = s => /^[a-z0-9][a-z0-9-]{0,80}$/.test(String(s || ''));
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const okId = s => /^[a-z0-9][a-z0-9-]{0,60}$/.test(String(s || ''));
 
-// where tracks live: STUDIO_DIR/motion/<name>/ (MOTION_DIR overrides)
+// where tracks live: STUDIO_DIR/motion/<name>/ (MOTION_DIR overrides). A network path (\\server\share, //server/share)
+// is refused here, before any track or page is read or written: renders only load files from this machine
+const remote = p => /^[\\/]{2}/.test(p);
 function motionDir() {
-  if (process.env.MOTION_DIR) return path.resolve(process.env.MOTION_DIR);
-  return path.join(path.resolve(process.env.STUDIO_DIR || path.join(ROOT, 'jobs', '.studio')), 'motion');
+  const d = process.env.MOTION_DIR ? path.resolve(process.env.MOTION_DIR) : path.join(path.resolve(process.env.STUDIO_DIR || path.join(ROOT, 'jobs', '.studio')), 'motion');
+  if (remote(d)) throw new Error(`motion renders need a local folder, not the network path ${d} (MOTION_DIR or STUDIO_DIR)`);
+  return d;
 }
 const trackDir = name => path.join(motionDir(), name);
 const trackFile = name => path.join(trackDir(name), 'track.json');
@@ -273,7 +276,7 @@ function save(track) {
   fs.writeFileSync(tmp, JSON.stringify({ ...track, updated: new Date().toISOString() }, null, 1) + '\n'); fs.renameSync(tmp, f);
   return track;
 }
-function list() { let d = []; try { d = fs.readdirSync(motionDir()); } catch { return []; } return d.filter(n => okName(n) && fs.existsSync(trackFile(n))).map(n => { const t = load(n); return t && { name: n, duration: t.duration, scenes: (t.scenes || []).length, from: t.from || null, updated: t.updated || null }; }).filter(Boolean); }
+function list() { const dir = motionDir(); let d = []; try { d = fs.readdirSync(dir); } catch { return []; } return d.filter(n => okName(n) && fs.existsSync(trackFile(n))).map(n => { const t = load(n); return t && { name: n, duration: t.duration, scenes: (t.scenes || []).length, from: t.from || null, updated: t.updated || null }; }).filter(Boolean); }
 function create({ name, duration, words = [], from = null, w = 1080, h = 960, fps = 30, theme = {}, music = null }) {
   const t = { name, w, h, fps, duration: r3(duration), from, theme, words, scenes: [], music, sfx: [] };
   return save(t);
