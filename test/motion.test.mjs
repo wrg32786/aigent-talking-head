@@ -3,10 +3,10 @@
 // node --test test/motion.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, existsSync, statSync, readFileSync, mkdirSync, symlinkSync, unlinkSync, rmdirSync } from 'fs';
+import { mkdtempSync, existsSync, statSync, readFileSync, mkdirSync, symlinkSync, unlinkSync, rmdirSync, writeFileSync, realpathSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { spawnSync } from 'child_process';
 import { createRequire } from 'module';
 process.env.STUDIO_DIR = mkdtempSync(join(tmpdir(), 'motion-'));
@@ -141,8 +141,18 @@ test("a checkout under Studio Files/O'Brien: drawtext draws with the kit's own f
   assert.ok(want.equals(draw(join(d, 'kit', 'fonts', 'JetBrainsMono-VF.ttf'))), 'the same glyphs through the odd path');
   assert.ok(!want.equals(draw(join(fonts, 'Anton-Regular.ttf'))), 'another font draws other glyphs, so the line above can fail');
 }));
-test('a network MOTION_DIR is refused before any track is read or written', () => {
-  const was = process.env.MOTION_DIR; process.env.MOTION_DIR = '//fileserver/share/motion';
-  try { assert.throws(() => E.trackDir('tiny'), /need a local folder/); assert.throws(() => E.list(), /need a local folder/); }
-  finally { if (was == null) delete process.env.MOTION_DIR; else process.env.MOTION_DIR = was; }
+test('the page loads only itself and files under its folders: another host or folder is refused with no disk access, a link out is refused', async () => {
+  const { fileGuard } = await import('../kit/motion/render.mjs');
+  const base = mkdtempSync(join(tmpdir(), 'route-')), frames = join(base, 'frames'), outside = join(base, 'outside'), page = join(base, 'page.html');
+  mkdirSync(frames); mkdirSync(outside); for (const f of [join(frames, 'in.png'), join(outside, 'secret.png'), page]) writeFileSync(f, 'x');
+  const link = join(frames, 'linked'); symlinkSync(outside, link, 'junction');
+  try {
+    let looked = 0; const may = fileGuard(page, [frames], f => { looked++; return realpathSync.native(f); }), url = f => pathToFileURL(f).href;
+    assert.equal(may('file://fileserver/share/x.png'), false); assert.equal(may(url(join(outside, 'secret.png'))), false);
+    assert.equal(may(url(join(base, 'frames-sibling', 'x.png'))), false, 'a folder whose name only starts the same');
+    assert.equal(looked, 0, 'refused by name alone, before any disk access');
+    assert.equal(may(url(page)), true); assert.equal(may(url(join(frames, 'in.png'))), true);
+    assert.equal(may(url(join(link, 'secret.png'))), false, 'a link inside frames/ that points out');
+    assert.equal(may(url(join(frames, 'missing.png'))), false, 'a path that does not resolve');
+  } finally { try { unlinkSync(link); } catch { rmdirSync(link); } }
 });

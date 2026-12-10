@@ -5,7 +5,7 @@
 //   node kit/motion/render.mjs --track <name> --compare <reference.mp4> [--out compare.mp4]  (side by side)
 // Only the page's own fonts, icons and the track's frames/ load; every other request is refused.
 import { spawn, spawnSync } from 'child_process';
-import { existsSync, mkdirSync, writeFileSync, readFileSync, rmSync, realpathSync, renameSync, accessSync, constants } from 'fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, rmSync, realpathSync, renameSync } from 'fs';
 import { join, dirname, sep, resolve as pres } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { createRequire } from 'module';
@@ -27,6 +27,22 @@ export function soundFile(name) {
   return null;
 }
 
+// which file:// URLs the page may load: the page itself and files under the allowed folders. A URL is first matched by
+// its name, with no disk access, so anything else (another folder, a file://host/ share) is refused untouched; then by
+// where it really is, links and junctions followed, so a link in frames/ that points out is refused too. Case is
+// ignored on Windows only. The folders themselves are the operator's and are trusted wherever they are
+export function fileGuard(page, allowed, realpath = realpathSync.native) {
+  const fold = s => (process.platform === 'win32' ? s.toLowerCase() : s), under = (p, dirs) => dirs.some(a => p.startsWith(a.endsWith(sep) ? a : a + sep));
+  const real = f => { try { return fold(realpath(f)); } catch { return null; } };
+  const named = allowed.map(a => fold(pres(a))), self = fold(pres(page)); let reals = null;
+  return u => {
+    let p; try { p = pres(fileURLToPath(u)); } catch { return false; }
+    if (fold(p) !== self && !under(fold(p), named)) return false;
+    reals ??= { self: real(page), roots: allowed.map(real).filter(Boolean) };   // looked up once, on the first URL that passes by name
+    const x = real(p); return !!x && (x === reals.self || under(x, reals.roots));
+  };
+}
+
 async function openPage(res, { assetsDir, framesDir, transparent } = {}) {
   const { chromium } = await import('playwright-core');
   const browser = await chromium.launch({ executablePath: findChrome(), args: ['--no-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none', '--disable-gpu'] });
@@ -34,17 +50,9 @@ async function openPage(res, { assetsDir, framesDir, transparent } = {}) {
   const allowed = [join(KIT, 'fonts'), join(KIT, 'icons'), ...(framesDir ? [framesDir] : [])];
   const html = E.page(res, { assetsDir, transparent, frameUrl: n => pathToFileURL(join(framesDir || '/nonexistent', n)).href });
   const tmp = join(framesDir ? dirname(framesDir) : KIT, `.motion-page-${process.pid}.html`);
-  const remote = f => /^[\\/]{2}/.test(f);   // \\server\share or //server/share
-  if ([tmp, ...allowed].some(remote)) throw new Error('motion renders need a local folder, not a network path');   // before the page is written
   writeFileSync(tmp, html);
-  // a file loads when it really is the page or under an allowed folder on this disk: links and junctions followed, case
-  // ignored on Windows only. A network share is refused before it is looked up, and so is anything that resolves to one
-  // (a link, a mapped drive) or cannot be read
-  const real = f => { try { const x = realpathSync.native(f); if (remote(x)) return null; accessSync(x, constants.R_OK); return process.platform === 'win32' ? x.toLowerCase() : x; } catch { return null; } };
-  const self = real(tmp), roots = allowed.map(real).filter(Boolean).map(a => (a.endsWith(sep) ? a : a + sep));
-  await page.route('**/*', r => { const u = r.request().url(); if (u.startsWith('data:')) return r.continue(); if (u.startsWith('file://')) {
-    let p = null; try { p = fileURLToPath(u); } catch {}
-    if (p && !remote(p) && (p = real(p)) && (p === self || roots.some(a => p.startsWith(a)))) return r.continue(); } return r.abort(); });
+  const may = fileGuard(tmp, allowed);
+  await page.route('**/*', r => { const u = r.request().url(); if (u.startsWith('data:') || (u.startsWith('file://') && may(u))) return r.continue(); return r.abort(); });
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto(pathToFileURL(tmp).href);
   await page.evaluate(() => window.MOTION_READY);
