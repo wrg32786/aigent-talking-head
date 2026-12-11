@@ -181,15 +181,17 @@ try {
     }
     await pg.setViewportSize({ width: 1360, height: 900 });
     assert.ok(await pg.evaluate(() => document.querySelector('[data-anim]').getBoundingClientRect().left - document.querySelector('[data-sbview="detail"]').getBoundingClientRect().right) >= 8, 'apart from the Board and Detail switch');
-    await pg.click('[data-anim]'); await pg.waitForSelector('#bigf'); assert.match(await pg.textContent('#bigf .ba'), /Pause/);
-    const playing = await pg.$eval('#bigf .ba', b => [b.getBoundingClientRect().width, b.getAttribute('aria-pressed'), b.getAttribute('aria-label')]); assert.deepStrictEqual(playing.slice(1), ['true', 'Animatic']);
+    await pg.addStyleTag({ content: '#bigf .ba{font-size:22px}' }); // wider text, as other systems' fonts give
+    await pg.click('[data-anim]'); await pg.waitForSelector('#bigf'); assert.strictEqual(await pg.textContent('#bigf .ba .bg'), '\u275a\u275a', 'only the glyph changes');
+    const state = () => pg.$eval('#bigf .ba', b => [b.getBoundingClientRect().width, b.getAttribute('aria-pressed'), b.querySelector('.bg').getAttribute('aria-hidden')]);
+    const playing = await state(); assert.deepStrictEqual(playing.slice(1), ['true', 'true']); assert.strictEqual(await pg.locator('#bigf').getByRole('button', { name: 'Animatic', exact: true }).count(), 1, 'named by the word it shows');
     await pg.waitForFunction(() => anim && !anim.a.paused && anim.a.currentTime > 0.3, null, { timeout: 8000 });
     assert.ok(/clips\/full\.mp4$/.test(await pg.evaluate(() => anim.a.src)), 'the take\'s own file plays');
     await pg.waitForFunction(() => bigI > 0, null, { timeout: 8000 });
     const [at, clock] = await pg.evaluate(() => [bigList[bigI].at, anim.t0 + (performance.now() - anim.w0) / 1000]); assert.ok(at <= clock + 0.05, 'the frame shown is at or before the reel clock: ' + at + ' ' + clock); // a moving frame has no pt: its time is at
     await pg.click('#bigf .ba'); assert.deepStrictEqual(await pg.evaluate(() => [anim, document.querySelector('#bigf .ba').textContent]), [null, '\u25b6 Animatic'], 'pause stops the sound');
-    const paused = await pg.$eval('#bigf .ba', b => [b.getBoundingClientRect().width, b.getAttribute('aria-pressed'), b.getAttribute('aria-label')]); assert.deepStrictEqual(paused.slice(1), ['false', 'Animatic']);
-    assert.ok(playing[0] >= 92 && Math.abs(playing[0] - paused[0]) < 0.5, 'the same width playing and paused: ' + playing[0] + ' ' + paused[0]);
+    const paused = await state(); assert.deepStrictEqual(paused.slice(1), ['false', 'true']);
+    assert.ok(Math.abs(playing[0] - paused[0]) < 0.5, 'the same width playing and paused: ' + playing[0] + ' ' + paused[0]);
     await pg.click('#bigf .bx'); assert.strictEqual(await pg.locator('#bigf').count(), 0);
     // a moving frame (where moving previews are drawn) has no time to point at, but its own time in the animatic: stepping onto it does not send the sound back to 0
     const pvf = join(BUILD, 'storyboard', 'previews.json'), pv0 = readFileSync(pvf, 'utf8'), pvj = JSON.parse(pv0), still = pvj.shots.find(x => x.n === 1);
