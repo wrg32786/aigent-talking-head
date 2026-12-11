@@ -30,4 +30,4 @@ try {
   assert.deepStrictEqual(await n('AIgent', '400 76px "Instrument Serif", serif'), [0, 0], 'a serif face has its own');
   await b.close();
   console.log('ok a capital I inside a word reads as I, not l');
-} finally { rmSync(d, { recursive: true, force: true }); }
+} finally { rmSync(d, { recursive: true, force: true, maxRetries: 5 }); }

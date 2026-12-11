@@ -162,10 +162,10 @@ try {
   });
 } finally {
   await browser.close(); srv.kill();
-  for (const j of [JOB + '-a', newJob]) if (j) rmSync(join(ROOT, 'inbox', 'studio', j), { recursive: true, force: true });
+  for (const j of [JOB + '-a', newJob]) if (j) rmSync(join(ROOT, 'inbox', 'studio', j), { recursive: true, force: true, maxRetries: 5 });
   if (held0) for (const ext of ['.mp4', '.jpg', '.json']) rmSync(join(ROOT, held0.replace(/\.mp4$/, ext)), { force: true });
-  rmSync(STATE, { recursive: true, force: true });
-  rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true });
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
+  rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`\n${n} studio record browser tests passed`);
 process.exit(0);

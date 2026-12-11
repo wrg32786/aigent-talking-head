@@ -24,4 +24,4 @@ try {
   const g = readFileSync(join(d, 'gfx.js'), 'utf8');
   assert.ok(/data:image\/svg\+xml;base64,/.test(g) && /data:image\/png;base64,/.test(g), 'both logos went to the page as data URLs');
   console.log('ok logo files reach the overlay as data URLs; the face check runs (' + fc.samples + ' samples)');
-} finally { rmSync(d, { recursive: true, force: true }); }
+} finally { rmSync(d, { recursive: true, force: true, maxRetries: 5 }); }

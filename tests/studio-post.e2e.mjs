@@ -167,5 +167,5 @@ try {
     await p2.context().close();
   });
   assert.deepStrictEqual(errs, []);
-} finally { await browser.close(); srv.kill(); mock.close(); rmSync(TMP, { recursive: true, force: true }); rmSync(jobDir, { recursive: true, force: true }); }
+} finally { await browser.close(); srv.kill(); mock.close(); rmSync(TMP, { recursive: true, force: true, maxRetries: 5 }); rmSync(jobDir, { recursive: true, force: true, maxRetries: 5 }); }
 console.log(`\n${n} studio post tests passed`);

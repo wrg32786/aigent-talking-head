@@ -33,7 +33,7 @@ try {
   // with screenshots too) when its SSIM over grey is 0.995 or more
   const ssim = (fa, fb) => { const r = spawnSync('ffmpeg', ['-f', 'lavfi', '-i', 'color=gray:s=1080x1920', '-i', fa, '-i', fb, '-filter_complex', '[0]split[g1][g2];[g1][1]overlay[A];[g2][2]overlay[B];[A][B]ssim', '-frames:v', '1', '-f', 'null', '-'], { encoding: 'utf8' }); return +((r.stderr.match(/All:([\d.]+)/) || [0, 0])[1]); };
   const LAYERS = ['ovl', 'ovlt', 'ovlp'];
-  const keepRef = () => { rmSync(join(work, 'ref'), { recursive: true, force: true }); for (const l of LAYERS) if (existsSync(join(d, l))) { mkdirSync(join(work, 'ref', l), { recursive: true }); for (const f of readdirSync(join(d, l))) copyFileSync(join(d, l, f), join(work, 'ref', l, f)); } };
+  const keepRef = () => { rmSync(join(work, 'ref'), { recursive: true, force: true, maxRetries: 5 }); for (const l of LAYERS) if (existsSync(join(d, l))) { mkdirSync(join(work, 'ref', l), { recursive: true }); for (const f of readdirSync(join(d, l))) copyFileSync(join(d, l, f), join(work, 'ref', l, f)); } };
   let exact = 0, close = 0, low = 1;
   const same = (a, b, what) => { for (let k = 0; k < 3; k++) { if (a[k].length !== b[k].length) fail(`${what}: layer ${k} has ${b[k].length} frames, not ${a[k].length}`); a[k].forEach((h, i) => { if (h === b[k][i]) return exact++; const f = String(i).padStart(4, '0') + '.png', s = ssim(join(work, 'ref', LAYERS[k], f), join(d, LAYERS[k], f)); low = Math.min(low, s); if (s < 0.995) fail(`${what}: frame ${i} of ${LAYERS[k]} differs from the screenshot (SSIM ${s})`); close++; }); } };
 
@@ -57,4 +57,4 @@ try {
   if (sf.length !== 2 || sf.join() !== readdirSync(join(d, 'stills')).sort().join()) fail('stills: ' + sf);
   for (const f of sf) { const s = ssim(join(work, 'stills', f), join(d, 'stills', f)); if (s < 0.995) fail(`still ${f} differs (SSIM ${s})`); }
   console.log(`framecap ok: one page, two pages and after a fallback, ${exact} frames identical, ${close} within SSIM ${low.toFixed(4)}; stills match`);
-} finally { if (!process.env.KEEP) rmSync(work, { recursive: true, force: true }); }
+} finally { if (!process.env.KEEP) rmSync(work, { recursive: true, force: true, maxRetries: 5 }); }

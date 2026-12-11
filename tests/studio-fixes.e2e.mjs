@@ -113,5 +113,5 @@ try {
     });
     await ctx.close();
   }
-} finally { await browser.close(); srv.kill(); rmSync(STATE, { recursive: true, force: true }); rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true }); rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true }); }
+} finally { await browser.close(); srv.kill(); rmSync(STATE, { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 }); }
 console.log(`\n${n} studio fix e2e tests passed`);

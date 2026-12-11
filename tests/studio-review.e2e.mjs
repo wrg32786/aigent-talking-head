@@ -173,8 +173,8 @@ try {
   });
 } finally {
   await browser.close(); srv.kill(); media.close();
-  rmSync(STATE, { recursive: true, force: true }); rmSync(JOBDIR, { recursive: true, force: true });
-  rmSync(join(ROOT, 'teardown', `studio-${JOB}-r1`), { recursive: true, force: true }); rmSync(join(ROOT, 'teardown-in', 'studio', JOB), { recursive: true, force: true });
-  rmSync(join(ROOT, 'packs', 'local', `ref-${JOB}`.slice(0, 48)), { recursive: true, force: true });
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 }); rmSync(JOBDIR, { recursive: true, force: true, maxRetries: 5 });
+  rmSync(join(ROOT, 'teardown', `studio-${JOB}-r1`), { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'teardown-in', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 });
+  rmSync(join(ROOT, 'packs', 'local', `ref-${JOB}`.slice(0, 48)), { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`${n} studio review browser tests passed`);

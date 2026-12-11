@@ -409,9 +409,9 @@ try {
   await pg.close();
 } finally {
   await browser.close(); await stopStudio();
-  rmSync(STATE, { recursive: true, force: true });
-  for (const d of [join('inbox', 'studio', JOB), join('teardown-in', 'studio', JOB), join('teardown', `studio-${JOB}-r1`), join('jobs', JOB)]) rmSync(join(ROOT, d), { recursive: true, force: true });
-  try { for (const d of subs()) rmSync(join(ROOT, 'jobs', d), { recursive: true, force: true }); } catch {}
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
+  for (const d of [join('inbox', 'studio', JOB), join('teardown-in', 'studio', JOB), join('teardown', `studio-${JOB}-r1`), join('jobs', JOB)]) rmSync(join(ROOT, d), { recursive: true, force: true, maxRetries: 5 });
+  try { for (const d of subs()) rmSync(join(ROOT, 'jobs', d), { recursive: true, force: true, maxRetries: 5 }); } catch {}
 }
 console.log(`\n${n} studio cut browser tests passed`);
 process.exit(0);

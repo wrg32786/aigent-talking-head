@@ -78,6 +78,6 @@ try {
   console.log(`\nthe chat path: ${n} tests passed`);
 } finally {
   try { await client.close(); } catch {} srv.kill(); await wait(300);
-  if (!process.env.KEEP_JOB) for (const j of [JOB]) for (const d of [join(ROOT, 'jobs', j), join(ROOT, 'inbox', 'studio', j)]) rmSync(d, { recursive: true, force: true });
-  rmSync(work, { recursive: true, force: true });
+  if (!process.env.KEEP_JOB) for (const j of [JOB]) for (const d of [join(ROOT, 'jobs', j), join(ROOT, 'inbox', 'studio', j)]) rmSync(d, { recursive: true, force: true, maxRetries: 5 });
+  rmSync(work, { recursive: true, force: true, maxRetries: 5 });
 }
