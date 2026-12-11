@@ -43,3 +43,23 @@ test('a made card saved with endCard is the end card: after the ask, the reel ru
   R.holdCta(held, { segs: [{ file: 'take.mp4', in: 0, out: 12 }], tail: 0.3 });
   assert.strictEqual(held.flips[0].end, c.start, 'the held ask title stops where the card comes in');
 });
+
+test('one end card a reel: a made card wins over the drawn one, a second is left out with a warning, and the tail comes back when the card goes', () => {
+  const A = SCN.save({ ...CARD, name: 'Card A', endCard: true }).scene, B = SCN.save({ ...CARD, name: 'Card B', html: '<div class="c">B</div>', endCard: true }).scene;
+  const W2 = 'Join us now. Join for nine dollars.'.split(' ').map((word, i) => ({ start: +(8 + i * 0.4).toFixed(3), end: +(8.3 + i * 0.4).toFixed(3), word }));
+  const edits = { ...WE.EMPTY(), graphics: [{ say: 'Join us now', graphic: 'end-card' }, { say: 'Join for nine dollars', graphic: A.id }, { say: 'Join us now', graphic: B.id }] };
+  const caps = { flips: [] }, log = [];
+  WE.applyCaptions(caps, edits, W2, log);
+  const cards = caps.flips.filter(EC.isCard);
+  assert.deepStrictEqual(cards.map(c => c.scene), [A.id], 'only the first made card: ' + JSON.stringify(cards.map(c => c.scene)));
+  assert.strictEqual(log.filter(l => /^WARNING: .*left out: a reel has one end card/.test(l)).length, 2, log.join('\n'));
+
+  const cut = { segs: [{ file: 'take.mp4', in: 0, out: 12 }], tail: 0.3 };
+  WE.applyCut(cut, edits, W2); WE.applyCut(cut, edits, W2);
+  assert.strictEqual(+(12 + cut.tail).toFixed(3), +cards[0].end.toFixed(3), 'the reel runs to the one card\'s end');
+  WE.applyCut(cut, WE.EMPTY(), W2);
+  assert.strictEqual(cut.tail, 0.3, 'taking the cards off gives the tail back');
+
+  assert.match(WE.validate({ graphics: [{ say: 'Join us now', graphic: A.id }, { say: 'Join for nine dollars', graphic: B.id }] }).errs.join(' '), /one end card/, 'set_word_edits says no to two');
+  assert.deepStrictEqual(WE.validate({ graphics: [{ say: 'Join for nine dollars', graphic: A.id }] }).errs, []);
+});
