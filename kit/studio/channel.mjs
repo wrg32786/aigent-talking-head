@@ -80,7 +80,7 @@ export function reply({ text, replyTo, patch, suggest, picture, agent, changes }
       ...(suggest.step ? { step: String(suggest.step) } : {}), label: String(suggest.label || 'Apply').replace(/\u2014/g, ', ').slice(0, 40) };
     if (!sg.patch && !sg.combo) sg = null;
   }
-  if (text) { const spots = CN.broll(s, id => (clipOf(id) || {}).name); if (spots) C.applyPatch(s, { reply: spots, from: 'assistant', kind: 'action' }); C.applyPatch(s, { reply: String(text), from: prettyName(agent), replyTo: target[target.length - 1] || undefined, kind: 'reply' }); if (sg) s.chat[s.chat.length - 1].suggest = sg; if (picture) s.chat[s.chat.length - 1].picture = picture; const ch = changes && s.job ? changes(s) : null; if (ch) s.chat[s.chat.length - 1].changes = ch; told = ch; }
+  if (text) { const spots = CN.broll(s, id => (clipOf(id) || {}).name); if (spots) C.applyPatch(s, { reply: spots, from: 'assistant', kind: 'action' }); C.applyPatch(s, { reply: String(text), from: prettyName(agent), replyTo: target[target.length - 1] || undefined, answers: target, kind: 'reply' }); if (sg) s.chat[s.chat.length - 1].suggest = sg; if (picture) s.chat[s.chat.length - 1].picture = picture; const ch = changes && s.job ? changes(s) : null; if (ch) s.chat[s.chat.length - 1].changes = ch; told = ch; }
   // the page shows it too, so the user is never told about a change that did not happen
   if (noChange) C.applyPatch(s, { reply: 'Studio: that change did nothing (it was already set that way).', from: 'Studio', kind: 'action' });
   const at = new Date().toISOString();

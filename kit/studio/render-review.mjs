@@ -203,8 +203,8 @@ export function judge(s, a = {}) {
 // render starts the reading over.
 const PER = 50, CHUNK = PER * 3, FONTS = join(C.ROOT, 'kit', 'fonts'), run = promisify(execFile);
 const mtime = f => { try { return statSync(join(C.ROOT, f)).mtimeMs; } catch { return 0; } };
-// what a render or quick render Studio is still making wrote since it started is not an output yet (a full render writes reel-vN.mp4 in place)
-const writing = (s, f) => !!(s.task && s.task.status === 'running' && ['render', 'quick'].includes(s.task.kind) && mtime(f) >= (s.task.at || Infinity));
+// what a task Studio is still running wrote since it started is not an output yet (a full render, render_cuts or render_bites writes reel-vN.mp4 in place)
+const writing = (s, f) => !!(s.task && s.task.status === 'running' && mtime(f) >= (s.task.at || Infinity));
 const done = s => f => !!f && !!mtime(f) && !writing(s, f);
 // the newest finished thing the person can watch: the newest render, or the quick render when that is newer
 export function outputOf(s) { if (!s || !s.job) return null; const l = [newest(s, done(s)), `jobs/${s.job}/build/quick/quick.mp4`].filter(done(s)); return l.sort((a, b) => mtime(b) - mtime(a))[0] || null; }
@@ -223,14 +223,18 @@ export function frameReading(s, out = outputOf(s)) {
 function cannot(s, d, file, err) { d.cannot = String((err && (err.stderr || err.message)) || err).trim().split('\n').pop().slice(0, 200) || 'unknown error'; try { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(d, null, 1)); } catch {} NOTES.log(s.job, { kind: 'render', text: `The frame by frame review of ${basename(d.output)} could not run: ${d.cannot}` }); }
 const sheetsOf = ([a, b]) => { const l = []; for (let x = a; x <= b; x += PER) l.push([x, Math.min(b, x + PER - 1)]); return l; };
 const couldNot = d => ({ output: d.output, cannot: d.cannot, next: 'The frame review could not run. Tell the person that, in plain words, with why.' });
-// the next three sheets of frames nobody has read. saw: what each sheet of the open chunk showed, one entry per sheet, in the agent's own words,
-// with chunk: the chunk it answers (the number the last call gave). reel: the newest full render (the one the judge scores) when a quick render is newer.
+// the next three sheets of frames nobody has read. output: which one, by name (the newest output when left out, or the newest full render the
+// judge scores when a quick render is newer). saw: what each sheet of the open chunk showed, one entry per sheet, in the agent's own words, with
+// output and chunk naming what it answers, so a saw is only ever credited to its own output and chunk.
 // The sheets are cut by ffmpeg in its own process, so Studio's server keeps answering while they are made
-export async function readFrames(s, { saw, chunk, reel = false } = {}) {
-  const d = frameReading(s, reel ? newest(s, done(s)) : outputOf(s)); if (!d) throw bad(reel ? 'There is no finished render to read yet.' : 'There is no render to read yet: make one first (Quick render or Render).', 409);
+export async function readFrames(s, { saw, chunk, output } = {}) {
+  const reel = newest(s, done(s)), out = output == null ? outputOf(s) : [outputOf(s), reel].find(f => f && basename(f) === output);
+  if (output != null && !out) throw bad(`output: ${output} is not the newest render or quick render (${[outputOf(s), reel].filter(Boolean).map(f => basename(f)).join(' or ') || 'there is none'}).`, 409);
+  const d = frameReading(s, out); if (!d) throw bad('There is no render to read yet: make one first (Quick render or Render).', 409);
   if (d.cannot) return couldNot(d);
   let refused = null;
-  if (saw != null && (!d.open || Number(chunk) !== d.open[0])) refused = `${chunk == null ? 'saw named no chunk' : `chunk ${chunk} is not open`}: nothing was marked read.`; // the open chunk's number goes in next, below
+  if (saw != null && output !== basename(d.output)) refused = `saw named ${output == null ? 'no output' : `output ${output}`}: nothing was marked read.`;
+  else if (saw != null && (!d.open || Number(chunk) !== d.open[0])) refused = `${chunk == null ? 'saw named no chunk' : `chunk ${chunk} is not open`}: nothing was marked read.`; // the open chunk's number goes in next, below
   else if (saw != null) {
     const per = sheetsOf(d.open), list = Array.isArray(saw) ? saw.map(x => String(x || '').trim()) : [String(saw).trim()];
     if (list.length !== per.length) throw bad(`saw: one entry for each sheet you were given (${per.length}), what that sheet showed.`);
@@ -239,7 +243,7 @@ export async function readFrames(s, { saw, chunk, reel = false } = {}) {
   }
   const left = leftOf(d), next = d.open || (left.length ? [left[0][0], Math.min(left[0][1], left[0][0] + CHUNK - 1)] : null), { file, left: _l, ...keep } = d;
   const save = () => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(keep, null, 1)); }, total = d.read.reduce((n, [a, b]) => n + b - a + 1, 0);
-  if (!next) { save(); return { output: d.output, done: true, frames: d.frames, read: total, notes: d.notes }; }
+  if (!next) { save(); return { output: d.output, done: true, frames: d.frames, read: total, notes: d.notes, ...(refused ? { refused } : {}) }; }
   keep.open = next; save();
   const sheets = [], abs = join(C.ROOT, d.output), stem = basename(d.output).replace(/\.mp4$/, '');
   for (const [a, b] of sheetsOf(next)) {
@@ -249,7 +253,7 @@ export async function readFrames(s, { saw, chunk, reel = false } = {}) {
       catch (err) { const { open: _o, ...was } = keep; cannot(s, { ...was, open: null }, file, err); return couldNot(read(file)); }
     sheets.push({ file: jpgFile, frames: [a, b], from: r2(a / d.fps), to: r2(b / d.fps) });
   }
-  return { output: d.output, frames: d.frames, fps: d.fps, read: total, chunk: next[0], sheets, ...(refused ? { refused } : {}), next: `${refused ? refused + ' ' : ''}Read every sheet, frame by frame, then call again with chunk: ${next[0]} (its first frame, not a count) and saw: what each sheet showed and anything wrong, with frame numbers.` };
+  return { output: d.output, frames: d.frames, fps: d.fps, read: total, chunk: next[0], sheets, ...(refused ? { refused } : {}), next: `${refused ? refused + ' ' : ''}Read every sheet, frame by frame, then call again with output: "${basename(d.output)}", chunk: ${next[0]} (its first frame, not a count) and saw: what each sheet showed and anything wrong, with frame numbers.` };
 }
 // The gate: until every frame of the newest output (made in the last 12 h) is read, every reply of the agent waits, except one that answers a
 // message the person sent after that output: it goes, with Studio's own line under it. The judge waits on every frame of the reel it judges
@@ -263,7 +267,7 @@ export function frameGate(s, { replyTo, judge = false, output } = {}) {
   const total = d.read.reduce((n, [a, b]) => n + b - a + 1, 0); if (!d.left.length) return null;
   const ids = [].concat(replyTo ?? []).map(Number), after = !judge && (s.chat || []).some(m => m.role === 'user' && (m.from || 'ui') === 'ui' && ids.includes(m.id) && Date.parse(m.at) > d.mtime);
   if (after) return { line: `Studio: ${name}, ${total} of ${d.frames} frames read; not checked yet.` };
-  throw bad(`Read every frame of ${name} first: studio_render_frames${output && output !== outputOf(s) ? ' with reel: true' : ''} (${total} of ${d.frames} frames read). ${judge ? 'The judge' : 'A reply'} waits until then${judge ? '' : ', except an answer to a message the person sent after it (studio_reply with replyTo)'}.`, 409);
+  throw bad(`Read every frame of ${name} first: studio_render_frames with output: "${name}" (${total} of ${d.frames} frames read). ${judge ? 'The judge' : 'A reply'} waits until then${judge ? '' : ', except an answer to a message the person sent after it (studio_reply with replyTo)'}.`, 409);
 }
 // a newer render than the last judged one, for a reminder
 export const notJudged = s => { const reel = s.job && newest(s); if (!reel || Date.now() - statSync(join(C.ROOT, reel)).mtimeMs > 12 * 3600e3) return null; const v = reviewOf(s, reel); return v && v.judge ? null : basename(reel); };

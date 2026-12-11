@@ -210,7 +210,7 @@ const ENERGY = ['auto', 'low', 'mid', 'high'];
 //     brands: [{ word, logo }] (logo: a file added in Studio or the kit's kit/example/skool-logo.svg) }
 // Returns { errs, log, noop }: noop is true when the patch asked for a change and nothing changed, so a caller can say so
 // instead of reporting success.
-const CHAT_KEYS = ['say', 'reply', 'from', 'toAgent', 'replyTo', 'kind', 'attach'];
+const CHAT_KEYS = ['say', 'reply', 'from', 'toAgent', 'replyTo', 'kind', 'attach', 'answers']; // answers: every message a reply answers (replyTo keeps the last, for the page)
 // a check on a chat reply before it is written, set by kit/mcp.mjs: (s, patch) => null, { line } to add under the words, or a throw to refuse them.
 // Every reply goes through applyPatch (studio_reply, studio_set_selections reply), so this is the one place the agent's words reach the person
 let wordsCheck = null;
@@ -249,7 +249,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
   // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
   if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
-  const known = ['fontRoles', 'fontPair', 'keyWords', 'serifI', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'safe', 'effort'];
+  const known = ['fontRoles', 'fontPair', 'keyWords', 'serifI', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'answers', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'safe', 'effort'];
   for (const k of Object.keys(p)) if (!known.includes(k)) errs.push(`unknown field "${k}" (${known.join(', ')})`);
   if (p.undoChange) {
     const u = s.lastChange && s.lastChange.undo; if (!u) { errs.push('undoChange: nothing to undo'); return { errs, log, noop: false }; }

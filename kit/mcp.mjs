@@ -199,7 +199,7 @@ const TOOLS = [
 // ---------- Studio as a chat channel for this agent ----------
 let clientName = null;
 const agentName = () => clientName || 'agent';
-Studio.checkWords((s, p) => (p.from === Channel.prettyName(agentName()) ? frameGate(s, { replyTo: p.replyTo }) : null)); // every reply of the agent, whichever tool sends it, waits on the frame review of a new render
+Studio.checkWords((s, p) => (p.from === Channel.prettyName(agentName()) ? frameGate(s, { replyTo: p.answers || p.replyTo }) : null)); // every reply of the agent, whichever tool sends it, waits on the frame review of a new render
 const seen = (extra = {}) => { try { Channel.touch({ name: clientName, ...extra }); } catch {} };
 const studioPort = a => a.port || +(process.env.STUDIO_PORT || 4757);
 async function studioGet(a, path, init) {
