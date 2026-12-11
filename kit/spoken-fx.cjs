@@ -9,7 +9,7 @@
 // When the effects pass (kit/fx.cjs) already made reel-fx-vN.mp4 for that reel, the spoken effects go on top of it.
 'use strict';
 const fs = require('fs'), path = require('path');
-const SP = require('./spoken.cjs');
+const SP = require('./spoken.cjs'), R = require('./rules.cjs'), LK = require('./look.cjs');
 
 const KIT = __dirname, ROOT = path.dirname(KIT);
 const PY = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'); // as kit/fx.cjs
@@ -85,9 +85,36 @@ function read(jobDir) {
   if (v.errs.length) throw new Error('spoken-fx.json problems:\n- ' + v.errs.join('\n- '));
   return v.plan;
 }
+// ---------- three flashes a second at most, across every effect (WCAG 2.3.1; Titus 12-11: the ads are public) ----------
+// A flash is a large-area brightness swing up and back. What makes one, on the output clock: the spoken effects that flash (the presenter
+// flicker is two, its two negatives between empty rooms; comic hit one), the cuts that dip to white or black, burn or tile over the picture
+// (kit/transitions.json: flash, dip-white, dip, dip-black, film-burn, checkerboard), and a scene that is a flash (the White flash scene of
+// kit/scenes.cjs, or one made from a reference with flash or strobe in its name). Counted where spoken effects are saved and rendered.
+// shortcut: a made scene is known by its name only, and a reel with no spoken effects is not counted here; a measured count on the rendered
+// frames (Pheme's flashcheck.py, ported) would see every flash
+const FLASH_FX = { 'presenter-flicker': 2, 'comic-hit': 1 }, FLASH_CUTS = ['flash', 'dip-white', 'dip', 'dip-black', 'film-burn', 'checkerboard'], FLASH_SCENE = /flash|strobe/i;
+// every flash of the job with this plan: [{ at, n, what }], from the plan and the draft (build/cut.json, build/captions.js, as kit/look.cjs reads them)
+function flashes(jobDir, plan) {
+  const out = (plan.effects || []).filter(e => FLASH_FX[e.id]).map(e => ({ at: e.start, n: FLASH_FX[e.id], what: `${e.id} at ${e.start}s` })), build = path.join(jobDir, 'build');
+  if (fs.existsSync(path.join(build, 'cut.json'))) {
+    const { look, cut, caps } = LK.open(build);
+    R.timeline(cut).segs.forEach((x, i) => { const c = (look.shots[i] || {}).transition; if (i && FLASH_CUTS.includes(c)) out.push({ at: r2(x.start), n: 1, what: `a ${c} cut at ${r2(x.start)}s` }); });
+    (cut.inserts || []).forEach((x, i) => { if (!x || x.skip) return; const l = look.inserts[i] || {};
+      for (const [c, at] of [[l.cutIn, +x.at], [l.cutOut, +x.at + +x.dur]]) if (c && FLASH_CUTS.includes(c.transition)) out.push({ at: r2(at), n: 1, what: `a ${c.transition} on B-roll at ${r2(at)}s` }); });
+    for (const f of caps.flips || []) if (f.mode === 39 && FLASH_SCENE.test(f.scene || '')) out.push({ at: r2(f.start), n: 1, what: `the ${f.scene} scene at ${r2(f.start)}s` });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+// a line when some second has more than three flashes (the second that starts at a flash and holds the most), else null
+function tooManyFlashes(jobDir, plan) {
+  const list = flashes(jobDir, plan); let worst = { n: 0, w: [] };
+  for (const a of list) { const w = list.filter(b => b.at >= a.at && b.at < a.at + 1), n = w.reduce((s, b) => s + b.n, 0); if (n > worst.n) worst = { n, w }; }
+  return worst.n > 3 ? `${worst.n} flashes within one second (${worst.w.map(x => x.what + (x.n > 1 ? ` (${x.n})` : '')).join(', ')}): three at most, the photosensitivity limit (WCAG 2.3.1). Move one a second or more away, or take one out.` : null;
+}
 function write(jobDir, x) {
   const v = validate(x);
   if (v.errs.length) throw new Error('spoken effects refused:\n- ' + v.errs.join('\n- '));
+  const many = tooManyFlashes(jobDir, v.plan); if (many) throw new Error('spoken effects refused:\n- ' + many);
   fs.writeFileSync(fileOf(jobDir), JSON.stringify(v.plan, null, 1) + '\n');
   return v.plan;
 }
@@ -237,7 +264,7 @@ function spokenWords(jobDir, { order, align: on = true, provider } = {}) {
   return { seconds: w.seconds, words: w.words.map(x => [x.start, x.end, x.word]), ...align(w.words, w.seconds, pcs, order), ...(note ? { note } : {}) };
 }
 
-module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords };
+module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords, flashes, tooManyFlashes };
 
 if (require.main === module) {
   const { execFileSync } = require('child_process');
@@ -247,6 +274,7 @@ if (require.main === module) {
   const job = path.join(ROOT, 'jobs', name);
   let plan; try { plan = read(job); } catch (e) { die(e.message); }
   if (!plan || !plan.effects.length) die(`No spoken effects are set for ${name} (jobs/${name}/spoken-fx.json). Place them with set_spoken_effects first.`);
+  { const many = tooManyFlashes(job, plan); if (many) die(`The spoken effects were not drawn: ${many}`); } // the draft may have changed since they were placed
   const vs = fs.existsSync(job) ? fs.readdirSync(job).map(f => +(f.match(/^reel-v(\d+)\.mp4$/) || [0, 0])[1]).filter(Boolean) : [];
   const v = opt('v') ? +opt('v') : Math.max(0, ...vs);
   if (!v || !vs.includes(v)) die(opt('v') ? `There is no jobs/${name}/reel-v${opt('v')}.mp4.` : `Render the reel first: there is no jobs/${name}/reel-vN.mp4 yet.`);
