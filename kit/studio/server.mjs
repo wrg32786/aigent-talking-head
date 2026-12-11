@@ -16,7 +16,7 @@ import * as BookGates from '../book-gates/studio.mjs';
 import http from 'http';
 import { spawn } from 'child_process';
 import { createHash, randomBytes } from 'crypto';
-import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, watchFile, writeFileSync } from 'fs';
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, watchFile, writeFileSync } from 'fs';
 import { join, dirname, extname, basename, resolve, sep } from 'path';
 import { createRequire } from 'module';
 import * as C from './core.mjs';
@@ -1336,7 +1336,7 @@ async function chatTurn(text, offline, attach) {
       const r = await LLM.chat(text, s, cat, KEYS.envWithKeys(), st.chat, SC.list(s.job)); reply = r.reply; patch = r.patch; via = r.provider;
       if (r.script && r.script.text && s.job) { const sc = SC.write(s.job, { id: r.script.id && SC.list(s.job).some(x => x.id === r.script.id) ? r.script.id : undefined, title: r.script.title, text: String(r.script.text).replace(/\u2014/g, ', '), by: r.model || r.provider }); update(x => { x.scriptsAt = Date.now(); }); reply = (reply ? reply + ' ' : '') + `Saved as the script "${sc.title}" (${sc.words} words, about ${sc.seconds} s).`; }
     }
-    catch (e) { const v = C.vibes(text, s, cat); patch = v.patch; via = 'keywords'; reply = `The ${prov.name} chat failed (${e.message}), so I used the keyword matcher. ` + (v.said.length ? 'Changed: ' + v.said.join('; ') + '.' : 'Nothing matched.'); }
+    catch (e) { const v = C.vibes(text, s, cat); patch = v.patch; via = 'keywords'; reply = `The ${prov.name} chat failed (${/^[\w.-]+ answered \d{3}$/.test(e.message) ? e.message : KEYS.netWhy(e)}), so I used the keyword matcher. ` + (v.said.length ? 'Changed: ' + v.said.join('; ') + '.' : 'Nothing matched.'); }
   } else {
     const v = C.vibes(text, s, cat); patch = v.patch; via = 'keywords';
     if (SCRIPT_ASK.test(text) && !v.said.length) { const s3 = C.load(); C.applyPatch(s3, { reply: SCRIPT_NOTE, from: 'keywords' }); C.save(s3); pushState(); return { reply: SCRIPT_NOTE, via, ...view(s3) }; }
@@ -2211,9 +2211,11 @@ async function api(req, res, u) {
     pushState(true); return json(res, 200, { settings: r.settings, ...view(C.load()) });
   }
   if (p === '/api/llm/models' && M === 'GET') {
-    const st = S.load(), base = u.searchParams.get('base') || st.chat.baseUrl || process.env.STUDIO_LOCAL_URL || S.LOCAL_PRESETS[0].url;
+    if (req.headers['x-studio-page'] !== '1') return json(res, 403, { error: 'Only the Studio page can ask for the model list.' });   // another site cannot send this header; LOCAL_LLM_API_KEY goes only to the configured server
+    const st = S.load(), mine = st.chat.baseUrl || process.env.STUDIO_LOCAL_URL || S.LOCAL_PRESETS[0].url, base = u.searchParams.get('base') || mine;
     if (!/^https?:\/\//.test(base)) return json(res, 400, { error: 'base: an http(s) address' });
-    try { return json(res, 200, { base, models: await LLM.models(base, process.env.LOCAL_LLM_API_KEY) }); }
+    const same = String(base).replace(/\/+$/, '') === String(mine).replace(/\/+$/, '');
+    try { return json(res, 200, { base, models: await LLM.models(base, same ? process.env.LOCAL_LLM_API_KEY : null) }); }
     catch (e) { return json(res, 502, { error: `no answer from ${base} (${e.cause ? e.cause.code || e.cause.message : e.message}). Is Ollama, LM Studio or your llama.cpp server running?` }); }
   }
   if (p === '/api/agent' && M === 'GET') return json(res, 200, { agent: CH.presence(), ...CH.peek() });
@@ -2262,7 +2264,10 @@ const server = http.createServer(async (req, res) => {
     // only this computer: refuse other hosts (DNS rebinding) and cross-site posts
     const host = String(req.headers.host || '').replace(/:\d+$/, '');
     if (!['127.0.0.1', 'localhost', '[::1]'].includes(host)) return json(res, 403, { error: 'Studio only answers on localhost' });
-    if (req.method !== 'GET' && req.headers.origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.origin)) return json(res, 403, { error: 'cross-site request refused' });
+    const own = o => /* Studio's own origin, this port only: a page on another local port is another site */ new RegExp(`^http://(127\\.0\\.0\\.1|localhost|\\[::1\\]):${server.address().port}$`).test(String(o || ''));
+    if (req.method !== 'GET' && req.headers.origin && !own(req.headers.origin)) return json(res, 403, { error: 'cross-site request refused' });
+    // keys are saved, removed and tested from the Studio page only: its origin and its own header, which another site cannot send
+    if (req.method !== 'GET' && /^\/api\/keys(\/test)?\/?$/.test(new URL(req.url, 'http://x').pathname) && (req.headers['x-studio-page'] !== '1' || !own(req.headers.origin))) return json(res, 403, { error: 'Keys are saved and tested on the Studio page only.' });
     const u = new URL(req.url, `http://${req.headers.host}`);
     if (u.pathname === '/mcp') return await MCPH.handle(req, res, server.address().port); // the kit's MCP tools over HTTP (kit/studio/mcp-http.mjs)
     if (u.pathname.startsWith('/api/events')) {
@@ -2290,7 +2295,9 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname.startsWith('/files/')) {
       const relp = decodeURIComponent(u.pathname.slice(7));
       const abs = resolve(ROOT, relp);
-      if (!abs.startsWith(ROOT + sep) || relp.includes('..') || !SERVE.some(d => relp.startsWith(d)) || /(^|\/)\.studio\//.test(relp)) return json(res, 403, { error: 'not served' });
+      const real = p => /* Studio's private folder (keys.json, the session) by where it really is, whatever the spelling: case, backslashes or a link */ { try { return realpathSync.native(p); } catch { return p; } }, fold = p => process.platform === 'win32' ? p.toLowerCase() : p;
+      const priv = fold(real(resolve(process.env.STUDIO_DIR || join(ROOT, 'jobs', '.studio')))), at = fold(real(abs));
+      if (!abs.startsWith(ROOT + sep) || relp.includes('..') || !SERVE.some(d => relp.startsWith(d)) || /(^|[\\/])\.studio([\\/]|$)/i.test(relp) || at === priv || at.startsWith(priv + sep)) return json(res, 403, { error: 'not served' });
       return serveFile(req, res, abs);
     }
     json(res, 404, { error: 'not found' });

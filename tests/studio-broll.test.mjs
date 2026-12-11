@@ -76,7 +76,7 @@ const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), 
 let srvOut = '';
 const url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { srvOut += d; const m = srvOut.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { srvOut += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + srvOut))); });
 const req = async (path, body, headers = {}) => { const r = await fetch(url + path, { method: body !== undefined ? 'POST' : 'GET', headers: body !== undefined ? { 'content-type': 'application/json', ...headers } : headers, body: body !== undefined ? JSON.stringify(body) : undefined }); const text = await r.text(); let j = {}; try { j = JSON.parse(text); } catch {} return { status: r.status, j, text }; };
-const noKeys = s => { for (const k of [PEX, PIX, HF, 'hfsecret0001']) assert.ok(!String(s).includes(k), 'a key leaked: ' + String(s).slice(0, 200)); };
+const pageReq = (path, b) => req(path, b, { 'x-studio-page': '1', origin: url }); const noKeys = s => { for (const k of [PEX, PIX, HF, 'hfsecret0001']) assert.ok(!String(s).includes(k), 'a key leaked: ' + String(s).slice(0, 200)); };
 
 let client;
 try {
@@ -103,12 +103,12 @@ try {
     assert.strictEqual(KEYS.status().find(k => k.id === 'pexels').tested.ok, true);
   });
   await t('server: /api/keys and the session never carry a key; save, test and remove from the page', async () => {
-    const k = await req('/api/keys'); assert.strictEqual(k.status, 200); noKeys(k.text);
+    const k = await pageReq('/api/keys'); assert.strictEqual(k.status, 200); noKeys(k.text);
     assert.strictEqual(k.j.keys.find(x => x.id === 'pexels').set, true); assert.ok(k.j.sources.find(x => x.id === 'pexels').on);
-    const s = await req('/api/keys', { id: 'pixabay', value: PIX }); assert.strictEqual(s.status, 200); noKeys(s.text);
-    const tt = await req('/api/keys/test', { id: 'pixabay' }); assert.strictEqual(tt.j.ok, true, tt.text); noKeys(tt.text);
+    const s = await pageReq('/api/keys', { id: 'pixabay', value: PIX }); assert.strictEqual(s.status, 200); noKeys(s.text);
+    const tt = await pageReq('/api/keys/test', { id: 'pixabay' }); assert.strictEqual(tt.j.ok, true, tt.text); noKeys(tt.text);
     const st = await req('/api/state'); noKeys(st.text); const b = await req('/api/broll'); noKeys(b.text);
-    assert.strictEqual((await req('/api/keys', { id: 'pexels', value: 'has space' })).status, 400);
+    assert.strictEqual((await pageReq('/api/keys', { id: 'pexels', value: 'has space' })).status, 400);
   });
   await t('stock: Pexels search filters orientation and length, Pixabay too, and download lands in the library with the license once', async () => {
     const r = await BR.searchStock('pexels', { query: 'laptop desk', orientation: 'portrait', max: 20 });

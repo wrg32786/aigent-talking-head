@@ -79,7 +79,7 @@ export async function complete(system, user, env = process.env, chatSettings = n
     if (p.name === 'anthropic') {
       const r = await fetch(p.base + '/v1/messages', { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-api-key': p.key, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({ model: p.model, max_tokens: maxTokens, system, messages: [...history, { role: 'user', content: images.length ? [...images.map(im => ({ type: 'image', source: { type: 'base64', media_type: im.type, data: im.data } })), { type: 'text', text: user }] : user }] }) });
-      const j = await r.json(); if (!r.ok) throw new Error(`anthropic ${r.status}: ${(j.error && j.error.message) || 'request failed'}`);
+      const j = await r.json(); if (!r.ok) throw new Error(`anthropic answered ${r.status}`);   // the provider's own text never reaches the chat
       return { text: (j.content || []).map(c => c.text || '').join(''), provider: p.name, model: p.model };
     }
     let model = p.model;
@@ -88,7 +88,7 @@ export async function complete(system, user, env = process.env, chatSettings = n
       body: JSON.stringify({ model, ...(fmt ? { response_format: { type: 'json_object' } } : {}), messages: [{ role: 'system', content: system }, ...history, { role: 'user', content: images.length ? [{ type: 'text', text: user }, ...images.map(im => ({ type: 'image_url', image_url: { url: `data:${im.type};base64,${im.data}` } }))] : user }] }) });
     let r = await send(json);
     if (!r.ok && json && p.name === 'local' && r.status >= 400 && r.status < 500) r = await send(false);
-    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(`${p.name} ${r.status}: ${(j.error && (j.error.message || j.error)) || 'request failed'}`);
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(`${p.name} answered ${r.status}`);
     return { text: (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '', provider: p.name, model };
   } finally { clearTimeout(timer); }
 }

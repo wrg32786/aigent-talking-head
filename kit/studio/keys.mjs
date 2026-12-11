@@ -76,6 +76,8 @@ export function save(id, value) {
   if (!v || /\s/.test(v) || v.length > 400) throw Object.assign(new Error('that does not look like a key'), { code: 400 });
   j[id] = v; if (j._tests) delete j._tests[id]; writeFile(j); return status();
 }
+// why a call got no answer, in our own words: a timeout or the network's error code, never text from the far side
+export const netWhy = e => (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) ? 'it did not answer in time' : (e && e.cause && /^[A-Z_]+$/.test(e.cause.code || '')) ? e.cause.code : 'no answer';
 // a provider's message without the key in it
 export const scrub = (msg, key) => { let m = String(msg || ''); if (key) for (const part of [key, ...key.split(':')]) if (part && part.length > 3) m = m.split(part).join('[key]'); return m.slice(0, 300); };
 // Test key: one documented, free call; ok, or the provider's status and a plain reason
@@ -85,14 +87,14 @@ export async function test(id, { env = process.env, fetchImpl = fetch, value } =
   if (!p.test) return { ok: null, note: `${p.name} has no documented key check, so the key is saved but not tested. A generate shows any key error.` };
   const t = p.test, path = typeof t.path === 'function' ? t.path(key) : t.path;
   let r, res;
-  if (t.run) { try { r = await t.run(key, { env, fetchImpl }); } catch (e) { r = { ok: false, error: scrub(e.message, key) }; } }
+  if (t.run) { try { r = await t.run(key, { env, fetchImpl }); } catch (e) { r = { ok: false, error: `${p.name}: the check did not finish (${netWhy(e)}).` }; } }
   else try {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
     res = await fetchImpl(baseOf(p, env) + path, { method: t.method, headers: { ...t.auth(key), ...(t.body ? { 'content-type': 'application/json' } : {}) }, body: t.body ? JSON.stringify(t.body) : undefined, signal: ctl.signal });
     clearTimeout(timer);
     r = res.ok ? { ok: true, note: `${p.name} accepted the key.` }
-      : { ok: false, status: res.status, error: res.status === 401 || res.status === 403 ? `${p.name} says the key is not valid (${res.status}).` : res.status === 429 ? `${p.name} says too many requests (429). Try again in a minute.` : `${p.name} answered ${res.status}: ${scrub(await res.text().catch(() => ''), key)}` };
-  } catch (e) { r = { ok: false, error: `Could not reach ${p.name}: ${scrub(e.name === 'AbortError' ? 'timed out' : e.message, key)}` }; }
+      : { ok: false, status: res.status, error: res.status === 401 || res.status === 403 ? `${p.name} says the key is not valid (${res.status}).` : res.status === 429 ? `${p.name} says too many requests (429). Try again in a minute.` : `${p.name} answered ${res.status}.` };   // the provider's own text never reaches the page
+  } catch (e) { r = { ok: false, error: `Could not reach ${p.name} (${netWhy(e)}).` }; }
   if (!value) { const j = readFile(); j._tests = { ...(j._tests || {}), [id]: { ok: r.ok, at: new Date().toISOString() } }; if (j[id] || fromOf(p, env)) writeFile(j); }
   return r;
 }

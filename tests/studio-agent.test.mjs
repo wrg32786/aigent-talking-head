@@ -46,7 +46,7 @@ const env = { ...process.env, CI: '1', STUDIO_MODE: 'gated', STUDIO_CLOUD: 'off'
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
 const port = +url.split(':').pop();
-const req = async (path, body) => { const r = await fetch(url + path, { method: body !== undefined ? 'POST' : 'GET', headers: body !== undefined ? { 'content-type': 'application/json' } : {}, body: body !== undefined ? JSON.stringify(body) : undefined }); return { status: r.status, j: await r.json() }; };
+const req = async (path, body, h = {}) => { const r = await fetch(url + path, { method: body !== undefined ? 'POST' : 'GET', headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...h }, body: body !== undefined ? JSON.stringify(body) : undefined }); return { status: r.status, j: await r.json() }; }; const pageReq = (path, b) => req(path, b, { 'x-studio-page': '1', origin: url });   // the Studio page's own call: keys and the model list take nothing else
 const until = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('timed out'); await sleep(150); } };
 
 let client;
@@ -91,10 +91,10 @@ try {
     assert.strictEqual(r.j.state.music.energy, 'low'); assert.ok(/from the reference/.test(r.j.reply));
   });
   await t('local model backend: model list, and the teardown is in the prompt', async () => {
-    const m = await req('/api/llm/models?base=' + encodeURIComponent(MEDIA + '/v1')); assert.deepStrictEqual(m.j.models, ['llama3.2', 'qwen2.5']);
+    const m = await pageReq('/api/llm/models?base=' + encodeURIComponent(MEDIA + '/v1')); assert.deepStrictEqual(m.j.models, ['llama3.2', 'qwen2.5']);
     await req('/api/settings', { chat: { backend: 'local', baseUrl: MEDIA + '/v1', model: 'qwen2.5' } });
     const r = await req('/api/chat', { text: 'calmer please' }); assert.strictEqual(r.j.via, 'local'); assert.ok(/local qwen2\.5/.test(r.j.reply) && /teardown seen/.test(r.j.reply), r.j.reply);
-    assert.strictEqual((await req('/api/llm/models?base=' + encodeURIComponent('http://127.0.0.1:9/v1'))).status, 502);
+    assert.strictEqual((await pageReq('/api/llm/models?base=' + encodeURIComponent('http://127.0.0.1:9/v1'))).status, 502);
     await req('/api/settings', { chat: { backend: 'agent' } });
   });
   await t('reference lane: a link still downloading does not block other work, switching videos waits for it, Draft says when Recreate needs it, and Stop cancels it', async () => {

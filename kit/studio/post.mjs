@@ -128,14 +128,14 @@ export async function gql(query, variables, { env = process.env, fetchImpl = fet
   for (let i = 0; ; i++) {
     let res;
     try { res = await fetchImpl(bufferBase(env), { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify({ query, variables }), signal: AbortSignal.timeout(30000) }); }
-    catch (e) { throw bad('Could not reach Buffer: ' + KEYS.scrub(e.name === 'TimeoutError' ? 'timed out' : e.message, key), 502); }
+    catch (e) { throw bad(`Could not reach Buffer (${KEYS.netWhy(e)}).`, 502); }
     // Buffer's rate limits: 429 with Retry-After (a 429 does not use quota); wait and try again, up to 60 s
     if (res.status === 429 && i < tries - 1) { const ra = Math.min(60, Math.max(1, +(res.headers.get('retry-after') || 0) || 2 ** i * 2)); await wait(ra * 1000); continue; }
     const text = await res.text(); let j = {}; try { j = JSON.parse(text); } catch {}
     if (res.status === 401 || res.status === 403) throw bad(`Buffer says the API key is not valid or cannot do this (${res.status}). Make a new key in Buffer, Settings, API.`, 401);
     if (res.status === 429) throw bad('Buffer says too many requests (429). Try again in a few minutes.', 429);
-    if (!res.ok && !j.data) throw bad(`Buffer answered ${res.status}: ${KEYS.scrub(text, key)}`, 502);
-    if (j.errors && j.errors.length && !j.data) { const m = j.errors.map(e => e.message).join('; '); throw bad(/auth|token|key|unauthor/i.test(m) ? `Buffer did not accept the key: ${KEYS.scrub(m, key)}` : `Buffer: ${KEYS.scrub(m, key)}`, /auth|unauthor/i.test(m) ? 401 : 502); }
+    if (!res.ok && !j.data) throw bad(`Buffer answered ${res.status}.`, 502);   // Buffer's own text never reaches the page or posts.json
+    if (j.errors && j.errors.length && !j.data) { const m = j.errors.map(e => e.message).join('; '); throw bad(/auth|token|key|unauthor/i.test(m) ? 'Buffer did not accept the key.' : 'Buffer refused the request.', /auth|unauthor/i.test(m) ? 401 : 502); }
     return j.data || {};
   }
 }
@@ -210,8 +210,8 @@ async function uploadR2(file, { env, fetchImpl, job, st }) {
   const url = `${r2Endpoint(c, env)}/${enc(c.bucket)}/${key.split('/').map(enc).join('/')}`;
   const headers = sigv4({ method: 'PUT', url, headers: { 'content-type': 'video/mp4', 'cache-control': 'public, max-age=31536000' }, payloadHash: sha256(body), accessKey: ak, secret: sk });
   delete headers.host;
-  let res; try { res = await fetchImpl(url, { method: 'PUT', headers, body, signal: AbortSignal.timeout(15 * 60e3) }); } catch (e) { throw bad('Could not reach R2: ' + KEYS.scrub(e.message, ak + ':' + sk), 502); }
-  if (!res.ok) { const t = await res.text().catch(() => ''); const code = (t.match(/<Code>([^<]+)/) || [])[1]; throw bad(res.status === 403 ? `R2 refused the upload (403${code ? ' ' + code : ''}). Check the access key has Object Read and Write on bucket ${c.bucket}.` : res.status === 404 ? `R2 has no bucket ${c.bucket} (404). Check the account ID and bucket name.` : `R2 answered ${res.status}${code ? ' ' + code : ''}.`, 502); }
+  let res; try { res = await fetchImpl(url, { method: 'PUT', headers, body, signal: AbortSignal.timeout(15 * 60e3) }); } catch (e) { throw bad(`Could not reach R2 (${KEYS.netWhy(e)}).`, 502); }
+  if (!res.ok) { const t = await res.text().catch(() => ''); const code = ((t.match(/<Code>([A-Za-z]{1,40})<\/Code>/) || [])[1]); /* only S3's own short code word, never its message */ throw bad(res.status === 403 ? `R2 refused the upload (403${code ? ' ' + code : ''}). Check the access key has Object Read and Write on bucket ${c.bucket}.` : res.status === 404 ? `R2 has no bucket ${c.bucket} (404). Check the account ID and bucket name.` : `R2 answered ${res.status}${code ? ' ' + code : ''}.`, 502); }
   return { url: `${c.publicBase.replace(/\/$/, '')}/${key.split('/').map(enc).join('/')}`, host: 'r2', key };
 }
 const cloudBase = env => (env.STUDIO_API_BASE_CLOUDINARY || 'https://api.cloudinary.com').replace(/\/$/, '');
@@ -234,9 +234,9 @@ async function uploadCloudinary(file, { env, fetchImpl, job, st }) {
       const form = new FormData(); for (const [k, v] of Object.entries(params)) form.append(k, v);
       form.append('file', new Blob([buf], { type: 'video/mp4' }), basename(file));
       const headers = size > CHUNK ? { 'X-Unique-Upload-Id': uid, 'Content-Range': `bytes ${start}-${end}/${size}` } : {};
-      let res; try { res = await fetchImpl(endpoint, { method: 'POST', body: form, headers, signal: AbortSignal.timeout(15 * 60e3) }); } catch (e) { throw bad('Could not reach Cloudinary: ' + KEYS.scrub(e.message, scrubKey), 502); }
+      let res; try { res = await fetchImpl(endpoint, { method: 'POST', body: form, headers, signal: AbortSignal.timeout(15 * 60e3) }); } catch (e) { throw bad(`Could not reach Cloudinary (${KEYS.netWhy(e)}).`, 502); }
       const t = await res.text(); let j = {}; try { j = JSON.parse(t); } catch {}
-      if (!res.ok) { const m = (j.error && j.error.message) || t.slice(0, 200); throw bad(`Cloudinary answered ${res.status}: ${KEYS.scrub(m, scrubKey)}${/preset/i.test(m) ? ' (the preset must be an unsigned upload preset)' : ''}`, 502); }
+      if (!res.ok) { const m = (j.error && j.error.message) || t.slice(0, 200); throw bad(`Cloudinary answered ${res.status}.${/preset/i.test(m) ? ' The preset must be an unsigned upload preset.' : ''}`, 502); }
       last = j; if (size <= CHUNK) break;
     }
   } finally { closeSync(fd); }
@@ -252,7 +252,7 @@ export async function testHost(host, { env = process.env, fetchImpl = fetch, st 
     const [ak, sk] = pair('r2', env), url = `${r2Endpoint(c, env)}/${enc(c.bucket)}`, headers = sigv4({ method: 'HEAD', url, payloadHash: sha256(''), accessKey: ak, secret: sk }); delete headers.host;
     try { const r = await fetchImpl(url, { method: 'HEAD', headers, signal: AbortSignal.timeout(15000) }); if (r.ok) return { ok: true, note: `R2 bucket ${c.bucket} answered. Make sure public access is on (r2.dev or your own domain) so ${c.publicBase} serves the files.` };
       return { ok: false, status: r.status, error: r.status === 403 ? 'R2 refused the key (403). It needs Object Read and Write on this bucket.' : r.status === 404 ? `R2 has no bucket ${c.bucket} under that account (404).` : `R2 answered ${r.status}.` }; }
-    catch (e) { return { ok: false, error: 'Could not reach R2: ' + KEYS.scrub(e.message, ak + ':' + sk) }; }
+    catch (e) { return { ok: false, error: `Could not reach R2 (${KEYS.netWhy(e)}).` }; }
   }
   if (host === 'cloudinary') {
     const c = hs.cloudinary; if (!c.ready) return { ok: false, error: `Cloudinary needs: ${c.missing.join(', ')}.` };
@@ -260,7 +260,7 @@ export async function testHost(host, { env = process.env, fetchImpl = fetch, st 
     const kp = pair('cloudinary', env);
     try { const r = await fetchImpl(`${cloudBase(env)}/v1_1/${encodeURIComponent(c.cloud)}/ping`, { headers: { authorization: 'Basic ' + Buffer.from(kp.join(':')).toString('base64') }, signal: AbortSignal.timeout(15000) });
       return r.ok ? { ok: true, note: `Cloudinary ${c.cloud} accepted the key.` } : { ok: false, status: r.status, error: r.status === 401 ? 'Cloudinary says the API key or secret is wrong (401).' : r.status === 404 ? `Cloudinary has no cloud named ${c.cloud}.` : `Cloudinary answered ${r.status}.` }; }
-    catch (e) { return { ok: false, error: 'Could not reach Cloudinary: ' + KEYS.scrub(e.message, kp.join(':')) }; }
+    catch (e) { return { ok: false, error: `Could not reach Cloudinary (${KEYS.netWhy(e)}).` }; }
   }
   return { ok: null, note: 'Your own link: Studio checks it when you send.' };
 }
@@ -275,7 +275,7 @@ export async function checkPublic(link, { fetchImpl = fetch, env = process.env }
     const ct = r.headers.get('content-type') || '';
     if (ct && !/^video\/|octet-stream/.test(ct)) return { ok: false, error: `The link opens ${ct.split(';')[0]}, not a video file. Buffer needs a direct link to the file.` };
     return { ok: true, type: ct || null, bytes: +(r.headers.get('content-length') || 0) || null };
-  } catch (e) { return { ok: false, error: 'Could not open the public link: ' + (e.name === 'TimeoutError' ? 'timed out' : e.message) }; }
+  } catch (e) { return { ok: false, error: `Could not open the public link (${KEYS.netWhy(e)}).` }; }
 }
 
 // ---------- the reel list and history ----------
@@ -376,7 +376,7 @@ export async function send(o, { env = process.env, fetchImpl = fetch, onPhase = 
       try {
         const d = await gql(CREATE, { input }, { env, fetchImpl }), r = d.createPost || {};
         if (r.post) results.push({ ...base, ok: true, postId: r.post.id, status: r.post.status || (mode === 'draft' ? 'draft' : null), dueAt: r.post.dueAt || null, warn: x.warn });
-        else results.push({ ...base, ok: false, error: r.message || 'Buffer did not create the post.', warn: x.warn });
+        else results.push({ ...base, ok: false, error: 'Buffer did not create the post.', warn: x.warn });
       } catch (e) { results.push({ ...base, ok: false, error: e.message, warn: x.warn }); if (e.code === 401) break; }
     }
   }

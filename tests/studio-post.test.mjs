@@ -97,7 +97,7 @@ const env = { ...process.env, CI: '1', STUDIO_CHAT: '' };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 let srvOut = '';
 const url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { srvOut += d; const m = srvOut.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { srvOut += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + srvOut))); });
-const req = async (path, b) => { const r = await fetch(url + path, { method: b !== undefined ? 'POST' : 'GET', headers: b !== undefined ? { 'content-type': 'application/json' } : {}, body: b !== undefined ? JSON.stringify(b) : undefined }); const text = await r.text(); noKeys(text); let j = {}; try { j = JSON.parse(text); } catch {} return { status: r.status, j, text }; };
+const req = async (path, b, h = {}) => { const r = await fetch(url + path, { method: b !== undefined ? 'POST' : 'GET', headers: { ...(b !== undefined ? { 'content-type': 'application/json' } : {}), ...h }, body: b !== undefined ? JSON.stringify(b) : undefined }); const text = await r.text(); noKeys(text); let j = {}; try { j = JSON.parse(text); } catch {} return { status: r.status, j, text }; }; const pageReq = (path, b) => req(path, b, { 'x-studio-page': '1', origin: url });   // the Studio page's own call: keys and the model list take nothing else
 const sendAndWait = async b => { const r = await req('/api/post/send', b); if (r.status !== 202) return { status: r.status, j: { status: 'failed', refused: true, error: r.j.error } }; for (let i = 0; i < 1200; i++) { const j = (await req('/api/post/send?id=' + r.j.id)).j; if (j.status !== 'running') return { status: 200, j }; await new Promise(z => setTimeout(z, 100)); } throw new Error('send timed out'); };
 
 let client;
@@ -147,12 +147,12 @@ try {
   await t('keys: Buffer, R2 and Cloudinary saved owner-only, shown only as set, Test key against the mock', async () => {
     const before = await req('/api/post'); assert.strictEqual(before.j.buffer.set, false); assert.strictEqual(before.j.ready, false);
     assert.strictEqual((await req('/api/post/send', { channels: ['ch-ig'] })).status, 400);
-    let r = await req('/api/keys', { id: 'buffer', value: 'wrong-key-123456' }); assert.strictEqual(r.status, 200);
-    r = await req('/api/keys/test', { id: 'buffer' }); assert.strictEqual(r.j.ok, false); assert.match(r.j.error, /not valid/);
-    await req('/api/keys', { id: 'buffer', value: BUF });
-    r = await req('/api/keys/test', { id: 'buffer' }); assert.strictEqual(r.j.ok, true, JSON.stringify(r.j)); assert.match(r.j.note, /1 organization/);
-    await req('/api/keys', { id: 'r2', value: { id: R2AK, secret: R2SK } }); await req('/api/keys', { id: 'cloudinary', value: { id: CLK, secret: CLS } });
-    const ks = (await req('/api/keys')).j.keys; for (const id of ['buffer', 'r2', 'cloudinary']) { const k = ks.find(x => x.id === id); assert.ok(k && k.set && k.group === 'post', id); }
+    let r = await pageReq('/api/keys', { id: 'buffer', value: 'wrong-key-123456' }); assert.strictEqual(r.status, 200);
+    r = await pageReq('/api/keys/test', { id: 'buffer' }); assert.strictEqual(r.j.ok, false); assert.match(r.j.error, /not valid/);
+    await pageReq('/api/keys', { id: 'buffer', value: BUF });
+    r = await pageReq('/api/keys/test', { id: 'buffer' }); assert.strictEqual(r.j.ok, true, JSON.stringify(r.j)); assert.match(r.j.note, /1 organization/);
+    await pageReq('/api/keys', { id: 'r2', value: { id: R2AK, secret: R2SK } }); await pageReq('/api/keys', { id: 'cloudinary', value: { id: CLK, secret: CLS } });
+    const ks = (await pageReq('/api/keys')).j.keys; for (const id of ['buffer', 'r2', 'cloudinary']) { const k = ks.find(x => x.id === id); assert.ok(k && k.set && k.group === 'post', id); }
     const f = join(STATE, 'studio', 'keys.json'); assert.strictEqual(statSync(f).mode & 0o777, 0o600);
     assert.ok(readFileSync(f, 'utf8').includes(BUF));
   });
@@ -162,7 +162,7 @@ try {
     r = await req('/api/post/host', { host: 'r2', r2: { account: ACCOUNT, bucket: 'my-reels', publicBase: 'https://pub-test.r2.dev/' } }); assert.strictEqual(r.status, 200, r.text);
     assert.deepStrictEqual([r.j.host.pick, r.j.host.r2.ready, r.j.host.r2.publicBase], ['r2', true, 'https://pub-test.r2.dev']);
     r = await req('/api/post/host/test', { host: 'r2' }); assert.strictEqual(r.j.ok, true, JSON.stringify(r.j));
-    r = await req('/api/keys/test', { id: 'r2' }); assert.strictEqual(r.j.ok, true);
+    r = await pageReq('/api/keys/test', { id: 'r2' }); assert.strictEqual(r.j.ok, true);
     await req('/api/post/host', { r2: { bucket: 'other-bucket' } }); r = await req('/api/post/host/test', { host: 'r2' }); assert.match(r.j.error, /no bucket/);
     await req('/api/post/host', { r2: { bucket: 'my-reels' } });
     r = await req('/api/post/host/test', { host: 'cloudinary' }); assert.strictEqual(r.j.ok, false); assert.match(r.j.error, /cloud name/);
@@ -208,13 +208,13 @@ try {
     assert.strictEqual(posts.at(-1).assets[0].video.url, 'https://cdn.example.com/reel.mp4'); assert.strictEqual(objects.size, 1);
   });
   await t('Cloudinary: unsigned preset upload, then signed with the API key (SHA-1 signature), Check host pings', async () => {
-    await req('/api/keys', { id: 'cloudinary', remove: true });
+    await pageReq('/api/keys', { id: 'cloudinary', remove: true });
     let r = await req('/api/post/host', { host: 'cloudinary', cloudinary: { cloud: 'aigent-cloud', preset: 'reels_unsigned' } }); assert.strictEqual(r.j.host.cloudinary.ready, true);
     r = await req('/api/post/host/test', { host: 'cloudinary' }); assert.strictEqual(r.j.ok, null); assert.match(r.j.note, /Unsigned/);
     r = await sendAndWait({ reel: `jobs/${JOB}/reel-v2.mp4`, channels: ['ch-ig'], caption: 'cloudinary' }); assert.strictEqual(r.j.status, 'done', JSON.stringify(r.j));
     assert.match(r.j.result.url, /^https:\/\/res\.cloudinary\.com\/aigent-cloud\/video\/upload\/v1\/reels\//);
     await req('/api/post/host', { cloudinary: { preset: null } }); assert.strictEqual((await req('/api/post')).j.host.cloudinary.ready, false, 'no preset and no key');
-    await req('/api/keys', { id: 'cloudinary', value: { id: CLK, secret: CLS } });
+    await pageReq('/api/keys', { id: 'cloudinary', value: { id: CLK, secret: CLS } });
     r = await req('/api/post/host/test', { host: 'cloudinary' }); assert.strictEqual(r.j.ok, true, JSON.stringify(r.j));
     const before = [...objects.keys()].filter(k => k.startsWith('cl:')).length;
     r = await sendAndWait({ reel: `jobs/${JOB}/reel-v1.mp4`, channels: ['ch-ig'], caption: 'signed' }); assert.strictEqual(r.j.status, 'done', JSON.stringify(r.j));
