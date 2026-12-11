@@ -37,6 +37,8 @@ def main(app, stage, src, dst, options):
         with vol.batch_upload(force=True) as batch:
             batch.put_file(src, "/" + digest)
     opts = json.loads(Path(options[1:]).read_text(encoding="utf-8") if options.startswith("@") else options)
+    if stage == "hyperframes":
+        opts["engine"] = app + "-hyperframes"  # the stage's container cannot see its own app name
     def part(option, out):
         job = uuid.uuid4().hex
         args = [digest, option, job]

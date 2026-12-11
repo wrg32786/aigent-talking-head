@@ -1,10 +1,10 @@
 // npm run hyperframes:setup: install the pinned HyperFrames CLI into kit/hyperframes/runtime (gitignored) and fetch the
 // headless Chrome it renders with, so the plugged-in AI can check and render compositions on this computer.
 // Heavy renders still go to Modal when Studio's cloud is set up; this is for local checks, snapshots and small renders.
-// In:  nothing (the version is kit/hyperframes/pin.json); --check only reports
+// In:  nothing (the version is kit/hyperframes/pin.json, every package and its integrity kit/hyperframes/lock/); --check only reports
 // Out: the CLI's doctor report, or the step that failed and how to fix it
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -21,11 +21,11 @@ function run(cmd, args, opts = {}) {
 export function setup({ checkOnly = false } = {}) {
   if (!H.nodeOk()) throw new Error('HyperFrames needs Node ' + H.PIN.node + ' or newer (this is ' + process.versions.node + '). Install Node 22 LTS or later, or render on Modal instead.');
   if (!checkOnly) {
+    // exactly the packages in the lock, each checked against its integrity hash, and none of their install scripts run
     mkdirSync(H.RUNTIME, { recursive: true });
-    const pkg = join(H.RUNTIME, 'package.json');
-    if (!existsSync(pkg)) writeFileSync(pkg, JSON.stringify({ name: 'studio-hyperframes-runtime', private: true, type: 'module' }, null, 1) + '\n');
+    for (const f of ['package.json', 'package-lock.json']) copyFileSync(join(H.HERE, 'lock', f), join(H.RUNTIME, f));
     console.log('Installing hyperframes@' + H.PIN.version + ' into kit/hyperframes/runtime ...');
-    run(win ? 'npm.cmd' : 'npm', ['i', '--no-audit', '--no-fund', '--save-exact', H.PIN.package + '@' + H.PIN.version], { cwd: H.RUNTIME });
+    run(win ? 'npm.cmd' : 'npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: H.RUNTIME });
   }
   const st = H.status();
   if (!st.installed) throw new Error(st.fix);

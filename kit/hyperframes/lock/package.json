@@ -1,0 +1,8 @@
+{
+ "name": "studio-hyperframes-runtime",
+ "private": true,
+ "type": "module",
+ "dependencies": {
+  "hyperframes": "0.10.33"
+ }
+}

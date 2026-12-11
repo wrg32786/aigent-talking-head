@@ -105,6 +105,7 @@
     "kit/cloud/worker.mjs": "Serve fixed media tasks over SSH stdio or an authenticated local HTTP listener",
     "kit/cloud/stage_task.py": "Run the shared fixed media operations on a worker",
     "kit/cloud/modal_stages.py": "Isolated Modal app with independent CPU resources and immutable media inputs",
+    "kit/cloud/modal_hyperframes.py": "The HyperFrames engine on Modal: one job's archive in, the video out, with no files volume, no network and a bare environment",
     "kit/cloud/modal_client.py": "Upload immutable inputs once and download unique completed stage results",
     "kit/cloud/teardown.mjs": "Restore a complete cloud reference package",
     "kit/cloud/unpack.py": "Validate and unpack a reference package into a fresh directory",

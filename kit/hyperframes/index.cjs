@@ -42,18 +42,22 @@ function runnable(bin, from) {
   if (/\.(?:cmd|bat)$/i.test(bin)) { const js = path.join(path.dirname(bin), 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs'); return fs.existsSync(js) ? { bin: js, from, node: true } : null; }
   return { bin, from, ...(/\.[cm]?js$/i.test(bin) ? { node: true } : {}) };
 }
-// the CLI Studio runs: HYPERFRAMES_BIN, then the pinned copy npm run hyperframes:setup installs, then one on PATH
+// the version of an installed CLI, read from its own package.json beside the script (null when that is not the hyperframes package)
+function versionOf(bin) { try { const p = JSON.parse(fs.readFileSync(path.join(path.dirname(fs.realpathSync(bin)), '..', 'package.json'), 'utf8')); return p.name === PIN.package ? p.version : null; } catch { return null; } }
+// the CLI Studio runs: HYPERFRAMES_BIN (the person's own choice), then the pinned copy npm run hyperframes:setup installs, then one on PATH,
+// which is run only when it is the pinned version (off: the version found instead)
 function findBin(env = process.env) {
   if (env.HYPERFRAMES_BIN) return fs.existsSync(env.HYPERFRAMES_BIN) ? runnable(env.HYPERFRAMES_BIN, 'HYPERFRAMES_BIN') : null;
   const own = path.join(RUNTIME, 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs');
   if (fs.existsSync(own)) return { bin: own, from: 'kit/hyperframes/runtime', node: true };
-  const found = onPath('hyperframes', env);
-  return found ? runnable(found, 'PATH') : null;
+  const found = onPath('hyperframes', env), r = found && runnable(found, 'PATH'), v = r && versionOf(r.bin);
+  return !r ? null : v === PIN.version ? r : { ...r, off: v || 'of an unknown version' };
 }
 function status(env = process.env) {
   const found = findBin(env), node = process.versions.node;
   if (!nodeOk(node)) return { installed: false, node, pinned: PIN.version, fix: 'HyperFrames needs Node ' + PIN.node + ' or newer on this computer (this is ' + node + '). Install Node 22 LTS or later, or render on Modal (STUDIO_CLOUD=modal, npm run cloud:setup).' };
   if (!found) return { installed: false, node, pinned: PIN.version, fix: 'HyperFrames is not installed on this computer. Run ' + SETUP + ', or render on Modal (STUDIO_CLOUD=modal, npm run cloud:setup).' };
+  if (found.off) return { installed: false, node, pinned: PIN.version, fix: 'The hyperframes on PATH (' + found.bin + ') is ' + found.off + ', and Studio runs only ' + PIN.version + '. Run ' + SETUP + ', or render on Modal (STUDIO_CLOUD=modal, npm run cloud:setup).' };
   return { installed: true, node, pinned: PIN.version, ...found, fix: null };
 }
 
@@ -94,4 +98,4 @@ function contractNotes(html) {
   return notes;
 }
 
-module.exports = { PIN, RUNTIME, SETUP, FORMATS, QUALITY, RESOLUTIONS, okName, credit, compositionNames, nodeOk, findBin, status, renderArgs, contractNotes };
+module.exports = { PIN, HERE, RUNTIME, SETUP, FORMATS, QUALITY, RESOLUTIONS, okName, credit, compositionNames, nodeOk, findBin, status, renderArgs, contractNotes };

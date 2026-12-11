@@ -664,7 +664,7 @@ async function callTool(req, server) {
   const hold = StateRead.holdErr(t.name, req.params.arguments || {}, EDITS);
   if (hold) return { isError: true, content: [{ type: 'text', text: StateRead.deliverText(hold) }] };
   if (t.direct) {
-    try { const args = req.params.arguments || {}, session = !gated() && /^(studio_(read_skill|effect_index|effect_catalog|get_effect|memory_get|get_reference_teardown|reference_)|find_reference_recipes)/.test(t.name) ? Studio.load() : null, result = await t.direct(args);
+    try { const args = req.params.arguments || {}, session = !gated() && /^(studio_(read_skill|effect_index|effect_catalog|get_effect|memory_get|get_reference_teardown|reference_)|find_reference_recipes|hyperframes_check)/.test(t.name) ? Studio.load() : null, result = await t.direct(args);
       if (session?.job && PlanCheck.JOB_RE.test(session.job)) record(join(ROOT,'jobs',session.job), t.name, args, result, session.reference?.active);
       const out = StateRead.deliver(result, t.name); if (EDITS.test(t.name)) await keepVersion(req.params.arguments || {}); return { content: [{ type: 'text', text: JSON.stringify(out, null, 1).slice(0, 60000) }], structuredContent: out }; } // the person's unread words on top of every result
     catch (e) { return { isError: true, content: [{ type: 'text', text: StateRead.deliverText(e.message) }] }; }

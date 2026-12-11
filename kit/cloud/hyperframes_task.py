@@ -14,6 +14,10 @@ CHOICES = {"--quality": {"draft", "looks", "delivery"},
            "--resolution": {"portrait", "landscape", "square", "portrait-1440p", "landscape-1440p", "square-1440p",
                             "portrait-4k", "landscape-4k", "square-4k"}}
 RANGES = {"--fps": (1, 120), "--start": (0, 600), "--end": (0.04, 600)}
+# the same ceilings as kit/hyperframes/engine.mjs LIMITS: entries and unpacked bytes of the archive, and the render that comes back
+ENTRIES, UNPACKED, OUTPUT = 2000, 1 << 30, 1 << 30
+# the engine runs a page the agent wrote, so it gets only what it needs: no keys or tokens of the machine or container it runs in
+KEEP = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT", "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA", "APPDATA")
 
 
 def flags(opts):
@@ -45,6 +49,9 @@ def flags(opts):
 
 def unpack(src, dest):
     with tarfile.open(src, "r:gz") as archive:
+        members = archive.getmembers()
+        if len(members) > ENTRIES or sum(m.size for m in members) > UNPACKED:
+            raise ValueError("The composition archive is too big")
         try:
             archive.extractall(dest, filter="data")
         except TypeError:  # Python before 3.11.4: refuse links and paths outside the folder by hand
@@ -65,12 +72,14 @@ def render(src, dst, opts):
         if not (project / "index.html").is_file():
             raise ValueError("The composition archive has no index.html")
         out = work / ("out" + FORMATS[fmt])
-        env = {**os.environ, "HYPERFRAMES_NO_TELEMETRY": "1", "HYPERFRAMES_NO_UPDATE_CHECK": "1", "HYPERFRAMES_SKIP_SKILLS": "1"}
+        env = {**{k: os.environ[k] for k in KEEP if k in os.environ}, "HYPERFRAMES_NO_TELEMETRY": "1", "HYPERFRAMES_NO_UPDATE_CHECK": "1", "HYPERFRAMES_SKIP_SKILLS": "1"}
         cmd = [os.environ.get("HYPERFRAMES_BIN", "hyperframes"), "render", str(project), "-o", str(out), "--format", fmt, *extra,
                "--workers", "auto", "--quiet"]
         done = subprocess.run(cmd, cwd=project, env=env, capture_output=True, text=True, timeout=1800)
         if done.returncode != 0 or not out.is_file() or not out.stat().st_size:
             raise RuntimeError("hyperframes render failed: " + (done.stderr or done.stdout)[-800:])
+        if out.stat().st_size > OUTPUT:
+            raise ValueError("The HyperFrames render is too big")
         shutil.move(str(out), dst)
     finally:
         shutil.rmtree(work, ignore_errors=True)

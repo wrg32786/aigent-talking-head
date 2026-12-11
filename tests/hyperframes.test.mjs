@@ -10,7 +10,9 @@ import {tmpdir} from 'node:os';
 import {basename, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
-import {check, cli, compose, list, pack, render, snapshot, toFrames} from '../kit/hyperframes/engine.mjs';
+import {LIMITS, check, cli, compose, list, pack, render, snapshot, toFrames} from '../kit/hyperframes/engine.mjs';
+import {Client} from '@modelcontextprotocol/sdk/client/index.js';
+import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {CONTRACT, SKELETON, tools} from '../kit/hyperframes/tools.mjs';
 import {registry} from '../kit/cloud/stages.mjs';
 import {author} from '../kit/studio/authored-plan.mjs';
@@ -28,12 +30,13 @@ const has = cmd => spawnSync(cmd, ['-version'], {stdio: 'ignore'}).status === 0;
 const ffmpeg = has('ffmpeg') && has('ffprobe');
 const py = ['python3', 'python'].find(p => spawnSync(p, ['--version'], {stdio: 'ignore'}).status === 0);
 
-// a stand-in hyperframes CLI: logs its arguments, prints the JSON the real one prints and writes the files it would
+// a stand-in hyperframes CLI: logs its arguments, prints the JSON the real one prints and writes the files it would. A .cjs file, so Studio
+// runs it with node on every system
 function fakeCli(dir, {fail = false} = {}) {
-  const bin = join(dir, 'hyperframes'), log = join(dir, 'calls.jsonl');
+  const bin = join(dir, 'hyperframes.cjs'), log = join(dir, 'calls.jsonl');
   writeFileSync(bin, `#!/usr/bin/env node
 const fs = require('fs'), path = require('path'), a = process.argv.slice(2);
-fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args: a, telemetry: process.env.HYPERFRAMES_NO_TELEMETRY }) + '\\n');
+fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args: a, telemetry: process.env.HYPERFRAMES_NO_TELEMETRY, secret: process.env.STUDIO_TEST_SECRET }) + '\\n');
 const flag = n => { const i = a.indexOf(n); return i < 0 ? null : a[i + 1]; };
 if (${fail}) { console.error('render broke'); process.exit(3); }
 if (a[0] === 'lint') console.log(JSON.stringify({ ok: true, errorCount: 0, warningCount: 1, findings: [{ rule: 'x', fix: 'Fix: y' }] }));
@@ -56,7 +59,18 @@ test('the pinned CLI is found from HYPERFRAMES_BIN, the runtime folder or PATH, 
   const {bin} = fakeCli(dir);
   assert.deepEqual([H.status({HYPERFRAMES_BIN: bin}).installed, H.status({HYPERFRAMES_BIN: bin}).from], [true, 'HYPERFRAMES_BIN']);
   assert.equal(H.status({HYPERFRAMES_BIN: join(dir, 'missing')}).installed, false);
-  assert.equal(H.findBin({PATH: dir + ':/nonexistent'})?.from ?? 'PATH', H.findBin({PATH: dir})?.from ?? 'PATH');
+  // one on PATH: npm's shim (a .cmd on Windows, a link elsewhere) beside its package, run only at the pinned version
+  if (existsSync(join(H.RUNTIME, 'node_modules', 'hyperframes'))) t.diagnostic('the runtime copy is installed here, so PATH is never asked: the PATH case was NOT checked');
+  else {
+    const g = folder(t), pkg = join(g, 'node_modules', 'hyperframes'), script = join(pkg, 'bin', 'hyperframes.mjs'), at = v => writeFileSync(join(pkg, 'package.json'), JSON.stringify({name: 'hyperframes', version: v})), env = {PATH: g, PATHEXT: '.CMD'};
+    mkdirSync(dirname(script), {recursive: true}); writeFileSync(script, ''); at(H.PIN.version);
+    if (process.platform === 'win32') writeFileSync(join(g, 'hyperframes.cmd'), '@echo off\r\n'); else symlinkSync(script, join(g, 'hyperframes'));
+    assert.deepEqual([H.status(env).installed, H.status(env).from], [true, 'PATH'], 'found on PATH at the pinned version');
+    at('0.0.1');
+    assert.equal(H.status(env).installed, false, 'another version is not run');
+    assert.match(H.status(env).fix, /is 0\.0\.1, and Studio runs only /);
+    assert.equal(H.findBin({PATH: dir}), null, 'nothing named hyperframes on PATH');
+  }
   assert.equal(H.nodeOk('22.19.0'), true);
   assert.equal(H.nodeOk('22.18.9'), false);
   assert.equal(H.nodeOk('24.1.0'), true);
@@ -130,10 +144,56 @@ test('tool input never becomes command text: topic from its list, frames and at 
   writeFileSync(cmd, '@echo off\r\n');
   assert.equal(H.findBin({HYPERFRAMES_BIN: cmd}), null, 'a shim with no script beside it is never run');
   assert.equal(H.status({HYPERFRAMES_BIN: cmd, PATH: ''}).installed, false);
-  mkdirSync(dirname(js), {recursive: true}); writeFileSync(js, '');
+  mkdirSync(dirname(js), {recursive: true}); writeFileSync(js, ''); writeFileSync(join(dirname(js), '..', 'package.json'), JSON.stringify({name: 'hyperframes', version: H.PIN.version}));
   assert.deepEqual(H.findBin({HYPERFRAMES_BIN: cmd}), {bin: js, from: 'HYPERFRAMES_BIN', node: true}, 'the script npm put beside the shim, run with node');
   if (process.platform === 'win32') assert.deepEqual(H.findBin({PATH: dir, PATHEXT: '.CMD'}), {bin: js, from: 'PATH', node: true}, 'the same for a shim found on PATH');
   assert.doesNotMatch(read('kit/hyperframes/engine.mjs'), /shell\s*:/, 'no engine call runs through a shell');
+});
+
+test('a scene loads nothing from the internet but the GSAP the engine serves itself (H4)', t => {
+  const root = folder(t), scene = (extra, files = []) => () => compose(root, {name: 'net', html: page(extra), files});
+  assert.doesNotThrow(scene(''), 'the skeleton: gsap@3.15.0 at the CDN address, answered by the engine from its own copy');
+  assert.doesNotThrow(scene('<svg xmlns="http://www.w3.org/2000/svg"></svg>'), 'a namespace is a name, never fetched');
+  for (const [extra, files] of [['<script src="https://evil.example/x.js"></script>'], ['<img src="//evil.example/p.gif">'], ['<div style="background:url(https://evil.example/a.png)"></div>'],
+    ['', [{path: 'assets/a.css', text: '@import url(https://fonts.googleapis.com/css2?family=Inter);'}]], ['', [{path: 'assets/a.js', text: 'fetch("https://evil.example/a")'}]]])
+    assert.throws(scene(extra, files), /is on the internet, and a scene loads nothing from there/, extra || files[0].text);
+  assert.throws(() => compose(root, {name: 'net', html: page().replace('gsap@3.15.0', 'gsap@3.12.0')}), /gsap@3\.12\.0.*is on the internet/, 'another GSAP is not the engine\'s');
+  assert.ok(CONTRACT.some(l => /Nothing from the internet/.test(l)));
+});
+
+test('the ceilings are enforced in code: files, media, length, frame size, the packed project and the render (H7)', async t => {
+  const root = folder(t), mine = folder(t), {bin, calls} = fakeCli(root), env = {...process.env, HYPERFRAMES_BIN: bin}, was = {...LIMITS};
+  t.after(() => Object.assign(LIMITS, was));
+  assert.throws(() => compose(root, {name: 'a', html: page(), files: Array.from({length: 41}, (_, i) => ({path: `assets/f${i}.css`, text: ''}))}), /40 of each at most/);
+  for (const f of ['a.png', 'b.png']) writeFileSync(join(mine, f), 'x'.repeat(10));
+  const two = {name: 'a', html: page(), assets: [{from: join(mine, 'a.png'), to: 'assets/a.png'}, {from: join(mine, 'b.png'), to: 'assets/b.png'}]};
+  LIMITS.asset = 5; assert.throws(() => compose(root, two, {media: [mine]}), /a\.png is over/);
+  LIMITS.asset = was.asset; LIMITS.allAssets = 15; assert.throws(() => compose(root, two, {media: [mine]}), /in all at most/);
+  compose(root, {name: 'long', html: page().replace('data-duration="4"', 'data-duration="121"')});
+  compose(root, {name: 'wide', html: page().replace('data-width="1080"', 'data-width="5000"')});
+  const n = calls().length;
+  await assert.rejects(render(root, 'long', {}, {where: 'local', env}), /data-duration: 120 seconds at most/);
+  await assert.rejects(render(root, 'wide', {}, {where: 'local', env}), /data-width and data-height: 3840 at most/);
+  assert.equal(calls().length, n, 'refused before the engine ran');
+  compose(root, {name: 'card', html: page()});
+  LIMITS.archive = 10; await assert.rejects(pack(join(root, 'card'), join(root, 'p.tar.gz')), /MB packed/); assert.ok(!existsSync(join(root, 'p.tar.gz')));
+  LIMITS.archive = was.archive; LIMITS.output = 3;
+  await assert.rejects(render(root, 'card', {}, {where: 'local', env}), /The render is over/);
+  assert.deepEqual(readdirSync(join(root, 'renders')).filter(f => !f.startsWith('.')), [], 'and it is not kept');
+});
+
+test('hyperframes_check through Studio\'s MCP server records the stills it showed, so the storyboard stops asking (H8)', async t => {
+  const state = folder(t), job = 'hf-mcp-' + process.pid, dir = join(ROOT, 'jobs', job), {bin} = fakeCli(state);
+  writeFileSync(join(state, 'state.json'), JSON.stringify({job}));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const c = new Client({name: 'test-agent', version: '1'});
+  await c.connect(new StdioClientTransport({command: process.execPath, args: [join(ROOT, 'kit', 'mcp.mjs')], cwd: ROOT, env: {...process.env, CI: '1', STUDIO_DIR: state, HYPERFRAMES_BIN: bin}, stderr: 'ignore'}));
+  t.after(() => c.close());
+  const call = async (name, a) => { const r = await c.callTool({name, arguments: a}); if (r.isError) throw new Error(r.content[0].text); return r.structuredContent; };
+  await call('hyperframes_compose', {name: 'hook', html: page()});
+  assert.equal((await call('hyperframes_check', {name: 'hook', at: [1]})).stills.files.length, 1);
+  const plan = {...author([line], null, {beats: [{...line, ...base, placements: [{kind: 'B-roll', id: 'hook.mp4', ...base, source: 'hyperframes:hook'}]}]}, editsOf), at: 1};
+  assert.ok(!consultation(dir, plan).nudges.some(n => n.includes('HyperFrames composition hook')), JSON.stringify(consultation(dir, plan).nudges));
 });
 
 test('lint, full check and stills run the CLI with Studio\'s quiet settings and return its JSON and the files', async t => {
@@ -193,14 +253,20 @@ test('the cloud task checks the flags again, unpacks the project safely and rend
   const tar = await pack(join(root, 'card'), join(root, 'project.tar.gz')), dst = join(root, 'out.webm');
   const run = (opts, extra = {}) => spawnSync(py, [join(ROOT, 'kit/cloud/stage_task.py'), 'hyperframes', tar, dst, JSON.stringify(opts)],
     {encoding: 'utf8', env: {...process.env, HYPERFRAMES_BIN: bin, ...extra}});
-  const ok = run({format: 'webm', args: ['--format', 'webm', '--fps', '30', '--quality', 'draft']});
+  const ok = run({format: 'webm', args: ['--format', 'webm', '--fps', '30', '--quality', 'draft']}, {STUDIO_TEST_SECRET: 'a key the engine must not see'});
   assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(calls().at(-1).secret, undefined, 'the engine runs with a bare environment (H5)');
   assert.equal(readFileSync(dst, 'utf8'), 'video:webm');
   const args = calls().at(-1).args;
   assert.deepEqual(args.filter(a => a === '--format').length, 1);
   assert.ok(args.includes('--workers') && args.includes('--quiet'));
   for (const bad of [{format: 'avi'}, {format: 'mp4', args: ['--evil', '1']}, {format: 'mp4', args: ['--fps', '500']}, {format: 'mp4', args: ['--format', 'mov']}, {format: 'mp4', args: ['--quality']}])
     assert.notEqual(run(bad).status, 0, JSON.stringify(bad));
+  const many = join(root, 'many'); mkdirSync(many); writeFileSync(join(many, 'index.html'), page());
+  for (let i = 0; i < 2000; i++) writeFileSync(join(many, 'f' + i + '.txt'), '');
+  const big = await pack(many, join(root, 'many.tar.gz')), n = calls().length;
+  assert.notEqual(spawnSync(py, [join(ROOT, 'kit/cloud/stage_task.py'), 'hyperframes', big, dst, JSON.stringify({format: 'mp4'})], {encoding: 'utf8', env: {...process.env, HYPERFRAMES_BIN: bin}}).status, 0, 'over 2000 entries is refused (H7)');
+  assert.equal(calls().length, n, 'before the engine ran');
 });
 
 test('a see-through render becomes the numbered frames and meta a motion-track layer reads', {skip: !ffmpeg && 'no ffmpeg'}, async t => {
@@ -282,8 +348,27 @@ test('a hyperframes source is a valid credit, reads as HyperFrames: <name> on th
 
 test('the Modal stage, the MCP list, the setup script and the attribution are wired', () => {
   const stages = read('kit/cloud/modal_stages.py'), client = read('kit/cloud/modal_client.py');
-  assert.match(stages, /hyperframes_image = \(base\.apt_install[\s\S]*hyperframes@" \+ json\.loads\(\(kit \/ "hyperframes\/pin\.json"[\s\S]*browser ensure[\s\S]*hyperframes_task\.py/);
-  assert.match(stages, /@app\.function\(image=hyperframes_image, \*\*resources\)\ndef hyperframes\(stage, digest, opts, job\):/);
+  // H6: Node from nodejs.org with its SHA-256 checked, the CLI from the lock with no install scripts, nothing piped into a shell
+  const engine = read('kit/cloud/modal_hyperframes.py');
+  assert.match(engine, /NODE = "v22\.19\.0", "[a-f0-9]{64}"[\s\S]*sha256sum -c -[\s\S]*hyperframes\/lock\/package-lock\.json[\s\S]*npm ci --ignore-scripts[\s\S]*browser ensure[\s\S]*hyperframes_task\.py/);
+  for (const py of [engine, stages]) assert.ok(!/\| *(?:ba)?sh\b/.test(py), 'no script piped into a shell');
+  // H4, H5, H7: the page renders in a Sandbox made from the engine's own image: no network, no volumes, no secrets, a time limit, CPU and
+  // memory set; argv only, the options as a file; the output's size checked before it is read; terminated in finally (Titus S1 to S5)
+  const fn = engine.slice(engine.indexOf('@app.function'));
+  assert.match(fn, /^@app\.function\(image=image, cpu=1, memory=3072, timeout=1900, scaledown_window=10, max_containers=2\)\ndef engine\(archive, opts\):/);
+  assert.match(fn, /modal\.Sandbox\.create\(app=app, image=modal\.Image\.from_id\(os\.environ\["MODAL_IMAGE_ID"\]\), block_network=True, timeout=1800, cpu=4, memory=8192\)/);
+  assert.ok(!/volume|secret/i.test(fn.replace(/no volumes, no secrets/, '')), 'no volume or secret anywhere in the engine');
+  assert.match(fn, /write_bytes\(json\.dumps\(opts\)\.encode\("utf-8"\), "\/work\/opts\.json"\)[\s\S]*box\.exec\("python", "\/studio\/kit\/cloud\/stage_task\.py", "hyperframes", "\/work\/project\.tar\.gz", "\/work\/out", "@\/work\/opts\.json"\)/);
+  assert.match(engine, /add_local_file\(kit \/ "cloud\/stage_task\.py", "\/studio\/kit\/cloud\/stage_task\.py", copy=True\)[\s\S]*hyperframes_task\.py", copy=True\)/, 'the task scripts are in the image the Sandbox is made from');
+  assert.match(fn, /stat\("\/work\/out"\)\.size > OUTPUT[\s\S]*read_bytes\("\/work\/out"\)\n    finally:\n        box\.terminate\(\)/);
+  assert.match(stages, /@app\.function\(image=base, volumes=\{"\/data": volume\}, timeout=1900, max_containers=2\).*\ndef hyperframes\(stage, digest, opts, job\):\n    _check_job\(digest, job\)[\s\S]*aigent-studio-stages\(\?:-\[a-z0-9-\]\+\)\?-hyperframes", name := opts\.pop\("engine", NAME \+ "-hyperframes"\)\): raise ValueError[\s\S]*from_name\(name, "engine"\)\.remote\(Path\("\/data\/" \+ digest\)\.read_bytes\(\), opts\)/);
+  assert.match(client, /if stage == "hyperframes":\n        opts\["engine"\] = app \+ "-hyperframes"/, 'the client names the engine app');
+  assert.match(read('kit/cloud/setup.mjs'), /\['\.\/modal_stages\.py', '\.\/modal_hyperframes\.py'\]/, 'cloud:setup deploys both');
+  const lock = JSON.parse(read('kit/hyperframes/lock/package-lock.json')), deps = JSON.parse(read('kit/hyperframes/lock/package.json')).dependencies;
+  assert.deepEqual([deps.hyperframes, lock.packages['node_modules/hyperframes'].version], [H.PIN.version, H.PIN.version], 'the lock is the pin');
+  assert.deepEqual(Object.entries(lock.packages).filter(([k, v]) => k && !v.integrity).map(([k]) => k), [], 'every package has its integrity hash');
+  assert.match(read('kit/hyperframes/setup.mjs'), /'ci', '--ignore-scripts'/);
+  assert.match(read('kit/mcp.mjs'), /\|find_reference_recipes\|hyperframes_check\)\/\.test\(t\.name\)/, 'its stills are recorded (H8)');
   assert.match(client, /"brandmark", "hyperframes", "motion"/);
   assert.ok(!/names = \[[^\]]*"hyperframes"/.test(client), 'the setup probe does not ask for it, so an older deploy still checks out');
   assert.match(read('kit/cloud/stage_task.py'), /stage == "hyperframes"[\s\S]*hyperframes_task/);
