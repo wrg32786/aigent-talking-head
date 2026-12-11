@@ -366,6 +366,8 @@
   "35-ui-keyboard-typing": { "moments": ["story", "hook"], "when": "Two seconds of typing. Studio plays it under typewriter titles.", "example": "A question types itself above the head." },
   "36-paper-flip": { "moments": ["transition", "story"], "when": "A page that turns, for paper, books and bills.", "example": "The cut to the new menu by transition:torn-paper." },
   "37-camera-clapper": { "moments": ["transition", "hook"], "when": "A film clapper, to open a take or a new scene.", "example": "\"Take two\": the clapper on \"two\"." },
-  "38-camera-slate": { "moments": ["transition", "hook"], "when": "A short slate clap, drier than the clapper.", "example": "A behind-the-scenes clip starts." }
+  "38-camera-slate": { "moments": ["transition", "hook"], "when": "A short slate clap, drier than the clapper.", "example": "A behind-the-scenes clip starts." },
+  "39-quick-woosh": { "moments": ["transition", "reveal"], "when": "A quick, airy woosh as a panel or card comes in, softer than the whip.", "example": "A b-roll panel slides in on \"in one sitting\"." },
+  "40-cinematic-woosh": { "moments": ["transition", "cta"], "when": "A long cinematic woosh into a closing card.", "example": "The end card sweeps in after the ask." }
  }
 }

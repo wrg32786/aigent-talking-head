@@ -118,7 +118,7 @@ function boardOf(root, s, catalog) {
   if (!lines.length) lines = [{ start: 0, end: seconds, words: [] }];
   // what each line is doing and why it got its treatment (kit/script-sense, kept in the plan): the plan's line that covers most of the card
   const sensed = (((() => { try { return NOTES.read(s.job).plan; } catch { return null; } })() || {}).beats || []).filter(x => x.sense), senseAt = (a, b, said) => { const o = x => Math.min(b, x.end) - Math.max(a, x.start), x = sensed.find(y => same(y.said) === same(said)) || sensed.filter(y => o(y) > 0).sort((p, q) => o(q) - o(p))[0]; return x ? { kind: x.sense.label, hero: x.sense.hero, why: [x.sense.hero?.length ? 'The words this line turns on are “' + x.sense.hero.join(' ') + '”.' : x.sense.label, (x.fires || []).map(f => f.why).filter(w => w && w !== x.sense.why).filter((w, i, a) => a.indexOf(w) === i).join('. ') || x.plain].filter(Boolean).join(' '), rules: x.sense.rules } : null; }, same = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); // its own line first: a plan made before a trim has other times (lap1)
-  const endCard = capFlips.find(f => f.mode === 39 && f.scene === 'end-card'); // the ask as the last card (kit/end-card.cjs)
+  const endCard = capFlips.find(f => f.mode === 39 && (f.scene === 'end-card' || f.endCard === true)); // the ask as the last card (kit/end-card.cjs)
   const cards = lines.map((L, i) => {
     const a = i ? L.start : 0, b = i < lines.length - 1 ? lines[i + 1].start : seconds;
     const br = inserts.filter(x => overlaps(+x.at, +x.at + (+x.dur || 0), a, b)).map(x => ({ at: r2(x.at), seconds: r2(x.dur), place: x.place || 'full', name: basename(x.file), thumb: thumb(root, s.job, `br${i + 1}`, resolve(build, x.file), (+x.in || 0) + 0.5) }));

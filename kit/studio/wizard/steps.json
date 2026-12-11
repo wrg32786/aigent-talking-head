@@ -241,6 +241,8 @@
   "sfx:36-paper-flip": {"step": "music", "zone": "sound"},
   "sfx:37-camera-clapper": {"step": "music", "zone": "sound"},
   "sfx:38-camera-slate": {"step": "music", "zone": "sound"},
+  "sfx:39-quick-woosh": {"step": "music", "zone": "sound"},
+  "sfx:40-cinematic-woosh": {"step": "music", "zone": "sound"},
   "theme:aigent": {"step": "colors", "zone": "captions"},
   "theme:magazine": {"step": "colors", "zone": "captions"},
   "theme:neutral": {"step": "colors", "zone": "captions"},
