@@ -256,7 +256,7 @@ function heroCta(CAP, words) {
 const CTA_HOLD = 2;
 function holdAsk(CAP, cut, f, spoken) {
   // an end card after the ask takes over: the ask word is on the card, once (lap3d: SUCCESS on the held title and on the card)
-  const card = (CAP.flips || []).find(q => q.mode === 39 && q.scene === 'end-card' && q.start > f.start); if (card) { const e0 = f.end; f.end = +card.start.toFixed(3); return { changed: e0 !== f.end, wait: [] }; }
+  const card = (CAP.flips || []).find(q => q.mode === 39 && (q.scene === 'end-card' || q.endCard === true) && q.start > f.start); if (card) { const e0 = f.end; f.end = +card.start.toFixed(3); return { changed: e0 !== f.end, wait: [] }; }
   const want = +(Math.max(f.start, f.ask) + TITLE_ENTER + CTA_HOLD).toFixed(3), was = JSON.stringify([f.end, cut.tail, CAP.flips.length]), wait = [];
   if (want > spoken + (cut.tail ?? 0.3)) cut.tail = +(want - spoken).toFixed(3);
   if (f.end < want) f.end = want >= spoken ? 99 : want;

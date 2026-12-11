@@ -23,8 +23,10 @@
   // the button is as wide as its word ("Comment" in a wide face ran past a fixed pill), and the word shrinks only when the widest button is too narrow.
   // measure(px): the word's width at that size
   const fitButton = (measure, max, px = 56) => { let w = measure(px); while (w + 100 > max && px > 30) { px -= 4; w = measure(px); } return { w: Math.max(360, Math.min(max, w + 100)), px }; };
+  // the end card: the drawn one, or a card made with studio_make_scene end: true (kit/word-edits.cjs marks its flip endCard)
+  const isCard = f => !!f && f.mode === 39 && (f.scene === 'end-card' || f.endCard === true);
   function check(caps, seconds) {
-    const c = ((caps && caps.flips) || []).find(f => f.mode === 39 && f.scene === 'end-card'); if (!c) return null;
+    const c = ((caps && caps.flips) || []).find(isCard); if (!c) return null;
     return +seconds + 0.1 >= +c.end ? null : `the end card of the plan ends at ${(+c.end).toFixed(2)} s, but the video ends at ${(+seconds).toFixed(2)} s: render it again so the card is in it`;
   }
   // the words in two lines at most, as big as fit
@@ -49,5 +51,5 @@
     if (o.at != null && t >= o.at && t < o.at + 0.6) { const k = (t - o.at) / 0.6; ctx.strokeStyle = P.accent; ctx.globalAlpha = a * (1 - k); ctx.lineWidth = 6; P.rr(ctx, 540 - bw / 2 - k * 40, by - k * 40, bw + k * 80, bh + k * 80, bh / 2 + k * 40); ctx.stroke(); }
     ctx.restore();
   }
-  return { draw, tail, verb, split, check, fitButton, SECONDS, LEAD, LAND, PRESS_AT };
+  return { draw, tail, verb, split, check, isCard, fitButton, SECONDS, LEAD, LAND, PRESS_AT };
 });

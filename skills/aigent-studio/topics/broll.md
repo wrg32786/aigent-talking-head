@@ -91,6 +91,13 @@ A caption spanning the split stays below the panel. If the chin leaves too littl
 - **Where:** mode 39 scenes. An overlay the page draws itself (the iris, the drifting light, the end card) keeps its own timing.
 - **Avoid:** starting a second scene a hair early to keep it apart from another (the old workaround): give both the same start.
 
+## Your own end card
+
+- **What happens:** a card you make with `studio_make_scene` and `end: true` (a brand card, a join card with its price) is the reel's end card in place of the drawn one. Put it on the ask with `set_word_edits graphics { say, graphic: "<id>" }`: it lands after the ask's last word, the reel runs on for its seconds with the music under it and the take's last frame held under it, and the held ask title hands over to it. Land a click or whoosh on it with `set_word_edits sounds { id, at }` (`at` in timeline seconds, the card's start plus where the click is).
+- **When:** the ad ends on a card the drawn end card cannot make: a set design, a cursor that clicks a button, a page mockup. 2 to 4 seconds.
+- **Where:** a full-frame box (0, 0, 1, 1) so the person is not under it.
+- **Avoid:** making the card a separate clip and joining it on after the render: Studio's video, the frame review and every size miss it, and the music dips before it.
+
 ## Music that starts late
 
 - **What happens:** the music bed can come in after the reel starts: a bed start below 0 (`bedStart: -1.5` in cut.json, `bed-start: -1.5` in a Reel.md, `--bed-start -1.5`) plays the track from its first second, 1.5 s into the reel, so its first drum hit lands on a story cut. The beat grid moves by the same lead, so titles and cuts that follow the beat land on the beats that are heard (kit/beats.cjs `bedTrim`, `shiftGrid`).
