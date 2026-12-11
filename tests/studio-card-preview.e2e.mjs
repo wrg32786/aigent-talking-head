@@ -194,9 +194,12 @@ try {
     assert.ok(Math.abs(playing[0] - paused[0]) < 0.5, 'the same width playing and paused: ' + playing[0] + ' ' + paused[0]);
     await pg.click('#bigf .bx'); assert.strictEqual(await pg.locator('#bigf').count(), 0);
     // a moving frame (where moving previews are drawn) has no time to point at, but its own time in the animatic: stepping onto it does not send the sound back to 0
+    // the previews first finish drawing: a runner still drawing them writes previews.json over the one written here (the CI red at 9b63d0ec)
+    for (let i = 0; i < 240 && (await api('/api/storyboard')).previews.status === 'building'; i++) await new Promise(r => setTimeout(r, 500));
+    assert.notStrictEqual((await api('/api/storyboard')).previews.status, 'building', 'the previews are drawn');
     const pvf = join(BUILD, 'storyboard', 'previews.json'), pv0 = readFileSync(pvf, 'utf8'), pvj = JSON.parse(pv0), still = pvj.shots.find(x => x.n === 1);
     writeFileSync(pvf, JSON.stringify({ ...pvj, motion: [{ n: 1, at: 1.2, file: still.file, label: 'zoom' }] }));
-    await pg.evaluate(() => loadBoard()); await pg.waitForSelector('.brow .fr img[alt$=", moving"]'); assert.strictEqual(await pg.locator('.brow .fr img[alt$=", moving"]').first().getAttribute('data-pt'), null, 'a moving frame takes no point');
+    await pg.evaluate(() => loadBoard()); await pg.waitForSelector('.brow .fr img[data-at="1.2"]'); assert.strictEqual(await pg.locator('.brow .fr img[data-at="1.2"]').first().getAttribute('data-pt'), null, 'a moving frame takes no point'); // this frame, not one the runner drew
     await pg.click('[data-anim]'); await pg.waitForFunction(() => anim && !anim.a.paused, null, { timeout: 8000 });
     const j = await pg.evaluate(() => bigList.findIndex(x => !x.pt && Math.abs(x.at - 1.2) < 0.01)); assert.ok(j > 0, 'the moving frame is in the viewer'); // by its time: the runner draws moving frames of its own
     for (let i = 0; i < 12 && await pg.evaluate(j => bigI !== j, j); i++) await pg.keyboard.press(await pg.evaluate(j => bigI < j, j) ? 'ArrowRight' : 'ArrowLeft');
