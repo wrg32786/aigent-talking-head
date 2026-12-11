@@ -302,7 +302,8 @@
     "text": "the word",
     "color": "hex",
     "font": "anton (default, tall), bold or serif",
-    "rise": "how far the word eases up after it lands, as a share of its height (default 0.3; 0 stays put)"
+    "rise": "how far the word eases up after it lands, as a share of its height (default 0.3; 0 stays put)",
+    "flicker": "true: once the word has fully risen it flickers like the presenter flicker (gone, negative, gone, negative, then back); give the effect about 1.7 s; it counts as three flashes toward the limit of three a second"
    },
    "required": [
     "text"
