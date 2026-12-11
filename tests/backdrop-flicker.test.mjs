@@ -48,17 +48,26 @@ else test('backdrop-word flicker: drawn, gone, negative, gone, negative, back; w
   assert.ok(back[0] > 1000 && back[1] > 0.6, `frame 4: back as drawn: ${JSON.stringify(back)}`);
 });
 
-// the flicker counts toward three flashes a second (kit/spoken-fx.cjs flashes), at its first gone frame: start + 7 x 0.06 + 0.42 + 0.6 s
-test('a flickering backdrop word counts two flashes when it flickers: with a presenter flicker in the same second it is refused', async t => {
+// the flicker counts toward three flashes a second (kit/spoken-fx.cjs flashes), at its first gone frame: start + 7 x 0.06 + 0.42 + 0.6 s. It is up
+// to five opposing changes (Titus, PR 214 F1: gone, negative, gone, negative, back, with the word's fade or colour), so three flashes
+test('a flickering backdrop word counts three flashes when it flickers, from the word edits or the effects pass plan, once; none when it ends first', async t => {
   const { mkdtempSync, mkdirSync, rmSync, writeFileSync } = await import('node:fs'), { tmpdir } = await import('node:os');
   const FX = (await import('node:module')).createRequire(import.meta.url)('../kit/spoken-fx.cjs');
   const job = mkdtempSync(join(tmpdir(), 'backdrop-flicker-')); t.after(() => rmSync(job, { recursive: true, force: true }));
-  mkdirSync(join(job, 'build'));
+  mkdirSync(join(job, 'build', 'fx'), { recursive: true });
   writeFileSync(join(job, 'build', 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 9 }] }));
   writeFileSync(join(job, 'build', 'words.json'), JSON.stringify({ 'take.mp4': [[0.5, 0.9, 'business'], [1, 1.4, 'is'], [6, 6.4, 'done']] }));
-  writeFileSync(join(job, 'word-edits.json'), JSON.stringify({ effects: [{ say: 'business', effect: 'backdrop-word', fields: { text: 'BUSINESS', flicker: true }, seconds: 2 }] }));
-  const at = start => ({ effects: [{ id: 'presenter-flicker', start, end: start + 0.2 }] });
-  assert.deepEqual(FX.flashes(job, at(5)).filter(x => /backdrop/.test(x.what)).map(x => [x.at, x.n]), [[1.94, 2]], 'at 0.5 + 1.44 s, two flashes');
-  assert.throws(() => FX.write(job, at(2.4)), /4 flashes within one second \(the BUSINESS backdrop-word flicker at 1\.94s \(2\), presenter-flicker at 2\.4s \(2\)\)/);
-  assert.equal(FX.tooManyFlashes(job, at(3)), null, 'a second or more after the word flickers');
+  const edits = seconds => writeFileSync(join(job, 'word-edits.json'), JSON.stringify({ effects: [{ say: 'business', effect: 'backdrop-word', fields: { text: 'BUSINESS', flicker: true }, seconds }] }));
+  const plan = (...effects) => ({ effects }), pf = (start, id = 'presenter-flicker', len = 0.2) => ({ id, start, end: start + len });
+  const words = p => FX.flashes(job, p).filter(x => /backdrop/.test(x.what)).map(x => [x.at, x.n]);
+  edits(2);
+  assert.deepEqual(words(plan(pf(5))), [[1.94, 3]], 'at 0.5 + 1.44 s, three flashes');
+  assert.throws(() => FX.write(job, plan(pf(2.4))), /5 flashes within one second \(the BUSINESS backdrop-word flicker at 1\.94s \(3\), presenter-flicker at 2\.4s \(2\)\)/);
+  assert.match(FX.tooManyFlashes(job, plan(pf(2.25, 'comic-hit', 0.6))) || '', /^4 flashes within one second/, 'with a single comic hit in the same second (seven changes)');
+  assert.equal(FX.tooManyFlashes(job, plan(pf(3))), null, 'a second or more after the word flickers');
+  edits(1); assert.deepEqual(words(plan(pf(5))), [], 'a word that ends before it has risen never flickers, so it is not counted');
+  // the effects pass plan (a plan written for npm run fx, or the last pass): counted too, and once when the word edit is the same word
+  writeFileSync(join(job, 'build', 'fx', 'plan.resolved.json'), JSON.stringify({ effects: [{ fx: 'backdrop-word', text: 'BUSINESS', flicker: true, start: 0.5, end: 2.5 }, { fx: 'backdrop-word', text: 'DONE', start: 6, end: 8 }] }));
+  assert.deepEqual(words(plan(pf(5))), [[1.94, 3]], 'from the plan the effects pass drew');
+  edits(2); assert.deepEqual(words(plan(pf(5))), [[1.94, 3]], 'the same word in both is counted once');
 });

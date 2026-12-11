@@ -103,9 +103,18 @@ function flashes(jobDir, plan) {
     (cut.inserts || []).forEach((x, i) => { if (!x || x.skip) return; const l = look.inserts[i] || {};
       for (const [c, at] of [[l.cutIn, +x.at], [l.cutOut, +x.at + +x.dur]]) if (c && FLASH_CUTS.includes(c.transition)) out.push({ at: r2(at), n: 1, what: `a ${c.transition} on B-roll at ${r2(at)}s` }); });
     for (const f of caps.flips || []) if (f.mode === 39 && FLASH_SCENE.test(f.scene || '')) out.push({ at: r2(f.start), n: 1, what: `the ${f.scene} scene at ${r2(f.start)}s` });
-    // a backdrop word set to flicker (word-edits effects, drawn by the effects pass): two flashes from its first gone frame, once the word has
-    // fully risen (effects/fx_runner.py backdrop_letters: letters at most 0.06 s apart, the last settled 0.42 s in, then 0.6 s to rise)
-    for (const e of WE.fxFor(jobDir)) if (e.fx === 'backdrop-word' && e.flicker === true) { const n = [...String(e.text || '')].length, at = r2(e.start + (n - 1) * Math.min(0.06, 0.5 / Math.max(1, n)) + 1.02); out.push({ at, n: 2, what: `the ${e.text} backdrop-word flicker at ${at}s` }); }
+    // a backdrop word set to flicker: up to five opposing changes (gone, negative, gone, negative, back, with its fade out or its colour in the
+    // same second), so three flashes from its first gone frame, once it has fully risen (effects/fx_runner.py backdrop_letters: letters at most
+    // 0.06 s apart, the last settled 0.42 s in, then 0.6 s to rise). None when the word ends before it can flicker. From the word edits and from
+    // what the last effects pass drew (build/fx/plan.resolved.json, which a plan written for npm run fx reaches too), each word once
+    let drawn = []; try { drawn = JSON.parse(fs.readFileSync(path.join(build, 'fx', 'plan.resolved.json'), 'utf8')).effects || []; } catch {}
+    const seen = new Set();
+    for (const e of [...WE.fxFor(jobDir), ...drawn]) {
+      if (e.fx !== 'backdrop-word' || e.flicker !== true) continue;
+      const n = [...String(e.text || '')].length, rise = (n - 1) * Math.min(0.06, 0.5 / Math.max(1, n)) + 1.02, at = r2(+e.start + rise), key = `${at}|${e.text}`;
+      if (seen.has(key) || +e.end - +e.start < rise + 1 / 24) continue;
+      seen.add(key); out.push({ at, n: 3, what: `the ${e.text} backdrop-word flicker at ${at}s` });
+    }
   }
   return out.sort((a, b) => a.at - b.at);
 }
