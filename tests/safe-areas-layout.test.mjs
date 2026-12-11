@@ -96,7 +96,9 @@ try {
     const inFlips = [{ start: 0.2, end: 2.4, text: 'Hello there', mode: 7, y: 600 }, { start: 2.6, end: 4.4, text: '42%', sub: 'more reach', mode: 13, x: 0.3, y: 0.4 }, { start: 4.6, end: 6.4, text: 'short one', mode: 0, words: [[4.6, 5.2, 'short'], [5.2, 6.3, 'one']] }];
     const times = [0.3, 1.5, 3.5, 5.5], a = draw({ ...BASE, flips: inFlips }, 7, { stills: times }), b = draw({ ...BASE, flips: inFlips, safeFrame: SA.frame() }, 7, { stills: times });
     assert.ok(b.L.elements.length === 3 && b.L.elements.every(e => e.action === 'none' && same(e.box, e.final) && inside(e.box, R, 0)), JSON.stringify(b.L.elements.map(e => [e.text, e.action, e.box])));
-    assert.deepStrictEqual(b.L.elements, a.L.elements, 'the layout report is the same with and without the frame'); assert.deepStrictEqual(b.L.safe.moved, []);
+    // what moved goes first in the message: the check keeps only the first lines of a failure, and CI's run cut the diff (row 25fc660f)
+    const moved = [...(b.L.elements.length !== a.L.elements.length ? [`elements ${a.L.elements.length} -> ${b.L.elements.length}`] : []), ...a.L.elements.flatMap((e, k) => { const f = b.L.elements[k] || {}; return [...new Set([...Object.keys(e), ...Object.keys(f)])].filter(key => JSON.stringify(e[key]) !== JSON.stringify(f[key])).map(key => `${e.text} ${key}: ${JSON.stringify(e[key])} -> ${JSON.stringify(f[key])}`); })];
+    assert.deepStrictEqual(b.L.elements, a.L.elements, 'the layout report is the same with and without the frame' + (moved.length ? ': ' + moved.slice(0, 4).join('; ') : '')); assert.deepStrictEqual(b.L.safe.moved, []);
     const hasFf = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
     // The same PNG bytes, or (the encoder aside) the same pixels. Chrome now and then draws a soft shadow a shade
     // differently from one run to the next, with or without the frame (tests/framecap.e2e.mjs has the same rule): such
