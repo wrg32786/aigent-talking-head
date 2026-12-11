@@ -15,15 +15,15 @@ const draw = (preview, view = 'board') => runInNewContext(drawing + '\ndrawBoard
   cmp: '', ts: String, fileUrl: String, esc: s => String(s), fontsHtml: () => '', motionHtml: () => '', cardEdit: () => '', firing: () => [],
   localStorage: {getItem: () => view},
 });
-const old = {file: 'jobs/x/build/reel-fx-v1.mp4', kind: 'render', current: false};
+const old = {file: 'jobs/x/build/reel-fx-v1.mp4', kind: 'render', current: false, olderThan: 'the captions'};
 
 test('an older render than this draft: a banner worded from what it is, Quick render first, the old video folded away', () => {
   const h = draw(old), [open] = h.split('<details>');
-  assert.ok(h.includes('This is your last render, from an earlier draft.') && h.includes('No video of this draft yet: Quick render makes one.'));
+  assert.ok(h.includes('This is your last render, from an older draft (the captions changed since).') && h.includes('No video of this draft yet: Quick render makes one.'));
   assert.ok(open.includes('<button id="quick" class="acc"'), 'Quick render is the main button');
   assert.ok(!open.includes('<video'), 'no video outside the fold');
   assert.ok(/<summary>Watch it anyway<\/summary><div class="pv"><video src="jobs\/x\/build\/reel-fx-v1\.mp4"[^>]*preload="none"/.test(h));
-  assert.ok(draw({...old, kind: 'draft sample'}).includes('This is your last draft sample, from an earlier draft.'), 'a draft sample is not called a render');
+  assert.ok(draw({...old, kind: 'draft sample', olderThan: undefined}).includes('This is your last draft sample, from an older draft.'), 'a draft sample is not called a render');
 });
 
 test('the cards of a draft with an older render do not play it, in either view', () => {
@@ -43,7 +43,7 @@ test('the cards of a draft with an older render do not play it, in either view',
 test('a render of this draft, or one whose age is not known, is shown as before with no claim about its age', () => {
   for (const preview of [{...old, current: true}, {file: old.file, kind: 'render'}]) {
     const h = draw(preview);
-    assert.ok(!h.includes('from an earlier draft') && !h.includes('older than this draft') && !h.includes('Watch it anyway'));
+    assert.ok(!h.includes('from an older draft') && !h.includes('older than this draft') && !h.includes('Watch it anyway'));
     assert.ok(/<div class="pv"><video src="jobs\/x\/build\/reel-fx-v1\.mp4" controls/.test(h) && h.includes('<button id="quick"'));
   }
 });
