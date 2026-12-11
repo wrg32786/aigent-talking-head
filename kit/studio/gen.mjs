@@ -62,7 +62,7 @@ export function check(r, settings, env = process.env) {
   if (!String(r.prompt || '').trim()) throw bad('say what to generate (prompt)');
   if (String(r.prompt).length > 1500) throw bad('prompt: 1500 characters at most');
   if (r.aspect && !['9:16', '16:9', '1:1'].includes(r.aspect)) throw bad('aspect: 9:16, 16:9 or 1:1');
-  if (!KEYS.isSet(r.provider, env)) throw bad(`Add your ${KEYS.byId(r.provider).name} key in Settings, API keys and providers.`, 400, { needKey: r.provider });
+  if (!KEYS.isSet(r.provider, env)) throw bad(`Add your ${KEYS.byId(r.provider).name} key in More, Connectors.`, 400, { needKey: r.provider });
   const model = modelOf({ ...r, kind }, settings); if (!model) throw bad(`name a ${KEYS.byId(r.provider).name} model (owner/name) in Settings or in the request`);
   if (!/^[\w.\-/:]+$/.test(model)) throw bad('that does not look like a model name');
   return { ...r, kind, model, seconds: r.seconds ? +r.seconds : (a.seconds ? a.seconds[0] : null), aspect: r.aspect || '9:16' };

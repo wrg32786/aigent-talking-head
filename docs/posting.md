@@ -65,7 +65,7 @@ Buffer allows 150 requests per 15 minutes on Free (450 on Essentials, 1,500 on T
 
 ## Keys and privacy
 
-- The Buffer, R2 and Cloudinary keys are your own. They are saved in `jobs/.studio/keys.json` (owner-only, git ignores it) from Settings, API keys and providers, Posting, or from the Connect part. An environment variable wins: `BUFFER_API_KEY`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`.
+- The Buffer, R2 and Cloudinary keys are your own. They are saved in `jobs/.studio/keys.json` (owner-only, git ignores it) from More, Connectors, Posting, or from the Connect part. An environment variable wins: `BUFFER_API_KEY`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`.
 - The page never sees a key and never calls Buffer, R2 or Cloudinary. Studio's local server does (`kit/studio/post.mjs`), and the MCP tools run the same code.
 - The non-secret host fields (cloud name, preset, bucket, public URL, account ID) and the channels you picked live in `jobs/.studio/settings.json`.
 - Buffer's terms license the API to you for your own account. The kit never ships, collects or proxies a shared key: each person uses their own.

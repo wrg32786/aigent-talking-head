@@ -154,7 +154,7 @@ Those file paths and the Settings, Developer, Edit Config route come from the MC
 
 You do not need any API key to install, connect or open Studio. The connected terminal agent answers the Studio chat. Never ask the person to paste a key in chat.
 
-After the page is open, walk them through a free Pexels key in step 10, unless `setup_status` or `broll_providers` already shows one is set. Other optional keys, only if they later want them, go in Studio Settings under **API keys and providers**, or in the environment. They are saved on this computer in `jobs/.studio/keys.json` (gitignored, owner-only). An environment variable wins if both are set. Keys are never logged, never sent to the page and never given to you.
+After the page is open, walk them through a free Pexels key in step 10, unless `setup_status` or `broll_providers` already shows one is set. Other optional keys, only if they later want them, go in Studio under **Connectors** (the button at the top of the chat page), or in the environment. They are saved on this computer in `jobs/.studio/keys.json` (gitignored, owner-only). An environment variable wins if both are set. Keys are never logged, never sent to the page and never given to you.
 
 - After install: a free Pexels key for sharp stock B-roll (step 10). Without it, Studio can only use lower-quality public-domain clips, often 720p.
 - Optional, also for stock B-roll: a Pixabay key, on the same Settings page.
@@ -216,9 +216,9 @@ If no stock key is set:
 
 1. Tell them why, in the line above.
 2. Ask them to open https://www.pexels.com/api/ in their browser, sign in or create a free account, and get a key.
-3. Ask them to paste it in Studio: Settings, **API keys and providers**, the Pexels row, then press **Save** and **Test key**. Never ask them to paste the key in chat or in the terminal.
-4. When they say they are done, call `broll_providers` again. If Pexels is set (and Test key passed if the tool shows that), say the key is saved and Studio can search Pexels now. If it is still not set, walk them through Settings again.
-5. Mention Pixabay only as an optional extra, on the same Settings page.
+3. Ask them to paste it in Studio: press **Connectors** at the top of the chat page, find the Pexels entry, paste the key, then press **Connect** and **Test**. Never ask them to paste the key in chat or in the terminal.
+4. When they say they are done, call `broll_providers` again. If Pexels is set (and its Test passed if the tool shows that), say the key is saved and Studio can search Pexels now. If it is still not set, walk them through Connectors again.
+5. Mention Pixabay only as an optional extra, in the same Connectors list.
 
 If a B-roll search later runs with no stock key, `get_broll_research` and `search_free_library` include a `warning`. Tell them that warning in plain words and offer this same step. Do not quietly settle for public-domain 720p clips.
 

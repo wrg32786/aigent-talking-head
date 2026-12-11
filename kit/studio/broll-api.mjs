@@ -422,7 +422,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   const route = async (p, M, u, req, res) => (p.startsWith('/api/broll') || p.startsWith('/api/keys') || p.startsWith('/api/vault') ? (await handle(p, M, u, req, res)) !== false : false);
   async function handle(p, M, u, req, res) {
     const s = C.load(), q = k => u.searchParams.get(k);
-    // ---------- API keys and providers: the page sees set or not and where from, never a value ----------
+    // ---------- Connectors: the page sees set or not and where from, never a value ----------
     if (p === '/api/keys' && M === 'GET') return json(res, 200, { keys: KEYS.status(), sources: sources(), generate: { on: !!S.load().broll.generate, providers: GEN.list(S.load()) }, file: KEYS.keysPath() });
     if (p === '/api/keys' && M === 'POST') { const b = await readBody(req); KEYS.save(String(b.id || ''), b.remove ? null : b.value); return json(res, 200, { keys: KEYS.status(), sources: sources() }); }
     if (p === '/api/keys/test' && M === 'POST') { const b = await readBody(req); const r = await KEYS.test(String(b.id || ''), b.value ? { value: KEYS.byId(b.id) && KEYS.byId(b.id).pair && typeof b.value === 'object' ? `${b.value.id}:${b.value.secret}` : String(b.value) } : {}); return json(res, 200, { ...r, keys: KEYS.status() }); }
@@ -585,7 +585,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     if (p === '/api/broll/generate/estimate' && M === 'POST') { const b = await readBody(req); return json(res, 200, await GEN.estimate(b, S.load())); }
     if (p === '/api/broll/generate' && M === 'POST') {
       const b = await readBody(req), st = S.load();
-      if (!st.broll.generate) throw bad('Generating is off. Turn on "Allow generating" in Settings, API keys and providers.', 403);
+      if (!st.broll.generate) throw bad('Generating is off. Turn on "Allow generating" in More, Connectors.', 403);
       if (b.confirm !== true) throw bad('confirm: true, after showing the estimate to the user', 400);
       if (req.headers['x-studio-page'] !== '1') throw bad('Only the page can approve a generate (the agent can ask with fill_slot)', 403);
       GEN.check(b, st);

@@ -201,7 +201,7 @@ function Generate({ beat, V, done, openKeys }) {
   const p = G.providers.find(x => x.id === prov);
   useEffect(() => { setEst(null); }, [prov, kind, prompt, secs, aspect]);
   useEffect(() => { if (p && !p.kinds.includes(kind)) setKind(p.kinds[0]); }, [prov]);
-  if (!G.on) return <div className="bpanel" id="bp-generate"><p className="fine">Generating is off. Turn on Allow generating in API keys and providers. It uses your own account, shows the cost first and asks every time.</p><Button id="gen-keys" size="sm" variant="secondary" label="API keys and providers" onClick={openKeys} /></div>;
+  if (!G.on) return <div className="bpanel" id="bp-generate"><p className="fine">Generating is off. Turn on Allow generating in Connectors. It uses your own account, shows the cost first and asks every time.</p><Button id="gen-keys" size="sm" variant="secondary" label="Connectors" onClick={openKeys} /></div>;
   if (!ready.length) return <div className="bpanel" id="bp-generate"><p className="fine">Add a key for Higgsfield, Google, OpenAI, Replicate or fal first.</p><Button id="gen-keys" size="sm" variant="secondary" label="Add a key" onClick={openKeys} /></div>;
   const body = { provider: prov, kind, prompt, seconds: kind === 'video' ? +secs : undefined, aspect, beat: beat.n };
   const estimate = async () => { setBusy('est'); try { setEst(await api('/api/broll/generate/estimate', body)); } catch {} setBusy(''); };

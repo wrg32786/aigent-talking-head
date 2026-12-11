@@ -37,7 +37,7 @@ else { const b = Buffer.alloc(40e3); b.writeUInt32BE(32, 0); b.write('ftypisom',
 const BODY = readFileSync(CLIP);
 // the stock mock serves other bytes than the user's own clip: the Vault adds the same file only once (1.29.0)
 const STOCK_BODY = Buffer.concat([BODY, Buffer.alloc(16)]);
-const PEX = 'pex-test-key-123456', PIX = 'pix-test-key-654321', HF = 'hfid0001:hfsecret0001';
+const PEX = 'pex-test-key-123456', PIX = 'pix-test-key-654321', HF = 'hfid0001:hfsecret0001', HG = 'hg-test-key-24680';
 const hits = []; let mockUrl = '', hfPolls = 0;
 const jsonRes = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
 const mock = http.createServer((req, res) => {
@@ -60,11 +60,19 @@ const mock = http.createServer((req, res) => {
     if (u.pathname.startsWith('/requests/')) { hfPolls++; return jsonRes(res, 200, hfPolls < 2 ? { status: 'in_progress', request_id: 'r1' } : { status: 'completed', request_id: 'r1', video: { url: `${mockUrl}/files/hf-r1.mp4` } }); }
     let b = ''; req.on('data', d => b += d); return req.on('end', () => jsonRes(res, 200, { status: 'queued', request_id: 'r1', status_url: `${mockUrl}/requests/r1/status`, cancel_url: `${mockUrl}/requests/r1/cancel`, got: JSON.parse(b || '{}') }));
   }
+  // HeyGen (developers.heygen.com): the account read, X-Api-Key auth; a bad key is a 401
+  // round 2: a 200 that is not the account read, an error that echoes the key (encoded), and a slow answer
+  if (u.pathname === '/v3/users/me' && req.headers['x-api-key'] === 'hg-html-000') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<html><body>Sign in</body></html>'); }
+  if (u.pathname === '/v3/users/me' && String(req.headers['x-api-key']).startsWith('hg-echo')) return jsonRes(res, 500, { error: { message: 'bad key ' + encodeURIComponent(req.headers['x-api-key']) } });
+  if (u.pathname === '/v3/users/me' && req.headers['x-api-key'] === 'hg-empty-000') return jsonRes(res, 200, { data: {} });
+  if (u.pathname === '/v3/users/me' && req.headers['x-api-key'] === 'hg-array-000') return jsonRes(res, 200, { data: [] });
+  if (u.pathname === '/v3/users/me' && req.headers['x-api-key'] === 'hg-slow-000') return setTimeout(() => jsonRes(res, 200, { data: { username: 'slow' } }), 400);
+  if (u.pathname === '/v3/users/me') return req.headers['x-api-key'] === HG ? jsonRes(res, 200, { data: { username: 'tester' } }) : jsonRes(res, 401, { error: { code: 'unauthorized', message: 'Invalid or expired API key. Verify your x-api-key header.' } });
   res.writeHead(404); res.end('no');
 });
 await new Promise(r => mock.listen(0, '127.0.0.1', r)); mockUrl = `http://127.0.0.1:${mock.address().port}`;
-const BASES = { STUDIO_API_BASE_PEXELS: mockUrl, STUDIO_API_BASE_PIXABAY: mockUrl, STUDIO_API_BASE_HIGGSFIELD: mockUrl };
-Object.assign(process.env, BASES);
+const BASES = { STUDIO_API_BASE_PEXELS: mockUrl, STUDIO_API_BASE_PIXABAY: mockUrl, STUDIO_API_BASE_HIGGSFIELD: mockUrl, STUDIO_API_BASE_HEYGEN: mockUrl };
+Object.assign(process.env, BASES, { HEYGEN_API_KEY: '' });   // a HeyGen key in this computer's environment would win over the test's
 
 // a drafted job: three beats with caption words (what kit/reel.cjs --draft leaves in build/)
 const jobDir = join(ROOT, 'jobs', JOB); mkdirSync(join(jobDir, 'build'), { recursive: true });
@@ -76,7 +84,7 @@ const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), 
 let srvOut = '';
 const url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { srvOut += d; const m = srvOut.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { srvOut += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + srvOut))); });
 const req = async (path, body, headers = {}) => { const r = await fetch(url + path, { method: body !== undefined ? 'POST' : 'GET', headers: body !== undefined ? { 'content-type': 'application/json', ...headers } : headers, body: body !== undefined ? JSON.stringify(body) : undefined }); const text = await r.text(); let j = {}; try { j = JSON.parse(text); } catch {} return { status: r.status, j, text }; };
-const pageReq = (path, b) => req(path, b, { 'x-studio-page': '1', origin: url }); const noKeys = s => { for (const k of [PEX, PIX, HF, 'hfsecret0001']) assert.ok(!String(s).includes(k), 'a key leaked: ' + String(s).slice(0, 200)); };
+const pageReq = (path, b) => req(path, b, { 'x-studio-page': '1', origin: url }); const noKeys = s => { for (const k of [PEX, PIX, HF, 'hfsecret0001', HG]) assert.ok(!String(s).includes(k), 'a key leaked: ' + String(s).slice(0, 200)); };
 
 let client;
 try {
@@ -100,6 +108,26 @@ try {
     const badk = await KEYS.test('pexels', { value: 'wrong-key-000' }); assert.strictEqual(badk.ok, false); assert.ok(/not valid \(401\)/.test(badk.error)); noKeys(JSON.stringify(badk));
     const hf = await KEYS.test('higgsfield'); assert.strictEqual(hf.ok, true); assert.ok(hits.some(h => h.p === '/estimate/higgsfield-ai/soul/v2/standard'));
     KEYS.save('fal', 'fal-key-abc:def'); const fal = await KEYS.test('fal'); assert.strictEqual(fal.ok, null); assert.ok(/no documented key check/.test(fal.note)); KEYS.save('fal', null);
+    // HeyGen: nothing is called before a key is saved; then the account read with X-Api-Key; a wrong key fails plainly
+    const before = hits.length; assert.deepStrictEqual(await KEYS.test('heygen'), { ok: false, error: 'No key set.' }); assert.strictEqual(hits.length, before, 'no call without a saved key');
+    KEYS.save('heygen', HG); const hg = await KEYS.test('heygen'); assert.strictEqual(hg.ok, true, JSON.stringify(hg)); assert.strictEqual(hits.pop().p, '/v3/users/me');
+    const hgBad = await KEYS.test('heygen', { value: 'hg-wrong-000' }); assert.strictEqual(hgBad.ok, false); assert.strictEqual(hgBad.error, 'HeyGen says the key is not valid (401).'); noKeys(JSON.stringify([hg, hgBad, KEYS.status()]));
+    // a 200 that is not the account read is no proof; an error never carries the key, plain or encoded
+    const hgHtml = await KEYS.test('heygen', { value: 'hg-html-000' }); assert.deepStrictEqual(hgHtml, { ok: false, error: 'HeyGen answered, but not with your account. Check the key and try again.' });
+    for (const v of ['hg-empty-000', 'hg-array-000']) assert.deepStrictEqual(await KEYS.test('heygen', { value: v }), { ok: false, error: 'HeyGen answered, but not with your account. Check the key and try again.' }, v + ': data with no account is no proof');
+    const ECHO = 'hg-echo/+key=001', hgEcho = await KEYS.test('heygen', { value: ECHO }); assert.strictEqual(hgEcho.error, 'HeyGen answered 500.');
+    for (const s of [ECHO, encodeURIComponent(ECHO)]) assert.ok(!JSON.stringify(hgEcho).includes(s), 'the key came back: ' + JSON.stringify(hgEcho));
+    // a Test that finishes after its key was replaced is about the old key: nothing is stored against the new one
+    KEYS.save('heygen', 'hg-slow-000'); const slow = KEYS.test('heygen'); await new Promise(r => setTimeout(r, 100)); KEYS.save('heygen', HG);
+    assert.deepStrictEqual(await slow, { ok: null, note: 'The key changed while the test ran. Press Test again.' }, 'a Test of the old key answered as if about the new one');
+    assert.strictEqual(KEYS.status().find(k => k.id === 'heygen').tested, null, 'a result for the old key was stored against the new key');
+    // whose pass it is: a saved key's pass never shows for a shell key of the same provider, and a shell key's stays in memory
+    assert.strictEqual((await KEYS.test('heygen')).ok, true); assert.strictEqual(KEYS.status().find(k => k.id === 'heygen').tested.ok, true);
+    const shell = { ...process.env, HEYGEN_API_KEY: 'hg-wrong-000' };
+    assert.strictEqual(KEYS.status(shell).find(k => k.id === 'heygen').tested, null, 'the saved key' + 's pass showed for the shell key');
+    assert.strictEqual((await KEYS.test('heygen', { env: shell })).ok, false); assert.strictEqual(KEYS.status(shell).find(k => k.id === 'heygen').tested.ok, false);
+    assert.strictEqual(KEYS.status().find(k => k.id === 'heygen').tested.ok, true, 'the shell key' + 's fail reached the saved key');
+    KEYS.save('heygen', null);
     assert.strictEqual(KEYS.status().find(k => k.id === 'pexels').tested.ok, true);
   });
   await t('server: /api/keys and the session never carry a key; save, test and remove from the page', async () => {

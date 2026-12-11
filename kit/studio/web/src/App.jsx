@@ -249,7 +249,7 @@ export function App() {
           <MoreMenu id="more-open" label="More" items={[
             { id: 'more-open-video', label: 'Past videos', icon: 'film', onClick: () => setVideoMode('open') },
             { id: 'more-setup', label: 'Setup check', icon: 'check', onClick: openSetup },
-            { id: 'more-keys', label: 'API keys', icon: 'link', onClick: openKeys },
+            { id: 'more-keys', label: 'Connectors', icon: 'link', onClick: openKeys },
             { id: 'more-outputs', label: 'Outputs', hint: 'Every render', icon: 'film', onClick: () => setOutputsOpen(true) },
             narrow && { id: 'more-theme', label: theme === 'dark' ? 'Light theme' : 'Dark theme', icon: theme === 'dark' ? 'sun' : 'moon', onClick: () => setTheme(theme === 'dark' ? 'light' : 'dark') },
           ]} />

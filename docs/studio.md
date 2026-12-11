@@ -479,7 +479,7 @@ The breakdown is visual: four numbers (length, shots, BPM and energy, average sh
 
 ## Settings
 
-![Settings in a side sheet: who answers the chat, the terminal note switch, API keys and providers, and the folders with Browse](studio/settings.png)
+![Settings in a side sheet: who answers the chat, the terminal note switch, a link to Connectors, and the folders with Browse](studio/settings.png)
 
 The settings button (top right, the sliders) opens a side sheet and saves to `jobs/.studio/settings.json`, which git ignores. Environment variables win over it.
 
@@ -495,7 +495,7 @@ The settings button (top right, the sliders) opens a side sheet and saves to `jo
 
 ![Settings folder fields with Browse, Folder list, Open folder and Reset to default](studio/folder-fields.png)
 
-Each folder field (Reference downloads, Copy finished reels to, and the b-roll library folder under API keys and providers) takes a typed full path, or:
+Each folder field (Reference downloads, Copy finished reels to, and the Vault folder under Connectors) takes a typed full path, or:
 
 - **Browse** opens your computer's own folder dialog and fills in the full path: File Explorer's folder picker on Windows (PowerShell `FolderBrowserDialog`), Finder's "choose folder" on macOS (`osascript`), zenity or kdialog on Linux. A browser cannot hand a page a full path, so the local server opens the dialog.
 - **Folder list** (and Browse when there is no dialog, for example Linux without zenity or kdialog, or a computer with no screen) opens Studio's own list: quick places (Home, Desktop, Downloads, Videos, Documents, the kit folder, drives and mounted volumes), a clickable path, Up, Home, **New folder** and **Use this folder**.
@@ -509,11 +509,11 @@ What the folder list can see: folder names only, never files or what is in them,
 
 Theme (dark or light) and Glass panels (on, or solid panels for older computers) live under Look in Settings (a group in the sheet) and are saved in the browser, not in the file.
 
-### API keys and providers
+### Connectors
 
-![API keys and providers: Pexels saved on this computer and tested, other providers not set, with Get a key and Docs links](studio/broll-keys.png)
+![Connectors: Pexels saved on this computer and tested, other providers not set, with Get a key and Docs links](studio/broll-keys.png)
 
-**API keys and providers** (in Settings, and on the B-roll step) has one row per provider: Pexels and Pixabay (free stock), Higgsfield, OpenAI, Google, Replicate and fal (generate, paid on your account) and Anthropic (text: b-roll ideas and the chat). Each row says whether a key is set and where from (the environment, or saved on this computer), never a character of it. Paste a key and **Save**, **Test key** (one documented, free call: Pexels and Pixabay search one result, Higgsfield asks a free estimate, OpenAI, Anthropic and Google list models, Replicate reads the account; fal documents no check, so it says so), **Remove**, or follow **Get a key** and **Docs**.
+**Connectors** (the button at the top of the chat page; in the classic page, More, Connectors, also linked from Settings and the B-roll step) has one entry per provider: Pexels and Pixabay (free stock), Higgsfield, OpenAI, Google, Replicate and fal (generate, paid on your account) and Anthropic (text: b-roll ideas and the chat). Each entry says Not connected, Key saved (until a Test passes), Connected or Needs attention, and where the key is from (the environment, or saved on this computer), never a character of it. Paste a key and **Connect**, then **Test** (one documented, free call: Pexels and Pixabay search one result, Higgsfield asks a free estimate, OpenAI, Anthropic and Google list models, Replicate reads the account; fal documents no check, so it says so), **Remove**, or follow **Get a key** and **Docs**.
 
 Keys are saved in `jobs/.studio/keys.json` (next to the session, `STUDIO_DIR` moves it), written owner-only (chmod 600), in a folder git ignores. A key in the environment wins: `PEXELS_API_KEY`, `PIXABAY_API_KEY`, `HF_API_KEY_ID` and `HF_API_KEY_SECRET`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` or `GOOGLE_API_KEY`, `REPLICATE_API_TOKEN`, `FAL_KEY`. Keys are never logged, never sent to the page and never given to your agent: `broll_providers` says only set or not and where from. A saved OpenAI or Anthropic key also answers the Studio chat. The sheet also lists which b-roll sources are on, the **Allow generating** switch with a model per provider, and the b-roll library folder.
 
@@ -702,13 +702,13 @@ One place for everything you own or may show: files, pictures and saved links. I
 
 **Free footage from free libraries (B-roll brain, on by default).** A story, claim, hook or question line that the brain gave a built-in card can get a real picture or clip instead. The order per shot is your Vault, then free libraries, then the built-in card, so a draft is never empty. With an agent connected, Studio asks it once and waits for nothing (`get_broll_research`, `search_free_library`, `use_found_asset`); with none, Studio searches by itself: Wikimedia Commons, National Park Service films, NASA and Openverse need no key, Pixabay and Pexels use your own. A real clip comes first, searched for the whole phrase and then for fewer of its words ("bull elk bugling", "elk bugling", "elk"); a photo only when no library has a clip. A find is placed only when two words of the search are in its title or tags (one in the title), it does not name people, and the library's own answer gives a license we use: CC0, public domain, CC BY, NASA, Pixabay or Pexels. BY-SA, NC, ND and unknown are refused. Studio's own search stops after 8 shots or 90 s a draft, and 20 s a shot. What leaves your computer is the search words (a few nouns from the line) to the library searched, nothing else. To turn Studio's own search off, set `brain.autoSearch` to false (`POST /api/settings { brain: { autoSearch: false } }`); offline it is skipped at once. `credits.txt` in the job folder has one line per find, and a "Credit required when you post" block for CC BY finds that the publish kit also puts in the post copy; `credits.json` has the same facts.
 
-**Where it lives:** `vault/` in the kit by default (git ignores it), or **Vault folder** in API keys and providers, or `STUDIO_VAULT` (`STUDIO_BROLL_LIBRARY` still works). The index is `vault.json`; each item has its own folder under `items/` with `item.json` beside its files. A backup is a copy of the folder. Nothing in it is uploaded anywhere.
+**Where it lives:** `vault/` in the kit by default (git ignores it), or **Vault folder** in Connectors, or `STUDIO_VAULT` (`STUDIO_BROLL_LIBRARY` still works). The index is `vault.json`; each item has its own folder under `items/` with `item.json` beside its files. A backup is a copy of the folder. Nothing in it is uploaded anywhere.
 
 Not in this release: search by meaning with a local picture model, matching your own face, downloading videos from social sites, watched folders, Refresh for old captures, Capture with me for signed in pages, and generation in the picking order. They are planned in [docs/specs/broll-sourcing.md](specs/broll-sourcing.md).
 
 ### Generate
 
-Off by default. Turn on **Allow generating** in API keys and providers and add a provider key. **Estimate cost** shows the price (from the provider when it says, else a stated rule), and the clip is only made after you click **Generate for $X**. It runs in the background and lands on the beat. Your agent can only ask: `fill_slot` with `generate` adds an ask to the step with the estimate, for you to approve or decline. Generated pictures become a short clip with a slow push in.
+Off by default. Turn on **Allow generating** in Connectors and add a provider key. **Estimate cost** shows the price (from the provider when it says, else a stated rule), and the clip is only made after you click **Generate for $X**. It runs in the background and lands on the beat. Your agent can only ask: `fill_slot` with `generate` adds an ask to the step with the estimate, for you to approve or decline. Generated pictures become a short clip with a slow push in.
 
 | Provider | Makes | Status |
 |---|---|---|
