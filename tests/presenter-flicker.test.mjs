@@ -74,6 +74,12 @@ nodeTest('a flickering title counts too: two blinks from its first blink, so a t
   assert.deepEqual(FX.flashes(job, at(1.5)).filter(x => /title/.test(x.what)).map(x => [x.at, x.n]), [[1.38, 2], [8.38, 2]], 'the first and the last title (it flickers by default), each at its first blink (start + 9/24 s), two blinks; the middle one never');
   assert.throws(() => FX.write(job, at(1.5)), /4 flashes within one second \(the title "If you run a" flicker at 1\.38s \(2\), presenter-flicker at 1\.5s \(2\)\)/);
   assert.equal(FX.tooManyFlashes(job, at(2.5)), null, 'more than a second after the first blink: two and two');
+  // the count reads the renderer's own decision (look.words.titles from the full captions.js): a reference-look draft turns the job's flicker
+  // off (titleFlicker: false), so nothing flickers and nothing counts; a job that turns it on counts its first and last title (Titus, PR 213 F1)
+  const caps = o => writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ ...o, flips: [{ start: 1, end: 2.5, mode: R.TITLE_MODE, text: 'If you run a' }, { start: 5, end: 6, mode: R.TITLE_MODE, text: 'the end' }] }) + ';\n');
+  caps({ titleFlicker: false }); assert.deepEqual(FX.flashes(job, at(1.5)).filter(x => /title/.test(x.what)), [], 'a reference look: no flicker drawn, none counted');
+  assert.equal(FX.tooManyFlashes(job, at(1.5)), null);
+  caps({ authoredPlan: true, titleFlicker: true }); assert.deepEqual(FX.flashes(job, at(1.5)).filter(x => /title/.test(x.what)).map(x => x.at), [1.38, 5.38], 'turned on for the job: both counted');
 });
 
 nodeTest('placed more than once, the flicker plays at every placement, and it is never a row of the panel (Pheme 12-11: take 1 had three, only the last drew)', { skip: (!PY && 'no Python with numpy, OpenCV and Pillow') || (!FF && 'no ffmpeg') }, t => {
