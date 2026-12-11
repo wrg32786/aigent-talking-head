@@ -137,6 +137,11 @@ try {
     await pg.reload(); await pg.waitForSelector('.brow .fr');
     assert.ok(Math.abs(await pg.$eval('.brow .fr', f => f.getBoundingClientRect().width) - 200) < 1, 'the size is kept after a reload');
     assert.strictEqual(await pg.$eval('#sbsize', i => i.value), '200');
+    // a mouse drag leaves the focus on the slider: the Board must still redraw after it, and give the slider its focus back
+    await pg.locator('#sbsize').scrollIntoViewIfNeeded(); const sb = await pg.$eval('#sbsize', i => { const r = i.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    await pg.mouse.move(sb[0], sb[1]); await pg.mouse.down(); await pg.mouse.move(sb[0] + 12, sb[1]); await pg.mouse.up();
+    assert.strictEqual(await pg.evaluate(() => document.activeElement.id), 'sbsize', 'a mouse drag leaves the slider focused');
+    assert.deepStrictEqual(await pg.evaluate(async () => { document.querySelector('.brow').dataset.mark = '1'; drawnPane.h = ''; await draw(); return [!!document.querySelector('.brow[data-mark]'), document.activeElement.id]; }), [false, 'sbsize'], 'redrawn, the slider focused');
     const n = await pg.$$eval('.brow .fr img', x => x.length); assert.ok(n >= 2, 'frames on the board: ' + n);
     await pg.hover('.brow .fr >> nth=1'); await pg.click('.brow .fr >> nth=1 >> .big');
     await pg.waitForSelector('#bigf img'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame 2 of ${n}`));
