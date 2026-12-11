@@ -23,21 +23,28 @@ const empty = () => ({ version: 1, ready: {}, notes: [] });
 export function read(root, job) { try { const d = JSON.parse(readFileSync(fileOf(root, job), 'utf8')); return { ...empty(), ...d, ready: d.ready || {}, notes: d.notes || [] }; } catch { return empty(); } }
 function save(root, job, d) { const f = fileOf(root, job); mkdirSync(dirname(f), { recursive: true }); const t = f + '.tmp'; writeFileSync(t, JSON.stringify(d, null, 1)); renameSync(t, f); return d; }
 
-// what the person looks at on a card, nothing else (not thumbnails, not wps): a change here changes the card
+// what the person looks at on a card, nothing else (not thumbnails, not wps): a change here changes the card.
+// A sign-off says "this card's own content is right" (Titus, PR 192 round 2). What the card prints from its beat (plan, skill, source, why,
+// sense, a placement with no matching draft event) and what plays in its seconds (own, kit/studio/storyboard.mjs) reopen it. The look and
+// sound of the whole video (draft style, the music bed, its file, volume or beat sync; pace only through the cut it changes) and times or
+// lists that show nothing (the plan's time, the board revision, the draft's finish time, the plan's look and skill lists, the references)
+// reopen no card: a plan resubmit that changes 2 cards reopens those 2 (Will 12-10: all 19 sign-offs reopened)
+const hashOf = o => createHash('sha1').update(JSON.stringify(o)).digest('hex').slice(0, 12);
+const shown = c => ({
+  n: c.n, start: r2(c.start), end: r2(c.end), said: c.said || '', cutIn: c.cutIn || null,
+  titles: (c.titles || []).map(x => [x.text, r2(x.at), x.entrance || null, ...['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => x[k] != null).map(k => `${k} ${x[k]}`)]),
+  graphics: (c.graphics || []).map(x => [x.kind, x.text || null, r2(x.at)]),
+  broll: (c.broll || []).map(x => [x.name, x.place, r2(x.at), r2(x.seconds)]),
+  effects: (c.effects || []).map(x => [x.id, r2(x.at), r2(x.seconds)]),
+  extras: (c.extras || []).map(x => [x.kind, x.text || null, r2(x.at), r2(x.seconds)]),
+});
 export function cardFp(c) {
-  const pick = {
-    // the card's own plan, never the board-wide revision: a plan resubmit that changes 2 cards reopens those 2, not all
-    // of them (Will 12-10: 19 sign-offs reopened for a 2-card change)
-    ...(gated() ? {} : { plain: c.plain || null, choices: c.choices || [], placements: c.placements || [], events: c.events, captions: c.captions, cuts: c.cuts }),
-    n: c.n, start: r2(c.start), end: r2(c.end), said: c.said || '', cutIn: c.cutIn || null,
-    titles: (c.titles || []).map(x => [x.text, r2(x.at), x.entrance || null, ...['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => x[k] != null).map(k => `${k} ${x[k]}`)]),
-    graphics: (c.graphics || []).map(x => [x.kind, x.text || null, r2(x.at)]),
-    broll: (c.broll || []).map(x => [x.name, x.place, r2(x.at), r2(x.seconds)]),
-    effects: (c.effects || []).map(x => [x.id, r2(x.at), r2(x.seconds)]),
-    extras: (c.extras || []).map(x => [x.kind, x.text || null, r2(x.at), r2(x.seconds)]),
-  };
-  return createHash('sha1').update(JSON.stringify(pick)).digest('hex').slice(0, 12);
+  return hashOf({ ...(gated() ? {} : { plain: c.plain || null, choices: c.choices || [], placements: c.placements || [], credit: [c.skill ?? null, c.source ?? null, c.why ?? null],
+    sense: c.sense || null, unmatched: c.unmatchedPlacements || [], own: c.own || null, events: c.events, captions: c.captions, cuts: c.cuts }), ...shown(c) });
 }
+// the fingerprint before PR 192, with the board-wide revision: a sign-off stored with it stays signed while the card is as it was then, and is
+// stored again with cardFp, so the pull that ends the 19 reopened cards does not reopen them once more
+const oldFp = c => hashOf({ revision: c.revision, events: c.events, captions: c.captions, cuts: c.cuts, ...shown(c) });
 
 const idOf = p => [p.check, ...(p.words || [])].join(' ').toLowerCase();
 // what nobody can read on a card, without what the person said is fine as it is
@@ -66,18 +73,21 @@ const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')
 
 // [{ n, ready, why }] for the cards of a storyboard (board.cards). text: what nobody can read on it
 export function status(root, job, cards) {
-  const d = read(root, job);
-  return (cards || []).map(c => {
+  const d = read(root, job); let carried = false;
+  const st = (cards || []).map(c => {
     const r = d.ready[String(c.n)], fp = cardFp(c), text = unreadable(d, c);
     if (gated() && text.length) return { n: c.n, ready: false, why: text.map(p => `${clock(p.at)} ${p.what}`).join('; '), text };
     // nothing is ready while the text check runs. Where it cannot run, the card says so and the person's own look decides
     if (gated() && gateOn() && c.unchecked && !(r && c.unchecked.failed)) return { n: c.n, ready: false, why: c.unchecked.why };
     if (!r) return { n: c.n, ready: false, why: 'not checked yet' };
+    if (r.fp !== fp && !gated() && r.fp === oldFp(c)) { r.fp = fp; carried = true; }
     if (r.fp !== fp) return { n: c.n, ready: false, why: 'changed since you checked it' };
     const open = d.notes.filter(x => +x.n === +c.n && x.at > r.at);
     if (open.length) return { n: c.n, ready: false, why: 'you wrote under it after checking it' };
     return { n: c.n, ready: true, why: null, at: r.at };
   });
+  if (carried) save(root, job, d);
+  return st;
 }
 // the open notes (a question or an edit the person sent under a card that nothing has checked since)
 export function openNotes(root, job) { const d = read(root, job); return d.notes.filter(x => { const r = d.ready[String(x.n)]; return !r || x.at > r.at; }); }
