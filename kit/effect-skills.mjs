@@ -1,4 +1,4 @@
-// The effect skills: one small markdown file for each of the 51 effects (effects/catalog.json) and the 20 spoken effects
+// The effect skills: one small markdown file for each of the 51 effects (effects/catalog.json) and the 21 spoken effects
 // (kit/spoken-fx.json), and the skill index the chat agent reads to know what fires when. Made from the catalogs and their
 // "use" blocks, so edit those and run this again.
 //   npm run effects:skills             writes skills/aigent-studio/effects/*.md, beats/*.md (kit/beat-hints.json: what fires by itself

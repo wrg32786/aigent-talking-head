@@ -12,9 +12,10 @@ const SF = createRequire(import.meta.url)('../kit/spoken-fx.cjs');
 const DIR = mkdtempSync(join(tmpdir(), 'spoken-fx-test-'));
 test.after(() => rmSync(DIR, { recursive: true, force: true }));
 
-test('the catalog lists the 20 and the extras', () => {
+test('the catalog lists the 21 and the extras; the 20 said by name, and the presenter flicker placed where the editor chooses', () => {
   const c = SF.catalog();
-  assert.equal(c.effects.length, 20);
+  assert.equal(c.effects.length, 21);
+  assert.deepEqual(c.effects.filter(e => e.said === false).map(e => e.id), ['presenter-flicker']);
   assert.deepEqual(Object.keys(c.effects[0]), ['id', 'name', 'aliases', 'does', 'seconds', 'fullscreen']);
   assert.deepEqual(c.extras.map(x => x.id), ['panel', 'intro-title', 'cta']);
 });
@@ -105,7 +106,7 @@ test('suggest: plain talk fires nothing, and the last effect stops at the end of
 });
 
 // Lining names up on speech pieces. Fake pieces, 0.9 s long with the sound 0.2 s in, unless given.
-const IDS = SF.catalog().effects.map(e => e.id);
+const IDS = SF.catalog().effects.filter(e => e.said !== false).map(e => e.id); // the names that are said
 const PC = (start, len = 0.9) => ({ start, end: +(start + len).toFixed(2), onset: +(start + 0.2).toFixed(2) });
 const FOUR = ['cursor-grab', 'clone-line', 'color-flip', 'halo-ring'];
 

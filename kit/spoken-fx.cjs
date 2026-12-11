@@ -1,4 +1,5 @@
-// Spoken effects: the 20 named effects of kit/spoken-fx.json, each placed at the moment the person says its name.
+// Spoken effects: the 21 effects of kit/spoken-fx.json. 20 are placed at the moment the person says their name; one, said: false (the
+// presenter flicker), is placed where the editor chooses, so finding names (suggest, align) leaves it out.
 // The plan is jobs/<job>/spoken-fx.json, seconds on the OUTPUT clock of the reel (get_storyboard cards, reel-vN.mp4):
 //   { effects: [{ id, start, end }], panel: { title, items?, cta? } | null,
 //     intro: { start, end, text, line2?, accent? } | null,
@@ -9,19 +10,19 @@
 // When the effects pass (kit/fx.cjs) already made reel-fx-vN.mp4 for that reel, the spoken effects go on top of it.
 'use strict';
 const fs = require('fs'), path = require('path');
-const SP = require('./spoken.cjs');
+const SP = require('./spoken.cjs'), R = require('./rules.cjs'), LK = require('./look.cjs');
 
 const KIT = __dirname, ROOT = path.dirname(KIT);
 const PY = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'); // as kit/fx.cjs
 const CAT = JSON.parse(fs.readFileSync(path.join(KIT, 'spoken-fx.json'), 'utf8'));
-const BY = Object.fromEntries(CAT.effects.map(e => [e.id, e]));
+const BY = Object.fromEntries(CAT.effects.map(e => [e.id, e])), NAMED = CAT.effects.filter(e => e.said !== false);
 const EMPTY = () => ({ effects: [], panel: null, intro: null, cta: null });
 const fileOf = jobDir => path.join(jobDir, 'spoken-fx.json');
 const r2 = x => +(+x).toFixed(2);
 const sec = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 // what list_spoken_effects returns
-const catalog = () => ({ effects: CAT.effects.map(e => ({ id: e.id, name: e.name, aliases: e.aliases, does: e.does, seconds: e.seconds, fullscreen: !!e.fullscreen })), extras: CAT.extras });
+const catalog = () => ({ effects: CAT.effects.map(e => ({ id: e.id, name: e.name, aliases: e.aliases, does: e.does, seconds: e.seconds, fullscreen: !!e.fullscreen, ...(e.said === false ? { said: false } : {}) })), extras: CAT.extras });
 
 // -> { errs: [plain lines], plan: the clean shape }
 function validate(x) {
@@ -52,6 +53,12 @@ function validate(x) {
   }
   out.effects.sort((a, b) => a.start - b.start);
   out.effects.forEach((e, i) => { const p = out.effects[i - 1]; if (p && e.start < p.end) errs.push(`effects: ${e.id} at ${e.start}s starts before ${p.id} ends (${p.end}s); two effects cannot overlap`); });
+  // the presenter flicker is four frames (0.17 s at 24 fps), and a second at least from the next one: one flicker is up to five changes over a
+  // quarter of the picture or more, so two closer than that would pass three flashes a second, the photosensitivity limit (WCAG 2.3.1)
+  const flicks = out.effects.filter(e => e.id === 'presenter-flicker');
+  flicks.forEach((e, i) => { const at = `presenter-flicker at ${e.start}s`, d = r2(e.end - e.start), p = flicks[i - 1];
+    if (d < 0.17) errs.push(`${at}: four frames at least (0.17 s)`); else if (d > 0.5) errs.push(`${at}: four frames, 0.5 s at most`);
+    if (p && e.start - p.end < 1) errs.push(`${at} starts ${r2(e.start - p.end)} s after the one before: a second at least, so there are never more than three flashes a second`); });
 
   if (x.panel != null) { const e = x.panel, o = {};
     if (!obj(e)) errs.push('panel must be { title, items, cta } or null');
@@ -79,9 +86,36 @@ function read(jobDir) {
   if (v.errs.length) throw new Error('spoken-fx.json problems:\n- ' + v.errs.join('\n- '));
   return v.plan;
 }
+// ---------- three flashes a second at most, across every effect (WCAG 2.3.1; Titus 12-11: the ads are public) ----------
+// A flash is a large-area brightness swing up and back. What makes one, on the output clock: the spoken effects that flash (the presenter
+// flicker is two, its two negatives between empty rooms; comic hit one), the cuts that dip to white or black, burn or tile over the picture
+// (kit/transitions.json: flash, dip-white, dip, dip-black, film-burn, checkerboard), and a scene that is a flash (the White flash scene of
+// kit/scenes.cjs, or one made from a reference with flash or strobe in its name). Counted where spoken effects are saved and rendered.
+// shortcut: a made scene is known by its name only, and a reel with no spoken effects is not counted here; a measured count on the rendered
+// frames (Pheme's flashcheck.py, ported) would see every flash
+const FLASH_FX = { 'presenter-flicker': 2, 'comic-hit': 1 }, FLASH_CUTS = ['flash', 'dip-white', 'dip', 'dip-black', 'film-burn', 'checkerboard'], FLASH_SCENE = /flash|strobe/i;
+// every flash of the job with this plan: [{ at, n, what }], from the plan and the draft (build/cut.json, build/captions.js, as kit/look.cjs reads them)
+function flashes(jobDir, plan) {
+  const out = (plan.effects || []).filter(e => FLASH_FX[e.id]).map(e => ({ at: e.start, n: FLASH_FX[e.id], what: `${e.id} at ${e.start}s` })), build = path.join(jobDir, 'build');
+  if (fs.existsSync(path.join(build, 'cut.json'))) {
+    const { look, cut, caps } = LK.open(build);
+    R.timeline(cut).segs.forEach((x, i) => { const c = (look.shots[i] || {}).transition; if (i && FLASH_CUTS.includes(c)) out.push({ at: r2(x.start), n: 1, what: `a ${c} cut at ${r2(x.start)}s` }); });
+    (cut.inserts || []).forEach((x, i) => { if (!x || x.skip) return; const l = look.inserts[i] || {};
+      for (const [c, at] of [[l.cutIn, +x.at], [l.cutOut, +x.at + +x.dur]]) if (c && FLASH_CUTS.includes(c.transition)) out.push({ at: r2(at), n: 1, what: `a ${c.transition} on B-roll at ${r2(at)}s` }); });
+    for (const f of caps.flips || []) if (f.mode === 39 && FLASH_SCENE.test(f.scene || '')) out.push({ at: r2(f.start), n: 1, what: `the ${f.scene} scene at ${r2(f.start)}s` });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+// a line when some second has more than three flashes (the second that starts at a flash and holds the most), else null
+function tooManyFlashes(jobDir, plan) {
+  const list = flashes(jobDir, plan); let worst = { n: 0, w: [] };
+  for (const a of list) { const w = list.filter(b => b.at >= a.at && b.at < a.at + 1), n = w.reduce((s, b) => s + b.n, 0); if (n > worst.n) worst = { n, w }; }
+  return worst.n > 3 ? `${worst.n} flashes within one second (${worst.w.map(x => x.what + (x.n > 1 ? ` (${x.n})` : '')).join(', ')}): three at most, the photosensitivity limit (WCAG 2.3.1). Move one a second or more away, or take one out.` : null;
+}
 function write(jobDir, x) {
   const v = validate(x);
   if (v.errs.length) throw new Error('spoken effects refused:\n- ' + v.errs.join('\n- '));
+  const many = tooManyFlashes(jobDir, v.plan); if (many) throw new Error('spoken effects refused:\n- ' + many);
   fs.writeFileSync(fileOf(jobDir), JSON.stringify(v.plan, null, 1) + '\n');
   return v.plan;
 }
@@ -136,7 +170,7 @@ function words(jobDir) {
 function suggest(wordList, total) {
   const ws = (wordList || []).map(w => ({ ...w, k: SP.tokens(w.word).join('') })).filter(w => w.k);
   const cands = [];
-  for (const e of CAT.effects) {
+  for (const e of NAMED) {
     const nameK = SP.tokens(e.name).join('');
     for (const p of new Set([e.name, ...(e.aliases || [])].map(a => SP.tokens(a).join(' ')))) {
       const toks = p.split(' '), want = toks.join('');
@@ -162,7 +196,7 @@ function suggest(wordList, total) {
   const suggestions = picked.map((c, j) => ({ id: c.e.id, name: c.e.name, start: starts[j],
     end: r2(Math.min(starts[j] + c.e.seconds[1], j + 1 < picked.length ? starts[j + 1] : Infinity, total > starts[j] ? total : Infinity)),
     confidence: c.confidence, heard: c.heard, how: c.how })).filter(s => s.end > s.start);
-  return { suggestions, notFound: CAT.effects.filter(e => !suggestions.some(s => s.id === e.id)).map(e => ({ id: e.id, name: e.name })) };
+  return { suggestions, notFound: NAMED.filter(e => !suggestions.some(s => s.id === e.id)).map(e => ({ id: e.id, name: e.name })) };
 }
 
 // The ordered names lined up on the speech pieces (one piece per spoken name in a rapid list), for the names the
@@ -177,13 +211,13 @@ function suggest(wordList, total) {
 //      alsoSpoken: [{ start, end, text, words: [[start, "word"]] }] the stretches of pieces no name took (intro, CTA) }
 function align(wordList, total, pcs, order) {
   const base = suggest(wordList, total);
-  const ids = order && order.length ? order : CAT.effects.map(e => e.id);
+  const ids = order && order.length ? order : NAMED.map(e => e.id);
   const bad = ids.find(id => !BY[id]); if (bad !== undefined) throw new Error(`order: unknown effect "${bad}" (list_spoken_effects has the ids)`);
   if (new Set(ids).size !== ids.length) throw new Error('order: an effect is listed twice');
   const P = (pcs || []).slice().sort((a, b) => a.onset - b.onset), N = ids.length;
   if (!P.length) return { suggestions: base.suggestions.map(s => ({ ...s, source: 'heard' })), notFound: base.notFound, alsoSpoken: [] };
 
-  const nameWords = new Set(CAT.effects.flatMap(e => [e.name, ...(e.aliases || [])].flatMap(a => SP.tokens(a))));
+  const nameWords = new Set(NAMED.flatMap(e => [e.name, ...(e.aliases || [])].flatMap(a => SP.tokens(a))));
   const wordsIn = (a, b) => (wordList || []).filter(w => { const m = (w.start + w.end) / 2; return m >= a && m < b; });
   const speech = P.map(p => wordsIn(p.start, p.end).filter(w => SP.tokens(w.word).some(t => !nameWords.has(t))).length >= 3);
   // anchors: the piece whose sound starts nearest the heard name
@@ -231,7 +265,7 @@ function spokenWords(jobDir, { order, align: on = true, provider } = {}) {
   return { seconds: w.seconds, words: w.words.map(x => [x.start, x.end, x.word]), ...align(w.words, w.seconds, pcs, order), ...(note ? { note } : {}) };
 }
 
-module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords };
+module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords, flashes, tooManyFlashes };
 
 if (require.main === module) {
   const { execFileSync } = require('child_process');
@@ -241,6 +275,7 @@ if (require.main === module) {
   const job = path.join(ROOT, 'jobs', name);
   let plan; try { plan = read(job); } catch (e) { die(e.message); }
   if (!plan || !plan.effects.length) die(`No spoken effects are set for ${name} (jobs/${name}/spoken-fx.json). Place them with set_spoken_effects first.`);
+  { const many = tooManyFlashes(job, plan); if (many) die(`The spoken effects were not drawn: ${many}`); } // the draft may have changed since they were placed
   const vs = fs.existsSync(job) ? fs.readdirSync(job).map(f => +(f.match(/^reel-v(\d+)\.mp4$/) || [0, 0])[1]).filter(Boolean) : [];
   const v = opt('v') ? +opt('v') : Math.max(0, ...vs);
   if (!v || !vs.includes(v)) die(opt('v') ? `There is no jobs/${name}/reel-v${opt('v')}.mp4.` : `Render the reel first: there is no jobs/${name}/reel-vN.mp4 yet.`);

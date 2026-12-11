@@ -1,0 +1,80 @@
+// The presenter flicker (spoken effect presenter-flicker; kit/spoken-fx.json, kit/spoken_fx/effects.py fx21, checked in kit/spoken-fx.cjs):
+// for four frames from its start the person is gone (the clean plate where they were), in negative, gone, in negative, then back, and the
+// room never changes. Will 12-11 (board row f8be8357; Studio reference 11, kalylsfilms, 22.18 to 22.34 s), ported from Pheme's shutter.py
+// (12-04: a negative inside the person mask) and the 11-25 Studio ad's flick (Will 11-26: the flicker stays in the presenter).
+// The plan check needs nothing; the drawing needs Python with numpy, OpenCV and Pillow (the effects venv, or the CI smoke job's), and is
+// skipped without one. Every flashing effect counts toward three a second (Titus 12-11): the flicker two, a white or black dip cut and a flash
+// scene one each, refused when the plan is saved and again before it is drawn.
+// Run: node --test tests/presenter-flicker.test.mjs
+import nodeTest from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), FX = createRequire(import.meta.url)('../kit/spoken-fx.cjs');
+const PY = [process.env.PYTHON, join(ROOT, 'effects', '.venv', 'Scripts', 'python.exe'), join(ROOT, 'effects', '.venv', 'bin', 'python'), 'python3', 'python']
+  .filter(Boolean).find(p => spawnSync(p, ['-c', 'import numpy, cv2, PIL'], { stdio: 'ignore' }).status === 0);
+const FF = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
+const errs = effects => FX.validate({ effects }).errs.join(' | ');
+
+nodeTest('the plan: four frames at least, and a second at least between two flickers (no more than three flashes a second)', () => {
+  assert.equal(errs([{ id: 'presenter-flicker', start: 2, end: 2.2 }]), '', 'one flicker of 0.2 s');
+  assert.match(errs([{ id: 'presenter-flicker', start: 2, end: 2.1 }]), /presenter-flicker at 2s: four frames at least \(0\.17 s\)/);
+  assert.match(errs([{ id: 'presenter-flicker', start: 2, end: 2.9 }]), /presenter-flicker at 2s: four frames, 0\.5 s at most/);
+  assert.match(errs([{ id: 'presenter-flicker', start: 2, end: 2.2 }, { id: 'presenter-flicker', start: 2.8, end: 3 }]), /presenter-flicker at 2\.8s starts 0\.6 s after the one before: a second at least, so there are never more than three flashes a second/);
+  assert.equal(errs([{ id: 'presenter-flicker', start: 2, end: 2.2 }, { id: 'presenter-flicker', start: 3.2, end: 3.4 }, { id: 'presenter-flicker', start: 9, end: 9.2 }]), '', 'three flash spots a second or more apart, as take 1 has');
+  assert.ok(FX.catalog().effects.some(e => e.id === 'presenter-flicker' && e.name === 'Presenter flicker'), 'in the list the agent reads (list_spoken_effects)');
+});
+
+nodeTest('the drawing: gone, negative, gone, negative, then back, inside the person only; the room never changes', { skip: (!PY && 'no Python with numpy, OpenCV and Pillow') || (!FF && 'no ffmpeg') }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'presenter-flicker-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, 'plan.json'), JSON.stringify({ effects: [{ id: 'presenter-flicker', start: 2, end: 2.2 }] }));
+  // a room in one grey, a person in a block of another colour, a plate of a third colour so the gone frames can be told apart. effects.py
+  // reads its fps from the video, so a small one at 24 fps stands in; the frames themselves are handed to frame() as the renderer does
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=black:s=64x64:r=24', '-frames:v', '80', '-pix_fmt', 'yuv420p', join(dir, 'src.mp4')]);
+  const py = `
+import os, sys, json, numpy as np, cv2
+W, H = 1080, 1920
+work = sys.argv[1]
+m = np.zeros((H // 4, W // 4), np.uint8); m[120:400, 80:190] = 255
+np.save(os.path.join(work, 'masks.npy'), np.repeat(m[None], 80, 0)); np.save(os.path.join(work, 'faces.npy'), np.zeros((80, 4), np.float32))
+cv2.imwrite(os.path.join(work, 'plate.png'), np.full((H, W, 3), (90, 160, 40), np.uint8))  # BGR on disk: (40, 160, 90) as effects.py reads it
+os.environ.update(SPOKEN_FX_WORK=work, SPOKEN_FX_SRC=os.path.join(work, 'src.mp4'), SPOKEN_FX_PLAN=os.path.join(work, 'plan.json'))
+sys.path.insert(0, ${JSON.stringify(join(ROOT, 'kit', 'spoken_fx'))}); import effects as E
+fr = np.full((H, W, 3), 128, np.uint8); fr[480:1600, 320:760] = (200, 60, 30)
+inside, room = (1000, 540), (100, 900)
+out = {}
+for i in range(int(round(2 * E.FPS)) - 1, int(round(2 * E.FPS)) + 6):
+    o = E.frame(fr.copy(), i); out[i - int(round(2 * E.FPS))] = [o[inside].tolist(), o[room].tolist()]
+assert E.FPS == 24, E.FPS
+print(json.dumps(out))`;
+  writeFileSync(join(dir, 'draw.py'), py);
+  const r = spawnSync(PY, [join(dir, 'draw.py'), dir], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr.slice(-800));
+  const got = JSON.parse(r.stdout.trim().split('\n').pop()), person = [200, 60, 30], plate = [40, 160, 90], negative = person.map(v => 255 - v), grey = [128, 128, 128];
+  assert.deepEqual(Object.fromEntries(Object.entries(got).map(([j, [a]]) => [j, a])), { '-1': person, 0: plate, 1: negative, 2: plate, 3: negative, 4: person, 5: person },
+    'the frame before, then gone, negative, gone, negative, then the person again');
+  assert.ok(Object.values(got).every(([, b]) => b.join() === grey.join()), 'the room never changes');
+});
+
+nodeTest('three flashes a second at most across every effect: the flicker (two), a white or black dip cut, a flash scene (Titus 12-11: the ads are public)', t => {
+  const job = mkdtempSync(join(tmpdir(), 'presenter-flicker-job-')); t.after(() => rmSync(job, { recursive: true, force: true }));
+  const build = join(job, 'build'); mkdirSync(build, { recursive: true });
+  // a draft of two shots, the second cut in with a white flash at 2.5 s, and a camera-flash scene made from a reference at 2.1 s
+  writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 2.5 }, { file: 'a.mp4', in: 2.5, out: 9, transition: 'flash' }] }));
+  writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 2.1, end: 2.5, mode: 39, scene: 'ref-camera-flash-white-3b71ac', text: '' }] }) + ';\n');
+  const flicker = start => ({ effects: [{ id: 'presenter-flicker', start, end: start + 0.2 }] });
+  assert.throws(() => FX.write(job, flicker(2)), /4 flashes within one second \(presenter-flicker at 2s \(2\), the ref-camera-flash-white-3b71ac scene at 2\.1s, a flash cut at 2\.5s\): three at most, the photosensitivity limit \(WCAG 2\.3\.1\)/);
+  assert.ok(!existsSync(FX.fileOf(job)), 'nothing was saved');
+  assert.deepEqual(FX.flashes(job, flicker(2)).map(x => [x.at, x.n]), [[2, 2], [2.1, 1], [2.5, 1]], 'the flicker counts two, the scene and the cut one each');
+  assert.equal(FX.tooManyFlashes(job, flicker(4)), null, 'a second or more away: the scene and the cut are two in their second, the flicker two in its own');
+  FX.write(job, flicker(4)); assert.ok(existsSync(FX.fileOf(job)), 'saved');
+  // the draft changes after the plan was saved: a dip to black at 4.3 s and the flash scene at 4.5 s, in the flicker's second
+  writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 4.3 }, { file: 'a.mp4', in: 4.3, out: 9, transition: 'dip-black' }] }));
+  writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 4.5, end: 4.9, mode: 39, scene: 'ref-camera-flash-white-3b71ac', text: '' }] }) + ';\n');
+  assert.match(FX.tooManyFlashes(job, FX.read(job)), /^4 flashes within one second \(presenter-flicker at 4s \(2\), a dip-black cut at 4\.3s, the ref-camera-flash-white-3b71ac scene at 4\.5s\)/, 'counted again before the effects are drawn (kit/spoken-fx.cjs --name)');
+});

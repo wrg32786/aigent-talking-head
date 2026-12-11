@@ -550,6 +550,36 @@
     "avoid": "A handheld take, or no empty-room clip: the chair is then a guess. A rough cut-out. A line that goes on after it. Once a reel.",
     "example": "On \"and that was my last day there\", the speaker crumbles into dust on \"last\"."
    }
+  },
+  {
+   "id": "presenter-flicker",
+   "name": "Presenter flicker",
+   "said": false,
+   "aliases": [
+    "presenter flicker",
+    "flicker me"
+   ],
+   "does": "You flicker for four frames: gone, in negative, gone, in negative, then back. The room stays still.",
+   "uses": [
+    "cut-out",
+    "plate"
+   ],
+   "seconds": [
+    0.17,
+    0.25
+   ],
+   "use": {
+    "moments": [
+     "hook",
+     "reveal",
+     "transition"
+    ],
+    "when": "A hard beat: the hook word, a reveal, the cut into a new point. Four frames, so it reads as you glitching, not the video.",
+    "where": "The person only, never the whole frame: the room behind does not change. A title on the person goes with them on the empty-room frames.",
+    "pairs": "A clean plate: a 3 to 10 second clip of the empty room, filmed from the same spot. The title flicker (set_word_edits titles flicker: true) on the same word.",
+    "avoid": "More than three flashes in one second: this flicker counts two; a white or black dip cut, a film burn or a flash scene one each. Studio refuses it (WCAG 2.3.1, the photosensitivity limit). A rough cut-out. More than three in a reel.",
+    "example": "On \"never\", the speaker flickers out and back in four frames."
+   }
   }
  ],
  "extras": [
