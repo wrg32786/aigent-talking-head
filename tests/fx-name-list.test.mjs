@@ -1,12 +1,15 @@
-// The running list of effect names (effects/fx_runner.py name_list), drawn through the runner on a synthetic frame:
-// nothing without name-list.json, the file found up to three folders above the plan, a row per named effect in start
-// order, nothing before the first row, faded out under a "hide" effect, and a lit row as solid as the card (the gold fill
-// once replaced the card's pixels with a see-through hole). Needs Python with numpy, OpenCV and Pillow (effects/.venv
-// here); without them it says so and skips.
+// The running list of effect names (effects/fx_runner.py name_list, the job's name-list.json).
+// Through the runner on a synthetic frame (needs Python with numpy, OpenCV and Pillow: effects/.venv here; without them
+// it says so and skips): the caller's exact path and no folder climb; a wrong file is named in one note and the pass
+// goes on without the list; a panel past an edge is clipped, never wrapped; rows that start together land together;
+// an effect with no frame on screen gets no row; the widest name sets the size and one that still does not fit is cut
+// short; nothing before the first row; gone under a "hide" effect; the lit row as solid as the card.
+// In Node (CI runs it): the preview signature and the quick preview's effects clip key change with the file.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,8 +18,24 @@ const venv = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scri
 const PY = process.env.PYTHON || (existsSync(venv) ? venv : process.platform === 'win32' ? 'python' : 'python3');
 const env = { ...process.env, PYTHONUTF8: '1' };
 
+test('the preview signature and the effects clip key change with name-list.json; no file keeps the old signature', async t => {
+  const { sigOf } = await import('../kit/studio/board-preview.mjs');
+  const job = mkdtempSync(join(tmpdir(), 'names-sig-')), build = join(job, 'build'), f = join(job, 'name-list.json'); mkdirSync(build);
+  t.after(() => rmSync(job, { recursive: true, force: true }));
+  writeFileSync(join(build, 'cut.json'), '{"segs":[]}');
+  const none = sigOf(build);
+  writeFileSync(f, '{"names":{"glitch":"GLITCH"}}'); const one = sigOf(build);
+  writeFileSync(f, '{"names":{"glitch":"GLITCH!"}}'); const edited = sigOf(build);
+  rmSync(f); const gone = sigOf(build);
+  assert.equal(new Set([none, one, edited]).size, 3, 'adding and editing the file are edits');
+  assert.equal(gone, none, 'removing it is too, back to the signature with no file');
+  const qr = readFileSync(join(ROOT, 'kit', 'studio', 'quick-render.mjs'), 'utf8');
+  assert.match(qr, /once\('fx-' \+ key\(basename\(picture0\), fx, SIZE, \.\.\.namesOf\(build\)\)/, 'the effects clip key carries the file');
+  assert.match(qr, /'--names', join\(dirname\(build\), 'name-list\.json'\)/, 'the quick preview passes the job\'s file');
+});
+
 const PROBE = `
-import json, os, shutil, sys, tempfile
+import contextlib, io, json, os, shutil, sys, tempfile
 sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1])
 import numpy as np, fx_runner
 g = fx_runner.load({'effects': []}); load, draw = g['_name_list_load'], g['_name_list_draw']
@@ -24,18 +43,55 @@ class F:   # a plan entry as the effects pass sees it
     def __init__(s, name, start, end): s.name, s.start, s.end = name, start, end
 fxs = [F('glitch', 5.0, 6.0), F('zoom-punch', 1.0, 2.0), F('led-sign', 3.0, 4.0)]
 root = tempfile.mkdtemp(); plan = os.path.join(root, 'build', 'fx', 'fx.json'); os.makedirs(os.path.dirname(plan))
-out = {'absent': load(plan, fxs)}
-json.dump({'names': {'zoom-punch': 'ZOOM PUNCH', 'glitch': 'GLITCH'}, 'hide': ['led-sign']}, open(os.path.join(root, 'name-list.json'), 'w', encoding='utf-8'))
-nl = load(plan, fxs); out['rows'] = nl and nl['rows']
-def frame(bg, t, act=()):
+def put(path, cfg):
+    with open(path, 'w', encoding='utf-8') as fh: fh.write(cfg if isinstance(cfg, str) else json.dumps(cfg))
+def quiet(*a):
+    o = io.StringIO()
+    with contextlib.redirect_stdout(o): r = load(*a)
+    return r, o.getvalue().strip()
+GOOD = {'names': {'zoom-punch': 'ZOOM PUNCH', 'glitch': 'GLITCH'}, 'hide': 'led-sign'}
+out = {}
+put(os.path.join(root, 'name-list.json'), GOOD)   # two folders above the plan: never searched
+out['climb'] = quiet(None, plan, fxs, 300, 30)[0]
+side = os.path.join(os.path.dirname(plan), 'name-list.json'); put(side, GOOD)
+out['sibling'] = quiet(None, plan, fxs, 300, 30)[0]['rows']
+named = os.path.join(root, 'job-names.json'); put(named, {'names': {'glitch': 'ONLY GLITCH'}})
+out['named'] = quiet(named, plan, fxs, 300, 30)[0]['rows']
+out['none'] = quiet('', plan, fxs, 300, 30)[0]
+out['missing'] = quiet(os.path.join(root, 'nope.json'), plan, fxs, 300, 30)[0]
+out['bad'] = {}
+for k, cfg in [('json', '{"names": {'), ('rows', {**GOOD, 'rows': 'eleven'}), ('x', {**GOOD, 'x': 'left'}), ('y', {**GOOD, 'y': None}), ('names', {'names': ['GLITCH']}), ('hide', {**GOOD, 'hide': 3})]:
+    put(named, cfg); r, note = quiet(named, plan, fxs, 300, 30); out['bad'][k] = [r, note]
+# an effect planned past the end (8 s at 30 fps) gets no row
+put(named, GOOD); out['played'] = quiet(named, plan, [F('zoom-punch', 1.0, 2.0), F('glitch', 9.0, 10.0)], 240, 30)[0]['rows']
+def frame(nl, bg, t, act=()):
     c = g['Ctx'](); c.W, c.H = 1080, 1920; c.img = np.full((1920, 1080, 3), bg, np.float32); draw(c, t, list(act), nl); return c.img
-out['before'] = float(np.abs(frame(0.5, 0.5) - 0.5).max())
-out['shown'] = float(np.abs(frame(0.5, 1.5) - 0.5).max())
-out['hidden'] = float(np.abs(frame(0.5, 3.5, [fxs[2]]) - 0.5).max())
-# the panel's top left is at (0.022, 0.245) of 1080x1920, u = 1: the lit row 0 fills x 8..332, y 56..100; the card's head above it
-x0, y0 = int(1080 * 0.022), int(1920 * 0.245); b, w = frame(0.0, 1.5), frame(1.0, 1.5)
-see = lambda x, y: float(np.abs(w[y0 + y, x0 + x] - b[y0 + y, x0 + x]).max())   # how much of the frame shows through
-out['lit'], out['card'] = see(327, 78), see(170, 8)
+nl = quiet(named, plan, fxs, 300, 30)[0]
+out['before'] = float(np.abs(frame(nl, 0.5, 0.5) - 0.5).max())
+out['shown'] = float(np.abs(frame(nl, 0.5, 1.5) - 0.5).max())
+out['hidden'] = float(np.abs(frame(nl, 0.5, 3.5, [fxs[2]]) - 0.5).max())
+x0, y0 = int(1080 * 0.022), int(1920 * 0.245)
+see = lambda b, w, x, y: float(np.abs(w[y, x] - b[y, x]).max())   # how much of the frame shows through
+b, w = frame(nl, 0.0, 1.5), frame(nl, 1.0, 1.5); out['lit'], out['card'] = see(b, w, x0 + 327, y0 + 78), see(b, w, x0 + 170, y0 + 8)
+# past or before an edge: drawn clipped or not at all, never wrapped
+edge = {}
+for k, xy in [('right', {'x': 1.01}), ('left', {'x': -0.5}), ('top', {'y': -0.5}), ('part', {'x': -0.1})]:
+    put(named, {**GOOD, **xy}); e = quiet(named, plan, fxs, 300, 30)[0]; d = np.abs(frame(e, 0.5, 1.5) - 0.5).max(axis=2)
+    cols = np.nonzero(d.max(axis=0) > 0)[0]; edge[k] = [int(cols.min()), int(cols.max())] if len(cols) else None
+out['edge'] = edge
+# two rows on the same start land together: just after it, nothing yet where the first row goes
+put(named, {'names': {'zoom-punch': 'ZOOM PUNCH', 'glitch': 'GLITCH'}}); tie = quiet(named, plan, [F('zoom-punch', 1.0, 2.0), F('glitch', 1.0, 2.0)], 300, 30)[0]
+b, w = frame(tie, 0.0, 1.001), frame(tie, 1.0, 1.001); out['tie'] = [len(tie['rows']), see(b, w, x0 + 170, y0 + 78)]
+# widths are measured: many narrow letters against fewer wide ones, and one too wide even at the smallest size
+put(named, {'names': {'zoom-punch': 'I' * 16, 'glitch': 'W' * 12, 'led-sign': 'W' * 60}}); wide = quiet(named, plan, fxs, 300, 30)[0]
+b, w = frame(wide, 0.0, 5.5), frame(wide, 1.0, 5.5)
+pad = [see(b, w, x0 + x, y0 + 56 + j * 48 + 22) for j in range(3) for x in range(326, 336)]
+out['pad'] = [max(pad), see(b, w, x0 + 330, y0 + 8)]
+# the size the rows are drawn at fits the widest name by measure (16 narrow letters against 12 wide ones, no cut needed)
+sizes, real = [], g['font']; g2 = {**g, 'font': lambda name, s: (sizes.append(s) if name == 'anton' else None, real(name, s))[1]}; load2, draw2 = fx_runner.name_list(g2)
+put(named, {'names': {'zoom-punch': 'I' * 16, 'glitch': 'W' * 12}}); nl2 = load2(named, plan, fxs, 300, 30)
+c = g['Ctx'](); c.W, c.H = 1080, 1920; c.img = np.zeros((1920, 1080, 3), np.float32); draw2(c, 5.5, [], nl2)
+out['wfit'] = [real('anton', sizes[-1]).getlength('W' * 12), 340 - 84]
 shutil.rmtree(root)
 print(json.dumps(out))
 `;
@@ -45,22 +101,44 @@ else {
   const r = spawnSync(PY, ['-c', PROBE, join(ROOT, 'effects')], { encoding: 'utf8', env, timeout: 120000 });
   const out = r.status === 0 ? JSON.parse(r.stdout.trim().split('\n').pop()) : null;
 
-  test('no name-list.json: nothing; with one two folders above the plan: a row per named effect in start order', () => {
+  test('the file is the one the caller names, else the one beside the plan; never one further up', () => {
     assert.ok(out, r.stderr);
-    assert.equal(out.absent, null);
-    assert.deepEqual(out.rows, [[1, 2, 'ZOOM PUNCH'], [5, 6, 'GLITCH']]);
+    assert.equal(out.climb, null, 'a name-list.json two folders above the plan is not used');
+    assert.deepEqual(out.sibling, [[1, 2, 'ZOOM PUNCH'], [5, 6, 'GLITCH']]);
+    assert.deepEqual(out.named, [[5, 6, 'ONLY GLITCH']]);
+    assert.equal(out.none, null); assert.equal(out.missing, null);
   });
 
-  test('nothing before the first row, the panel after it, gone under a hide effect', () => {
+  test('a wrong file is named in one note and the effects go on without the list', () => {
     assert.ok(out, r.stderr);
-    assert.equal(out.before, 0);
-    assert.ok(out.shown > 0.2, `the panel is drawn at 1.5 s: ${out.shown}`);
-    assert.equal(out.hidden, 0);
+    for (const [k, field] of Object.entries({ json: 'not valid JSON', rows: '"rows"', x: '"x"', y: '"y"', names: '"names"', hide: '"hide"' })) {
+      const [res, note] = out.bad[k];
+      assert.equal(res, null, k); assert.equal(note.split('\n').length, 1, k); assert.ok(note.startsWith('note: ') && note.includes(field), `${k}: ${note}`);
+    }
   });
 
-  test('the lit row is as solid as the card, no see-through hole', () => {
+  test('only effects on screen for a frame get a row; rows on the same start land together', () => {
     assert.ok(out, r.stderr);
-    assert.ok(out.card > 0 && out.card < 0.15, `the card lets a little through: ${out.card}`);
-    assert.ok(Math.abs(out.lit - out.card) < 0.02, `lit row ${out.lit} against card ${out.card}`);
+    assert.deepEqual(out.played, [[1, 2, 'ZOOM PUNCH']]);
+    assert.equal(out.tie[0], 2);
+    assert.ok(out.tie[1] > 0.9, `where the first row goes, the frame still shows through just after the shared start: ${out.tie[1]}`);
+  });
+
+  test('past or before an edge the panel is clipped or not drawn, never wrapped to the other side', () => {
+    assert.ok(out, r.stderr);
+    assert.equal(out.edge.right, null); assert.equal(out.edge.left, null); assert.equal(out.edge.top, null);
+    assert.ok(out.edge.part && out.edge.part[0] === 0 && out.edge.part[1] < 340 - 108, JSON.stringify(out.edge.part));
+  });
+
+  test('the widest name sets the size by measure; one that still does not fit is cut short inside the card', () => {
+    assert.ok(out, r.stderr);
+    assert.ok(Math.abs(out.pad[0] - out.pad[1]) < 0.02, `the card's right margin has no letters: ${out.pad}`);
+    assert.ok(out.wfit[0] <= out.wfit[1], `12 wide letters at the size the rows use: ${out.wfit[0]} of ${out.wfit[1]}`);
+  });
+
+  test('nothing before the first row, the panel after it, gone under a hide effect; the lit row as solid as the card', () => {
+    assert.ok(out, r.stderr);
+    assert.equal(out.before, 0); assert.ok(out.shown > 0.2, String(out.shown)); assert.equal(out.hidden, 0);
+    assert.ok(out.card > 0 && out.card < 0.15, String(out.card)); assert.ok(Math.abs(out.lit - out.card) < 0.02, `lit ${out.lit} card ${out.card}`);
   });
 }

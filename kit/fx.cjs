@@ -153,7 +153,7 @@ if (direct) {
   const pf = path.join(path.dirname(path.resolve(out)), path.basename(out).replace(/\.[^.]+$/, '') + '.plan.json');
   fs.writeFileSync(pf, JSON.stringify({ effects: clean }, null, 1));
   console.warn('note: direct mode draws effects over anything already in the video, captions included. Use --name <job> to keep captions on top.');
-  runFx(['--plan', pf, path.resolve(direct), path.resolve(out), ...(still ? ['--still', still] : [])]);
+  runFx(['--plan', pf, '--names', path.join(path.dirname(path.resolve(planPath)), 'name-list.json'), path.resolve(direct), path.resolve(out), ...(still ? ['--still', still] : [])]);   // the list of effect names: the file beside your plan
   process.exit(0);
 }
 
@@ -177,7 +177,7 @@ if (!fs.existsSync(zf) || fs.readFileSync(zf, 'utf8') !== zsrc) {
   fs.writeFileSync(zf, zsrc);
   if (cut.overlay) { console.log('> caption zones changed, re-rendering the overlay', zones.map(z => `${z.fx} ${z.act}`).join(', ')); sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build); }
 }
-const pf = path.join(dir, 'plan.resolved.json');
+const pf = path.join(dir, 'plan.resolved.json'), NAMES = path.join(job, 'name-list.json');   // the job's list of effect names, if it has one
 fs.writeFileSync(pf, JSON.stringify(LK.effectsIn(look.paint, clean), null, 1));
 const base = path.join(dir, 'base.mp4');
 // the picture the render made is the one the effects go on: it is only made again when it changed (kit/placing.cjs)
@@ -186,7 +186,7 @@ const base = path.join(dir, 'base.mp4');
   else { console.log('> base cut (no captions) for the effects'); sh(process.execPath, [path.join(KIT, 'assemble.cjs'), base], build, { BASEONLY: '1' }); } }
 if (still) {
   for (const f of fs.readdirSync(dir)) if (/^check.*\.png$/.test(f)) fs.rmSync(path.join(dir, f));
-  runFx(['--plan', pf, base, path.join(dir, 'check.png'), '--still', still], dir);
+  runFx(['--plan', pf, '--names', NAMES, base, path.join(dir, 'check.png'), '--still', still], dir);
   const pngs = fs.readdirSync(dir).filter(f => /^check(_[0-9.]+)?\.png$/.test(f));
   for (const f of pngs) {
     const png = path.join(dir, f), m = f.match(/_([0-9.]+)\.png$/), t = m ? +m[1] : +still;
@@ -200,7 +200,7 @@ if (still) {
   process.exit(0);
 }
 const fxv = path.join(dir, 'base-fx.mp4');
-runFx(['--plan', pf, base, fxv], dir);
+runFx(['--plan', pf, '--names', NAMES, base, fxv], dir);
 // the person's sound ask holds here too (kit/sound-rule.cjs): with no sounds the effects bring none (lap5f: two sparkles of moody after "no whooshes")
 const sfxOff = opt('sfx') === 'off' || flag('no-sfx') || process.env.NOSFX || SR.rule(cut) === 'none';
 let sfxHits = [];
