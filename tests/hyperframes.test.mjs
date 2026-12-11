@@ -242,8 +242,8 @@ test('a hyperframes source is a valid credit, reads as HyperFrames: <name> on th
 
 test('the Modal stage, the MCP list, the setup script and the attribution are wired', () => {
   const stages = read('kit/cloud/modal_stages.py'), client = read('kit/cloud/modal_client.py');
-  assert.match(stages, /def hyperframes_image\(\):[\s\S]*hyperframes\/pin\.json[\s\S]*hyperframes@[\s\S]*browser ensure[\s\S]*hyperframes_task\.py/);
-  assert.match(stages, /@app\.function\(image=hyperframes_image\(\), \*\*resources\)\ndef hyperframes\(stage, digest, opts, job\):/);
+  assert.match(stages, /hyperframes_image = \(base\.apt_install[\s\S]*hyperframes@" \+ json\.loads\(\(kit \/ "hyperframes\/pin\.json"[\s\S]*browser ensure[\s\S]*hyperframes_task\.py/);
+  assert.match(stages, /@app\.function\(image=hyperframes_image, \*\*resources\)\ndef hyperframes\(stage, digest, opts, job\):/);
   assert.match(client, /"brandmark", "hyperframes", "motion"/);
   assert.ok(!/names = \[[^\]]*"hyperframes"/.test(client), 'the setup probe does not ask for it, so an older deploy still checks out');
   assert.match(read('kit/cloud/stage_task.py'), /stage == "hyperframes"[\s\S]*hyperframes_task/);
