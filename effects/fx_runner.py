@@ -6,11 +6,14 @@ The vendored file stays upstream's apart from the identity scrub in effects/upda
 stop upstream demo identity from leaking into a teammate's reel; each one has to match upstream exactly, and
 `npm run effects:check` fails loudly if an update breaks one. Fonts and models still load from the vendor folder.
 """
-import json, os, re, sys
+import json, math, os, re, sys
 
 VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'claude-video-effects', 'scripts', 'fx.py')
 
 PATCHES = [
+    # the cloud cut-out mattes every frame the tracking pass will use in one parallel batch first (Tracker.prefetch, matte_tracker)
+    ("""trk = Tracker(aw, ah); masks, faces, thumbs = {}, [], []""",
+     """trk = Tracker(aw, ah); getattr(trk, 'prefetch', lambda *a: None)(src, aw, ah, fr, fps, inwin, max((f.end for f in fxs), default=0) + 0.5); masks, faces, thumbs = {}, [], []"""),
     # headline-wall: the per-card handle was hard-coded (upstream's author, scrubbed to @yourhandle); use the plan's "handle" (blank if none)
     ("""('@yourhandle  ·  ' + meta) if meta else '@yourhandle'""",
      """('  ·  '.join(x for x in (e.o.get('handle', ''), meta) if x))"""),
@@ -74,6 +77,34 @@ def glass_widgets_v2(c, e):"""),
 ]
 
 
+def cloud_provider():
+    """The cloud backend kit/mask.py uses for the titles (kit/cloud/cloud_env.py: STUDIO_CLOUD=modal and set up,
+    kit/cloud/README.md), or None when it is off or cannot load here."""
+    kit = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'kit')
+    for p in (kit, os.path.join(kit, 'cloud')):
+        if p not in sys.path: sys.path.insert(0, p)
+    try:
+        import cloud_env
+        return cloud_env.provider()
+    except Exception as e:
+        print(f'note: no cloud cut-out here ({e})', flush=True)
+        return None
+
+
+CLOUD_EXIT = 75   # FX_MATTE_CLOUD=only and the cloud cannot do it: kit/fx.cjs runs the local cut-out instead
+CLOUD_MAX_FRAMES = 3000   # the most frames one render sends to the cloud GPU; FX_CLOUD_MAX_FRAMES can lower it, never raise it
+
+
+def cloud_budget():
+    """FX_CLOUD_MAX_FRAMES, read only when frames are about to go to the cloud. Above the cap it is the cap; 0 or less
+    sends nothing; a value that is not a whole number is the cap, said once."""
+    v = os.environ.get('FX_CLOUD_MAX_FRAMES', '').strip()
+    try: return max(0, min(int(v), CLOUD_MAX_FRAMES)) if v else CLOUD_MAX_FRAMES
+    except ValueError:
+        print(f'note: FX_CLOUD_MAX_FRAMES={v!r} is not a whole number, so the cloud limit stays {CLOUD_MAX_FRAMES} frames', flush=True)
+        return CLOUD_MAX_FRAMES
+
+
 def matte_tracker(g):
     """FX_MATTE=<birefnet | birefnet-portrait>: cut the person out with rembg instead of MediaPipe's selfie segmenter.
 
@@ -82,7 +113,11 @@ def matte_tracker(g):
     Why: the selfie segmenter leaves a ragged fringe round a cap (birefnet-portrait won a five-way side-by-side,
     2026-11-10), and its unsigned DLL is blocked by Windows Smart App Control, while ONNX Runtime loads.
     The raw matte is the slow part (about 1 to 2 s a frame on an Arc GPU), so each one is cached in FX_MATTE_CACHE
-    under a hash of the frame's pixels: a re-render only infers frames that changed. Cleanup always runs fresh.
+    under a hash of the frame's pixels, its size and where it was made: a re-render only infers frames that changed.
+    Cleanup always runs fresh.
+    FX_MATTE_CLOUD (kit/fx.cjs): "only" uses the cloud GPU and nothing else, exiting 75 before anything is drawn when it
+    cannot; "allow" uses the cloud when it is on and this machine for the rest; anything else never uses the cloud.
+    The cloud gets the frames in one deduplicated job, at most CLOUD_MAX_FRAMES a render (cloud_budget()).
     """
     import hashlib
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'kit'))
@@ -93,15 +128,75 @@ def matte_tracker(g):
     if model not in MR.MATTE_MODELS: sys.exit(f"unknown matte model {model!r}; use one of {', '.join(MR.MATTE_MODELS)}")
     cache = os.environ.get('FX_MATTE_CACHE') and os.path.join(os.environ['FX_MATTE_CACHE'], 'matte-' + MR.MATTE_MODELS[model])
     if cache: os.makedirs(cache, exist_ok=True)
+    mode = os.environ.get('FX_MATTE_CLOUD', '')
+    prov = cloud_provider() if mode in ('only', 'allow') and cache else None
+    if mode == 'only' and not prov: sys.exit(CLOUD_EXIT)
+
+    def key(rgb, where):   # the frame's pixels and size, and where the matte was made (cloud or here)
+        return os.path.join(cache, f'{hashlib.sha1(rgb.tobytes()).hexdigest()}-{rgb.shape[1]}x{rgb.shape[0]}-{where}.png')
+
+    def read(f, shape):   # a cached matte, or None when it is missing, unreadable or the wrong size
+        try:
+            a = np.asarray(Image.open(f), np.float32) / 255
+            return a if a.shape == shape else None
+        except Exception:
+            return None
+
+    def write(f, a):   # written aside and moved into place, so a stopped run never leaves half a file under the real name
+        tmp = f'{f}.{os.getpid()}.tmp.png'
+        Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8)).save(tmp); os.replace(tmp, f)
 
     class Tracker:
         def __init__(self, aw, ah):
-            self.sess = MR.matte_session(model)
+            self.cloud = prov is not None   # Will, 2026-12-10: the cut-out on the cloud GPU when it is on
+            self.sess = None if self.cloud else MR.matte_session(model)
             # the face detector stays at upstream's 540 px: at full size it misses a close face and the layout drifts
             self.k = aw / 540; self.fs = (540, int(round(ah / self.k / 2)) * 2)
             self.fd = cv2.FaceDetectorYN.create(os.path.join(g['ROOT'], 'models', 'yunet.onnx'), '', self.fs, 0.6, 0.3, 20)
             self.state = {'prev_a': None, 'prev_g': None, 'grid': None}; self._prev = None; self.made = self.hit = 0
-            print(f'matte: {MR.MATTE_MODELS[model]} on {self.sess.inner_session.get_providers()[0]}, {aw}x{ah}', flush=True)
+            print(f'matte: {MR.MATTE_MODELS[model]} on {"cloud:" + prov.name if self.cloud else self.sess.inner_session.get_providers()[0]}, {aw}x{ah}', flush=True)
+
+        def local(self, why):   # "allow": the rest of the frames are made here; "only": kit/fx.cjs runs the local cut-out
+            # a WARNING line: kit/studio/server.mjs keeps it with the finished render (effectsCutout) and in its notes
+            if mode == 'only':
+                print(f'WARNING: the effects cut-out was made on this computer, not the cloud GPU: {why}', flush=True); sys.exit(CLOUD_EXIT)
+            print(f'WARNING: the effects cut-out was made on this computer, not the cloud GPU: {why}', flush=True); self.cloud = False
+
+        def prefetch(self, src, aw, ah, fr, fps, inwin, until):
+            """Before the tracking pass: matte every frame it will use that is not in the cache, on the cloud GPU in one
+            parallel job (the provider's "matte" stage, as kit/cloud/cloud_matte.py prefetches the titles' keyframes),
+            into the cache, so the pass reads them there. One frame per round trip was about 2.4 s; this is about 1 s
+            a frame over four GPUs. Identical frames go once; past the frame budget nothing is sent."""
+            if not self.cloud: return
+            import shutil, tempfile, time
+            job, want, t0, budget = None, {}, time.time(), cloud_budget()
+            try:
+                try:   # staging the frames and the cloud call: either failing hands the cut-out back (exit 75 on "only")
+                    job = tempfile.mkdtemp(prefix='studio-fx-matte-')
+                    for i, rgb in enumerate(g['read_frames'](src, aw, ah, fr)):   # the same decode as the pass, so the same keys
+                        if i / fps >= until: break   # past the last effect: no frame after it is tracked
+                        if not inwin(i / fps): continue
+                        f = key(rgb, 'cloud')
+                        if f in want or read(f, rgb.shape[:2]) is not None: continue
+                        if len(want) >= budget: return self.local(f'it needs more than {budget} frames, the cloud limit for one render, so none were sent')
+                        ok, jpg = cv2.imencode('.jpg', cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
+                        with open(os.path.join(job, f'f{i:06d}.jpg'), 'wb') as fh: fh.write(jpg.tobytes())
+                        want[f] = f'f{i:06d}.jpg'
+                    if not want: return
+                    files = [{'id': os.path.basename(f)[:-4], 'file': n} for f, n in want.items()]
+                    with open(os.path.join(job, 'job.json'), 'w', encoding='utf-8') as fh: json.dump({'model': model, 'frames': files}, fh)
+                    print(f'cloud: matting {len(files)} effect frames on {prov.name} in one job', flush=True)
+                    res = prov.run('matte', job, timeout=max(300, 6 * len(files)))
+                except Exception as e: return self.local(f'the cloud cut-out did not run ({e})')
+                put = 0
+                for name, p in res.get('frames', {}).items():
+                    m = cv2.imread(p, cv2.IMREAD_UNCHANGED)
+                    if m is None or m.shape != (ah, aw): continue
+                    write(os.path.join(cache, name + '.png'), m.astype(np.float32) / (65535 if m.dtype == np.uint16 else 255)); put += 1
+                print(f'cloud: {put} of {len(files)} effect mattes in {time.time() - t0:.0f} s (GPU {res.get("infer_s", 0)} s)', flush=True)
+                if put < len(files) and mode == 'only': self.local(f'{len(files) - put} frames came back without a matte')
+            finally:
+                if job: shutil.rmtree(job, ignore_errors=True)
 
         @property
         def prev(self): return self._prev
@@ -112,10 +207,16 @@ def matte_tracker(g):
             if v is None: self.state['prev_a'] = self.state['prev_g'] = None
 
         def raw(self, rgb):
-            f = cache and os.path.join(cache, hashlib.sha1(rgb.tobytes()).hexdigest() + '.png')
-            if f and os.path.exists(f): self.hit += 1; return np.asarray(Image.open(f), np.float32) / 255
+            if self.cloud:
+                a = read(key(rgb, 'cloud'), rgb.shape[:2])
+                if a is not None: self.hit += 1; return a
+                if mode == 'only': self.local('a frame the cloud job did not matte')   # exits before anything is drawn
+            f = key(rgb, 'here') if cache else None
+            a = read(f, rgb.shape[:2]) if f else None   # FX_MATTE_CACHE='' is no cache: never an empty string for a matte
+            if a is not None: self.hit += 1; return a
+            if self.sess is None: self.sess = MR.matte_session(model)
             a = MR.matte_raw(self.sess, rgb)
-            if f: Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8)).save(f)
+            if f: write(f, a)
             self.made += 1
             if self.made % 50 == 0: print(f'matte: {self.made} masks made, {self.hit} from cache', flush=True)
             return a
@@ -239,24 +340,96 @@ def backdrop_letters(g):
         bb = f.getbbox(word); x0 = (im.width - (bb[2] - bb[0])) / 2 - bb[0]   # where the text origin sits in the image
         # one slice per letter, cut at the advance boundaries so every letter keeps the shared baseline
         cuts = [0] + [round(x0 + f.getlength(word[:i])) for i in range(1, len(word))] + [im.width]
-        letters = [(im.crop((a, 0, b, im.height)), (a + b) / 2) for a, b in zip(cuts, cuts[1:]) if b > a]
-        return letters, im.width, im.height, 0.03 * size
+        cut = lambda im, cuts: [(im.crop((a, 0, b, im.height)), (a + b) / 2) for a, b in zip(cuts, cuts[1:]) if b > a]
+        letters, gap = cut(im, cuts), 0.03 * size
+        span, shown = reach(letters, gap), im.getchannel('A').getbbox() is not None
+        fits = lambda: span is None or span[1] - span[0] <= c.W or widest(letters, gap, c.W) <= c.W   # the quick bound, then frame by frame
+        for _ in range(8):   # wider than the frame even at the smallest size: scale the drawn word down until every frame of it fits
+            if fits(): break   # a word that fits is left as it was set
+            k = min(0.9, c.W / (span[1] - span[0]) * 0.98)   # at least a tenth smaller each try
+            im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))))
+            cuts, gap = [round(x * k) for x in cuts[:-1]] + [im.width], gap * k
+            letters, was = cut(im, cuts), span[1] - span[0]; span = reach(letters, gap)
+            if span is not None and span[1] - span[0] >= was: break   # one-pixel letters stop shrinking
+        # it cannot fit the frame, or shrinking it left nothing to see: leave the word out, and say so
+        if (span is None and shown) or not fits():
+            print(f'note: backdrop-word "{word[:24]}" is too long to fit the frame; it is left out', flush=True)
+            return [], im.width, im.height, gap, 0.0, 0.0
+        return letters, im.width, im.height, gap, *(span or (0.0, 0.0))
+
+    # a letter t seconds into its entrance: its scale and its tilt in degrees (the side it leans to alternates), as fx() draws it
+    pose = lambda t: (1 + 0.12 * (1 - ease_out(t / 0.35)), 7 * (1 - ease_out(t / 0.5)))
+
+    def ext(im, box, k, r):
+        """How far a letter can draw left and right of its centre when scaled by k and turned r degrees about it, bound by
+        construction: its alpha box (every pixel above 0, the faint edge of the shadow too) as a turned rectangle, plus
+        4 px for place()'s resize, its bicubic turn and its rounding."""
+        cos, y = math.cos(math.radians(r)), max(im.height / 2 - box[1], box[3] - im.height / 2) * math.sin(math.radians(r))
+        out = lambda x: (lambda v: v * k if v > 0 else v)(max(x, x * cos) + y)   # the furthest that side reaches from the centre
+        return -out(im.width / 2 - box[0]) - 4, out(box[2] - im.width / 2) + 4
+
+    def reach(letters, gap):
+        """How far left and right of the word image's left edge the row can draw at any frame time: every letter at the
+        most it is scaled and turned on the way in (1.12, 7 degrees). None when no letter has a visible pixel."""
+        lo = hi = None
+        for i, (im, mx) in enumerate(letters):
+            box = im.getchannel('A').getbbox()
+            if not box: continue
+            l, r = ext(im, box, 1.12, 7)
+            lo, hi = (mx + i * gap + l, mx + i * gap + r) if lo is None else (min(lo, mx + i * gap + l), max(hi, mx + i * gap + r))
+        return None if lo is None else (lo, hi)
+
+    def widest(letters, gap, W):
+        """The widest the row is in any one frame, each letter at the pose fx() gives it then: at rest its alpha box and
+        place()'s rounding, coming in its bound (ext). Taken a millisecond apart through the entrance, plus the most the
+        bound can change in a millisecond (the scale's and the tilt's fastest change), so it holds between frames too."""
+        n, boxes = len(letters), [im.getchannel('A').getbbox() for im, _ in letters]; st = min(0.06, 0.5 / max(1, n))
+        rest = [(mx + i * gap + b[0] - im.width / 2 - 0.5, mx + i * gap + b[2] - im.width / 2 + 0.5) for i, ((im, mx), b) in enumerate(zip(letters, boxes)) if b]
+        if not rest or max(r for _, r in rest) - min(l for l, _ in rest) > W: return math.inf   # it does not fit even at rest
+        size = max(max(im.width / 2 - b[0], b[2] - im.width / 2) + max(im.height / 2 - b[1], b[3] - im.height / 2) for (im, _), b in zip(letters, boxes) if b)
+        most = 0.0
+        for k in range(int(((n - 1) * st + 0.5) * 1000) + 2):
+            T, lo, hi = k / 1000, math.inf, -math.inf
+            for i, ((im, mx), b) in enumerate(zip(letters, boxes)):
+                t = T - i * st
+                if t <= 0: break
+                if not b: continue
+                sc, r = pose(t)
+                l, rr = (b[0] - im.width / 2 - 0.5, b[2] - im.width / 2 + 0.5) if abs(sc - 1) <= 0.005 and r <= 0.05 else ext(im, b, sc, r)
+                lo, hi = min(lo, mx + i * gap + l), max(hi, mx + i * gap + rr)
+            most = max(most, hi - lo)
+        return most + 2 * 0.001 * 1.3 * size   # each side moves at most about 1.3 x the letter's reach a second
 
     def fx(c, e):
-        letters, w, h, gap = cached(e, 'letters', lambda: build(c, e))
+        letters, w, h, gap, lo, hi = cached(e, 'letters', lambda: build(c, e))
         al = clamp((e.d - c.lt) / 0.2)
         if al <= 0: return
         n = len(letters); st = min(0.06, 0.5 / max(1, n))   # the whole word is in by about 0.9 s
         cx, cy = c.W / 2 * 0.6 + c.fx * 0.4, c.fy - c.fw * 0.95 - h * 0.08
         left = cx - (w + gap * (n - 1)) / 2
+        # the shift toward the face pushed a frame-wide word off the edge (BACKDROP, effects reel 2, 2026-12-10): all it
+        # draws stays inside the frame (build fits it). Only when the most it could reach crosses an edge are this frame's
+        # letters looked at, as place() puts them: a letter at rest exactly to the pixel, one still coming in by its bound.
+        # A word that fits where base puts it is not moved; one that does not moves by whole pixels, just enough
+        if left + lo < 0 or left + hi > c.W:
+            boxes, a, b = cached(e, 'boxes', lambda: [im.getchannel('A').getbbox() for im, _ in letters]), 0.0, 0.0
+            for i, (im, mx) in enumerate(letters):
+                t, box = c.lt - i * st, boxes[i]
+                if t <= 0: break
+                if not box: continue
+                k, r = pose(t)
+                if abs(k - 1) <= 0.005 and r <= 0.05:   # place() neither resizes nor turns it: its pixels land exactly here
+                    x = round(left + mx + i * gap - im.width / 2); l, rr = x + box[0], x + box[2]
+                else: l, rr = (left + mx + i * gap + d for d in ext(im, box, k, r))
+                a, b = max(a, -l), max(b, rr - c.W)
+            left += math.ceil(a) if a > 0 else -math.ceil(b) if b > 0 else 0
         land = (n - 1) * st + 0.42   # the last letter has settled
         cy -= float(e.o.get('rise', 0.3)) * h * ease_out(clamp((c.lt - land - 0.15) / 0.45))
         for i, (im, mx) in enumerate(letters):
             t = c.lt - i * st
             if t <= 0: break
-            k = ease_back(t / 0.42)
-            place(c, im, left + mx + i * gap, cy + (1 - k) * h * 0.55, 1 + 0.12 * (1 - ease_out(t / 0.35)),
-                  (1 - ease_out(t / 0.5)) * (7 if i % 2 else -7), al * clamp(t / 0.1), behind=True)
+            k, (sc, r) = ease_back(t / 0.42), pose(t)
+            place(c, im, left + mx + i * gap, cy + (1 - k) * h * 0.55, sc, r if i % 2 else -r, al * clamp(t / 0.1), behind=True)
     return fx
 
 

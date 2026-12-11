@@ -3,9 +3,10 @@
 // node --test test/motion.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, existsSync, statSync, readFileSync } from 'fs';
+import { mkdtempSync, existsSync, statSync, readFileSync, mkdirSync, symlinkSync, unlinkSync, rmdirSync, writeFileSync, realpathSync } from 'fs';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { join, dirname } from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { spawnSync } from 'child_process';
 import { createRequire } from 'module';
 process.env.STUDIO_DIR = mkdtempSync(join(tmpdir(), 'motion-'));
@@ -105,9 +106,9 @@ test('MotionForge sources are limited; a missing Blender says how to fix it', as
 });
 
 let chromeOk = false; try { (await import('../kit/chrome.mjs')).findChrome(); chromeOk = true; } catch {}
-const ffOk = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
+const ffOk = (await import('../kit/setup.mjs')).ffmpegState() === 'ready';   // ffmpeg with drawtext, probed as setup does
 // the check job has no ffmpeg: stills() and render() need it to build the contact sheet and the panel
-test('a tiny track renders the same frame twice and a contact sheet', { skip: (!chromeOk && 'no Chrome') || (!ffOk && 'no ffmpeg') }, async () => {
+test('a tiny track renders the same frame twice and a contact sheet', { skip: (!chromeOk && 'no Chrome') || (!ffOk && 'no ffmpeg with drawtext') }, async () => {
   const { stills, render } = await import('../kit/motion/render.mjs');
   const tr = E.create({ name: 'tiny', duration: 1, w: 320, h: 240, fps: 12, words: W });
   E.upsertScene('tiny', { id: 'a', start: 0, end: 'end', html: '<div class="b" style="position:absolute;left:40px;top:40px;width:100px;height:100px;background:#e33"></div>', anim: [{ sel: '.b', at: 0.2, fx: 'pop' }] });
@@ -115,4 +116,49 @@ test('a tiny track renders the same frame twice and a contact sheet', { skip: (!
   const s2 = await stills('tiny', [0.1, 0.5, 0.9], { out: join(E.trackDir('tiny'), 'b.jpg') });
   assert.ok(readFileSync(s.file).equals(readFileSync(s2.file)), 'the same moments draw the same pictures');
   const r = await render('tiny', { audio: true }); assert.ok(existsSync(r.file)); assert.equal(r.frames, 12); assert.deepEqual(r.warnings, []);
+});
+
+// a checkout under a folder with a space and an apostrophe (and ffmpeg's [ ] , ; for good measure): the page's font
+// URLs and the drawtext font are still that path. The checkout is reached through a link of that name
+// a directory link, or null where this filesystem or account cannot make one (EPERM, or links not supported)
+const linked = (to, at) => { try { symlinkSync(to, at, 'junction'); return at; } catch (e) { if (['EPERM', 'EACCES', 'ENOTSUP', 'EINVAL', 'ENOSYS'].includes(e.code)) return null; throw e; } };
+const unlink = at => { try { unlinkSync(at); } catch { rmdirSync(at); } }; // the link only: never a recursive remove through it
+const odd = fn => async t => {
+  const d = join(mkdtempSync(join(tmpdir(), 'motion-path-')), 'Studio Files', "O'Brien [a], b; c"); mkdirSync(dirname(d), { recursive: true });
+  if (!linked(join(dirname(fileURLToPath(import.meta.url)), '..'), d)) return t.skip('this filesystem cannot make a directory link');
+  try { await fn(d); } finally { unlink(d); }
+};
+test("a checkout under Studio Files/O'Brien: every @font-face url('...') of the page is whole and on disk", odd(async d => {
+  // --preserve-symlinks: the engine finds its fonts through the link's name, as it would in such a checkout
+  const js = "const h = require(process.argv[1]).page({ theme: {}, w: 64, h: 64, scenes: [] }); console.log(JSON.stringify([...h.matchAll(/src:url\\('([^']*)'\\)/g)].map(m => m[1])))";
+  const r = spawnSync(process.execPath, ['--preserve-symlinks', '-e', js, join(d, 'kit', 'motion', 'engine.cjs')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr); const urls = JSON.parse(r.stdout);
+  assert.equal(urls.length, 7, 'every @font-face url() is whole');
+  for (const u of urls) { const f = fileURLToPath(u); assert.ok(f.includes("O'Brien") && existsSync(f), f); }
+}));
+test("a checkout under Studio Files/O'Brien: drawtext draws with the kit's own font", { skip: !ffOk && 'no ffmpeg with drawtext' }, odd(async d => {
+  const { ffFont } = await import('../kit/motion/render.mjs');
+  const fonts = join(dirname(fileURLToPath(import.meta.url)), '..', 'kit', 'fonts');
+  const draw = f => { const r = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=black:s=96x48:d=0.1', '-vf', `drawtext=fontfile=${ffFont(f)}:text=Ag:fontsize=36:fontcolor=white:x=4:y=4`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 20 }); assert.equal(r.status, 0, String(r.stderr)); return r.stdout; };
+  const want = draw(join(fonts, 'JetBrainsMono-VF.ttf'));
+  assert.ok(want.equals(draw(join(d, 'kit', 'fonts', 'JetBrainsMono-VF.ttf'))), 'the same glyphs through the odd path');
+  assert.ok(!want.equals(draw(join(fonts, 'Anton-Regular.ttf'))), 'another font draws other glyphs, so the line above can fail');
+}));
+test('the page loads only itself and files under its folders: another host or folder is refused with no disk access, a link out is refused', async t => {
+  const { fileGuard } = await import('../kit/motion/render.mjs');
+  const base = mkdtempSync(join(tmpdir(), 'route-')), frames = join(base, 'frames'), outside = join(base, 'outside'), page = join(base, 'page.html');
+  mkdirSync(frames); mkdirSync(outside); for (const f of [join(frames, 'in.png'), join(outside, 'secret.png'), page]) writeFileSync(f, 'x');
+  const link = linked(outside, join(frames, 'linked'));
+  try {
+    let looked = 0; const may = fileGuard(page, [frames], f => { looked++; return realpathSync.native(f); }), url = f => pathToFileURL(f).href;
+    assert.equal(may('file://fileserver/share/x.png'), false); assert.equal(may(url(join(outside, 'secret.png'))), false);
+    assert.equal(may(url(join(base, 'frames-sibling', 'x.png'))), false, 'a folder whose name only starts the same');
+    assert.equal(looked, 0, 'refused by name alone, before any disk access');
+    assert.equal(may(url(page)), true); assert.equal(may(url(join(frames, 'in.png'))), true);
+    if (link) assert.equal(may(url(join(link, 'secret.png'))), false, 'a link inside frames/ that points out'); else t.diagnostic('no directory link here: the link case is not checked');
+    assert.equal(may(url(join(frames, 'missing.png'))), false, 'a path that does not resolve');
+    // real paths are compared as the disk spells them: on a folder that keeps case (realpath answers as asked), Frames is not frames
+    const keepsCase = fileGuard(page, [frames], f => f);
+    assert.equal(keepsCase(url(join(frames, 'in.png'))), true); assert.equal(keepsCase(url(join(base, 'Frames', 'in.png'))), false, 'a case-only sibling');
+  } finally { if (link) unlink(link); }
 });

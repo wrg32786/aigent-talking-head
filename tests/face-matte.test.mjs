@@ -6,7 +6,7 @@ import { setPlan } from '../kit/studio/notes.mjs';
 // Run: node tests/face-matte.test.mjs   (npm run check runs it too)
 import assert from 'assert';
 import { spawn, spawnSync } from 'child_process';
-import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -18,6 +18,26 @@ const R = require('../kit/rules.cjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const withFree = (gb, fn) => { const o = process.env.MEMCHECK_FREE_GB; process.env.MEMCHECK_FREE_GB = String(gb); try { return fn(); } finally { if (o == null) delete process.env.MEMCHECK_FREE_GB; else process.env.MEMCHECK_FREE_GB = o; } };
 const MC = require('../kit/memcheck.cjs');
+const { cutoutNote } = await import('../kit/studio/render-notes.mjs');
+
+// the effects cut-out on the cloud GPU (effects/fx_runner.py): the paid frame limit can only be lowered and never stops a
+// render; a cut-out made on this computer instead is said with the finished render, and why
+await t('effects cut-out on the cloud: FX_CLOUD_MAX_FRAMES only lowers the 3000 limit, a bad value never stops the render', async () => {
+  const PY = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
+  const budget = v => {
+    const r = spawnSync(PY, ['-c', 'import sys; sys.path.insert(0, sys.argv[1]); import fx_runner; print(fx_runner.cloud_budget())', join(ROOT, 'effects')], { encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1', ...(v == null ? {} : { FX_CLOUD_MAX_FRAMES: v }) } });
+    assert.strictEqual(r.status, 0, r.stderr); return r.stdout.trim().split(/\r?\n/);
+  };
+  for (const [v, want] of [[null, '3000'], ['', '3000'], ['120', '120'], ['100000', '3000'], ['0', '0'], ['-5', '0']]) assert.deepStrictEqual(budget(v), [want], `FX_CLOUD_MAX_FRAMES=${v}`);
+  const bad = budget('lots'); assert.strictEqual(bad.pop(), '3000'); assert.match(bad.join(' '), /not a whole number/);
+});
+await t('effects cut-out made on this computer: the runner\'s WARNING line is kept with the finished render (effectsCutout)', async () => {
+  assert.match(readFileSync(join(ROOT, 'effects', 'fx_runner.py'), 'utf8'), /print\(f'WARNING: the effects cut-out was made on this computer, not the cloud GPU: \{why\}'/);
+  const out = 'matte: BiRefNet-portrait on cloud:modal, 1080x1920\nWARNING: the effects cut-out was made on this computer, not the cloud GPU: it needs more than 3000 frames, the cloud limit for one render, so none were sent\r\nmatte: 50 masks made, 0 from cache\n';
+  assert.strictEqual(cutoutNote(out), 'The effects cut-out was made on this computer, not the cloud GPU: it needs more than 3000 frames, the cloud limit for one render, so none were sent.');
+  assert.strictEqual(cutoutNote('matte: BiRefNet-portrait on cloud:modal\ncloud: 63 of 63 effect mattes in 60 s\n'), null);
+  assert.strictEqual(cutoutNote(undefined), null);
+});
 
 await t('mask models: birefnet means the second tier (birefnet-portrait); lite and mediapipe stay; no bria or RVM', async () => {
   assert.strictEqual(R.MASK_MODELS.birefnet, 'birefnet-portrait');
