@@ -226,7 +226,7 @@ export function frameReading(s, out = outputOf(s)) {
   if (!d) { d = { output: out, mtime: m, frames: 0, fps: 0, read: [], notes: [], open: null, fullRead: [], fullNotes: [], fullOpen: null };
     try { const st = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets,r_frame_rate,width,height', '-of', 'json', abs], { encoding: 'utf8', stdio: 'pipe' })).streams[0], [p, q] = String(st.r_frame_rate).split('/'); Object.assign(d, { frames: +st.nb_read_packets, fps: +p / (+q || 1), w: +st.width, h: +st.height }); if (!(d.frames > 0)) throw new Error('no frames in it'); }
     catch (err) { cannot(s, d, file, err); } }
-  if (!d.cannot && !d.full && asked(out)) try { const l = CU.list(s, out, d.fps, d.frames); if (l) { if (!d.w) Object.assign(d, sizeOf(abs)); d.full = CU.plan(l, d.w, d.h); } } catch (err) { cannot(s, d, file, err); }
+  if (!d.cannot && !d.full && asked(out)) try { if (!d.w) Object.assign(d, sizeOf(abs)); d.full = CU.plan(CU.list(s, out, d.fps, d.frames), d.w, d.h); } catch (err) { cannot(s, d, file, err); }
   return { ...d, left: leftOf(d), fullLeft: closeLeft(d), file };
 }
 // the review could not run (no ffprobe or ffmpeg, a broken file, a full disk): kept with why, and logged in the job's notes. The gate opens with Studio's line

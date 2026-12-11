@@ -1,8 +1,8 @@
 // The close-ups of a render, part B of its frame review: after every sheet of it is read (render-review.mjs readFrames), the frames where a
 // fault hides between two tiles of a sheet, seen bigger. A tile 216 px wide hides a word box that jumps, a pill that stretches for one frame,
 // a mask that slips off a word behind the person.
-// In:  Studio's state and an output (a render, or a quick render), its fps, frame count and size; the files it was made with (judge.mjs
-//      subject: shown.json, cut.json, graphics.json, the effects of its pass).
+// In:  Studio's state and an output (a render, or a quick render), its fps, frame count and size; the files it was made with (shown.json,
+//      cut.json, graphics.json, the effects of its pass), found by the output's own name.
 // Out: list() the frames and why each one; plan() the pictures to read and their chunks; make() the pictures of a chunk, with ffmpeg in its
 //      own process so Studio's server keeps answering.
 // What is listed: the first and last 3 frames of the reel; of every word of a caption, title or graphic as it was drawn, and of every effect,
@@ -11,13 +11,12 @@
 // person is up during a camera move. How it is shown (Titus, 12-11): the edge of a word as a crop of its box at full size, with a margin;
 // every other frame whole, 540 wide. On ad take 1 that is 117 pictures, about 153k tokens against 21k for the sheets, so a quick render the
 // agent makes for itself (a draft) gets the sheets only.
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'fs';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { basename, dirname, join, resolve } from 'path';
 import { createRequire } from 'module';
 import * as C from './core.mjs';
-import * as JUDGE from './judge.mjs';
 import { moves as cameraMoves } from './camera-review.mjs';
 import { ahead } from './as-rendered.mjs';
 
@@ -25,14 +24,28 @@ const require = createRequire(import.meta.url), R = require('../rules.cjs'), LK 
 const read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 const EDGE = 3, SIDE = 2, WHOLE = 540, TALL = 1536, CROPS = 8, BUDGET = 5000;
 
-// [{ frame, why, whole, boxes: { caption | title | graphic: [x0, y0, x1, y1] as shares of the frame } }] in frame order; null when the files
-// the judge reads are not this output's (a newer render is being made), so nothing is kept and it is listed again later
+// the files this output was made with, found by its own name (Studio's record of it), never by which render is newest: a quick render's
+// beside it; a render's in its reel-vN.build snapshot, with the words where the judge reads them (judge.mjs subject: an -fx- reel's words
+// were drawn again by its pass, into the live draft, before it was written)
+const mtime = f => { try { return statSync(f).mtimeMs; } catch { return 0; } };
+function filesOf(s, out) {
+  const job = join(C.ROOT, 'jobs', s.job), abs = resolve(C.ROOT, out), live = join(job, 'build');
+  if (basename(out) === 'quick.mp4') return { quick: true, words: dirname(abs), dir: dirname(abs), live, job };
+  const snap = join(job, `reel-v${(basename(out).match(/-v(\d+)\.mp4$/) || [])[1]}.build`), kept = existsSync(join(snap, 'cut.json')), again = /-fx-v\d+\.mp4$/.test(out) && mtime(join(live, 'shown.json')) < mtime(abs);
+  return { quick: false, words: !again && kept ? snap : live, dir: kept ? snap : live, live, job };
+}
+// a word's box as shares of the frame, [x0, y0, x1, y1], cut to the frame; null when there is none to crop (missing, not numbers, no size, off
+// the frame), and then the frame is shown whole: a frame is never left out for its box
+const boxOf = w => {
+  const b = w.box; if (!Array.isArray(b) || b.length !== 4 || !b.every(Number.isFinite) || !(b[2] > 0 && b[3] > 0)) return null;
+  const x0 = Math.max(0, b[0]), y0 = Math.max(0, b[1]), x1 = Math.min(1, b[0] + b[2]), y1 = Math.min(1, b[1] + b[3]); return x1 > x0 && y1 > y0 ? [String(w.kind || 'text'), [x0, y0, x1, y1]] : null;
+};
+// [{ frame, why, whole, boxes: { caption | title | graphic: [x0, y0, x1, y1] as shares of the frame } }] in frame order. With no cut kept
+// (cut.json gone) the reel's ends, its words and its effects are still listed. A video Studio keeps no record of at all (neither its words
+// nor its cut: every render and quick render writes both) was not made by a render, and lists nothing
 export function list(s, out, fps, frames) {
-  let v; try { v = JUDGE.subject(s, basename(out) === 'quick.mp4' ? 'quick' : 'render'); } catch { return null; }
-  if (resolve(v.file) !== resolve(C.ROOT, out)) return null;
-  // the words where the judge reads them; the cut, graphics and effects from the render's own snapshot (B-roll is placed in it, not in the live draft)
-  const snap = v.kind === 'render' && join(C.ROOT, 'jobs', s.job, `reel-v${(out.match(/-v(\d+)\.mp4$/) || [])[1]}.build`), dir = snap && existsSync(join(snap, 'cut.json')) ? snap : v.dir;
-  const cut = read(join(dir, 'cut.json')), shown = read(join(v.dir, 'shown.json')) || {}, at = new Map(), F = t => Math.round(+t * fps); if (!cut) return [];
+  const v = filesOf(s, out), cut = read(join(v.dir, 'cut.json')), shown = read(join(v.words, 'shown.json')), at = new Map(), F = t => Math.round(+t * fps);
+  if (!cut && !shown) return [];
   const add = (f, why, box) => {
     if (!(f >= 0 && f < frames)) return; const x = at.get(f) || { frame: f, why: [], whole: false, boxes: {} }; at.set(f, x); if (!x.why.includes(why)) x.why.push(why);
     if (!box) { x.whole = true; return; } const [k, b] = box, u = x.boxes[k] || b; x.boxes[k] = [Math.min(u[0], b[0]), Math.min(u[1], b[1]), Math.max(u[2], b[2]), Math.max(u[3], b[3])];
@@ -41,18 +54,20 @@ export function list(s, out, fps, frames) {
   const span = (a, b, what, box) => { for (let f = a; f < Math.min(b, a + EDGE); f++) add(f, `${what} comes on`, box); for (let f = Math.max(a, b - EDGE); f < b; f++) add(f, `${what} goes`, box); add(b, `${what} should be gone`, box); };
   const side = (c, what) => { for (let f = c - SIDE; f < c + SIDE; f++) add(f, what); }; // c: the first frame after it
   for (let f = 0; f < EDGE; f++) { add(f, 'the reel starts'); add(frames - 1 - f, 'the reel ends'); }
-  const words = (shown.words || []).map(w => ({ ...w, what: `${w.kind} "${String(w.w).slice(0, 40)}"`, box: Array.isArray(w.box) && w.box.length === 4 ? [w.kind, [w.box[0], w.box[1], w.box[0] + w.box[2], w.box[1] + w.box[3]]] : null }));
+  const words = ((shown || {}).words || []).filter(w => w && Number.isFinite(+w.a) && Number.isFinite(+w.b)).map(w => ({ ...w, a: Math.round(+w.a), b: Math.round(+w.b), what: `${w.kind || 'text'} "${String(w.w).slice(0, 40)}"`, box: boxOf(w) }));
   for (const w of words) span(w.a, w.b, w.what, w.box);
-  for (const g of read(join(dir, 'graphics.json')) || []) if (!g.text) span(F(g.start), F(g.end), 'a graphic with no words');
+  for (const g of read(join(v.dir, 'graphics.json')) || []) if (g && !g.text) span(F(g.start), F(g.end), 'a graphic with no words');
   // the effects drawn into it: a quick render draws the last pass's, a render only has them in its -fx- version (kit/fx.cjs)
-  const effects = (v.kind === 'quick' ? ahead(v.words).effects : /-fx-v\d+\.mp4$/.test(out) ? (read(join(dir, 'fx.json')) || read(join(C.ROOT, 'jobs', s.job, 'fx.json')) || {}).effects : null) || [];
+  const effects = (v.quick ? ahead(v.live).effects : /-fx-v\d+\.mp4$/.test(out) ? (read(join(v.dir, 'fx.json')) || read(join(v.job, 'fx.json')) || {}).effects : null) || [];
   for (const e of effects) span(F(e.start), F(e.end), `effect ${e.fx}`);
-  for (const x of R.timeline(cut).segs.slice(1)) side(F(x.start), 'cut');
-  for (const x of (cut.inserts || []).filter(x => x && !x.skip)) { side(F(x.at), 'B-roll comes in'); side(F(+x.at + +x.dur), 'B-roll goes'); }
-  let look; try { look = LK.open(dir).look; } catch { look = { shots: (cut.segs || []).map(() => ({})), inserts: (cut.inserts || []).map(() => ({})) }; }
-  for (const m of cameraMoves(cut, look, effects)) {
-    const a = F(m.times[0]), b = F(m.times[m.times.length - 1]); side(a, `${m.label} starts`); side(b + 1, `${m.label} ends`);
-    for (const w of words.filter(w => w.behind)) for (let f = Math.max(a, w.a); f <= Math.min(b, w.b - 1); f++) add(f, `${w.what} behind the person during ${m.label}`);
+  if (cut) {
+    for (const x of R.timeline(cut).segs.slice(1)) side(F(x.start), 'cut');
+    for (const x of (cut.inserts || []).filter(x => x && !x.skip)) { side(F(x.at), 'B-roll comes in'); side(F(+x.at + +x.dur), 'B-roll goes'); }
+    let look; try { look = LK.open(v.dir).look; } catch { look = { shots: (cut.segs || []).map(() => ({})), inserts: (cut.inserts || []).map(() => ({})) }; }
+    for (const m of cameraMoves(cut, look, effects)) {
+      const a = F(m.times[0]), b = F(m.times[m.times.length - 1]); side(a, `${m.label} starts`); side(b + 1, `${m.label} ends`);
+      for (const w of words.filter(w => w.behind)) for (let f = Math.max(a, w.a); f <= Math.min(b, w.b - 1); f++) add(f, `${w.what} behind the person during ${m.label}`);
+    }
   }
   return [...at.values()].sort((p, q) => p.frame - q.frame);
 }
