@@ -24,7 +24,7 @@ test('server + MCP: page-only locks, refusals with a reason, state in get_storyb
   writeFileSync(join(BUILD, 'cut.json'), JSON.stringify({ segs: [{ file: 'x.mp4', in: 0, out: 6 }], titles: 'ovlt/%04d.png' }));
   writeFileSync(join(BUILD, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'kinetic', flips: [{ start: 0.2, end: 1.5, text: 'hello there', mode: 0 }, { start: 2, end: 3, text: 'HEY', mode: 7 }] }) + ';\n');
   writeFileSync(join(JD, 'choices.json'), JSON.stringify({ titles: [{ text: 'HEY', start: 2, end: 3 }] }));
-  // a draft picture older than the edits: the card must say so (cut.json and captions.js are both newer; which name
+  // a draft picture older than the edits: the storyboard must say so (cut.json and captions.js are both newer; which name
   // is shown depends on which file is a millisecond newer, so the test accepts either)
   const recent = new Date(); for (const f of [join(BUILD, 'cut.json'), join(BUILD, 'captions.js'), join(JD, 'choices.json')]) utimesSync(f, recent, recent);
   writeFileSync(join(JD, 'reel-v1.mp4'), 'x'); const old = new Date(Date.now() - 600000); utimesSync(join(JD, 'reel-v1.mp4'), old, old);
