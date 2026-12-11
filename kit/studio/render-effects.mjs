@@ -15,7 +15,7 @@ export function renderEffects(s, comp, ready, readChoices) {
   let pinned = [];
   try { pinned = WE.fxFor(join(ROOT,'jobs',s.job)); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
-  if (!gated()) return {pinned,fx:pinned.length && ready ? {plan:{effects:pinned}} : null};
+  if (!gated()) return {pinned,fx:pinned.length && ready ? {plan:{effects:pinned},skipped:[],unplaced:[]} : null}; // fxPlan's shape: the render route reads fx.unplaced
   if ((comp.effects.length || pinned.length) && ready) {
     // presenter effect timing from the builder plan (hook, key moments or the whole video)
     const when = Object.fromEntries(((s.videoPlan && s.videoPlan.presenter) || []).filter(x => x && String(x.id).startsWith('effect:')).map(x => [x.id.slice(7), x.when]));
