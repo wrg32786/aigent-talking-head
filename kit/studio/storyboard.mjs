@@ -102,7 +102,8 @@ function boardOf(root, s, catalog) {
   const gaps = words.map((w, k) => ({ at: k ? words[k - 1].end : 0, seconds: (w.heard ?? w.start) - (k ? words[k - 1].end : 0) })); // a pause is in the sound: from a word's end to when the next is heard (kit/word-onset draws it earlier)
   const items = (catalog && catalog.items) || {};
   // seams: where one segment ends and the next starts, with the cut chosen for it
-  const seams = []; { let off = 0; for (const x of cut.segs) { if (off > 0) seams.push({ at: r2(off), transition: x.transition || 'cut' }); off += (+x.out - (+x.in || 0)) + (+x.pad || 0); } }
+  // take: each piece of the take in reel time, for the animatic on the page (the stills in time with the take's sound, before any render); a pad is silence before its piece (kit/assemble.cjs adelay)
+  const seams = [], take = []; { let off = 0; for (const x of cut.segs) { if (off > 0) seams.push({ at: r2(off), transition: x.transition || 'cut' }); take.push({ at: r2(off + (+x.pad || 0)), end: r2(off + (+x.pad || 0) + +x.out - (+x.in || 0)), file: rel(root, resolve(build, x.file)), in: +x.in || 0 }); off += (+x.out - (+x.in || 0)) + (+x.pad || 0); } }
   const allCuts = BP.cutsOf({ ...cut, inserts }, words, caps0 || {}, file => Handles.lengthOf(resolve(build,file)));
   const { sig, current, pictures: pv } = BP.previewState(build);
   // text nobody can read, from the text check of the pictures (kit/text-check.cjs): the board is not ready while there is any
@@ -218,5 +219,5 @@ function boardOf(root, s, catalog) {
   spans.push(...sceneSpans);
   for (const c of cards) c.own = createHash('sha1').update(JSON.stringify([pieces.filter(over(c)).map(([a, b, x]) => ({ file: x.file, bytes: bytes(x.file), from: r2((+x.in || 0) + Math.max(0, c.start - a)), to: r2((+x.in || 0) + Math.min(b, c.end) - a), pad: +x.pad || 0 })),
     spans.filter(over(c)).map(x => x[2])])).digest('hex').slice(0, 12);
-  return { ready: true, signature: sig, events, changedAt: cutM, job: s.job, seconds, words: words.length, pace, cards, music, preview, motion, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length + onWord.filter(x => !fxPlan.some(q => q.fx === x.id && Math.abs(q.start - x.start) < 0.1)).length, seams, thumbsPending: stillsPending() };
+  return { ready: true, signature: sig, events, changedAt: cutM, job: s.job, seconds, words: words.length, pace, cards, music, preview, motion, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length + onWord.filter(x => !fxPlan.some(q => q.fx === x.id && Math.abs(q.start - x.start) < 0.1)).length, seams, take, thumbsPending: stillsPending() };
 }

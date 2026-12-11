@@ -6,6 +6,7 @@ import {asCurrentDraft} from './fixtures/current-draft.mjs';
 //  - a clip that plays is not wiped by a board redraw (the PR #148 guard), and neither is a card being edited by hand
 //  - the Board view: frames wrap, a remembered size slider, enlarge with previous and next (button or double-click), and a
 //    click on the enlarged frame still points
+//  - the animatic: the Board's stills in time with the take's own sound, before any render; pause and close stop it
 //  - a draft older than the edits says so once, in the banner, and no card plays it
 //  - a note sent from a playing card carries the card, its times and the moment being watched
 //  - lock a card: it shows, the agent's state says so; tweak a title: it shows as yours and a fresh draft puts it back
@@ -170,6 +171,40 @@ try {
     assert.match(await pg.evaluate(() => document.activeElement.getAttribute('aria-label') || ''), /^Enlarge card \d+ at \d+:/, 'Close puts the focus on an Enlarge button, named by card and time');
     await shot('board-round-2.png', '#pane');
     await pg.$eval('#sbsize', i => { i.value = '120'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  });
+  await t('the animatic: the Board\'s stills in time with the take\'s own sound, before any render', async () => {
+    const take = await pg.evaluate(() => board.take); assert.ok(take.length === 1 && take[0].file === 'jobs/' + JOB + '/clips/full.mp4' && take[0].at === 0 && take[0].end === 8, JSON.stringify(take));
+    for (const w of [390, 320]) { // one line on a phone, never a lone arrow over the word
+      await pg.setViewportSize({ width: w, height: 800 });
+      const lines = await pg.$eval('[data-anim]', b => { const r = document.createRange(); r.selectNodeContents(b); return new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size; });
+      assert.strictEqual(lines, 1, `the Animatic button on one line at ${w} px`);
+    }
+    await pg.setViewportSize({ width: 1360, height: 900 });
+    assert.ok(await pg.evaluate(() => document.querySelector('[data-anim]').getBoundingClientRect().left - document.querySelector('[data-sbview="detail"]').getBoundingClientRect().right) >= 8, 'apart from the Board and Detail switch');
+    await pg.addStyleTag({ content: '#bigf .ba{font-size:22px}' }); // wider text, as other systems' fonts give
+    await pg.click('[data-anim]'); await pg.waitForSelector('#bigf'); assert.strictEqual(await pg.textContent('#bigf .ba .bg'), '\u275a\u275a', 'only the glyph changes');
+    const state = () => pg.$eval('#bigf .ba', b => [b.getBoundingClientRect().width, b.getAttribute('aria-pressed'), b.querySelector('.bg').getAttribute('aria-hidden')]);
+    const playing = await state(); assert.deepStrictEqual(playing.slice(1), ['true', 'true']); assert.strictEqual(await pg.locator('#bigf').getByRole('button', { name: 'Animatic', exact: true }).count(), 1, 'named by the word it shows');
+    await pg.waitForFunction(() => anim && !anim.a.paused && anim.a.currentTime > 0.3, null, { timeout: 8000 });
+    assert.ok(/clips\/full\.mp4$/.test(await pg.evaluate(() => anim.a.src)), 'the take\'s own file plays');
+    await pg.waitForFunction(() => bigI > 0, null, { timeout: 8000 });
+    const [at, clock] = await pg.evaluate(() => [bigList[bigI].at, anim.t0 + (performance.now() - anim.w0) / 1000]); assert.ok(at <= clock + 0.05, 'the frame shown is at or before the reel clock: ' + at + ' ' + clock); // a moving frame has no pt: its time is at
+    await pg.click('#bigf .ba'); assert.deepStrictEqual(await pg.evaluate(() => [anim, document.querySelector('#bigf .ba').textContent]), [null, '\u25b6 Animatic'], 'pause stops the sound');
+    const paused = await state(); assert.deepStrictEqual(paused.slice(1), ['false', 'true']);
+    assert.ok(Math.abs(playing[0] - paused[0]) < 0.5, 'the same width playing and paused: ' + playing[0] + ' ' + paused[0]);
+    await pg.click('#bigf .bx'); assert.strictEqual(await pg.locator('#bigf').count(), 0);
+    // a moving frame (where moving previews are drawn) has no time to point at, but its own time in the animatic: stepping onto it does not send the sound back to 0
+    // the previews first finish drawing: a runner still drawing them writes previews.json over the one written here (the CI red at 9b63d0ec)
+    for (let i = 0; i < 240 && (await api('/api/storyboard')).previews.status === 'building'; i++) await new Promise(r => setTimeout(r, 500));
+    assert.notStrictEqual((await api('/api/storyboard')).previews.status, 'building', 'the previews are drawn');
+    const pvf = join(BUILD, 'storyboard', 'previews.json'), pv0 = readFileSync(pvf, 'utf8'), pvj = JSON.parse(pv0), still = pvj.shots.find(x => x.n === 1);
+    writeFileSync(pvf, JSON.stringify({ ...pvj, motion: [{ n: 1, at: 1.2, file: still.file, label: 'zoom' }] }));
+    await pg.evaluate(() => loadBoard()); await pg.waitForSelector('.brow .fr img[data-at="1.2"]'); assert.strictEqual(await pg.locator('.brow .fr img[data-at="1.2"]').first().getAttribute('data-pt'), null, 'a moving frame takes no point'); // this frame, not one the runner drew
+    await pg.click('[data-anim]'); await pg.waitForFunction(() => anim && !anim.a.paused, null, { timeout: 8000 });
+    const j = await pg.evaluate(() => bigList.findIndex(x => !x.pt && Math.abs(x.at - 1.2) < 0.01)); assert.ok(j > 0, 'the moving frame is in the viewer'); // by its time: the runner draws moving frames of its own
+    for (let i = 0; i < 12 && await pg.evaluate(j => bigI !== j, j); i++) await pg.keyboard.press(await pg.evaluate(j => bigI < j, j) ? 'ArrowRight' : 'ArrowLeft');
+    assert.deepStrictEqual(await pg.evaluate(() => [bigI, Math.round(anim.t0 * 100) / 100]), [j, 1.2], 'on the moving frame the clock is at its own time');
+    await pg.click('#bigf .bx'); writeFileSync(pvf, pv0); await pg.evaluate(() => loadBoard());
   });
   await t('a draft older than the edits says so once, in the banner, with what changed, and no card plays it', async () => {
     const past = new Date(Date.now() - 3600000); utimesSync(join(JD, 'reel-v1.mp4'), past, past);
