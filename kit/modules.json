@@ -18,6 +18,7 @@
     "kit/studio/authored-plan.mjs": "Keep the editor’s beat choices and validate their executable word edits",
     "kit/studio/editor-mode.mjs": "Select the legacy gated workflow when explicitly requested",
     "kit/studio/camera-review.mjs": "Sample camera moves for storyboard strips and compare their visibility with the encoded frames",
+    "kit/studio/frame-closeups.mjs": "The close-ups of a render once its frame sheets are read: the frames where a fault hides, as word crops and whole frames in chunks",
     "kit/route-map.cjs": "Plan a spoken route and draw its two geographic endpoints in the reel look",
     "kit/book-gates/clip.mjs": "Plan and gate the individual reels in a Studio export",
     "kit/book-gates/timeline.mjs": "Enumerate the assembled edit’s seam and motion locations",
