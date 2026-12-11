@@ -290,7 +290,7 @@ document.addEventListener('click',e=>{const v=e.target.closest&&e.target.closest
  const c=document.querySelector(`.card.brow[data-cardn="${CSS.escape(j.dataset.jump)}"]`);if(!c)return;c.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});c.focus({preventScroll:true})});
 function decisionHtml(label,credits){
  return '<section class="decision"><strong>'+esc(label)+'</strong>'+credits.map(c=>
-  '<dl>'+(c.id?'<dt>Choice</dt><dd>'+esc(c.id)+'</dd>':'')+'<dt>Skill</dt><dd>'+esc(c.skill)+'</dd><dt>'+(c.source.includes('@')?'Reference':/^lucide:/.test(c.source)?'Icon':'Library entry')+'</dt><dd>'+esc(/^lucide:/.test(c.source)?'Lucide: '+c.source.slice(7).split(',').join(', '):c.source)+'</dd><dt>Why</dt><dd>'+esc(c.why)+'</dd></dl>').join('')+'</section>';
+  '<dl>'+(c.id?'<dt>Choice</dt><dd>'+esc(c.id)+'</dd>':'')+'<dt>Skill</dt><dd>'+esc(c.skill)+'</dd><dt>'+(c.source.includes('@')?'Reference':/^lucide:/.test(c.source)?'Icon':/^hyperframes:/.test(c.source)?'Composition':'Library entry')+'</dt><dd>'+esc(/^lucide:/.test(c.source)?'Lucide: '+c.source.slice(7).split(',').join(', '):/^hyperframes:/.test(c.source)?'HyperFrames: '+c.source.slice(12).split(',').join(', '):c.source)+'</dd><dt>Why</dt><dd>'+esc(c.why)+'</dd></dl>').join('')+'</section>';
 }
 // Board view: each card is one row of its frames in time order, read like a comic strip, with its words and checks beside it.
 // Detail view: the list with the take beside each card. The choice is kept in this browser.

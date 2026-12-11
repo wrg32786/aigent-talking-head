@@ -25,6 +25,15 @@ const iconFor = {
   ...Object.fromEntries(Object.entries(iconStyles).map(([style,when]) => [style,[when,'Call make_icon with the icon name and style "'+style+'". Inspect the PNG on the intended background, then add the returned brand to your selections.']])),
 };
 const iconBrushes = Object.entries(iconFor).map(([name,[when,how]]) => ({id:'icon:'+name,when,how}));
+const hyperframesBrushes = [
+  ['scene', 'A full-frame motion scene or B-roll card you design yourself in HTML, CSS and GSAP: kinetic type, a chart, a UI mockup, a diagram, a map, anything a web page can draw.',
+    'Render mp4, then place the file with add_broll { file, title, beat, place }.'],
+  ['overlay', 'A see-through layer over the talking head: a lower third, a callout, a sticker, captions of your own design.',
+    'Leave html and body without a background, render webm or mov, and place it over the picture.'],
+  ['layer', 'An animated element inside a motion track scene, drawn by the browser and composited like a Blender or MotionForge layer.',
+    'Pass track to hyperframes_render and add the returned layer to the scene in build_scene.'],
+].map(([kind,when,place]) => ({id:'hyperframes-engine:'+kind, tool:'hyperframes_render', when,
+  how:'Read hyperframes_guide (contract, skeleton, official skills), write it with hyperframes_compose, look at stills with hyperframes_check at: [seconds], then hyperframes_render. '+place+' Credit the placement with source "hyperframes:<composition-name>". Renders run on Modal when Studio\'s cloud is set up.'}));
 const pageBrushes = [
   ['still', 'Keep the offer on screen while viewers read the terms or included list.',
     'Frame a selector, a target_box in document CSS pixels, or the span of several text anchors.'],
@@ -37,7 +46,7 @@ const pageBrushes = [
     ' Try anchors like ["/month","Included"] or a selector. Inspect section.matches and target. Use masks for identities. Check the offer at phone size, including the 270×64 px minimum-size advisory. Place the returned clip with fill_slot.'}));
 const motionBrush = {id:'preview:motion',when:'Inspect a seam, entrance or moving effect on a storyboard card.',
   how:'Open motionPreviews on get_storyboard or the labelled loop next to its stills in plan.md.'};
-const brushes = [...pageBrushes,...brandBrushes,...iconBrushes,motionBrush,...scriptBrushes];
+const brushes = [...pageBrushes,...brandBrushes,...iconBrushes,...hyperframesBrushes,motionBrush,...scriptBrushes];
 
 function files(folder) {
   return readdirSync(join(ROOT, folder), {withFileTypes:true}).flatMap(entry => {

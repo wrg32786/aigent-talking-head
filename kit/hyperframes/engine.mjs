@@ -1,0 +1,145 @@
+// Run the real HyperFrames CLI on a composition the plugged-in AI wrote: store it, lint it, snapshot frames, render it
+// on Modal (the hyperframes stage, kit/cloud/hyperframes_task.py) or on this computer, and turn a see-through render
+// into a motion-track frame layer. Nothing here writes or changes a scene.
+// In:  a folder of compositions (one project folder per name), the composition HTML and files, render options, env
+// Out: { dir, notes } from compose, the CLI's own JSON from lint/check/snapshot, { file, where, ... } from render
+import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import { promisify } from 'node:util';
+import backend from '../cloud/backend.cjs';
+import { dispatch } from '../cloud/stages.mjs';
+
+const H = createRequire(import.meta.url)('./index.cjs');
+const exec = promisify(execFile);
+const FILE = /^(?:compositions|assets)\/(?:[A-Za-z0-9_][A-Za-z0-9._-]*\/)*[A-Za-z0-9_][A-Za-z0-9._-]*$/;
+const TEXT = /\.(?:html|css|js|mjs|json|svg|txt|md)$/i;
+const MAX = 512 * 1024;
+
+// the CLI's environment: no usage reports, update checks or skill installs from inside Studio unless the person set them
+export const quiet = env => ({ HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_SKIP_SKILLS: '1', ...env });
+
+function projectDir(root, name) {
+  if (!H.okName(name)) throw new Error('name: lower case letters, digits and dashes, up to 48 (such as "offer-intro")');
+  return join(root, name);
+}
+
+// write one composition: index.html plus any sub-compositions and text files, and copies of local media into assets/
+export function compose(root, { name, html, files = [], assets = [] }) {
+  const dir = projectDir(root, name);
+  if (typeof html !== 'string' || !html.trim()) throw new Error('html: the root composition (index.html) as text');
+  if (Buffer.byteLength(html) > MAX) throw new Error('html: 512 KB at most; put media in assets');
+  for (const f of files) {
+    if (!FILE.test(String(f?.path)) || !TEXT.test(f.path)) throw new Error('files: each path sits under compositions/ or assets/ and is a text file (.html .css .js .json .svg), such as compositions/intro.html');
+    if (typeof f.text !== 'string' || Buffer.byteLength(f.text) > MAX) throw new Error('files: ' + f.path + ' needs text, 512 KB at most');
+  }
+  for (const a of assets) {
+    if (!FILE.test(String(a?.to)) || !String(a.to).startsWith('assets/')) throw new Error('assets: each to is a path under assets/, such as assets/logo.png');
+    const from = resolve(String(a.from || ''));
+    if (!a.from || !existsSync(from) || !statSync(from).isFile()) throw new Error('assets: no such file ' + a.from);
+  }
+  mkdirSync(dir, { recursive: true });
+  const written = ['index.html'];
+  writeFileSync(join(dir, 'index.html'), html);
+  for (const f of files) { mkdirSync(dirname(join(dir, f.path)), { recursive: true }); writeFileSync(join(dir, f.path), f.text); written.push(f.path); }
+  for (const a of assets) { mkdirSync(dirname(join(dir, a.to)), { recursive: true }); copyFileSync(resolve(a.from), join(dir, a.to)); written.push(a.to); }
+  return { name, dir, written, notes: H.contractNotes(html), credit: H.credit(name), source: 'hyperframes:' + name };
+}
+
+export function list(root) {
+  try { return readdirSync(root).filter(n => H.okName(n) && existsSync(join(root, n, 'index.html'))).sort(); } catch { return []; }
+}
+
+// one CLI call; the CLI's JSON comes back parsed when it printed some
+export async function cli(args, { cwd, env = process.env, timeout = 600e3 } = {}) {
+  const st = H.status(env);
+  if (!st.installed) throw Object.assign(new Error(st.fix), { code: 501 });
+  const [cmd, pre] = st.node ? [process.execPath, [st.bin]] : [st.bin, []];
+  let out;
+  try { out = await exec(cmd, [...pre, ...args], { cwd, env: quiet(env), timeout, maxBuffer: 32 << 20, shell: process.platform === 'win32' && /\.cmd$/i.test(cmd) }); }
+  catch (e) { out = { stdout: String(e.stdout || ''), stderr: String(e.stderr || ''), failed: e.killed ? 'timed out' : 'exit ' + (e.code ?? '?') }; }
+  const text = String(out.stdout || '').trim();
+  let json = null;
+  try { json = JSON.parse(text.slice(text.indexOf('{'))); } catch {}
+  return { json, stdout: text.slice(-4000), stderr: String(out.stderr || '').trim().slice(-4000), failed: out.failed || null };
+}
+
+const needDir = (root, name) => { const dir = projectDir(root, name); if (!existsSync(join(dir, 'index.html'))) throw new Error('No HyperFrames composition called "' + name + '". Write it with hyperframes_compose first.'); return dir; };
+
+// lint by default; full runs the CLI's whole check (lint, runtime, layout, motion and contrast in headless Chrome)
+export async function check(root, name, { full = false, env } = {}) {
+  const dir = needDir(root, name);
+  const r = await cli(full ? ['check', dir, '--json', '--no-cache'] : ['lint', dir, '--json'], { cwd: dir, env });
+  if (!r.json) throw new Error('hyperframes ' + (full ? 'check' : 'lint') + ' gave no result (' + (r.failed || 'no JSON') + '): ' + (r.stderr || r.stdout).slice(-600));
+  return r.json;
+}
+
+// stills of the composition at chosen seconds (or evenly spaced), written as PNGs to Read before rendering
+export async function snapshot(root, name, { at, frames, env } = {}) {
+  const dir = needDir(root, name), out = join(root, '.snapshots', name);
+  const args = ['snapshot', dir, '--json', '-o', out];
+  if (at?.length) args.push('--at', at.map(t => +(+t).toFixed(3)).join(','), '--no-end');
+  else args.push('--frames', String(frames || 5));
+  const r = await cli(args, { cwd: dir, env, timeout: 300e3 });
+  if (r.failed || !r.json) throw new Error('hyperframes snapshot failed (' + (r.failed || 'no JSON') + '): ' + (r.stderr || r.stdout).slice(-600));
+  const pngs = existsSync(out) ? readdirSync(out).filter(f => f.endsWith('.png') || f.endsWith('.jpg')).sort().map(f => join(out, f)) : [];
+  return { dir: out, files: pngs, result: r.json };
+}
+
+// the project as one tar.gz for the cloud stage, without earlier renders or the CLI's own scratch folder
+export async function pack(dir, file) {
+  await exec('tar', ['-czf', file, '--exclude=./renders', '--exclude=./.hyperframes', '-C', dir, '.'], { timeout: 120e3 });
+  return file;
+}
+
+async function seconds(file) {
+  try { const { stdout } = await exec('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { timeout: 10e3 }); return +(+stdout.trim()).toFixed(2) || null; } catch { return null; }
+}
+
+async function renderHere(dir, file, args, env) {
+  const r = await cli(['render', dir, '-o', file, ...args, '--json', '--quiet'], { cwd: dir, env, timeout: 1800e3 });
+  if (r.failed || !existsSync(file) || !statSync(file).size) {
+    const why = r.json?.error?.message || r.json?.message || r.stderr || r.stdout;
+    throw new Error('hyperframes render failed on this computer (' + (r.failed || 'no file') + '): ' + String(why).slice(-800));
+  }
+}
+
+// where: auto follows Studio's cloud choice (Modal when it is set up), modal or remote insist on that worker, local runs here
+export async function render(root, name, opts = {}, { where = 'auto', env = process.env, send = dispatch, pick = backend.pick } = {}) {
+  const dir = needDir(root, name), { format, ext, args } = H.renderArgs(opts);
+  if (!['auto', 'modal', 'remote', 'local'].includes(where)) throw new Error('where must be auto, modal, remote or local');
+  const id = createHash('sha256').update(JSON.stringify([args, readFileSync(join(dir, 'index.html'))])).digest('hex').slice(0, 10);
+  const outDir = join(root, 'renders'); mkdirSync(outDir, { recursive: true });
+  const file = join(outDir, name + '-' + id + ext);
+  const choice = where === 'auto' ? pick('hyperframes', env).name : where;
+  let ran = choice, fallback = null;
+  if (choice === 'modal' || choice === 'remote') {
+    const temp = mkdtempSync(join(outDir, '.hf-'));
+    try {
+      const part = join(temp, 'out' + ext);
+      await send('hyperframes', choice, await pack(dir, join(temp, 'project.tar.gz')), part, { format, args }, env);
+      if (!existsSync(part) || !statSync(part).size) throw new Error('The ' + choice + ' hyperframes stage returned an empty file');
+      renameSync(part, file);
+    } catch (e) {
+      const why = (choice === 'modal' ? 'Modal' : 'The rented box') + ' did not render it (' + String(e.message || e).slice(0, 300) + '). If the hyperframes stage is new, redeploy it with npm run cloud:setup.';
+      if (where !== 'auto' || !H.status(env).installed) throw new Error(why + (where === 'auto' ? ' ' + H.status(env).fix : ''));
+      fallback = why; ran = 'local';
+    } finally { rmSync(temp, { recursive: true, force: true }); }
+  } else if (!H.status(env).installed) throw Object.assign(new Error(H.status(env).fix), { code: 501 });
+  if (ran === 'local') await renderHere(dir, file, args, env);
+  return { file, where: ran, format, alpha: H.FORMATS[format].alpha, seconds: await seconds(file), ...(fallback ? { fallback } : {}), credit: H.credit(name), source: 'hyperframes:' + name };
+}
+
+// a see-through render (ProRes 4444 .mov) as the numbered PNG frames a motion-track scene layer reads
+export async function toFrames(video, out, { fps, by = 'hyperframes' } = {}) {
+  rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+  await exec('ffmpeg', ['-v', 'error', '-y', '-i', video, ...(fps ? ['-vf', 'fps=' + fps] : []), '-pix_fmt', 'rgba', join(out, '%04d.png')], { timeout: 600e3 });
+  const { stdout } = await exec('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate', '-of', 'json', video], { timeout: 10e3 });
+  const s = JSON.parse(stdout).streams[0], [n, d] = String(s.r_frame_rate).split('/').map(Number);
+  const count = readdirSync(out).filter(f => f.endsWith('.png')).length, rate = fps || +(n / (d || 1)).toFixed(3);
+  const meta = { by, version: H.PIN.version, count, fps: rate, w: s.width, h: s.height };
+  writeFileSync(join(out, 'meta.json'), JSON.stringify(meta, null, 1));
+  return meta;
+}

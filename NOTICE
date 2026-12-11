@@ -21,6 +21,9 @@ Third-party files keep their own terms:
 - Lucide icons (kit/lucide/, installed as the lucide-static npm package, not vendored): Lucide (https://github.com/lucide-icons/lucide), ISC,
   Copyright (c) 2026 Lucide Icons and Contributors; icons derived from Feather are MIT, Copyright (c) 2013-present Cole Bemis.
   Both texts are in kit/lucide/LICENSE-lucide.txt. Details in THIRD_PARTY.md.
+- HyperFrames (kit/hyperframes/ drives it; the hyperframes npm package is installed by npm run hyperframes:setup or into the
+  Modal hyperframes stage, not vendored): HyperFrames by HeyGen (https://github.com/heygen-com/hyperframes), Apache-2.0,
+  Copyright 2026 HeyGen, Inc. Its license text is in kit/hyperframes/LICENSE-hyperframes.txt. Details in THIRD_PARTY.md.
 - kit/example/skool-logo.svg: the Skool wordmark, a trademark of Skool, not covered by the Apache license.
 - effects/vendor/claude-video-effects/: claude-video-effects by Vibha Ramprakash
   (https://github.com/Vibha-Ramprakash/claude-video-effects), MIT, Copyright (c) 2026 Vibha Ramprakash.
