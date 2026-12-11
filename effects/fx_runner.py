@@ -14,6 +14,16 @@ PATCHES = [
     # the cloud cut-out mattes every frame the tracking pass will use in one parallel batch first (Tracker.prefetch, matte_tracker)
     ("""trk = Tracker(aw, ah); masks, faces, thumbs = {}, [], []""",
      """trk = Tracker(aw, ah); getattr(trk, 'prefetch', lambda *a: None)(src, aw, ah, fr, fps, inwin, max((f.end for f in fxs), default=0) + 0.5); masks, faces, thumbs = {}, [], []"""),
+    # name-list: draw the running list of effect names last on every frame from its first row on (see name_list below)
+    ("""    print('Pass 2: adding the effects...', flush=True)""",
+     """    print('Pass 2: adding the effects...', flush=True); _nl = _name_list_load(a.plan, fxs)"""),
+    ("""        if act:
+            c = Ctx()""",
+     """        if act or (_nl and t >= _nl['rows'][0][0]):
+            c = Ctx()"""),
+    ("""            frame = (np.clip(c.img, 0, 1) * 255 + 0.5).astype(np.uint8)""",
+     """            if _nl: _name_list_draw(c, t, act, _nl)
+            frame = (np.clip(c.img, 0, 1) * 255 + 0.5).astype(np.uint8)"""),
     # headline-wall: the per-card handle was hard-coded (upstream's author, scrubbed to @yourhandle); use the plan's "handle" (blank if none)
     ("""('@yourhandle  ·  ' + meta) if meta else '@yourhandle'""",
      """('  ·  '.join(x for x in (e.o.get('handle', ''), meta) if x))"""),
@@ -316,8 +326,77 @@ def load(plan=None):
                 try: return matte_tracker(g)(aw, ah)
                 except ImportError: sys.exit('The birefnet cut-out is not installed. Run: npm run effects:setup -- --birefnet')
         g['Tracker'] = tracker
+    g['_name_list_load'], g['_name_list_draw'] = name_list(g)
     g['EFFECTS']['backdrop-word'] = (backdrop_letters(g), 'a giant word in tall type rises in behind you, letter by letter')
     return g
+
+
+def name_list(g):
+    """The running list of the effects named in a reel (Will, 2026-12-10: "the list that slowly stack of the names of
+    each effect"), in the look of the first effects reel's IN THIS VIDEO panel, with bigger rows.
+
+    It is not a plan effect. It is drawn last, in screen space, on every frame from its first row on, so camera moves and
+    grades leave it alone. A row lands when its effect starts and stays lit until the next row lands.
+    jobs/<job>/name-list.json: { "names": { "<effect id>": "ROW TEXT" }, "title": "IN THIS VIDEO", "x": 0.022, "y": 0.245,
+    "hide": ["led-sign"], "rows": 11 } (x, y: the top left corner as a share of the frame; hide: effects it fades out for;
+    rows: how many show at once).
+    No such file beside the plan or up to three folders above it: nothing is drawn.
+    """
+    font, rrect, to_np, clamp, ease_out = (g[k] for k in ('font', 'rrect', 'to_np', 'clamp', 'ease_out'))
+    np, ImageDraw = g['np'], g['ImageDraw']
+    AMBER, CREAMY, DIM = (251, 192, 61, 255), (244, 233, 216, 255), (150, 160, 156, 255)   # the reel's gold and cream
+    cache = {}
+
+    def load(plan_path, fxs):
+        if not plan_path: return None
+        d = os.path.dirname(os.path.abspath(plan_path))
+        for _ in range(4):
+            f = os.path.join(d, 'name-list.json')
+            if os.path.exists(f): break
+            d = os.path.dirname(d)
+        else: return None
+        cfg = json.load(open(f, encoding='utf-8')); names = cfg.get('names') or {}
+        rows = [(x.start, x.end, str(names[x.name])) for x in sorted(fxs, key=lambda x: x.start) if x.name in names]
+        return {'cfg': cfg, 'rows': rows} if rows else None
+
+    def card(n, lit, u, nl):
+        rows, total, cfg = nl['rows'], len(nl['rows']), nl['cfg']
+        # rows big enough to read on a phone (Will, 2026-12-10: "too small I can't read it"): the newest "rows" of them show and the
+        # older ones roll off the top, the count stays up
+        show = int(cfg.get('rows', 11)); first = max(0, n - show); k = n - first
+        w, head, pitch, pad = 340 * u, 56 * u, 48 * u, 12 * u
+        size = 38 * u; longest = max((r[2] for r in rows), key=len)
+        while size > 12 * u and font('anton', size).getlength(longest) > w - 84 * u: size -= u   # the longest name sets the size
+        im = rrect(w, head + show * pitch + pad, 0, (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        d.rounded_rectangle([0, 0, w - 1, head + k * pitch + pad - 1], int(22 * u), fill=(38, 52, 51, 230), outline=(70, 86, 82, 255), width=max(1, int(2 * u)))
+        d.text((18 * u, 28 * u), str(cfg.get('title') or 'IN THIS VIDEO'), font=font('mono', 18 * u), fill=AMBER, anchor='lm')
+        d.text((w - 18 * u, 28 * u), f'{n:02d} / {total}', font=font('anton', 28 * u), fill=CREAMY, anchor='rm')
+        for j in range(k):
+            i = first + j; y = head + j * pitch; mid = y + pitch / 2 - 2 * u
+            if i == lit: d.rounded_rectangle([8 * u, y, w - 8 * u, y + pitch - 4 * u], int(8 * u), fill=(80, 79, 53, 230))   # the gold at 50/255 over the card, worked out: ImageDraw replaces pixels, so a 50-alpha fill made a hole in the card
+            d.text((18 * u, mid), f'{i + 1:02d}', font=font('mono', 21 * u), fill=AMBER if i == lit else DIM, anchor='lm')
+            d.text((66 * u, mid), rows[i][2], font=font('anton', size), fill=AMBER if i == lit else CREAMY, anchor='lm')
+        return to_np(im)
+
+    def draw(c, t, act, nl):
+        rows, cfg = nl['rows'], nl['cfg']
+        if t < rows[0][0]: return
+        hide = set(cfg.get('hide') or ())
+        k = 1 - max([min(clamp((t - f.start) / 0.15), clamp((f.end - t) / 0.15)) for f in act if f.name in hide] or [0])
+        if k <= 0: return
+        u = c.W / 1080.0; n = sum(1 for r in rows if t >= r[0]); last = rows[n - 1]
+        lit = n - 1   # the newest row stays lit until the next one lands
+
+        def get(m, li):
+            if (m, li, c.W) not in cache: cache[(m, li, c.W)] = card(m, li, u, nl)
+            return cache[(m, li, c.W)]
+        lay = get(n, lit); grow = ease_out((t - last[0]) / 0.25)
+        if grow < 1: lay = get(n - 1, -1) * (1 - grow) + lay * grow   # the card grows and the new row fades in
+        x0, y0 = int(c.W * float(cfg.get('x', 0.022))), int(c.H * float(cfg.get('y', 0.245)))
+        h, w = min(lay.shape[0], c.H - y0), min(lay.shape[1], c.W - x0)
+        a = lay[:h, :w, 3:4] * k
+        c.img[y0:y0 + h, x0:x0 + w] = c.img[y0:y0 + h, x0:x0 + w] * (1 - a) + lay[:h, :w, :3] * a
+    return load, draw
 
 
 def backdrop_letters(g):
