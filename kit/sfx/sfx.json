@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Will-approved cinematic pack (01-03, 05-32; 04 reverse cymbal rejected; 33-38 are CC0 Freesound UI, paper and camera sounds credited in THIRD_PARTY.md, \"auto\": false so they play only when named, e.g. sfx 33-ui-mouse-click on an effect). Auto-picked on effect hits by kit/sfx-plan.cjs. The locked cut.json set (whoosh, swipe, boom, click, typing, plus legacy F and D) stays at kit/sfx/ root and is unchanged.",
+  "note": "Will-approved cinematic pack (01-03, 05-32; 04 reverse cymbal rejected; 33-38 are CC0 Freesound UI, paper and camera sounds and 39-40 the CC0 Freesound whooshes of ad take 1, credited in THIRD_PARTY.md, \"auto\": false so they play only when named, e.g. sfx 33-ui-mouse-click on an effect). Auto-picked on effect hits by kit/sfx-plan.cjs. The locked cut.json set (whoosh, swipe, boom, click, typing, plus legacy F and D) stays at kit/sfx/ root and is unchanged.",
   "categories": [
     "hit",
     "riser",
@@ -922,6 +922,36 @@
       "source": "https://freesound.org/s/194719/",
       "license": "CC0-1.0",
       "credit": "\"Film Slate Clap FX\" by chewyy56 (Freesound 194719), via digitalsamba/claude-code-video-toolkit",
+      "channels": 2,
+      "sampleRate": 48000,
+      "auto": false
+    },
+    {
+      "id": "39-quick-woosh",
+      "file": "D-quick-woosh-683101.mp3",
+      "category": "whoosh",
+      "duration": 2.053,
+      "hit": 0.24,
+      "gain": 0.45,
+      "effects": [],
+      "source": "https://freesound.org/s/683101/",
+      "license": "CC0-1.0",
+      "credit": "\"quick woosh\" by florianreichelt (Freesound 683101); THIRD_PARTY.md. Will-approved on ad take 1 (12-11), hit and gain as he heard them",
+      "channels": 2,
+      "sampleRate": 48000,
+      "auto": false
+    },
+    {
+      "id": "40-cinematic-woosh",
+      "file": "F-cinematic-woosh-648729.mp3",
+      "category": "whoosh",
+      "duration": 1.752,
+      "hit": 0.69,
+      "gain": 0.5,
+      "effects": [],
+      "source": "https://freesound.org/s/648729/",
+      "license": "CC0-1.0",
+      "credit": "\"Cinematic Woosh SFX-010\" by AudioPapkin (Freesound 648729); THIRD_PARTY.md. Will-approved on ad take 1 (12-11), hit and gain as he heard them",
       "channels": 2,
       "sampleRate": 48000,
       "auto": false

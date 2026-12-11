@@ -531,8 +531,8 @@ try {
     const v = SFXPLAN.validateManifest();
     if (v.errs.length) fail('sfx.json: ' + v.errs.join('; '));
     const man = SFXPLAN.loadManifest();
-    if (man.sounds.length !== 37) fail('expected 37 pack sounds, got ' + man.sounds.length);
-    if (man.sounds.filter(x => x.auto === false).map(x => x.id.slice(0, 2)).join(',') !== '33,34,35,36,37,38') fail('the six named-only sounds should be auto false');
+    if (man.sounds.length !== 39) fail('expected 39 pack sounds, got ' + man.sounds.length);
+    if (man.sounds.filter(x => x.auto === false).map(x => x.id.slice(0, 2)).join(',') !== '33,34,35,36,37,38,39,40') fail('the eight named-only sounds should be auto false');
     const hits = SFXPLAN.planHits([
       { fx: 'locked-on', start: 0.0, end: 1.0 },
       { fx: 'rabbit-hole', start: 1.2, end: 2.4 },
