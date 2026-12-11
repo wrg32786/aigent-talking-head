@@ -5,8 +5,8 @@
 // Out: { dir, notes } from compose, the CLI's own JSON from lint/check/snapshot, { file, where, ... } from render
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { promisify } from 'node:util';
 import backend from '../cloud/backend.cjs';
@@ -26,8 +26,14 @@ function projectDir(root, name) {
   return join(root, name);
 }
 
+// an asset is copied only from where Studio already takes this video's media (media: folders or files, from kit/mcp.mjs), judged by
+// where the file really is, so a .. or a link inside those places cannot reach past them
+const real = p => { try { return realpathSync.native(p); } catch { return null; } };
+const fold = p => (['win32', 'darwin'].includes(process.platform) ? p.toLowerCase() : p);
+const within = (file, media) => { const f = real(file); return !!f && media.some(m => { const r = real(m); return !!r && (fold(f) === fold(r) || fold(f).startsWith(fold(r).replace(/[\\/]+$/, '') + sep)); }); };
+
 // write one composition: index.html plus any sub-compositions and text files, and copies of local media into assets/
-export function compose(root, { name, html, files = [], assets = [] }) {
+export function compose(root, { name, html, files = [], assets = [] }, { media = [] } = {}) {
   const dir = projectDir(root, name);
   if (typeof html !== 'string' || !html.trim()) throw new Error('html: the root composition (index.html) as text');
   if (Buffer.byteLength(html) > MAX) throw new Error('html: 512 KB at most; put media in assets');
@@ -39,6 +45,7 @@ export function compose(root, { name, html, files = [], assets = [] }) {
     if (!FILE.test(String(a?.to)) || !String(a.to).startsWith('assets/')) throw new Error('assets: each to is a path under assets/, such as assets/logo.png');
     const from = resolve(String(a.from || ''));
     if (!a.from || !existsSync(from) || !statSync(from).isFile()) throw new Error('assets: no such file ' + a.from);
+    if (!within(from, media)) throw new Error('assets: ' + a.from + ' is not this video\'s media. Copy only from its footage, its job folder, the Vault, brand logos or the kit\'s fonts, music and sounds.');
   }
   mkdirSync(dir, { recursive: true });
   const written = ['index.html'];
@@ -58,7 +65,7 @@ export async function cli(args, { cwd, env = process.env, timeout = 600e3 } = {}
   if (!st.installed) throw Object.assign(new Error(st.fix), { code: 501 });
   const [cmd, pre] = st.node ? [process.execPath, [st.bin]] : [st.bin, []];
   let out;
-  try { out = await exec(cmd, [...pre, ...args], { cwd, env: quiet(env), timeout, maxBuffer: 32 << 20, shell: process.platform === 'win32' && /\.cmd$/i.test(cmd) }); }
+  try { out = await exec(cmd, [...pre, ...args], { cwd, env: quiet(env), timeout, maxBuffer: 32 << 20 }); } // no shell, ever (index.cjs findBin runs a .cmd shim's own script with node)
   catch (e) { out = { stdout: String(e.stdout || ''), stderr: String(e.stderr || ''), failed: e.killed ? 'timed out' : 'exit ' + (e.code ?? '?') }; }
   const text = String(out.stdout || '').trim();
   let json = null;
@@ -76,13 +83,17 @@ export async function check(root, name, { full = false, env } = {}) {
   return r.json;
 }
 
+// the CLI flags for stills, checked first: tool input reaches the engine only as numbers in range
+export function stillsArgs({ at, frames } = {}) {
+  if (at != null && !(Array.isArray(at) && at.length <= 24 && at.every(t => typeof t === 'number' && Number.isFinite(t) && t >= 0))) throw new Error('at: up to 24 seconds, each a number from 0');
+  if (frames != null && !(Number.isInteger(frames) && frames >= 1 && frames <= 24)) throw new Error('frames: a whole number from 1 to 24');
+  return at?.length ? ['--at', at.map(t => +t.toFixed(3)).join(','), '--no-end'] : ['--frames', String(frames || 5)];
+}
+
 // stills of the composition at chosen seconds (or evenly spaced), written as PNGs to Read before rendering
 export async function snapshot(root, name, { at, frames, env } = {}) {
-  const dir = needDir(root, name), out = join(root, '.snapshots', name);
-  const args = ['snapshot', dir, '--json', '-o', out];
-  if (at?.length) args.push('--at', at.map(t => +(+t).toFixed(3)).join(','), '--no-end');
-  else args.push('--frames', String(frames || 5));
-  const r = await cli(args, { cwd: dir, env, timeout: 300e3 });
+  const flags = stillsArgs({ at, frames }), dir = needDir(root, name), out = join(root, '.snapshots', name);
+  const r = await cli(['snapshot', dir, '--json', '-o', out, ...flags], { cwd: dir, env, timeout: 300e3 });
   if (r.failed || !r.json) throw new Error('hyperframes snapshot failed (' + (r.failed || 'no JSON') + '): ' + (r.stderr || r.stdout).slice(-600));
   const pngs = existsSync(out) ? readdirSync(out).filter(f => f.endsWith('.png') || f.endsWith('.jpg')).sort().map(f => join(out, f)) : [];
   return { dir: out, files: pngs, result: r.json };

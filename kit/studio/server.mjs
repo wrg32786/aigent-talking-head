@@ -2299,6 +2299,7 @@ const server = http.createServer(async (req, res) => {
       const real = p => /* Studio's private folder (keys.json, the session) by where it really is, whatever the spelling: case, backslashes or a link */ { try { return realpathSync.native(p); } catch { return p; } }, fold = p => /* Windows and macOS ignore case by default */ ['win32', 'darwin'].includes(process.platform) ? p.toLowerCase() : p;
       const priv = fold(real(resolve(process.env.STUDIO_DIR || join(ROOT, 'jobs', '.studio')))), at = fold(real(abs));
       if (!abs.startsWith(ROOT + sep) || relp.includes('..') || !SERVE.some(d => relp.startsWith(d)) || /(^|[\\/])\.studio([\\/]|$)/i.test(relp) || at === priv || at.startsWith(priv + sep)) return json(res, 403, { error: 'not served' });
+      res.setHeader('content-security-policy', 'sandbox'); // a page or SVG an agent wrote under jobs/ opens with no scripts and not as Studio's origin (/api, /mcp)
       return serveFile(req, res, abs);
     }
     json(res, 404, { error: 'not found' });

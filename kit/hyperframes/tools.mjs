@@ -3,7 +3,7 @@
 // Out: tool definitions for kit/mcp.mjs; each result says how to place the clip and how to credit it on the storyboard
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { check, cli, compose, list, render, snapshot, toFrames } from './engine.mjs';
+import { check, cli, compose, list, render, snapshot, stillsArgs, toFrames } from './engine.mjs';
 
 const require = createRequire(import.meta.url), H = require('./index.cjs'), E = require('../motion/engine.cjs');
 const TOPICS = ['data-attributes', 'gsap', 'compositions', 'rendering', 'examples', 'troubleshooting'];
@@ -35,11 +35,13 @@ export const SKELETON = `<!doctype html>
 </body></html>`;
 const where = { type: 'string', enum: ['auto', 'modal', 'remote', 'local'], description: 'auto (default) renders on Modal when Studio\'s cloud is set up, else on this computer; modal or local insist.' };
 
-export function tools({ root }) {
+// media: the folders and files Studio takes this video's media from; an asset is copied only from there
+export function tools({ root, media = () => [] }) {
   return [
     { name: 'hyperframes_guide', description: 'HyperFrames (HeyGen, Apache-2.0): write a motion scene, B-roll card or overlay as HTML, CSS and GSAP, and the real hyperframes engine renders it frame by frame to video. Returns the render contract, a blank skeleton, whether the engine is installed here and on which machine renders run, the official skills and docs, your compositions so far and how to credit one. topic reads one page of the CLI\'s own docs (' + TOPICS.join(', ') + '). Studio designs nothing: the scene is yours.',
       inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: TOPICS } }, additionalProperties: false },
       direct: async a => {
+        if (a.topic != null && !TOPICS.includes(a.topic)) throw new Error('topic: one of ' + TOPICS.join(', '));
         const engine = H.status();
         const out = { engine: { installed: engine.installed, pinned: H.PIN.version, from: engine.from || null, fix: engine.fix },
           renders: 'hyperframes_render runs on Modal when Studio\'s cloud is set up (STUDIO_CLOUD=modal, npm run cloud:setup), else on this computer when the engine is installed. hyperframes_check and its stills run on this computer.',
@@ -53,16 +55,17 @@ export function tools({ root }) {
         }
         return out;
       } },
-    { name: 'hyperframes_compose', description: 'Write or replace one HyperFrames composition for the open video: name, the root HTML (index.html), optional files (sub-compositions under compositions/, css or js under assets/) and assets (copies of local media into assets/). Returns its folder and homework notes from the render contract (hints, never a block). Then hyperframes_check, then hyperframes_render.',
+    { name: 'hyperframes_compose', description: 'Write or replace one HyperFrames composition for the open video: name, the root HTML (index.html), optional files (sub-compositions under compositions/, css or js under assets/) and assets (copies into assets/ of this video\'s own media: its footage and job folder, the Vault, brand logos, the kit\'s fonts, music and sounds). Returns its folder and homework notes from the render contract (hints, never a block). Then hyperframes_check, then hyperframes_render.',
       inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Lower case letters, digits and dashes, such as "offer-intro". The same name replaces it.' },
         html: { type: 'string', description: 'The root composition, a whole HTML page (see hyperframes_guide skeleton).' },
         files: { type: 'array', maxItems: 40, items: { type: 'object', properties: { path: { type: 'string' }, text: { type: 'string' } }, required: ['path', 'text'], additionalProperties: false } },
-        assets: { type: 'array', maxItems: 40, items: { type: 'object', properties: { from: { type: 'string', description: 'A file on this computer.' }, to: { type: 'string', description: 'Where it goes, such as assets/logo.png.' } }, required: ['from', 'to'], additionalProperties: false } } },
+        assets: { type: 'array', maxItems: 40, items: { type: 'object', properties: { from: { type: 'string', description: 'A file from this video\'s media: its footage or job folder, the Vault, a brand logo, or the kit\'s fonts, music and sounds. Anything else is refused.' }, to: { type: 'string', description: 'Where it goes, such as assets/logo.png.' } }, required: ['from', 'to'], additionalProperties: false } } },
         required: ['name', 'html'], additionalProperties: false },
-      direct: a => ({ ...compose(root(), a), next: 'Run hyperframes_check (add at: [seconds] for stills to Read), then hyperframes_render.' }) },
+      direct: async a => ({ ...compose(root(), a, { media: await media() }), next: 'Run hyperframes_check (add at: [seconds] for stills to Read), then hyperframes_render.' }) },
     { name: 'hyperframes_check', description: 'Check a HyperFrames composition with the engine\'s own linter (errors carry a Fix line). full runs the engine\'s whole check in headless Chrome (runtime, layout, motion and contrast). at (seconds) or frames writes stills to Read before you render. Runs on this computer and needs the engine installed (hyperframes_guide says how).',
       inputSchema: { type: 'object', properties: { name: { type: 'string' }, full: { type: 'boolean' }, at: { type: 'array', items: { type: 'number', minimum: 0 }, maxItems: 24 }, frames: { type: 'integer', minimum: 1, maximum: 24 } }, required: ['name'], additionalProperties: false },
       direct: async a => {
+        if (a.at != null || a.frames != null) stillsArgs(a); // refused before the engine runs
         const out = { result: await check(root(), a.name, { full: a.full }) };
         if (a.at?.length || a.frames) out.stills = await snapshot(root(), a.name, { at: a.at, frames: a.frames });
         return out;
