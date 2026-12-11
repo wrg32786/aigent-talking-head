@@ -42,7 +42,8 @@ function flags(dir, o = {}) {
     else f(h.at, 'last line', `the last words on screen, ${q(h.text)}, are up ${s1(h.held)} s; the last line of a reel holds at least ${HL.lastLine} s`, h.ends ? 'Hold the last frame a little longer (holdLast), or bring the last line in earlier.' : 'Keep the last line up until the reel ends, or at least 2 s.', h.end, [h.text]);
   }
   const fx = json(path.join(dir, 'fx', 'plan.resolved.json')) || json(path.join(dir, 'plan.resolved.json'));
-  for (const s of stills(eventsOf(cut, caps, fx), total)) f(s.at, 'still', `from ${s1(s.at)} s to ${s1(s.end)} s nothing on screen changes for ${s1(s.seconds)} s: only the captions move`, 'Give it one change on its strongest word: a cut with a clear change of framing, the B-roll it names, or a title. A long hold is fine when the line earns it; then say so.', s.end);
+  // o.events: changes the caller knows that the build does not hold yet (before a render: planned effects and the B-roll lane)
+  for (const s of stills([...eventsOf(cut, caps, fx), ...(Array.isArray(o.events) ? o.events : [])], total)) f(s.at, 'still', `from ${s1(s.at)} s to ${s1(s.end)} s nothing on screen changes for ${s1(s.seconds)} s: only the captions move`, 'Give it one change on its strongest word: a cut with a clear change of framing, the B-roll it names, or a title. A long hold is fine when the line earns it; then say so.', s.end);
   return out;
 }
 function row(dir, o = {}) {

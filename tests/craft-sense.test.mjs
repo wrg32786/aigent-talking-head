@@ -3,7 +3,7 @@
 // word lands, a last line under 2 s, and more than 3 s with nothing on screen changing. All of it reaches Studio's agent as a warning in the judge.
 // Run: node tests/craft-sense.test.mjs   (part of npm run check)
 import assert from 'assert';
-import { mkdtempSync, readFileSync, rmSync } from 'fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -69,6 +69,11 @@ try {
     assert.ok(!s.includes(String.fromCharCode(0x2014)));
     for (const x of ['heygen-com/hyperframes', 'nateherkai/herk-edit-kit', '30 to 55 percent', '0.3 s a word']) assert.ok(s.includes(x), x);
     const tp = read('THIRD_PARTY.md'); assert.ok(tp.includes('https://github.com/heygen-com/hyperframes') && tp.includes('https://github.com/nateherkai/herk-edit-kit'));
+  });
+  t('a change the build does not hold yet (planned effects, the B-roll lane before a render) ends a still stretch', () => {
+    const d = join(work, 'planned'); mkdirSync(d); writeFileSync(join(d, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 10 }], tail: 0 }));
+    assert.deepStrictEqual(CR.flags(d).filter(x => x.drift === 'still').map(x => [x.at, x.end]), [[0, 10]]);
+    assert.deepStrictEqual(CR.flags(d, { events: [2.5, 5, 7.5] }).filter(x => x.drift === 'still'), []);
   });
   console.log(`${n} craft-sense tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
