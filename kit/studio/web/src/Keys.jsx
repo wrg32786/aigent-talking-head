@@ -10,6 +10,8 @@ import { Switch } from '@astryxdesign/core/Switch';
 import { api, toast, Icon, IconBtn } from './lib.jsx';
 import { FolderField } from './Folders.jsx';
 
+// the server takes key changes and tests only with this header, from Studio's own origin (kit/studio/server.mjs)
+const PAGE = { 'x-studio-page': '1' };
 const GROUPS = [['stock', 'Stock footage (free)'], ['generate', 'Generate (paid, your account)'], ['text', 'Text'], ['post', 'Posting (your Buffer and video host)']];
 
 export function KeyRow({ k, setKeys }) {
@@ -17,10 +19,10 @@ export function KeyRow({ k, setKeys }) {
   const env = k.from && k.from.startsWith('env');
   const save = async () => {
     setBusy('save'); setRes(null);
-    try { const j = await api('/api/keys', { id: k.id, value: k.pair ? { id: v.trim(), secret: v2.trim() } : v.trim() }); setKeys(j); setV(''); setV2(''); toast(`${k.name} key saved on this computer`, true); } catch {} setBusy('');
+    try { const j = await api('/api/keys', { id: k.id, value: k.pair ? { id: v.trim(), secret: v2.trim() } : v.trim() }, undefined, false, PAGE); setKeys(j); setV(''); setV2(''); toast(`${k.name} key saved on this computer`, true); } catch {} setBusy('');
   };
-  const test = async () => { setBusy('test'); setRes(null); try { const j = await api('/api/keys/test', { id: k.id }); setRes(j); setKeys(j); } catch {} setBusy(''); };
-  const remove = async () => { setBusy('rm'); try { setKeys(await api('/api/keys', { id: k.id, remove: true })); setRes(null); } catch {} setBusy(''); };
+  const test = async () => { setBusy('test'); setRes(null); try { const j = await api('/api/keys/test', { id: k.id }, undefined, false, PAGE); setRes(j); setKeys(j); } catch {} setBusy(''); };
+  const remove = async () => { setBusy('rm'); try { setKeys(await api('/api/keys', { id: k.id, remove: true }, undefined, false, PAGE)); setRes(null); } catch {} setBusy(''); };
   const tested = res || (k.tested && { ok: k.tested.ok });
   return <li className="key-row" data-id={k.id}>
     <div className="kr-h"><b>{k.name}</b>
