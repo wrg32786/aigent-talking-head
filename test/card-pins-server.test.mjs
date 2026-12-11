@@ -115,12 +115,12 @@ test('server + MCP: page-only locks, refusals with a reason, state in get_storyb
   } finally { try { if (client) await client.close(); } catch {} try { srv.kill('SIGKILL'); } catch {} rmSync(STATE, { recursive: true, force: true }); rmSync(JD, { recursive: true, force: true }); }
 });
 
-test('the page: hover and click play a card inside the draft, a stale draft is said, the redraw guard stays', async () => {
+test('the page: hover and click play a card inside the draft, a stale draft is said once in the banner with what changed, the redraw guard stays', async () => {
   const { readFileSync } = await import('node:fs');
   for (const f of ['kit/studio/web/static/chat.html', 'kit/studio/public/chat.html']) {
     const h = readFileSync(join(ROOT, f), 'utf8');
     assert.match(h, /class="thumbbox"[^>]*data-start="\$\{c\.start\}" data-end="\$\{c\.end\}"/);
-    assert.match(h, /older draft/); assert.match(h, /v\.currentTime>=z-0\.03/); assert.match(h, /x-studio-page/);
+    assert.match(h, /from an older draft\$\{b\.preview\.olderThan\?' \('\+esc\(b\.preview\.olderThan\)\+' changed since\)'/); assert.match(h, /v\.currentTime>=z-0\.03/); assert.match(h, /x-studio-page/);
     // the PR #148 redraw guard: no redraw while a clip plays or a note has text; editing by hand holds it too
     assert.match(h, /input\[data-note\],textarea/); assert.match(h, /!m\.paused&&!m\.ended/); assert.match(h, /details\.cardedit\[open\]/);
     assert.match(h, /\.\.\.\(pa&&Date\.now\(\)-pa\.ts<120000\?\{at:pa\.t\}:\{\}\)/);

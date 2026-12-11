@@ -126,12 +126,13 @@ try {
     assert.ok(at, m.text);
     const w = +at[5]; assert.ok(w >= c2.start - 0.3 && w <= c2.end, `the moment is inside the card: ${m.text}`);
   });
-  await t('a draft older than the edits says so on the card', async () => {
+  await t('a draft older than the edits says so once, in the banner, with what changed, and no card plays it', async () => {
     const past = new Date(Date.now() - 3600000); utimesSync(join(JD, 'reel-v1.mp4'), past, past);
-    await pg.evaluate(() => loadBoard()); await pg.waitForSelector('.stale', { timeout: 8000 });
-    const txt = await pg.locator('.stale').first().innerText();
-    assert.match(txt, /older draft \(.* changed since\)/);
-    assert.strictEqual(await pg.locator('.stale').count(), 3, 'on every card');
+    await pg.evaluate(() => loadBoard()); await pg.waitForSelector('.pvold', { timeout: 8000 });
+    const txt = await pg.locator('.pvold').innerText();
+    assert.match(txt, /from an older draft \(.* changed since\)/);
+    assert.strictEqual(await pg.locator('.pvold').count(), 1, 'said once');
+    assert.strictEqual(await pg.locator('.thumbbox').count(), 0, 'no card has a play box for the older draft');
     await shot('card-preview-older-draft.png', '#pane');
     utimesSync(join(JD, 'reel-v1.mp4'), later, later);
   });
