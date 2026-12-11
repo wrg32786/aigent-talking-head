@@ -1,8 +1,9 @@
 // Effects, graphics and cuts pinned to a word you say: jobs/<job>/word-edits.json, applied on every draft and render
 // (kit/reel.cjs). Kept by word, not by time, so a new cut never moves them off their words.
-//   { titles: [{ say, nth, effect, text, hero, words, follow, rings, spin, layer, shadow, contrast, color, seconds, hold, over }],   a title on those words (hold: the
+//   { titles: [{ say, nth, effect, text, hero, words, follow, rings, spin, layer, shadow, contrast, color, seconds, hold, over, flicker }],   a title (hold: the
 //                                                                                    seconds the last frame holds under it when the take ends right after it; over:
 //                                                                                    how tall a brush word over the key word is, as a share of it, 0.3 to 0.9)
+//       flicker: true or false, the title flickers as it comes on; only the first and the last title of the video can (kit/rules.cjs resolveTitles)
 //       asked: the id of their chat message that asks for this title, when the plan they said yes to has none there (kit/planned-titles.cjs)
 //       hero: the big word (key is the older name). words: each word's own look and place, [{ word, place, size, angle, curve, font,
 //       color, layer, delay, stay, at }]; a word with a place makes the title a pile round the person (kit/overlay.html pile)
@@ -27,7 +28,7 @@ const EC = require('./end-card.cjs'), { stickyOf } = require('./line-graphics/in
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
 const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade', 'sounds'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
-const KEYS = { sounds: ['id', 'at'], titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'sfx', 'seconds', 'on', 'zoom', 'punchX', 'punchY'], shade: ['shadow', 'contrast', 'seconds'] };
+const KEYS = { sounds: ['id', 'at'], titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over', 'flicker'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'sfx', 'seconds', 'on', 'zoom', 'punchX', 'punchY'], shade: ['shadow', 'contrast', 'seconds'] };
 const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [], sounds: [] });
 const fileOf = jobDir => path.join(jobDir, 'word-edits.json');
 const DENSITY = ['dense', 'normal'];
@@ -87,6 +88,7 @@ function validate(x) {
       if (kind === 'sounds' && e.at !== undefined && !(Number.isFinite(e.at) && e.at >= 0)) no('at is the sound peak in timeline seconds');
       if (kind === 'sounds' && !require('./sfx-plan.cjs').lookup(e.id)) no('unknown sound '+e.id);
       if (kind === 'titles') {
+        if (e.flicker !== undefined && typeof e.flicker !== 'boolean') no('flicker is true or false');
         for (const f of effectsOf(e)) if (!lookOf(f)) no(`${f} cannot go on a title (use titleStyle, titleBuild, titleEffect, titleExit, entrance or titleLayer ids from studio_effect_catalog)`);
         if (e.text !== undefined && !(typeof e.text === 'string' && e.text.trim() && e.text.length <= 80)) no('text is up to 80 characters');
         if (effectsOf(e).includes('titleStyle:italic-over') && norm(e.text || e.say).length < 2) no('italic-over needs two words or more: one bold, one to lay over it');
@@ -193,7 +195,7 @@ function applyCaptions(caps, edits, words, log = [], authored = false) {
     const tx = R.heroBare(text, hero[0] + hero[1] - 1), tk = flat(tx), key = e.hero || !e.key ? tk.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key; // the big word without the full stop of its sentence
     // a word marked as the hero stands on a line of its own, so it is the big one
     flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && look.build !== 'built-list' && !tx.includes('|') ? R.heroLine(tk, ...hero) : tx, key, authoredBuild: !e.plan && effectsOf(e).some(id => /^title(Build|Style):/.test(id)), phrase: true, snap: false, build: 'word', ...inherited, ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : inOrder(toks, said)),
-      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'size', 'place', 'y', 'asked', 'asWritten'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
+      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'size', 'place', 'y', 'asked', 'asWritten', 'flicker'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
   for (const e of edits.graphics) {
