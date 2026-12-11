@@ -41,7 +41,7 @@ test('kit/fx.cjs: the cut-out cache is the input clip\'s folder whatever the ord
   // node stands in for the effects Python: when it is asked to run fx_runner.py it writes down what it got and stops
   writeFileSync(rec, `if (/fx_runner\\.py$/.test(process.argv[1] || '')) { require('fs').appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args: process.argv.slice(2), cache: process.env.FX_MATTE_CACHE }) + '\\n'); process.exit(0); }`);
   for (const still of [[], ['--still', '1']]) {
-    const r = spawnSync(process.execPath, [join(ROOT, 'kit', 'fx.cjs'), join(clips, 'in.mp4'), '--plan', join(plans, 'fx.json'), '--mask', 'birefnet', '--out', join(dir, 'out.mp4'), ...still], { encoding: 'utf8', env: { ...process.env, FX_PYTHON: process.execPath, NODE_OPTIONS: '--require ' + JSON.stringify(rec).slice(1, -1) } });
+    const r = spawnSync(process.execPath, [join(ROOT, 'kit', 'fx.cjs'), join(clips, 'in.mp4'), '--plan', join(plans, 'fx.json'), '--mask', 'birefnet', '--out', join(dir, 'out.mp4'), ...still], { encoding: 'utf8', env: { ...process.env, FX_PYTHON: process.execPath, NODE_OPTIONS: '--require ' + JSON.stringify(rec) } });
     assert.equal(r.status, 0, r.stderr);
   }
   const calls = readFileSync(log, 'utf8').trim().split('\n').map(l => JSON.parse(l));

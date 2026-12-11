@@ -74,7 +74,7 @@ The agent asks one thing at a time. Skip anything you like.
 
 The storyboard appears after the first draft. Before that it says "not drafted yet".
 
-- **The draft to watch**, at the top. If it is older than your edits (the cut, the captions, the agent's card edits, your own hand changes, the effects or the motion pick), the page says so on the top player and on every card. **Quick render** makes the whole draft small and rough in one to three minutes.
+- **The draft to watch**, at the top. If it is older than your edits (the cut, the captions, the agent's card edits, your own hand changes, the effects or the motion pick), the page says so once, at the top, with what changed, and folds that older video under **Watch it anyway**: it is not a video of this draft, so no card plays it. **Quick render** makes the whole draft small and rough in one to three minutes.
 - **How it measures up.** Every quick render and render is checked on its own frames, against your references: words you say that never show, how long the key words stay, how much text there is, pace, colors, cuts. A video with open flags says so in yellow.
 - **How long the render takes and what it costs**, before you start it.
 - **The music**, with a player, and whether the cuts follow the beat.
@@ -111,7 +111,7 @@ Under **Looks and templates**: paste the link of a reel you like, give it a name
 
 ## Play one card
 
-Hover a card's picture and that line plays from the draft to watch: only its own seconds, looping, silent, so you see the kinetic captions, motion panels and effects for exactly that line. **Sound**, in the corner of the picture, plays it with sound until you press it again. The card says "older draft" when the picture is older than your edits, so you know what you are watching.
+Hover a card's picture and that line plays from the draft to watch: only its own seconds, looping, silent, so you see the kinetic captions, motion panels and effects for exactly that line. **Sound**, in the corner of the picture, plays it with sound until you press it again. When the draft to watch is older than your edits, the cards do not play it; the note at the top says what changed since.
 
 If you ask for a change while a card has been playing, the note goes to the agent with the card and the exact moment you were watching: `[Card 3, 0:06.0 to 0:08.0, "Go make videos"] (watching at 0:07.1 of the draft) make the caption bigger`. Without a playing card the note is the usual `[Card N, m:ss to m:ss, "line"] text`. The board does not redraw while a clip plays, a note has text, or an **Edit by hand** fold is open.
 
