@@ -1,4 +1,5 @@
-// Spoken effects: the 21 named effects of kit/spoken-fx.json, each placed at the moment the person says its name.
+// Spoken effects: the 21 effects of kit/spoken-fx.json. 20 are placed at the moment the person says their name; one, said: false (the
+// presenter flicker), is placed where the editor chooses, so finding names (suggest, align) leaves it out.
 // The plan is jobs/<job>/spoken-fx.json, seconds on the OUTPUT clock of the reel (get_storyboard cards, reel-vN.mp4):
 //   { effects: [{ id, start, end }], panel: { title, items?, cta? } | null,
 //     intro: { start, end, text, line2?, accent? } | null,
@@ -14,14 +15,14 @@ const SP = require('./spoken.cjs'), R = require('./rules.cjs'), LK = require('./
 const KIT = __dirname, ROOT = path.dirname(KIT);
 const PY = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'); // as kit/fx.cjs
 const CAT = JSON.parse(fs.readFileSync(path.join(KIT, 'spoken-fx.json'), 'utf8'));
-const BY = Object.fromEntries(CAT.effects.map(e => [e.id, e]));
+const BY = Object.fromEntries(CAT.effects.map(e => [e.id, e])), NAMED = CAT.effects.filter(e => e.said !== false);
 const EMPTY = () => ({ effects: [], panel: null, intro: null, cta: null });
 const fileOf = jobDir => path.join(jobDir, 'spoken-fx.json');
 const r2 = x => +(+x).toFixed(2);
 const sec = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 // what list_spoken_effects returns
-const catalog = () => ({ effects: CAT.effects.map(e => ({ id: e.id, name: e.name, aliases: e.aliases, does: e.does, seconds: e.seconds, fullscreen: !!e.fullscreen })), extras: CAT.extras });
+const catalog = () => ({ effects: CAT.effects.map(e => ({ id: e.id, name: e.name, aliases: e.aliases, does: e.does, seconds: e.seconds, fullscreen: !!e.fullscreen, ...(e.said === false ? { said: false } : {}) })), extras: CAT.extras });
 
 // -> { errs: [plain lines], plan: the clean shape }
 function validate(x) {
@@ -169,7 +170,7 @@ function words(jobDir) {
 function suggest(wordList, total) {
   const ws = (wordList || []).map(w => ({ ...w, k: SP.tokens(w.word).join('') })).filter(w => w.k);
   const cands = [];
-  for (const e of CAT.effects) {
+  for (const e of NAMED) {
     const nameK = SP.tokens(e.name).join('');
     for (const p of new Set([e.name, ...(e.aliases || [])].map(a => SP.tokens(a).join(' ')))) {
       const toks = p.split(' '), want = toks.join('');
@@ -195,7 +196,7 @@ function suggest(wordList, total) {
   const suggestions = picked.map((c, j) => ({ id: c.e.id, name: c.e.name, start: starts[j],
     end: r2(Math.min(starts[j] + c.e.seconds[1], j + 1 < picked.length ? starts[j + 1] : Infinity, total > starts[j] ? total : Infinity)),
     confidence: c.confidence, heard: c.heard, how: c.how })).filter(s => s.end > s.start);
-  return { suggestions, notFound: CAT.effects.filter(e => !suggestions.some(s => s.id === e.id)).map(e => ({ id: e.id, name: e.name })) };
+  return { suggestions, notFound: NAMED.filter(e => !suggestions.some(s => s.id === e.id)).map(e => ({ id: e.id, name: e.name })) };
 }
 
 // The ordered names lined up on the speech pieces (one piece per spoken name in a rapid list), for the names the
@@ -210,13 +211,13 @@ function suggest(wordList, total) {
 //      alsoSpoken: [{ start, end, text, words: [[start, "word"]] }] the stretches of pieces no name took (intro, CTA) }
 function align(wordList, total, pcs, order) {
   const base = suggest(wordList, total);
-  const ids = order && order.length ? order : CAT.effects.map(e => e.id);
+  const ids = order && order.length ? order : NAMED.map(e => e.id);
   const bad = ids.find(id => !BY[id]); if (bad !== undefined) throw new Error(`order: unknown effect "${bad}" (list_spoken_effects has the ids)`);
   if (new Set(ids).size !== ids.length) throw new Error('order: an effect is listed twice');
   const P = (pcs || []).slice().sort((a, b) => a.onset - b.onset), N = ids.length;
   if (!P.length) return { suggestions: base.suggestions.map(s => ({ ...s, source: 'heard' })), notFound: base.notFound, alsoSpoken: [] };
 
-  const nameWords = new Set(CAT.effects.flatMap(e => [e.name, ...(e.aliases || [])].flatMap(a => SP.tokens(a))));
+  const nameWords = new Set(NAMED.flatMap(e => [e.name, ...(e.aliases || [])].flatMap(a => SP.tokens(a))));
   const wordsIn = (a, b) => (wordList || []).filter(w => { const m = (w.start + w.end) / 2; return m >= a && m < b; });
   const speech = P.map(p => wordsIn(p.start, p.end).filter(w => SP.tokens(w.word).some(t => !nameWords.has(t))).length >= 3);
   // anchors: the piece whose sound starts nearest the heard name
