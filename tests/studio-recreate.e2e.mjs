@@ -171,8 +171,8 @@ try {
 } finally {
   release(); media.closeAllConnections(); media.close();
   await browser.close(); srv.kill();
-  rmSync(join(ROOT, 'teardown', `studio-${JOB}-r1`), { recursive: true, force: true }); rmSync(join(ROOT, 'teardown-in', 'studio', JOB), { recursive: true, force: true });
-  rmSync(STATE, { recursive: true, force: true }); rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true });
+  rmSync(join(ROOT, 'teardown', `studio-${JOB}-r1`), { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'teardown-in', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 });
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`\n${n} studio recreate e2e tests passed`);
 process.exit(0);

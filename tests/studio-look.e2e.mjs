@@ -229,10 +229,10 @@ try {
 } finally {
   release(); media.closeAllConnections(); media.close();
   await browser.close(); srv.kill();
-  rmSync(join(ROOT, 'teardowns', 'studio', JOB), { recursive: true, force: true }); rmSync(join(ROOT, 'teardown-in', 'studio', JOB), { recursive: true, force: true });
-  rmSync(STATE, { recursive: true, force: true });
-  for (const d of [LOOK, `ref-${JOB}`]) rmSync(join(ROOT, 'packs', 'local', d), { recursive: true, force: true });
-  rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true });
+  rmSync(join(ROOT, 'teardowns', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'teardown-in', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 });
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
+  for (const d of [LOOK, `ref-${JOB}`]) rmSync(join(ROOT, 'packs', 'local', d), { recursive: true, force: true, maxRetries: 5 });
+  rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`\n${n} studio look e2e tests passed`);
 process.exit(0);

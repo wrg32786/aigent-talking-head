@@ -56,6 +56,6 @@ try {
   console.log(`\na page is a split screen: ${n} tests passed`);
 } finally {
   try { await client.close(); } catch {} srv.kill(); await wait(300);
-  for (const d of [join(ROOT, 'jobs', JOB), join(ROOT, 'inbox', 'studio', JOB)]) rmSync(d, { recursive: true, force: true });
-  rmSync(work, { recursive: true, force: true });
+  for (const d of [join(ROOT, 'jobs', JOB), join(ROOT, 'inbox', 'studio', JOB)]) rmSync(d, { recursive: true, force: true, maxRetries: 5 });
+  rmSync(work, { recursive: true, force: true, maxRetries: 5 });
 }

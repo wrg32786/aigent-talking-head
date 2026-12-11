@@ -42,7 +42,7 @@ const port = +url.split(':').pop();
 const api = async (p, b) => (await fetch(url + p, b === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json();
 const upload = async (kind, f, name) => (await fetch(`${url}/api/upload?kind=${kind}&name=${encodeURIComponent(name)}`, { method: 'POST', body: readFileSync(f) })).json();
 const until = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('timed out'); await wait(150); } };
-const cleanJobs = () => { rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true }); rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true }); };
+const cleanJobs = () => { rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 }); };
 // a fresh load of a link: via about:blank, because a new hash alone does not reload the page
 const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#stepper'); };
 const theme = async (pg, th) => { await pg.evaluate(x => localStorage.setItem('studio.theme', x), th); await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#main .step:not([hidden])'); };
@@ -174,7 +174,7 @@ try {
 } finally {
   try { await client?.close(); } catch {}
   await browser.close(); srv.kill(); cleanJobs();
-  rmSync(STATE, { recursive: true, force: true });
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`\n${n} studio agent and review e2e tests passed`);
 process.exit(0);

@@ -197,8 +197,8 @@ try {
 } finally {
   try { await client?.close(); } catch {}
   await browser.close(); srv.kill(); mock.close();
-  rmSync(STATE, { recursive: true, force: true });
-  rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true });
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
+  rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`\n${n} studio connect browser tests passed`);
 process.exit(0);

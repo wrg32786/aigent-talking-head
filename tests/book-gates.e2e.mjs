@@ -86,5 +86,5 @@ try {
 } finally {
   await client.close();
   const stopped = new Promise(r => child.exitCode !== null ? r() : child.once('exit',r));child.kill();await stopped;
-  rmSync(dir,{recursive:true,force:true});rmSync(state,{recursive:true,force:true});
+  rmSync(dir,{recursive:true,force:true,maxRetries:5});rmSync(state,{recursive:true,force:true,maxRetries:5});
 }

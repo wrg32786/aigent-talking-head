@@ -124,7 +124,7 @@ try {
   // CI: the four tests pass, then browser.close() can hang and smoke SIGKILLs the file after 360 s
   await Promise.race([browser.close().catch(() => {}), new Promise(r => setTimeout(r, 8000))]);
   try { srv.kill(); } catch {}
-  rmSync(STATE, { recursive: true, force: true }); rmSync(TAKE, { force: true }); rmSync(TAKE.replace(/\.mp4$/, '.json'), { force: true });
-  if (job) { rmSync(join(ROOT, 'jobs', job), { recursive: true, force: true }); rmSync(join(ROOT, 'inbox', 'studio', job), { recursive: true, force: true }); }
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 }); rmSync(TAKE, { force: true }); rmSync(TAKE.replace(/\.mp4$/, '.json'), { force: true });
+  if (job) { rmSync(join(ROOT, 'jobs', job), { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'inbox', 'studio', job), { recursive: true, force: true, maxRetries: 5 }); }
 }
 process.exit(process.exitCode || 0);

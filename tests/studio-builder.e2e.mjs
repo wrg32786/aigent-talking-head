@@ -289,7 +289,7 @@ try {
     await open(pg, '#step=start'); await pg.waitForSelector('#file-footage', { state: 'attached' });
     await pg.setInputFiles('#file-footage', { name: 'clip.mp4', mimeType: 'video/mp4', buffer: Buffer.from('not really a video') });
     await pg.waitForFunction(async () => /^video-\d{4}-\d{2}-\d{2}/.test((await (await fetch('/api/state')).json()).state.job || ''));
-    const dated = (await api('/api/state')).state.job; rmSync(join(ROOT, 'inbox', 'studio', dated), { recursive: true, force: true });
+    const dated = (await api('/api/state')).state.job; rmSync(join(ROOT, 'inbox', 'studio', dated), { recursive: true, force: true, maxRetries: 5 });
     await pg.waitForSelector('#start-about'); assert.strictEqual(new URL(pg.url()).hash, '#step=start', 'a new video opens on Start');
     await api('/api/state', { job: JOB });
   });
@@ -342,4 +342,4 @@ try {
 
   assert.deepStrictEqual(errs, []);
   console.log(`\n${n} studio builder e2e tests passed`);
-} finally { await browser.close(); srv.kill(); rmSync(STATE, { recursive: true, force: true }); }
+} finally { await browser.close(); srv.kill(); rmSync(STATE, { recursive: true, force: true, maxRetries: 5 }); }
