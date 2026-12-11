@@ -34,7 +34,7 @@ export const PROVIDERS = [
     test: null }, // fal documents no key-check endpoint, so Test key says so instead of spending a request
   // HeyGen (developers.heygen.com, read 2026-12-10): X-Api-Key auth; GET /v3/users/me is the account read, no generate
   { id: 'heygen', name: 'HeyGen', group: 'video', for: 'Your HeyGen avatars and presenter videos (paid, your account)', env: ['HEYGEN_API_KEY'], base: 'https://api.heygen.com', get: 'https://platform.heygen.com/api-keys', docs: 'https://developers.heygen.com/docs/api-key',
-    test: { method: 'GET', path: '/v3/users/me', auth: k => ({ 'x-api-key': k }), shape: j => !!(j && j.data && typeof j.data === 'object') } },   // a 2xx that is not the account read (an HTML page, a proxy) is no proof
+    test: { method: 'GET', path: '/v3/users/me', auth: k => ({ 'x-api-key': k }), shape: j => !!(j && j.data && typeof j.data === 'object' && !Array.isArray(j.data) && typeof j.data.username === 'string') } },   // the account read (developers.heygen.com/reference/get-current-user, read 2026-12-10): data.username is a required string; a 2xx without it (an HTML page, a proxy, {} or []) is no proof
   // Posting (the Post step, kit/studio/post.mjs): your own Buffer key, and where the video is hosted so Buffer can fetch it
   { id: 'buffer', name: 'Buffer', group: 'post', for: 'Send reels to Buffer as drafts. Nothing is published until you say so (your account, every plan)', env: ['BUFFER_API_KEY'], base: 'https://api.buffer.com', get: 'https://publish.buffer.com/settings/api', docs: 'https://developers.buffer.com/guides/getting-started.html', free: true,
     test: { run: async (key, o) => (await import('./post.mjs')).testBuffer(key, o) } },
@@ -61,11 +61,14 @@ export function get(id, env = process.env) {
   const v = readFile()[id]; return typeof v === 'string' && v ? v : null;
 }
 const fromOf = (p, env) => { if (p.pair ? p.env.every(e => env[e]) : p.env.some(e => env[e])) return 'env ' + (p.pair ? p.env.join(' and ') : p.env.find(e => env[e])); return readFile()[p.id] ? 'settings' : null; };
+// a Test result counts only for the key that earned it: a saved key's in keys.json (cleared when it is replaced or
+// removed), a shell key's in memory for this run of Studio. A pass on a saved key never shows for a shell key, or back.
+const shellTests = new Map();
 // what the page and the agent may see: never a value
 export function status(env = process.env) {
   const tests = readFile()._tests || {};
   return PROVIDERS.map(p => { const from = fromOf(p, env); return { id: p.id, name: p.name, group: p.group, for: p.for, env: p.env, pair: p.pair || null, get: p.get, docs: p.docs, free: !!p.free,
-    set: !!from, from, canTest: !!p.test, tested: tests[p.id] || null }; });
+    set: !!from, from, canTest: !!p.test, tested: (from && from.startsWith('env') ? shellTests.get(p.id) : from ? tests[p.id] : null) || null }; });
 }
 export const isSet = (id, env) => !!get(id, env);
 // save or remove a key in keys.json (an env key still wins; the page says so)
@@ -101,8 +104,12 @@ export async function test(id, { env = process.env, fetchImpl = fetch, value } =
       : res.ok ? { ok: false, error: `${p.name} answered, but not with your account. Check the key and try again.` }
       : { ok: false, status: res.status, error: res.status === 401 || res.status === 403 ? `${p.name} says the key is not valid (${res.status}).` : res.status === 429 ? `${p.name} says too many requests (429). Try again in a minute.` : `${p.name} answered ${res.status}.` };   // the provider's own text never reaches the page
   } catch (e) { r = { ok: false, error: `Could not reach ${p.name} (${netWhy(e)}).` }; }
-  // a key replaced or removed while the Test ran: the result is about the old key, so it is not stored against the new one
-  if (!value && get(id, env) === key) { const j = readFile(); j._tests = { ...(j._tests || {}), [id]: { ok: r.ok, at: new Date().toISOString() } }; if (j[id] || fromOf(p, env)) writeFile(j); }
+  if (value) return r;
+  // a key replaced or removed while the Test ran: the result is about the old key, so it is neither stored nor shown as a pass or a fail
+  if (get(id, env) !== key) return { ok: null, note: 'The key changed while the test ran. Press Test again.' };
+  const rec = { ok: r.ok, at: new Date().toISOString() }, from = fromOf(p, env);
+  if (from && from.startsWith('env')) shellTests.set(id, rec);
+  else if (from) { const j = readFile(); j._tests = { ...(j._tests || {}), [id]: rec }; writeFile(j); }
   return r;
 }
 // the environment plus saved keys, for the chat's model calls (an env value wins)

@@ -2,7 +2,7 @@
 // and never a key value in anything we return. No network.
 // Run: node tests/stock-key.test.mjs   (npm run check runs it too)
 import assert from 'assert';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 const TMP = mkdtempSync(join(tmpdir(), 'stock-key-'));
@@ -73,6 +73,13 @@ t('a keys.json file counts, and its value is never returned', () => {
   const ntc = SK.notice({ env: { STUDIO_DIR: process.env.STUDIO_DIR } });
   assert.deepStrictEqual(ntc.set, ['pexels']);
   assert.ok(!JSON.stringify(ntc).includes('file-SECRET-must-not-leak'));
+});
+
+t('the agent is sent to the Connectors button on the chat page, with More, Connectors only as the classic page route', () => {
+  const src = readFileSync(new URL('../kit/mcp.mjs', import.meta.url), 'utf8');
+  const more = (src.match(/More, Connectors/g) || []).length, classic = (src.match(/on the classic page, More, Connectors/g) || []).length;
+  assert.ok(more > 0 && more === classic, `More, Connectors ${more} times, ${classic} of them as the classic page route`);
+  assert.ok((src.match(/Connectors button at the top of the chat page/g) || []).length >= more);
 });
 
 rmSync(TMP, { recursive: true, force: true });

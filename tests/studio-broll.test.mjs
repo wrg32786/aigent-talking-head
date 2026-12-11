@@ -64,6 +64,8 @@ const mock = http.createServer((req, res) => {
   // round 2: a 200 that is not the account read, an error that echoes the key (encoded), and a slow answer
   if (u.pathname === '/v3/users/me' && req.headers['x-api-key'] === 'hg-html-000') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<html><body>Sign in</body></html>'); }
   if (u.pathname === '/v3/users/me' && String(req.headers['x-api-key']).startsWith('hg-echo')) return jsonRes(res, 500, { error: { message: 'bad key ' + encodeURIComponent(req.headers['x-api-key']) } });
+  if (u.pathname === '/v3/users/me' && req.headers['x-api-key'] === 'hg-empty-000') return jsonRes(res, 200, { data: {} });
+  if (u.pathname === '/v3/users/me' && req.headers['x-api-key'] === 'hg-array-000') return jsonRes(res, 200, { data: [] });
   if (u.pathname === '/v3/users/me' && req.headers['x-api-key'] === 'hg-slow-000') return setTimeout(() => jsonRes(res, 200, { data: { username: 'slow' } }), 400);
   if (u.pathname === '/v3/users/me') return req.headers['x-api-key'] === HG ? jsonRes(res, 200, { data: { username: 'tester' } }) : jsonRes(res, 401, { error: { code: 'unauthorized', message: 'Invalid or expired API key. Verify your x-api-key header.' } });
   res.writeHead(404); res.end('no');
@@ -112,11 +114,19 @@ try {
     const hgBad = await KEYS.test('heygen', { value: 'hg-wrong-000' }); assert.strictEqual(hgBad.ok, false); assert.strictEqual(hgBad.error, 'HeyGen says the key is not valid (401).'); noKeys(JSON.stringify([hg, hgBad, KEYS.status()]));
     // a 200 that is not the account read is no proof; an error never carries the key, plain or encoded
     const hgHtml = await KEYS.test('heygen', { value: 'hg-html-000' }); assert.deepStrictEqual(hgHtml, { ok: false, error: 'HeyGen answered, but not with your account. Check the key and try again.' });
+    for (const v of ['hg-empty-000', 'hg-array-000']) assert.deepStrictEqual(await KEYS.test('heygen', { value: v }), { ok: false, error: 'HeyGen answered, but not with your account. Check the key and try again.' }, v + ': data with no account is no proof');
     const ECHO = 'hg-echo/+key=001', hgEcho = await KEYS.test('heygen', { value: ECHO }); assert.strictEqual(hgEcho.error, 'HeyGen answered 500.');
     for (const s of [ECHO, encodeURIComponent(ECHO)]) assert.ok(!JSON.stringify(hgEcho).includes(s), 'the key came back: ' + JSON.stringify(hgEcho));
     // a Test that finishes after its key was replaced is about the old key: nothing is stored against the new one
-    KEYS.save('heygen', 'hg-slow-000'); const slow = KEYS.test('heygen'); await new Promise(r => setTimeout(r, 100)); KEYS.save('heygen', HG); await slow;
+    KEYS.save('heygen', 'hg-slow-000'); const slow = KEYS.test('heygen'); await new Promise(r => setTimeout(r, 100)); KEYS.save('heygen', HG);
+    assert.deepStrictEqual(await slow, { ok: null, note: 'The key changed while the test ran. Press Test again.' }, 'a Test of the old key answered as if about the new one');
     assert.strictEqual(KEYS.status().find(k => k.id === 'heygen').tested, null, 'a result for the old key was stored against the new key');
+    // whose pass it is: a saved key's pass never shows for a shell key of the same provider, and a shell key's stays in memory
+    assert.strictEqual((await KEYS.test('heygen')).ok, true); assert.strictEqual(KEYS.status().find(k => k.id === 'heygen').tested.ok, true);
+    const shell = { ...process.env, HEYGEN_API_KEY: 'hg-wrong-000' };
+    assert.strictEqual(KEYS.status(shell).find(k => k.id === 'heygen').tested, null, 'the saved key' + 's pass showed for the shell key');
+    assert.strictEqual((await KEYS.test('heygen', { env: shell })).ok, false); assert.strictEqual(KEYS.status(shell).find(k => k.id === 'heygen').tested.ok, false);
+    assert.strictEqual(KEYS.status().find(k => k.id === 'heygen').tested.ok, true, 'the shell key' + 's fail reached the saved key');
     KEYS.save('heygen', null);
     assert.strictEqual(KEYS.status().find(k => k.id === 'pexels').tested.ok, true);
   });
