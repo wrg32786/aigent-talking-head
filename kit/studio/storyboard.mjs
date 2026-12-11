@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, mkdirSync, statSync, readdirSync } from 'fs';
 import { join, resolve, relative, sep, basename } from 'path';
 import { execFile } from 'child_process';
+import { createHash } from 'crypto';
 import { createRequire } from 'module';
 import Handles from '../handles.cjs';
 import { eventsOf } from './storyboard-export.mjs';
@@ -181,11 +182,15 @@ function boardOf(root, s, catalog) {
   const v = vids.find(x => vids[0].m - x.m < 120000 && /(^|\/)(reel(-fx)?-v\d+|quick|[0-9a-f]{20})\.mp4$/.test(x.path)) || vids[0] || null;
   const preview = v ? { file: v.path, kind: v.kind, current: v.m >= cutM - 1000, ...(v.m >= cutM - 1000 ? {} : { olderThan: edited }) } : null;
   // the motion track chosen for this video and its scenes with the plain params a hand tweak can change
-  let motion = null;
+  let motion = null; const sceneSpans = [];
   try {
     const mj = rd(join(jd, 'motion.json')), tn = mj && typeof mj.track === 'string' && mj.track !== 'none' ? mj.track : null;
     if (tn && ME.okName(tn)) {
       const tf = join(mj.motionDir ? resolve(mj.motionDir) : ME.motionDir(), tn, 'track.json'), t = rd(tf);
+      // each scene's seconds as the motion render times it to the words (kit/motion/engine.cjs sceneWindow), with the person's tweaks on it; a time it
+      // cannot read spans the whole video
+      const mine = (((rd(join(jd, 'card-pins.json')) || {}).overrides || {}).motion || {})[tn] || {}, ws = words.map(w => [w.start, w.end, w.word]), at = v => (v === 'end' ? seconds : ME.cue(v, ws));
+      if (t) for (const x of arr(t.scenes)) { let w = []; try { w = [at(x.start), at(x.end)]; } catch {} sceneSpans.push([w[0] ?? 0, w[1] ?? seconds, { scene: x, mine: mine[x.id] || null }]); }
       if (t) motion = { track: tn, scenes: arr(t.scenes).slice(0, 40).map(x => ({ id: String(x.id), template: x.template || (x.full ? 'full frame' : 'custom'), params: Object.fromEntries(Object.entries(x.params && typeof x.params === 'object' ? x.params : {}).filter(([k, v]) => (typeof v === 'string' && v.length <= 120) || typeof v === 'number' || typeof v === 'boolean').slice(0, 12)) })) };
     }
   } catch {}
@@ -197,5 +202,21 @@ function boardOf(root, s, catalog) {
   const events = eventsOf({flips:capFlips.map(f => f.mode === 7 && !f.layer ? {...f,layer:titleLayers.find(t=>t.start===f.start && t.text===f.text)?.layer} : f),cut:{...cut,inserts},cuts:allCuts,effects,shots:pv?.shots});
   for (const x of cards.flatMap(c => c.extras || [])) if (!events.some(e => e.id === x.kind && e.start === x.at)) events.push({kind:'effect',id:x.kind,text:x.text,start:x.at,end:x.at+x.seconds});
   events.sort((a,b)=>a.start-b.start);
+  // own: what plays in the card's seconds as the render reads it, for its sign-off (kit/studio/sb-ready.mjs cardFp). Each cut piece, caption, title,
+  // graphic, B-roll, effect, transition, sound and motion scene that overlaps the card, with its settings, so a change reopens every card it plays
+  // over, not only the one it starts in. A file counts by name and size (a redraft that writes it again must not reopen every card). The look and
+  // sound of the whole video (draft style, theme, caption style, the music bed) are no part of it
+  const bytes = f => { try { return statSync(resolve(build, f)).size; } catch { return null; } }, spans = [], pieces = [], over = c => ([a, b]) => a < c.end && (b > c.start || a >= c.start);
+  // a cut piece by its file and the part of the take it plays in the card: one piece can cover the whole video, and a trim on a later card leaves this
+  // one as it was. Its framing and a transition's settings are written on segments, not seconds: the framing is the look (no card), a transition has its own span
+  { let off = 0; for (const x of cut.segs) { const len = (+x.out - (+x.in || 0)) + (+x.pad || 0); pieces.push([off, off + len, x]); off += len; } }
+  for (const f of capFlips) spans.push([+f.start, +f.end, f]);
+  for (const x of inserts) spans.push([+x.at, +x.at + (+x.dur || 0), x.motion ? x : { ...x, bytes: bytes(x.file) }]); // the motion panel is drawn again each draft: its scenes count
+  for (const x of [...fxPlan, ...spoken, ...onWord]) spans.push([+x.start, +x.end, x]);
+  for (const x of allCuts) spans.push([+x.at - (x.lead || 0), +x.at - (x.lead || 0) + (+x.dur || 0), x]);
+  for (const e of events.filter(e => e.kind === 'SFX')) spans.push([e.start, e.end, [e, { ...R.SFX, ...(cut.sounds || {}) }[e.id] || null, ...arr(cut.sfxHits).filter(h => h.id === e.id && h.t === e.at), ...R.sfxHits((cut.sfx || {})[e.id]).filter(h => h.t === e.at)]]);
+  spans.push(...sceneSpans);
+  for (const c of cards) c.own = createHash('sha1').update(JSON.stringify([pieces.filter(over(c)).map(([a, b, x]) => ({ file: x.file, bytes: bytes(x.file), from: r2((+x.in || 0) + Math.max(0, c.start - a)), to: r2((+x.in || 0) + Math.min(b, c.end) - a), pad: +x.pad || 0 })),
+    spans.filter(over(c)).map(x => x[2])])).digest('hex').slice(0, 12);
   return { ready: true, signature: sig, events, changedAt: cutM, job: s.job, seconds, words: words.length, pace, cards, music, preview, motion, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length + onWord.filter(x => !fxPlan.some(q => q.fx === x.id && Math.abs(q.start - x.start) < 0.1)).length, seams, thumbsPending: stillsPending() };
 }
