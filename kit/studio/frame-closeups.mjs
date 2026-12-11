@@ -1,7 +1,7 @@
 // The close-ups of a render, part B of its frame review: after every sheet of it is read (render-review.mjs readFrames), the frames where a
 // fault hides between two tiles of a sheet, seen bigger. A tile 216 px wide hides a word box that jumps, a pill that stretches for one frame,
 // a mask that slips off a word behind the person.
-// In:  Studio's state and an output (a render, or a quick render), its fps, frame count and size; the files it was made with (shown.json,
+// In:  Studio's state and an output (a render, or a quick render), its fps, frame count and size in px; the files it was made with (shown.json,
 //      cut.json, graphics.json, the effects of its pass), found by the output's own name.
 // Out: list() the frames and why each one; plan() the pictures to read and their chunks; make() the pictures of a chunk, with ffmpeg in its
 //      own process so Studio's server keeps answering.
@@ -9,7 +9,7 @@
 // the first and last 3 frames and the frame after (a word that stays a frame too long, or jumps as it goes); 2 frames each side of every cut
 // and of the start and end of every camera move (lean-in, slow-push, a push or punch-in, a B-roll zoom); every frame where a word behind the
 // person is up during a camera move. How it is shown (Titus, 12-11): the edge of a word as a crop of its box at full size, with a margin;
-// every other frame whole, 540 wide. On ad take 1 that is 117 pictures, about 153k tokens against 21k for the sheets, so a quick render the
+// every other frame whole, 540 wide. On ad take 1 that is 124 pictures, about 165k tokens against 21.5k for the sheets, so a quick render the
 // agent makes for itself (a draft) gets the sheets only.
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'fs';
 import { execFile } from 'child_process';
@@ -34,16 +34,16 @@ function filesOf(s, out) {
   const snap = join(job, `reel-v${(basename(out).match(/-v(\d+)\.mp4$/) || [])[1]}.build`), kept = existsSync(join(snap, 'cut.json')), again = /-fx-v\d+\.mp4$/.test(out) && mtime(join(live, 'shown.json')) < mtime(abs);
   return { quick: false, words: !again && kept ? snap : live, dir: kept ? snap : live, live, job };
 }
-// a word's box as shares of the frame, [x0, y0, x1, y1], cut to the frame; null when there is none to crop (missing, not numbers, no size, off
-// the frame), and then the frame is shown whole: a frame is never left out for its box
-const boxOf = w => {
-  const b = w.box; if (!Array.isArray(b) || b.length !== 4 || !b.every(Number.isFinite) || !(b[2] > 0 && b[3] > 0)) return null;
-  const x0 = Math.max(0, b[0]), y0 = Math.max(0, b[1]), x1 = Math.min(1, b[0] + b[2]), y1 = Math.min(1, b[1] + b[3]); return x1 > x0 && y1 > y0 ? [String(w.kind || 'text'), [x0, y0, x1, y1]] : null;
+// a word's box as shares of the frame, [x0, y0, x1, y1], cut to the frame (W x H px); null when there is none to crop (missing, not numbers,
+// under 2 px either way once cut to the frame, off it), and then the frame is shown whole: a frame is never left out for its box
+const boxOf = (w, W, H) => {
+  const b = w.box; if (!Array.isArray(b) || b.length !== 4 || !b.every(Number.isFinite)) return null;
+  const x0 = Math.max(0, b[0]), y0 = Math.max(0, b[1]), x1 = Math.min(1, b[0] + b[2]), y1 = Math.min(1, b[1] + b[3]); return (x1 - x0) * W >= 2 && (y1 - y0) * H >= 2 ? [String(w.kind || 'text'), [x0, y0, x1, y1]] : null;
 };
 // [{ frame, why, whole, boxes: { caption | title | graphic: [x0, y0, x1, y1] as shares of the frame } }] in frame order. With no cut kept
 // (cut.json gone) the reel's ends, its words and its effects are still listed. A video Studio keeps no record of at all (neither its words
 // nor its cut: every render and quick render writes both) was not made by a render, and lists nothing
-export function list(s, out, fps, frames) {
+export function list(s, out, fps, frames, W = 1080, H = 1920) {
   const v = filesOf(s, out), cut = read(join(v.dir, 'cut.json')), shown = read(join(v.words, 'shown.json')), at = new Map(), F = t => Math.round(+t * fps);
   if (!cut && !shown) return [];
   const add = (f, why, box) => {
@@ -54,7 +54,7 @@ export function list(s, out, fps, frames) {
   const span = (a, b, what, box) => { for (let f = a; f < Math.min(b, a + EDGE); f++) add(f, `${what} comes on`, box); for (let f = Math.max(a, b - EDGE); f < b; f++) add(f, `${what} goes`, box); add(b, `${what} should be gone`, box); };
   const side = (c, what) => { for (let f = c - SIDE; f < c + SIDE; f++) add(f, what); }; // c: the first frame after it
   for (let f = 0; f < EDGE; f++) { add(f, 'the reel starts'); add(frames - 1 - f, 'the reel ends'); }
-  const words = ((shown || {}).words || []).filter(w => w && Number.isFinite(+w.a) && Number.isFinite(+w.b)).map(w => ({ ...w, a: Math.round(+w.a), b: Math.round(+w.b), what: `${w.kind || 'text'} "${String(w.w).slice(0, 40)}"`, box: boxOf(w) }));
+  const words = ((shown || {}).words || []).filter(w => w && Number.isFinite(+w.a) && Number.isFinite(+w.b)).map(w => ({ ...w, a: Math.round(+w.a), b: Math.round(+w.b), what: `${w.kind || 'text'} "${String(w.w).slice(0, 40)}"`, box: boxOf(w, W, H) }));
   for (const w of words) span(w.a, w.b, w.what, w.box);
   for (const g of read(join(v.dir, 'graphics.json')) || []) if (g && !g.text) span(F(g.start), F(g.end), 'a graphic with no words');
   // the effects drawn into it: a quick render draws the last pass's, a render only has them in its -fx- version (kit/fx.cjs)

@@ -212,8 +212,14 @@ export function outputOf(s) { if (!s || !s.job) return null; const l = [newest(s
 const leftOf = d => { const left = []; let at = 0; for (const [a, b] of [...d.read].sort((x, y) => x[0] - y[0])) { if (a > at) left.push([at, a - 1]); at = Math.max(at, b + 1); } if (at < d.frames) left.push([at, d.frames - 1]); return left; };
 // ---------- then the close-ups (kit/studio/frame-closeups.mjs) ----------
 // on a render, and on a quick render the person asked for (the Quick render button: server.mjs writes build/quick/asked.json with its mtime).
-// A quick render the agent makes for itself is a draft: the sheets only (Titus, 12-11: the close-ups cost about 7 times the sheets)
-const asked = out => basename(out) !== 'quick.mp4' || (read(join(C.ROOT, dirname(out), 'asked.json')) || {}).mtimeMs === mtime(out);
+// A quick render the agent makes for itself is a draft: the sheets only (Titus, 12-11: the close-ups cost about 7 times the sheets). An ask
+// holds until a quick render made at or after it has had every close-up looked at (its mtime goes in review/frames/asks-met.json), so a
+// quick render the agent makes over the person's inherits the ask: it only ever turns close-ups on, never off
+const askOf = out => read(join(C.ROOT, dirname(out), 'asked.json')), metFile = s => join(C.ROOT, 'jobs', s.job, 'review', 'frames', 'asks-met.json');
+const asked = (s, out) => { if (basename(out) !== 'quick.mp4') return true; const a = askOf(out); return !!(a && Number.isFinite(a.mtimeMs) && a.mtimeMs <= mtime(out) && !(read(metFile(s)) || []).includes(a.mtimeMs)); };
+// the close-ups could not be made (a part B failure): kept on their own field and logged once. The sheets and their gate are untouched; once
+// every sheet is read the gate opens with Studio's line saying so
+function closeCannot(s, d, err) { d.fullCannot = String((err && (err.stderr || err.message)) || err).trim().split('\n').pop().slice(0, 200) || 'unknown error'; delete d.full; d.fullOpen = null; NOTES.log(s.job, { kind: 'render', text: `The close-ups of ${basename(d.output)} could not be made: ${d.fullCannot}` }); }
 const sizeOf = abs => { const st = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'json', abs], { encoding: 'utf8', stdio: 'pipe' })).streams[0]; return { w: +st.width, h: +st.height }; };
 const closeLeft = d => (d.full ? d.full.pictures.map((_, i) => i).filter(i => !d.fullRead.includes(i)) : []);
 const inChunk = (d, k) => d.full.pictures.map((p, i) => (p.chunk === k ? i : -1)).filter(i => i >= 0);
@@ -226,7 +232,7 @@ export function frameReading(s, out = outputOf(s)) {
   if (!d) { d = { output: out, mtime: m, frames: 0, fps: 0, read: [], notes: [], open: null, fullRead: [], fullNotes: [], fullOpen: null };
     try { const st = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets,r_frame_rate,width,height', '-of', 'json', abs], { encoding: 'utf8', stdio: 'pipe' })).streams[0], [p, q] = String(st.r_frame_rate).split('/'); Object.assign(d, { frames: +st.nb_read_packets, fps: +p / (+q || 1), w: +st.width, h: +st.height }); if (!(d.frames > 0)) throw new Error('no frames in it'); }
     catch (err) { cannot(s, d, file, err); } }
-  if (!d.cannot && !d.full && asked(out)) try { if (!d.w) Object.assign(d, sizeOf(abs)); d.full = CU.plan(CU.list(s, out, d.fps, d.frames), d.w, d.h); } catch (err) { cannot(s, d, file, err); }
+  if (!d.cannot && !d.full && !d.fullCannot && asked(s, out)) try { if (!d.w) Object.assign(d, sizeOf(abs)); d.full = CU.plan(CU.list(s, out, d.fps, d.frames, d.w, d.h), d.w, d.h); } catch (err) { closeCannot(s, d, err); }
   return { ...d, left: leftOf(d), fullLeft: closeLeft(d), file };
 }
 // the review could not run (no ffprobe or ffmpeg, a broken file, a full disk): kept with why, and logged in the job's notes. The gate opens with Studio's line
@@ -263,10 +269,11 @@ export async function readFrames(s, { saw, chunk, output } = {}) {
   const abs = join(C.ROOT, d.output), stem = basename(d.output).replace(/\.mp4$/, ''), counts = d.full && d.full.pictures.length ? { closeups: d.full.pictures.length, looked: d.fullRead.length } : {};
   if (!next) { // every sheet is read: the close-ups, a chunk a call
     const rest = closeLeft(d), k = d.fullOpen ?? (rest.length ? d.full.pictures[rest[0]].chunk : null);
-    if (k == null) { save(); return { output: d.output, done: true, frames: d.frames, read: total, notes: d.notes, ...counts, ...(d.fullNotes.length ? { closeupNotes: d.fullNotes } : {}), ...(refused ? { refused } : {}) }; }
+    if (k == null && d.full && d.full.pictures.length && basename(d.output) === 'quick.mp4') { const a = askOf(d.output), met = read(metFile(s)) || []; if (a && a.mtimeMs <= d.mtime && !met.includes(a.mtimeMs)) { mkdirSync(dirname(metFile(s)), { recursive: true }); writeFileSync(metFile(s), JSON.stringify([...met, a.mtimeMs])); } }
+    if (k == null) { save(); return { output: d.output, done: true, frames: d.frames, read: total, notes: d.notes, ...counts, ...(d.fullNotes.length ? { closeupNotes: d.fullNotes } : {}), ...(d.fullCannot ? { closeupsCannot: d.fullCannot, next: 'The close-ups could not be made. Tell the person that, in plain words, with why.' } : {}), ...(refused ? { refused } : {}) }; }
     keep.fullOpen = k; save();
     const ids = inChunk(d, k), files = ids.map(i => join(dirname(file), `${stem}-${d.mtime}-close-${String(i).padStart(4, '0')}.jpg`));
-    try { await CU.make(abs, ids.map(i => d.full.pictures[i]), files); } catch (err) { const { fullOpen: _o, ...was } = keep; cannot(s, { ...was, fullOpen: null }, file, err); return couldNot(read(file)); }
+    try { await CU.make(abs, ids.map(i => d.full.pictures[i]), files); } catch (err) { closeCannot(s, keep, err); save(); return { output: d.output, done: true, frames: d.frames, read: total, notes: d.notes, closeupsCannot: keep.fullCannot, next: 'The close-ups could not be made. Tell the person that, in plain words, with why.' }; }
     return { output: d.output, frames: d.frames, fps: d.fps, read: total, ...counts, closeup: true, chunk: d.frames + k, sheets: ids.map((i, j) => { const p = d.full.pictures[i]; return { file: files[j], kind: p.kind, frames: p.frames, why: Object.fromEntries(p.frames.map(f => [f, d.full.why[f]])) }; }), ...(refused ? { refused } : {}),
       next: `${refused ? refused + ' ' : ''}Every frame is read. Now the close-ups, where a fault hides between two tiles: a crop is a word's box at full size on the frames where it comes on and goes; a whole frame is a cut, a camera move or its edges, an effect, or a word behind the person during a move. why says what happens on each frame. Read each picture, then call again with output: "${basename(d.output)}", chunk: ${d.frames + k} and saw: what each picture showed and anything wrong, with frame numbers, one entry per picture.` };
   }
@@ -285,12 +292,22 @@ export async function readFrames(s, { saw, chunk, output } = {}) {
 // message the person sent after that output: it goes, with Studio's own line under it. The judge waits on every frame of the reel it judges
 // (output). A review that could not run opens the gate, with a line that says so. Returns null (open), or { line } for the words to carry;
 // throws 409 when refused. kit/mcp.mjs runs it on every reply of the agent (core.mjs checkWords)
-export function frameGate(s, { replyTo, judge = false, output } = {}) {
-  const out = s && s.job && (output || outputOf(s)); if (!out || Date.now() - mtime(out) > 12 * 3600e3) return null;
+export function frameGate(s, o = {}) {
+  const out = s && s.job && (o.output || outputOf(s)), r = gateOn(s, out, o);
+  // a quick render the person did not ask for (a draft the agent made for itself) never lifts the gate of the newest render of the last 12 h
+  // while that render's close-ups are unread
+  const reel = !o.output && out && basename(out) === 'quick.mp4' && !asked(s, out) && newest(s, done(s));
+  if (reel && Date.now() - mtime(reel) <= 12 * 3600e3) { const d = frameReading(s, reel); if (!d.cannot && d.full && d.full.pictures.length && (d.left.length || d.fullLeft.length)) return gateOn(s, reel, o); }
+  return r;
+}
+function gateOn(s, out, { replyTo, judge = false } = {}) {
+  if (!out || Date.now() - mtime(out) > 12 * 3600e3) return null;
   const name = basename(out); if (writing(s, out)) throw bad(`${name} is still being made: wait until it is done, then read every frame of it.`, 409);
   const d = frameReading(s, out);
   if (d.cannot) return { line: `Studio: the frame by frame review of ${name} could not run (${d.cannot}).` };
-  const total = d.read.reduce((n, [a, b]) => n + b - a + 1, 0), sheets = d.left.length > 0; if (!sheets && !d.fullLeft.length) return null;
+  const total = d.read.reduce((n, [a, b]) => n + b - a + 1, 0), sheets = d.left.length > 0;
+  if (!sheets && d.fullCannot) return { line: `Studio: the close-ups of ${name} could not be made (${d.fullCannot}).` };
+  if (!sheets && !d.fullLeft.length) return null;
   const n = d.full ? d.full.pictures.length : 0, looked = sheets ? `${total} of ${d.frames} frames read` : `every frame read, ${n - d.fullLeft.length} of ${n} close-ups looked at`;
   const ids = [].concat(replyTo ?? []).map(Number), after = !judge && (s.chat || []).some(m => m.role === 'user' && (m.from || 'ui') === 'ui' && ids.includes(m.id) && Date.parse(m.at) > d.mtime);
   if (after) return { line: `Studio: ${name}, ${looked}; not checked yet.` };

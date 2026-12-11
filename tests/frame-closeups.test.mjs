@@ -4,9 +4,12 @@
 //   brief  on ad take 1 as its render recorded it (tests/fixtures/frame-review-take1.json; the faults are in Pheme's brief, pheme-vault
 //          vault/handoff/studio-frame-review-2026-12-10/BRIEF.md) the frames the brief names at each edge, cut, zoom and word behind him
 //   T1     a render is a render by Studio's own record of it: the named output's own files, whatever the agent names or renders next
-//   T2     the person's ask: only the Quick render button writes it, keyed to that quick render; it never turns a render's close-ups off
+//   T2     the person's ask: only the Quick render button writes it, keyed to the quick render it was made for and held until met; it
+//          never turns a render's close-ups off
 //   T3     a word whose box cannot be cropped is shown whole, never left out; with no cut kept, the ends and words are still there
-//   T4     every reply and the judge wait on every close-up, with part A's exception for an answer to the person
+//   T4     every reply and the judge wait on every close-up, with part A's exception for an answer to the person; a quick render the agent
+//          makes for itself never lifts the gate of the newest render (R1)
+//   R4     when the close-ups cannot be made, the sheets and their gate stay as they were
 //   T5     crops at full size and whole frames 540 wide, chunks of 5k tokens or less, every frame in a picture
 // Needs ffmpeg and ffprobe for the videos (skipped without, and the smoke job runs them); the T2 source check needs neither.
 // Run: node --test tests/frame-closeups.test.mjs
@@ -17,6 +20,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, unl
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as C from '../kit/studio/core.mjs';
+import * as NOTES from '../kit/studio/notes.mjs';
 import * as RR from '../kit/studio/render-review.mjs';
 
 const FF = ['ffmpeg', 'ffprobe'].every(c => spawnSync(c, ['-version'], { stdio: 'ignore' }).status === 0);
@@ -48,6 +52,15 @@ const shownWhole = P => new Set(P.pictures.filter(x => x.kind === 'whole').flatM
 const cropped = P => P.pictures.filter(x => x.kind === 'crop').flatMap(x => x.crops);
 // how the model counts a picture: resized to 1568 px on its long side and 1.15 megapixels at most, then w x h / 750
 const tokens = (w, h) => { const k = Math.min(1, 1568 / Math.max(w, h), Math.sqrt(1.15e6 / (w * h))); return Math.ceil((w * k) * (h * k) / 750); };
+
+// a reel of 3 s (72 frames) with two words, a B-roll shot and no effects: a few close-ups
+const small = { words: [['HELLO', 'caption', 5, 30, false, [0.3, 0.6, 0.4, 0.08]], ['NOW', 'title', 20, 60, true, [0.2, 0.2, 0.6, 0.1]]], cut: { segs: [{ file: 'x.mp4', in: 0, out: 2.7 }], inserts: [{ at: 1, dur: 0.5, place: 'top' }], tail: 0.3 }, effects: [], graphics: [], frames: 72, size: '540x960', plain: false };
+const said = (r, what = 'the test picture, its counter running, no fault') => r.sheets.map(x => `frames ${x.frames.join(', ')}: ${what}`);
+const sheetsDone = async s => { let r = await RR.readFrames(s); while (!r.done && !r.closeup) r = await RR.readFrames(s, { output: basename(r.output), chunk: r.chunk, saw: said(r) }); return r; };
+const refused = (f, re) => assert.throws(f, e => e.code === 409 && re.test(e.message), re);
+// a quick render beside the job's render, with the files a quick render keeps; the person asks for it, or the agent made it for itself
+const quickOf = (s, dir, { ask = false } = {}) => { const q = join(dir, 'build', 'quick'), file = join(q, 'quick.mp4'); put(join(q, 'shown.json'), readFileSync(join(dir, 'build', 'shown.json'), 'utf8')); put(join(q, 'cut.json'), { segs: [{ file: 'x.mp4', in: 0, out: 2.7 }], tail: 0.3 }); video(file, { frames: 72, size: '270x480', plain: false }); if (ask) put(join(q, 'asked.json'), { by: 'person', mtimeMs: statSync(file).mtimeMs }); return { file, out: `jobs/${s.job}/build/quick/quick.mp4`, ask: join(q, 'asked.json') }; };
+const readAll = async (s, output) => { let r = await RR.readFrames(s, { output }); while (!r.done) r = await RR.readFrames(s, { output: basename(r.output), chunk: r.chunk, saw: said(r) }); return r; };
 
 test('brief: ad take 1\'s close-ups hold the frames the brief names at each edge, cut and zoom, and every word behind him during a zoom', t => {
   const { s, out } = job(t), P = closeups(s, out);
@@ -107,21 +120,25 @@ test('T1: a render is a render by its own record: a newer one being made, or the
   await assert.rejects(RR.readFrames(s, { output: 'quick.mp4' }), /output: quick\.mp4 is not the newest render or quick render/, 'there is no quick render to name');
 });
 
-test('T2: a quick render the agent made for itself gets the sheets only; the person\'s own gets close-ups; an ask is for that quick render only and never turns a render\'s off', t => {
-  const small = [['HELLO', 'caption', 5, 30, false, [0.3, 0.6, 0.4, 0.08]], ['NOW', 'title', 20, 60, true, [0.2, 0.2, 0.6, 0.1]]];
-  const { s, dir } = job(t, { reel: 'reel-v1.mp4', words: small, cut: { segs: [{ file: 'x.mp4', in: 0, out: 2.7 }], inserts: [], tail: 0.3 }, effects: [], graphics: [], frames: 72, size: '540x960' });
-  const q = join(dir, 'build', 'quick'), quick = join(q, 'quick.mp4'), ask = join(q, 'asked.json'), qOut = `jobs/${s.job}/build/quick/quick.mp4`, rOut = `jobs/${s.job}/reel-v1.mp4`;
-  put(join(q, 'shown.json'), readFileSync(join(dir, 'build', 'shown.json'), 'utf8')); put(join(q, 'cut.json'), { segs: [{ file: 'x.mp4', in: 0, out: 2.7 }], tail: 0.3 });
+test('T2: the ask is keyed to the quick render it was made for: the agent\'s own gets the sheets only, the person\'s gets close-ups, an ask holds until it is met, and no ask turns a render\'s off', async t => {
+  const { s, dir } = job(t, { reel: 'reel-v1.mp4', ...small }), rOut = `jobs/${s.job}/reel-v1.mp4`;
   assert.ok(RR.frameReading(s, rOut).full, 'a render: close-ups, with no ask anywhere');
-  older(join(dir, 'reel-v1.mp4'), 120000); video(quick, { frames: 72, size: '270x480' });
-  assert.equal(RR.outputOf(s), qOut);
-  assert.equal(RR.frameReading(s, qOut).full, undefined, 'the agent\'s own quick render (no ask): a draft, the sheets only');
-  put(ask, { by: 'person', mtimeMs: statSync(quick).mtimeMs - 5000 });
-  assert.equal(RR.frameReading(s, qOut).full, undefined, 'an ask for an earlier quick render does not carry to this one');
-  video(quick, { frames: 72, size: '270x480' }); put(ask, { by: 'person', mtimeMs: statSync(quick).mtimeMs }); // the person presses Quick render
-  assert.ok(RR.frameReading(s, qOut).full.pictures.length, 'the person asked for this one: close-ups');
-  put(ask, { by: 'person', mtimeMs: 1 }); assert.ok(RR.frameReading(s, rOut).full, 'a stale ask: the render keeps its close-ups');
-  unlinkSync(ask); assert.ok(RR.frameReading(s, rOut).full, 'no ask: the render keeps its close-ups');
+  older(join(dir, 'reel-v1.mp4'), 120000);
+  let q = quickOf(s, dir);
+  assert.equal(RR.outputOf(s), q.out);
+  assert.equal(RR.frameReading(s, q.out).full, undefined, 'the agent\'s own quick render (no ask): a draft, the sheets only');
+  put(q.ask, { by: 'person', mtimeMs: statSync(q.file).mtimeMs + 5000 });
+  assert.equal(RR.frameReading(s, q.out).full, undefined, 'an ask made after this quick render is not for it');
+  q = quickOf(s, dir, { ask: true }); // the person presses Quick render
+  assert.ok(RR.frameReading(s, q.out).full.pictures.length, 'the person asked for this one: close-ups');
+  q = quickOf(s, dir); // the agent makes its own over it before the close-ups are looked at
+  assert.ok(RR.frameReading(s, q.out).full.pictures.length, 'an ask not met yet holds for the quick render made over it');
+  const r = await readAll(s, 'quick.mp4');
+  assert.ok(r.closeups > 0 && r.looked === r.closeups, 'every close-up looked at: the ask is met');
+  q = quickOf(s, dir);
+  assert.equal(RR.frameReading(s, q.out).full, undefined, 'a met ask does not carry to the next quick render');
+  put(q.ask, { by: 'person', mtimeMs: 1 }); assert.ok(RR.frameReading(s, rOut).full, 'a stale ask: the render keeps its close-ups');
+  unlinkSync(q.ask); assert.ok(RR.frameReading(s, rOut).full, 'no ask: the render keeps its close-ups');
 });
 
 nodeTest('T2: only the person\'s Quick render writes the ask; every MCP call that makes a quick render says it is the agent\'s', () => {
@@ -133,19 +150,43 @@ nodeTest('T2: only the person\'s Quick render writes the ask; every MCP call tha
   assert.ok(!/asked\.json/.test(src('kit/mcp.mjs')) && !/asked\.json/.test(src('kit/studio/memory-tools.mjs')), 'no MCP tool names the ask');
 });
 
-test('T3: a word whose box cannot be cropped (none, no size, off the frame, not numbers) is shown whole; with no cut kept, the ends and words are still listed', t => {
-  const bad = [['NOBOX', 'caption', 10, 20, false, null], ['FLAT', 'caption', 30, 40, false, [0.3, 0.6, 0, 0.08]], ['AWAY', 'title', 50, 60, false, [1.4, 0.2, 0.3, 0.1]], ['NAN', 'title', 70, 80, false, [0.2, 'x', 0.3, 0.1]], ['OK', 'caption', 90, 100, false, [0.3, 0.6, 0.4, 0.08]]];
-  const { s, out } = job(t, { reel: 'reel-v1.mp4', words: bad, cut: null, effects: [], graphics: [], frames: 120, size: '540x960' }), P = closeups(s, out);
-  for (const f of [10, 11, 12, 17, 18, 19, 20, 30, 39, 40, 50, 60, 70, 80]) assert.ok(has(P, f) && shownWhole(P).has(f), `frame ${f}: listed and whole (${whyOf(P, f).join(' | ')})`);
-  assert.ok(cropped(P).some(c => c.frame === 90) && !shownWhole(P).has(90), 'a good box is still a crop');
-  assert.ok([0, 1, 2, 117, 118, 119].every(f => has(P, f)), 'no cut.json: the reel\'s ends are still listed');
+test('T3: a word whose box cannot be cropped (none, under 2 px, off the frame, not numbers) is shown whole; a box over the edge is cut to the frame; with no cut kept, the ends and words are still listed', t => {
+  const bad = [['NOBOX', 'caption', 10, 20, false, null], ['FLAT', 'caption', 30, 40, false, [0.3, 0.6, 0, 0.08]], ['AWAY', 'title', 50, 60, false, [1.4, 0.2, 0.3, 0.1]], ['NAN', 'title', 70, 80, false, [0.2, 'x', 0.3, 0.1]],
+    ['BELOW', 'title', 90, 95, false, [0.2, 1.2, 0.3, 0.1]], ['DOT', 'caption', 100, 105, false, [0.5, 0.5, 0.0005, 0.0005]], ['EDGE', 'caption', 110, 115, false, [0.95, 0.5, 0.2, 0.05]], ['OK', 'caption', 125, 135, false, [0.3, 0.6, 0.4, 0.08]]];
+  const { s, out } = job(t, { reel: 'reel-v1.mp4', words: bad, cut: null, effects: [], graphics: [], frames: 150, size: '540x960' }), P = closeups(s, out);
+  for (const f of [10, 11, 12, 17, 18, 19, 20, 30, 39, 40, 50, 60, 70, 80, 90, 95, 100, 105]) assert.ok(has(P, f) && shownWhole(P).has(f) && !cropped(P).some(c => c.frame === f), `frame ${f}: listed and whole (${whyOf(P, f).join(' | ')})`);
+  const edge = cropped(P).filter(c => c.frame === 110);
+  assert.ok(edge.length === 1 && edge[0].x + edge[0].w <= 540 && edge[0].w >= 20 && edge[0].h >= 20, `a box over the edge: a crop inside the frame, not a sliver: ${JSON.stringify(edge)}`);
+  assert.ok(cropped(P).some(c => c.frame === 125) && !shownWhole(P).has(125), 'a good box is still a crop');
+  assert.ok([0, 1, 2, 147, 148, 149].every(f => has(P, f)), 'no cut.json: the reel\'s ends are still listed');
 });
 
-// a reel of 3 s (72 frames) with two words, a B-roll shot and no effects: a few close-ups
-const small = { words: [['HELLO', 'caption', 5, 30, false, [0.3, 0.6, 0.4, 0.08]], ['NOW', 'title', 20, 60, true, [0.2, 0.2, 0.6, 0.1]]], cut: { segs: [{ file: 'x.mp4', in: 0, out: 2.7 }], inserts: [{ at: 1, dur: 0.5, place: 'top' }], tail: 0.3 }, effects: [], graphics: [], frames: 72, size: '540x960', plain: false };
-const said = (r, what = 'the test picture, its counter running, no fault') => r.sheets.map(x => `frames ${x.frames.join(', ')}: ${what}`);
-const sheetsDone = async s => { let r = await RR.readFrames(s); while (!r.done && !r.closeup) r = await RR.readFrames(s, { output: basename(r.output), chunk: r.chunk, saw: said(r) }); return r; };
-const refused = (f, re) => assert.throws(f, e => e.code === 409 && re.test(e.message), re);
+test('R4: when the close-ups cannot be made, the sheets and their gate stay as they were; once they are read the gate opens with Studio\'s line, and it is logged', async t => {
+  const { s } = job(t, { reel: 'reel-v1.mp4', ...small, cut: { segs: 7 } }); // a cut the list cannot read
+  refused(() => RR.frameGate(s), /^Read every frame of reel-v1\.mp4 first: .*\(0 of 72 frames read\)/);
+  const r = await readAll(s);
+  assert.deepEqual([r.done, r.read, typeof r.closeupsCannot], [true, 72, 'string'], JSON.stringify(r).slice(0, 300));
+  assert.match(RR.frameGate(s).line, /^Studio: the close-ups of reel-v1\.mp4 could not be made \(.+\)\.$/);
+  assert.ok(NOTES.read(s.job).notes.some(x => /The close-ups of reel-v1\.mp4 could not be made/.test(x.text)), 'in the job\'s notes');
+});
+
+test('R1: a quick render the agent made for itself never lifts the gate of the newest render while that render\'s close-ups are unread; one the person asked for does', async t => {
+  const { s, dir } = job(t, { reel: 'reel-v1.mp4', ...small }); older(join(dir, 'reel-v1.mp4'), 120000); // made before the quick renders below
+  const first = await sheetsDone(s); assert.equal(first.closeup, true);
+  refused(() => RR.frameGate(s), /^Look at the close-ups of reel-v1\.mp4 first/);
+  let q = quickOf(s, dir); assert.equal(RR.outputOf(s), q.out);
+  refused(() => RR.frameGate(s), /^Read every frame of quick\.mp4 first/);
+  const mine = await readAll(s, 'quick.mp4'); assert.equal(mine.closeups, undefined, 'the agent\'s own: sheets only');
+  refused(() => RR.frameGate(s), /^Look at the close-ups of reel-v1\.mp4 first: studio_render_frames with output: "reel-v1\.mp4"/);
+  s.chat.push({ id: 7, role: 'user', from: 'ui', text: 'is it done?', at: new Date().toISOString() });
+  assert.match(RR.frameGate(s, { replyTo: 7 }).line, /^Studio: reel-v1\.mp4, every frame read, 0 of \d+ close-ups looked at; not checked yet\.$/, 'an answer to the person still goes, with the render\'s line');
+  await readAll(s, 'reel-v1.mp4');
+  assert.equal(RR.frameGate(s), null, 'the render\'s close-ups looked at: open');
+  q = quickOf(s, dir, { ask: true });
+  refused(() => RR.frameGate(s), /^Read every frame of quick\.mp4 first/);
+  await readAll(s, 'quick.mp4');
+  assert.equal(RR.frameGate(s), null, 'the person\'s quick render, read with its close-ups: open');
+});
 
 test('T4: the close-ups come after the sheets; every reply and the judge wait on each of them, but an answer to the person; a saw is credited to its own chunk only', async t => {
   const { s } = job(t, { reel: 'reel-v1.mp4', ...small });
