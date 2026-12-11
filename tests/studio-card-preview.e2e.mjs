@@ -179,6 +179,15 @@ try {
     const [pt, clock] = await pg.evaluate(() => [+bigList[bigI].pt, anim.t0 + (performance.now() - anim.w0) / 1000]); assert.ok(pt <= clock + 0.05, 'the frame shown is at or before the reel clock: ' + pt + ' ' + clock);
     await pg.click('#bigf .ba'); assert.deepStrictEqual(await pg.evaluate(() => [anim, document.querySelector('#bigf .ba').textContent]), [null, '\u25b6 Animatic'], 'pause stops the sound');
     await pg.click('#bigf .bx'); assert.strictEqual(await pg.locator('#bigf').count(), 0);
+    // a moving frame (where moving previews are drawn) has no time to point at, but its own time in the animatic: stepping onto it does not send the sound back to 0
+    const pvf = join(BUILD, 'storyboard', 'previews.json'), pv0 = readFileSync(pvf, 'utf8'), pvj = JSON.parse(pv0), still = pvj.shots.find(x => x.n === 1);
+    writeFileSync(pvf, JSON.stringify({ ...pvj, motion: [{ n: 1, at: 1.2, file: still.file, label: 'zoom' }] }));
+    await pg.evaluate(() => loadBoard()); await pg.waitForSelector('.brow .fr img[alt$=", moving"]'); assert.strictEqual(await pg.locator('.brow .fr img[alt$=", moving"]').first().getAttribute('data-pt'), null, 'a moving frame takes no point');
+    await pg.click('[data-anim]'); await pg.waitForFunction(() => anim && !anim.a.paused, null, { timeout: 8000 });
+    const j = await pg.evaluate(() => bigList.findIndex(x => !x.pt)); assert.ok(j > 0, 'the moving frame is in the viewer');
+    for (let i = 0; i < 12 && await pg.evaluate(j => bigI !== j, j); i++) await pg.keyboard.press(await pg.evaluate(j => bigI < j, j) ? 'ArrowRight' : 'ArrowLeft');
+    assert.deepStrictEqual(await pg.evaluate(() => [bigI, Math.round(anim.t0 * 100) / 100]), [j, 1.2], 'on the moving frame the clock is at its own time');
+    await pg.click('#bigf .bx'); writeFileSync(pvf, pv0); await pg.evaluate(() => loadBoard());
   });
   await t('a draft older than the edits says so once, in the banner, with what changed, and no card plays it', async () => {
     const past = new Date(Date.now() - 3600000); utimesSync(join(JD, 'reel-v1.mp4'), past, past);
