@@ -10,6 +10,7 @@
     "kit/studio/render-preflight.mjs": "Check draft, tool and memory requirements for Studio exports",
     "kit/studio/render-tools.mjs": "Route MCP render through the current storyboard approval",
     "kit/studio/render-effects.mjs": "Resolve explicit presenter effects for preview and render",
+    "kit/studio/render-reply.mjs": "Build the render route's own answer before the render starts",
     "kit/studio/approved-excerpt.mjs": "Map a source selection onto the approved finished reel",
     "kit/studio/storyboard-export.mjs": "Export the consulted sources, executable choices, timed draft events and preview stills",
     "kit/studio/editor-library.mjs": "Search and read the complete local editing library in pages",
