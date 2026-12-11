@@ -127,7 +127,7 @@ const results = [];
 function runTest(file, label, env) {
   const errs = [], warns = [];
   try { execFileSync(process.execPath, [join(ROOT, 'tests', file)], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, ...env } }); }
-  catch (e) { errs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
+  catch (e) { const out = String(e.stderr || '').trim() || String(e.stdout || '').split('\n').filter(l => /✖|not ok|Error/.test(l)).join('\n') || String(e.stdout || e.message); errs.push(out.trim().split('\n').slice(0, 8).join(' | ')); } // node:test prints its failures to stdout, and an empty stderr Buffer is truthy
   results.push({ label, errs, warns });
 }
 {

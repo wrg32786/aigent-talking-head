@@ -244,7 +244,7 @@ function runTask(kind, steps, done, hooks = {}) {
   // an engine note that names a command (for someone at a terminal) stays out of the page's "What ran": we never show
   // users commands. Hooks still see every line.
   const log = l => { for (const x of String(l).split(/\r?\n/)) if (x.trim()) { if (TERMINAL_LINE.test(x)) { if (hooks.line) try { hooks.line(x); } catch {} continue; } const ui = uiLine(x).slice(0, 400); me.lines.push(ui); if (me.lines.length > 400) me.lines.shift(); if (!lane) send('log', { id: me.id, line: ui }); if (hooks.line) try { hooks.line(x); } catch {} } };
-  if (!lane) update(s => { s.task = { id: me.id, kind, status: 'running' }; });
+  if (!lane) update(s => { s.task = { id: me.id, kind, status: 'running', at: Date.now() }; }); // at: what a render writes after this is not an output until it ends (render-review.mjs)
   (async () => {
     let out = '';
     let si = 0;

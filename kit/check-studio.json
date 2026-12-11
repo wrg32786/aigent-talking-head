@@ -7,6 +7,7 @@
   "fx-runner-patches.test.mjs",
   "lucide-icons.test.mjs",
   "hyperframes.test.mjs",
+  "render-frames.test.mjs",
   "head-region-brush.test.mjs",
   "reference-layout-brush.test.mjs",
   "storyboard-motion.test.mjs",

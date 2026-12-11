@@ -210,7 +210,11 @@ const ENERGY = ['auto', 'low', 'mid', 'high'];
 //     brands: [{ word, logo }] (logo: a file added in Studio or the kit's kit/example/skool-logo.svg) }
 // Returns { errs, log, noop }: noop is true when the patch asked for a change and nothing changed, so a caller can say so
 // instead of reporting success.
-const CHAT_KEYS = ['say', 'reply', 'from', 'toAgent', 'replyTo', 'kind', 'attach'];
+const CHAT_KEYS = ['say', 'reply', 'from', 'toAgent', 'replyTo', 'kind', 'attach', 'answers']; // answers: every message a reply answers (replyTo keeps the last, for the page)
+// a check on a chat reply before it is written, set by kit/mcp.mjs: (s, patch) => null, { line } to add under the words, or a throw to refuse them.
+// Every reply goes through applyPatch (studio_reply, studio_set_selections reply), so this is the one place the agent's words reach the person
+let wordsCheck = null;
+export const checkWords = f => { wordsCheck = f; };
 const slash = x => String(x).replace(/\\/g, '/').replace(/^\.\//, '');
 // how much work goes into a video (the Effort switch). mask: the cutout of a render (kit/mask.py; none: the fast one). frames: how many
 // pictures a second of a reference are read, by the agent and by the text reader. quick also skips the second drawing for hard-to-read words. The video itself is encoded to match (kit/assemble.cjs)
@@ -245,7 +249,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
   // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
   if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
-  const known = ['fontRoles', 'fontPair', 'keyWords', 'serifI', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'safe', 'effort'];
+  const known = ['fontRoles', 'fontPair', 'keyWords', 'serifI', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'answers', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'safe', 'effort'];
   for (const k of Object.keys(p)) if (!known.includes(k)) errs.push(`unknown field "${k}" (${known.join(', ')})`);
   if (p.undoChange) {
     const u = s.lastChange && s.lastChange.undo; if (!u) { errs.push('undoChange: nothing to undo'); return { errs, log, noop: false }; }
@@ -480,7 +484,8 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   { const cuts = gated() && p.say && (!p.from || p.from === 'ui') && hearCuts(s, p.say); if (cuts) log.push(cuts); } // "plain cuts": the plain cut is the one transition (kit/studio/plan-use.mjs)
   if (p.say) line({ role: 'user', text: String(p.say).slice(0, CHAT_MAX + 400), at, from: p.from || 'ui', ...(p.toAgent ? { to: 'agent', status: 'queued' } : {}), ...(p.attach && typeof p.attach === 'object' ? { attach: p.attach } : {}) });
   const told = p.reply && p.kind === 'action' ? CN.note(s, p.reply) : p.reply; // a note is said once, in plain words (kit/studio/chat-notes.mjs)
-  if (told) line({ role: 'assistant', text: String(told).slice(0, 12000), at, from: p.from || 'assistant', ...(p.replyTo ? { replyTo: p.replyTo } : {}), ...(p.kind ? { kind: p.kind } : {}) });
+  const under = told && p.kind !== 'action' && wordsCheck ? wordsCheck(s, p) : null; // the agent's words, whichever tool sends them: refused (throws), or a line from Studio under them
+  if (told) line({ role: 'assistant', text: String(under ? `${told}\n\n${under.line}` : told).slice(0, 12000), at, from: p.from || 'assistant', ...(p.replyTo ? { replyTo: p.replyTo } : {}), ...(p.kind ? { kind: p.kind } : {}) });
   let off = [];
   if (gated() && touches) {
     const st = CF.settle(s, p, cat, { before, effectsReady: effectsReady() });
