@@ -62,7 +62,8 @@
     "motion": "node kit/motion/render.mjs",
     "motion:forge": "node kit/motion/motionforge.mjs",
     "motion-match": "node kit/motion-match/cli.mjs",
-    "motion:mf-setup": "node kit/motion/motionforge.mjs setup"
+    "motion:mf-setup": "node kit/motion/motionforge.mjs setup",
+    "hyperframes:setup": "node kit/hyperframes/setup.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

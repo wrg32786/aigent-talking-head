@@ -32,6 +32,7 @@ An explicit `STUDIO_CLOUD=modal|remote|off` overrides the saved choice. Without 
 | Judge, frame log and six review JPEGs, 20 s | One shared worker request. Contact-sheet layout stays local. | 32.89 / 28.22 / 23.60 |
 | Final sound, 16 s | Alongside picture from 20 s. | 4.83 / 10.94 / 13.93 |
 | Person mask, take transcription and test sharding | Existing independent integrations. | Outside the stage benchmark |
+| HyperFrames composition, 1 s at 1080 x 1920 | The `hyperframes` stage: Node 22, the CLI version in `kit/hyperframes/pin.json` and its headless Chrome; the project goes up as one tar.gz. Without Modal it runs here after `npm run hyperframes:setup`. | Modal 8.8 (mp4) and 6.0 (see-through mov) on a warm image; outside the stage benchmark |
 
 When one-minute load average exceeds one runnable task per available CPU, configured workers also receive short jobs in the duration- and frame-limited stages. The capture benchmark matched all 64 decoded RGBA frames, including the 32 with visible content. The idle capture cutoff moved from 192 to 144 layer-frames. This is a routing heuristic. The short fixture still favours local capture.
 

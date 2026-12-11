@@ -15,6 +15,7 @@ const stages = {
   frames: { label: 'Every-frame log', seconds: 24 },
   review: { label: 'Review JPEGs', where: 'with the frame judge, or locally on a cache miss' },
   brandmark: { label: 'Three-dimensional brand marks', where: 'on Modal when an editor requests a finish' },
+  hyperframes: { label: 'HyperFrames composition renders', where: 'on Modal when it is set up, or on this computer with npm run hyperframes:setup' },
   page_motion: { label: 'Offer page scrolls and zooms', where: 'on the selected worker, or short clips locally with cloud off' },
   motion: { label: 'Storyboard motion loops', where: 'on the selected worker, with local fallback for up to two loops' },
   storyboard: { label: 'Single storyboard thumbnail', where: 'locally' },
