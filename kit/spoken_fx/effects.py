@@ -28,7 +28,13 @@ NUM={e['id']:n+1 for n,e in enumerate(CAT)}; NAME={n+1:e['name'] for n,e in enum
 PLACED=sorted([x for x in PLAN.get('effects') or [] if x.get('id') in NUM],key=lambda x:x['start'])
 S={NUM[x['id']]:float(x['start']) for x in PLACED}; E={NUM[x['id']]:float(x['end']) for x in PLACED}
 if 20 in E and max(E.values())==E[20] and 0<DUR-E[20]<0.8: E[20]=DUR   # dust holds the empty chair to the last frame when it is the last effect (no snap back on a short tail)
-ORDER=[NUM[x['id']] for x in PLACED]            # panel rows, in the order they play
+# panel rows: the effects whose names are said, once each, in the order they play (the presenter flicker is placed, never said)
+ORDER=[k for k in dict.fromkeys(NUM[x['id']] for x in PLACED) if CAT[k-1].get('said') is not False]
+# an effect placed more than once (the presenter flicker, Pheme 12-11: take 1 has three) plays at each placement: frame() points S and E
+# at the placement a frame is in. Effects placed once keep S and E as set here, with the holds below
+MANY={}
+for x in PLACED: MANY.setdefault(NUM[x['id']],[]).append((float(x['start']),float(x['end'])))
+MANY={k:w for k,w in MANY.items() if len(w)>1}
 LABEL={k:NAME[k] for k in ORDER}
 PANEL=PLAN.get('panel'); INTRO=PLAN.get('intro'); CTAP=PLAN.get('cta')
 CTA=(float(CTAP['start']),float(CTAP['end'])) if CTAP else (1e9,1e9)
@@ -58,7 +64,7 @@ def bbox(m):
 _pc={}
 def panel(t):
     if not PANEL or not ORDER: return None
-    n=len(ORDER); p0=float(PANEL.get('start',0.0)); full=max(p0+1.0,min(p0+3.8,min(S.values())-0.4))   # on from frame 0, rows fill in before the first effect
+    n=len(ORDER); p0=float(PANEL.get('start',0.0)); full=max(p0+1.0,min(p0+3.8,min(S[k] for k in ORDER)-0.4))   # on from frame 0, rows fill in before the first effect
     shown=n if t>full else int(cl((t-p0-0.6)/(full-p0-0.8))*n)
     cur=0
     for j,k in enumerate(ORDER):
@@ -644,7 +650,10 @@ FX={1:fx1,2:fx2,3:fx3,4:fx4,5:fx5,6:fx6,7:fx7,8:fx8,9:fx9,10:fx10,11:fx11,12:fx1
 
 def frame(fr,i):
     t=i/FPS; out=fr
-    act=[k for k in ORDER if S[k]<=t<(E[k]+(0.3 if k==11 else 0))]
+    for k,w in MANY.items():
+        for s,e in w:
+            if s<=t<e: S[k],E[k]=s,e
+    act=[k for k in S if S[k]<=t<(E[k]+(0.3 if k==11 else 0))]
     if 11 in act and 12 in act: act=[12] if t>E[11]+0.15 else [11]
     for k in act[-1:]:
         p=(t-S[k])/max(1e-3,E[k]-S[k]); out=FX[k](out,min(i,len(MASKS)-1),t,min(p,1.0))
