@@ -54,9 +54,11 @@ test('R1: a retried saw never credits the next chunk; the open chunk comes back'
   const b = await RR.readFrames(s, { chunk: a.chunk, saw: said(3) });
   assert.deepEqual([b.chunk, b.read, b.sheets.map(x => x.frames)], [150, 150, [[150, 191]]]);
   const again = await RR.readFrames(s, { chunk: a.chunk, saw: said(3) }); // the same answer sent twice: its reply was lost
-  assert.match(again.refused, /saw answers chunk 0, and the open chunk is 150: nothing was marked read/);
+  assert.match(again.refused, /^chunk 0 is not open: nothing was marked read\.$/);
+  assert.match(again.next, /^chunk 0 is not open: nothing was marked read\. .*call again with chunk: 150 \(its first frame, not a count\)/);
+  assert.match((await RR.readFrames(s, { chunk: 1, saw: said(1) })).next, /^chunk 1 is not open: .*chunk: 150/, 'an index instead of the first frame');
   assert.deepEqual([again.chunk, again.read, again.sheets.map(x => x.frames)], [150, 150, [[150, 191]]]);
-  assert.match((await RR.readFrames(s, { saw: said(1) })).refused, /saw answers no chunk/);
+  assert.match((await RR.readFrames(s, { saw: said(1) })).refused, /^saw named no chunk: nothing was marked read\.$/);
   assert.equal(RR.frameReading(s).read.length, 1, 'only chunk 0 is read');
   assert.equal((await RR.readFrames(s, { chunk: 150, saw: said(1) })).done, true);
 });

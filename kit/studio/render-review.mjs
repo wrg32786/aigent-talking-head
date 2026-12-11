@@ -230,7 +230,7 @@ export async function readFrames(s, { saw, chunk, reel = false } = {}) {
   const d = frameReading(s, reel ? newest(s, done(s)) : outputOf(s)); if (!d) throw bad(reel ? 'There is no finished render to read yet.' : 'There is no render to read yet: make one first (Quick render or Render).', 409);
   if (d.cannot) return couldNot(d);
   let refused = null;
-  if (saw != null && (!d.open || Number(chunk) !== d.open[0])) refused = `saw answers ${chunk == null ? 'no chunk' : `chunk ${chunk}`}${d.open ? `, and the open chunk is ${d.open[0]}` : ''}: nothing was marked read. Read the sheets below and send saw with their chunk.`;
+  if (saw != null && (!d.open || Number(chunk) !== d.open[0])) refused = `${chunk == null ? 'saw named no chunk' : `chunk ${chunk} is not open`}: nothing was marked read.`; // the open chunk's number goes in next, below
   else if (saw != null) {
     const per = sheetsOf(d.open), list = Array.isArray(saw) ? saw.map(x => String(x || '').trim()) : [String(saw).trim()];
     if (list.length !== per.length) throw bad(`saw: one entry for each sheet you were given (${per.length}), what that sheet showed.`);
@@ -249,7 +249,7 @@ export async function readFrames(s, { saw, chunk, reel = false } = {}) {
       catch (err) { const { open: _o, ...was } = keep; cannot(s, { ...was, open: null }, file, err); return couldNot(read(file)); }
     sheets.push({ file: jpgFile, frames: [a, b], from: r2(a / d.fps), to: r2(b / d.fps) });
   }
-  return { output: d.output, frames: d.frames, fps: d.fps, read: total, chunk: next[0], sheets, ...(refused ? { refused } : {}), next: `Read every sheet, frame by frame, then call again with chunk: ${next[0]} and saw: what each sheet showed and anything wrong, with frame numbers.` };
+  return { output: d.output, frames: d.frames, fps: d.fps, read: total, chunk: next[0], sheets, ...(refused ? { refused } : {}), next: `${refused ? refused + ' ' : ''}Read every sheet, frame by frame, then call again with chunk: ${next[0]} (its first frame, not a count) and saw: what each sheet showed and anything wrong, with frame numbers.` };
 }
 // The gate: until every frame of the newest output (made in the last 12 h) is read, every reply of the agent waits, except one that answers a
 // message the person sent after that output: it goes, with Studio's own line under it. The judge waits on every frame of the reel it judges
