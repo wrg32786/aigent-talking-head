@@ -3,12 +3,17 @@
 // Run: node --test test/spoken-fx.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const SF = createRequire(import.meta.url)('../kit/spoken-fx.cjs');
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const PY = process.env.PYTHON || [join(ROOT, '.venv', 'bin', 'python'), join(ROOT, '.venv', 'Scripts', 'python.exe')].find(f => existsSync(f)) || (process.platform === 'win32' ? 'py' : 'python3');
+const HAVE_PY = spawnSync(PY, ['--version']).status === 0;
 const DIR = mkdtempSync(join(tmpdir(), 'spoken-fx-test-'));
 test.after(() => rmSync(DIR, { recursive: true, force: true }));
 
@@ -155,6 +160,18 @@ test('align: too few pieces leaves names notFound; a sentence piece gives 0.3; l
   assert.equal(SF.align([], 30, [PC(1, 5)], ['dust-away']).suggestions[0].end, 3.6); // never longer than 2.5 s
   assert.throws(() => SF.align([], 5, [PC(0)], ['nope']), /unknown effect "nope"/);
   assert.deepEqual(SF.align(W([[1, 'room'], [1.3, 'drop']]), 5, []).suggestions.map(x => [x.id, x.source]), [['room-drop', 'heard']]); // no pieces: only what was heard
+});
+
+test('align: an effect that is not said (the presenter flicker) is refused in the order, so it never takes a piece', () => {
+  // taking a piece would push every name after it one piece late
+  assert.throws(() => SF.align([], 5, [PC(0), PC(1), PC(2)], ['cursor-grab', 'presenter-flicker', 'clone-line']), /"presenter-flicker" is not said/);
+});
+
+test('the Whisper hint words are the names that are said, never the presenter flicker', { skip: !HAVE_PY && 'no python' }, () => {
+  const p = spawnSync(PY, ['-c', 'import sys; sys.path.insert(0, sys.argv[1]); from tx_chunks import hint_words; print(hint_words())', join(ROOT, 'kit', 'studio')], { encoding: 'utf8' });
+  const words = p.stdout.trim();
+  assert.ok(words.includes('Room drop'), p.stderr || words);
+  assert.ok(!/presenter flicker/i.test(words), words);
 });
 
 test('spokenWords: pieces go on the output clock as the words do (in, out, pad, earlier segs)', () => {

@@ -213,6 +213,8 @@ function align(wordList, total, pcs, order) {
   const base = suggest(wordList, total);
   const ids = order && order.length ? order : NAMED.map(e => e.id);
   const bad = ids.find(id => !BY[id]); if (bad !== undefined) throw new Error(`order: unknown effect "${bad}" (list_spoken_effects has the ids)`);
+  const unsaid = ids.find(id => BY[id].said === false); // it would take a speech piece and push every later name one piece late
+  if (unsaid !== undefined) throw new Error(`order: "${unsaid}" is not said (said: false), so it has no piece to line up; leave it out of the order and place it with set_spoken_effects`);
   if (new Set(ids).size !== ids.length) throw new Error('order: an effect is listed twice');
   const P = (pcs || []).slice().sort((a, b) => a.onset - b.onset), N = ids.length;
   if (!P.length) return { suggestions: base.suggestions.map(s => ({ ...s, source: 'heard' })), notFound: base.notFound, alsoSpoken: [] };

@@ -157,7 +157,7 @@ def hint_words():
     """The names Studio's spoken effects answer to (kit/spoken-fx.json), as a prompt for pieces Whisper hears nothing in."""
     try:
         j = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "spoken-fx.json"), encoding="utf-8"))
-        return ", ".join(e["name"] for e in j["effects"]) + "."
+        return ", ".join(e["name"] for e in j["effects"] if e.get("said") is not False) + "."  # said: false is placed, never spoken
     except Exception:
         return None
 
