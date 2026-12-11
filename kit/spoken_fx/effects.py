@@ -1,4 +1,4 @@
-# The 20 spoken effects (kit/spoken-fx.json) drawn on a 1080x1920 video at the times in a plan (jobs/<job>/spoken-fx.json).
+# The 21 spoken effects (kit/spoken-fx.json) drawn on a 1080x1920 video at the times in a plan (jobs/<job>/spoken-fx.json).
 # Loaded by run.py with SPOKEN_FX_WORK (masks.npy, faces.npy, plate.png from prep.py), SPOKEN_FX_SRC (the video) and SPOKEN_FX_PLAN.
 import os, sys, json, math, random, numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -630,7 +630,17 @@ def fx20(fr,i,t,p):  # Dust away
             out[py[ok]+dy,px[ok]+dx]=(out[py[ok]+dy,px[ok]+dx]*(1-al)+col*al).astype(np.uint8)
     return out
 
-FX={1:fx1,2:fx2,3:fx3,4:fx4,5:fx5,6:fx6,7:fx7,8:fx8,9:fx9,10:fx10,11:fx11,12:fx12,13:fx13,14:fx14,15:fx15,16:fx16,17:fx17,18:fx18,19:fx19,20:fx20}
+# Presenter flicker (Will 12-11, Studio reference 11 at 22.18 s): the person flickers and the room does not. Four frames from the start of the
+# effect: gone (the clean plate where they were), their cut-out in negative, gone, negative; from the fifth frame they are back. Ported from
+# Pheme's shutter.py (12-04: a negative inside the person mask) and the 11-25 Studio ad's flick (Will 11-26: the flicker stays in the presenter)
+FLICK=('gone','negative','gone','negative')
+def fx21(fr,i,t,p):  # Presenter flicker
+    j=i-int(round(S[21]*FPS))
+    if not 0<=j<len(FLICK): return fr
+    m=mask(i)
+    if FLICK[j]=='gone': return room_layer(fr,m)
+    a=cv2.GaussianBlur(m,(0,0),1.0)[...,None]; return (fr*(1-a)+(255-fr.astype(np.float32))*a).astype(np.uint8)
+FX={1:fx1,2:fx2,3:fx3,4:fx4,5:fx5,6:fx6,7:fx7,8:fx8,9:fx9,10:fx10,11:fx11,12:fx12,13:fx13,14:fx14,15:fx15,16:fx16,17:fx17,18:fx18,19:fx19,20:fx20,21:fx21}
 
 def frame(fr,i):
     t=i/FPS; out=fr

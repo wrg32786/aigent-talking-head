@@ -645,6 +645,9 @@ try {
   step('every frame of a render is read before the agent judges it or replies (tests/render-frames.test.mjs): sheets, chunks, the gate on every reply, the judge, a render still being made', () => {
     run(node, [join(dirname(KIT), 'tests', 'render-frames.test.mjs')], work);
   });
+  step('the presenter flicker (tests/presenter-flicker.test.mjs): four frames, gone, negative, gone, negative, inside the person only; a second between two', () => {
+    run(node, [join(dirname(KIT), 'tests', 'presenter-flicker.test.mjs')], work);
+  });
   step('then its close-ups (tests/frame-closeups.test.mjs): ad take 1\'s edges, cuts and zooms listed, word crops and whole frames in chunks, the gate, a quick render the person asked for', () => {
     run(node, [join(dirname(KIT), 'tests', 'frame-closeups.test.mjs')], work);
   });

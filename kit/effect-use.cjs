@@ -1,6 +1,6 @@
 // When to use what: the "use" block of everything the chat agent can pick.
 //   { moments: [ids of MOMENTS], when, where, pairs, avoid, example }   plain words, one or two short sentences each
-// The 51 effects keep theirs in effects/catalog.json and the 20 spoken ones in kit/spoken-fx.json. Everything else is in
+// The 51 effects keep theirs in effects/catalog.json and the 21 spoken ones in kit/spoken-fx.json. Everything else is in
 // kit/effect-use.json: { <kind>: { _: { fields every item of the kind shares }, <id>: { its own }, <id>: "=other id" } }.
 // What the agent builds and saves carries its own (kit/studio/memory.mjs), checked by the same rules. A font that was fetched on this
 // computer (kit/font-fetch.mjs) has the block of its role (fontFace._fetched), with its name, its kind and the reel it was fetched for.

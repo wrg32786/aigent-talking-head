@@ -17,5 +17,6 @@
   "transition-brush.test.mjs",
   "storyboard-credits.test.mjs",
   "storyboard-old-render.test.mjs",
-  "quick-render-publish.test.mjs"
+  "quick-render-publish.test.mjs",
+  "presenter-flicker.test.mjs"
 ]

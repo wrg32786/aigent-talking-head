@@ -1,4 +1,4 @@
-// Spoken effects: the 20 named effects of kit/spoken-fx.json, each placed at the moment the person says its name.
+// Spoken effects: the 21 named effects of kit/spoken-fx.json, each placed at the moment the person says its name.
 // The plan is jobs/<job>/spoken-fx.json, seconds on the OUTPUT clock of the reel (get_storyboard cards, reel-vN.mp4):
 //   { effects: [{ id, start, end }], panel: { title, items?, cta? } | null,
 //     intro: { start, end, text, line2?, accent? } | null,
@@ -52,6 +52,12 @@ function validate(x) {
   }
   out.effects.sort((a, b) => a.start - b.start);
   out.effects.forEach((e, i) => { const p = out.effects[i - 1]; if (p && e.start < p.end) errs.push(`effects: ${e.id} at ${e.start}s starts before ${p.id} ends (${p.end}s); two effects cannot overlap`); });
+  // the presenter flicker is four frames (0.17 s at 24 fps), and a second at least from the next one: one flicker is up to five changes over a
+  // quarter of the picture or more, so two closer than that would pass three flashes a second, the photosensitivity limit (WCAG 2.3.1)
+  const flicks = out.effects.filter(e => e.id === 'presenter-flicker');
+  flicks.forEach((e, i) => { const at = `presenter-flicker at ${e.start}s`, d = r2(e.end - e.start), p = flicks[i - 1];
+    if (d < 0.17) errs.push(`${at}: four frames at least (0.17 s)`); else if (d > 0.5) errs.push(`${at}: four frames, 0.5 s at most`);
+    if (p && e.start - p.end < 1) errs.push(`${at} starts ${r2(e.start - p.end)} s after the one before: a second at least, so there are never more than three flashes a second`); });
 
   if (x.panel != null) { const e = x.panel, o = {};
     if (!obj(e)) errs.push('panel must be { title, items, cta } or null');
