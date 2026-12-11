@@ -13,6 +13,7 @@ export const CONTRACT = [
   'Every timed element has class="clip", data-start and data-duration, and shows over [start, start + duration).',
   'Each composition builds one paused GSAP timeline and registers it after its tweens: window.__timelines["<data-composition-id>"] = tl.',
   'Deterministic only: no Date.now(), unseeded Math.random(), timers, network fetches or repeat: -1. Every frame is a function of timeline time.',
+  'Nothing from the internet: GSAP is the skeleton\'s script (gsap@3.15.0, which the engine serves from its own copy), and every other file goes in assets/. A scene that names another web address is refused, and Modal renders with the network closed. At most 120 seconds and 3840 pixels a side.',
   'Never tween display or visibility on a .clip (animate a child); animate transforms, not left, top, width or height.',
   'Media and fonts live in assets/ (paths without a leading /); a font other than the bundled ones needs @font-face to a file there.',
   'A sub-composition goes in compositions/<name>.html inside <template>, mounted from index.html with data-composition-src.',

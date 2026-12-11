@@ -61,8 +61,9 @@ async function setup() {
   try {
     if (!check && choice.name === 'modal') {
       console.log('Building the Studio stages image on Modal.');
-      await exec(backend.python(env), ['-m','modal','deploy',fileURLToPath(new URL('./modal_stages.py', import.meta.url))],
-        { env: { ...env, STUDIO_STAGES_APP: app }, timeout: 1800e3, maxBuffer: 32 * 1024 ** 2 });
+      for (const f of ['./modal_stages.py', './modal_hyperframes.py']) // the HyperFrames engine is its own app: no files volume, no network
+        await exec(backend.python(env), ['-m','modal','deploy',fileURLToPath(new URL(f, import.meta.url))],
+          { env: { ...env, STUDIO_STAGES_APP: app }, timeout: 1800e3, maxBuffer: 32 * 1024 ** 2 });
     }
     const output = join(root, 'result');
     await dispatch('check', choice.name, null, output, {}, env);

@@ -6,7 +6,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { promisify } from 'node:util';
 import backend from '../cloud/backend.cjs';
@@ -17,6 +17,15 @@ const exec = promisify(execFile);
 const FILE = /^(?:compositions|assets)\/(?:[A-Za-z0-9_][A-Za-z0-9._-]*\/)*[A-Za-z0-9_][A-Za-z0-9._-]*$/;
 const TEXT = /\.(?:html|css|js|mjs|json|svg|txt|md)$/i;
 const MAX = 512 * 1024;
+// the ceilings, enforced here (the schema's numbers are only text): files and media per composition, the clip's length and frame size, the
+// project sent to the cloud and a render that comes back. kit/cloud/hyperframes_task.py holds the cloud side to the same
+export const LIMITS = { files: 40, assets: 40, asset: 200 << 20, allAssets: 500 << 20, seconds: 120, side: 3840, archive: 512 << 20, output: 1 << 30 };
+// a scene loads nothing from the internet: GSAP at the skeleton's address is answered by the engine from its own copy, and the SVG
+// namespace is a name, never fetched. Anything else goes in assets/ (Modal renders with the network closed)
+const REMOTE = /(?:\bhttps?:|\b(?:src|href)\s*=\s*["']?|\burl\(\s*["']?|@import\s+["']?)\/\/[^\s"'`)<>]*/gi, LOCAL = ['https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/', 'http://www.w3.org/'];
+const remote = text => (String(text).match(REMOTE) || []).map(u => u.replace(/^(?:src|href)\s*=\s*["']?|^url\(\s*["']?|^@import\s+["']?/i, '')).find(u => !LOCAL.some(l => u.startsWith(l)));
+// the root element's length in seconds and its size, read off the HTML
+const rootNumber = (html, attr) => { const m = new RegExp('\\b' + attr + '\\s*=\\s*["\']?([0-9.]+)').exec(html); return m ? +m[1] : 0; };
 
 // the CLI's environment: no usage reports, update checks or skill installs from inside Studio unless the person set them
 export const quiet = env => ({ HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_SKIP_SKILLS: '1', ...env });
@@ -37,6 +46,8 @@ export function compose(root, { name, html, files = [], assets = [] }, { media =
   const dir = projectDir(root, name);
   if (typeof html !== 'string' || !html.trim()) throw new Error('html: the root composition (index.html) as text');
   if (Buffer.byteLength(html) > MAX) throw new Error('html: 512 KB at most; put media in assets');
+  if (files.length > LIMITS.files || assets.length > LIMITS.assets) throw new Error('files and assets: ' + LIMITS.files + ' of each at most');
+  for (const [where, text] of [['index.html', html], ...files.map(f => [f?.path, f?.text])]) { const u = remote(text); if (u) throw new Error(where + ': ' + u + ' is on the internet, and a scene loads nothing from there. Put it in assets/ (hyperframes_compose assets); GSAP is the skeleton\'s script, which the engine serves itself.'); }
   for (const f of files) {
     if (!FILE.test(String(f?.path)) || !TEXT.test(f.path)) throw new Error('files: each path sits under compositions/ or assets/ and is a text file (.html .css .js .json .svg), such as compositions/intro.html');
     if (typeof f.text !== 'string' || Buffer.byteLength(f.text) > MAX) throw new Error('files: ' + f.path + ' needs text, 512 KB at most');
@@ -46,7 +57,9 @@ export function compose(root, { name, html, files = [], assets = [] }, { media =
     const from = resolve(String(a.from || ''));
     if (!a.from || !existsSync(from) || !statSync(from).isFile()) throw new Error('assets: no such file ' + a.from);
     if (!within(from, media)) throw new Error('assets: ' + a.from + ' is not this video\'s media. Copy only from its footage, its job folder, the Vault, brand logos or the kit\'s fonts, music and sounds.');
+    if (statSync(from).size > LIMITS.asset) throw new Error('assets: ' + a.from + ' is over ' + (LIMITS.asset >> 20) + ' MB');
   }
+  if (assets.reduce((n, a) => n + statSync(resolve(String(a.from))).size, 0) > LIMITS.allAssets) throw new Error('assets: ' + (LIMITS.allAssets >> 20) + ' MB in all at most');
   mkdirSync(dir, { recursive: true });
   const written = ['index.html'];
   writeFileSync(join(dir, 'index.html'), html);
@@ -101,7 +114,8 @@ export async function snapshot(root, name, { at, frames, env } = {}) {
 
 // the project as one tar.gz for the cloud stage, without earlier renders or the CLI's own scratch folder
 export async function pack(dir, file) {
-  await exec('tar', ['-czf', file, '--exclude=./renders', '--exclude=./.hyperframes', '-C', dir, '.'], { timeout: 120e3 });
+  await exec('tar', ['-czf', relative(dir, file), '--exclude=./renders', '--exclude=./.hyperframes', '.'], { cwd: dir, timeout: 120e3 }); // relative: GNU tar reads C:\ as a remote host
+  if (statSync(file).size > LIMITS.archive) { rmSync(file, { force: true }); throw new Error('The composition is over ' + (LIMITS.archive >> 20) + ' MB packed: use smaller media.'); }
   return file;
 }
 
@@ -119,7 +133,9 @@ async function renderHere(dir, file, args, env) {
 
 // where: auto follows Studio's cloud choice (Modal when it is set up), modal or remote insist on that worker, local runs here
 export async function render(root, name, opts = {}, { where = 'auto', env = process.env, send = dispatch, pick = backend.pick } = {}) {
-  const dir = needDir(root, name), { format, ext, args } = H.renderArgs(opts);
+  const dir = needDir(root, name), { format, ext, args } = H.renderArgs(opts), html = readFileSync(join(dir, 'index.html'), 'utf8');
+  if (rootNumber(html, 'data-duration') > LIMITS.seconds) throw new Error('data-duration: ' + LIMITS.seconds + ' seconds at most');
+  if (rootNumber(html, 'data-width') > LIMITS.side || rootNumber(html, 'data-height') > LIMITS.side) throw new Error('data-width and data-height: ' + LIMITS.side + ' at most');
   if (!['auto', 'modal', 'remote', 'local'].includes(where)) throw new Error('where must be auto, modal, remote or local');
   const id = createHash('sha256').update(JSON.stringify([args, readFileSync(join(dir, 'index.html'))])).digest('hex').slice(0, 10);
   const outDir = join(root, 'renders'); mkdirSync(outDir, { recursive: true });
@@ -140,6 +156,7 @@ export async function render(root, name, opts = {}, { where = 'auto', env = proc
     } finally { rmSync(temp, { recursive: true, force: true }); }
   } else if (!H.status(env).installed) throw Object.assign(new Error(H.status(env).fix), { code: 501 });
   if (ran === 'local') await renderHere(dir, file, args, env);
+  if (statSync(file).size > LIMITS.output) { rmSync(file, { force: true }); throw new Error('The render is over ' + (LIMITS.output >> 20) + ' MB: render it shorter, smaller or as mp4.'); }
   return { file, where: ran, format, alpha: H.FORMATS[format].alpha, seconds: await seconds(file), ...(fallback ? { fallback } : {}), credit: H.credit(name), source: 'hyperframes:' + name };
 }
 
