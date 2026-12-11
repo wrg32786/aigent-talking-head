@@ -4,6 +4,8 @@ import {asCurrentDraft} from './fixtures/current-draft.mjs';
 //  - hovering a card plays just that line of the draft (looping, silent); Play plays it with sound until clicked again
 //  - a click on the picture itself is pointing: a box that says what is there, for what should change
 //  - a clip that plays is not wiped by a board redraw (the PR #148 guard), and neither is a card being edited by hand
+//  - the Board view: frames wrap, a remembered size slider, enlarge with previous and next (button or double-click), and a
+//    click on the enlarged frame still points
 //  - a draft older than the edits says so once, in the banner, and no card plays it
 //  - a note sent from a playing card carries the card, its times and the moment being watched
 //  - lock a card: it shows, the agent's state says so; tweak a title: it shows as yours and a fresh draft puts it back
@@ -125,6 +127,47 @@ try {
     const at = m.text.match(/^\[Card 2, 0:0?(\d)\.(\d) to 0:0?(\d)\.(\d), "[^"]*"\] \(watching at 0:0(\d\.\d) of the draft\) make this caption bigger$/);
     assert.ok(at, m.text);
     const w = +at[5]; assert.ok(w >= c2.start - 0.3 && w <= c2.end, `the moment is inside the card: ${m.text}`);
+  });
+  await t('the Board view: frames wrap with no sideways scroll, the size slider is remembered, a frame enlarges with previous and next and still points', async () => {
+    const rows = await pg.$$eval('.brow .frames', fs => fs.map(f => ({ over: f.scrollWidth - f.clientWidth, wrap: getComputedStyle(f).flexWrap })));
+    assert.ok(rows.length && rows.every(r => r.over <= 1 && r.wrap === 'wrap'), JSON.stringify(rows));
+    const w0 = await pg.$eval('.brow .fr', f => f.getBoundingClientRect().width); assert.ok(Math.abs(w0 - 120) < 1, 'default frame width ' + w0);
+    for (const w of ['72', '120', '240']) { // Enlarge never covers Play, whatever the size
+      await pg.$eval('#sbsize', (i, w) => { i.value = w; i.dispatchEvent(new Event('input', { bubbles: true })); }, w);
+      assert.strictEqual(await pg.$eval('.brow .thumbbox', t => { const a = t.querySelector('.pl').getBoundingClientRect(), b = t.parentElement.querySelector('.big').getBoundingClientRect(); return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); }), 0, 'Enlarge clear of Play at ' + w + ' px');
+    }
+    await pg.$eval('#sbsize', i => { i.value = '200'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    assert.ok(Math.abs(await pg.$eval('.brow .fr', f => f.getBoundingClientRect().width) - 200) < 1, 'the slider sets the frame size');
+    await pg.reload(); await pg.waitForSelector('.brow .fr');
+    assert.ok(Math.abs(await pg.$eval('.brow .fr', f => f.getBoundingClientRect().width) - 200) < 1, 'the size is kept after a reload');
+    assert.strictEqual(await pg.$eval('#sbsize', i => i.value), '200');
+    // a mouse drag leaves the focus on the slider: the Board must still redraw after it, and give the slider its focus back
+    await pg.locator('#sbsize').scrollIntoViewIfNeeded(); const sb = await pg.$eval('#sbsize', i => { const r = i.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    await pg.mouse.move(sb[0], sb[1]); await pg.mouse.down(); await pg.mouse.move(sb[0] + 12, sb[1]); await pg.mouse.up();
+    assert.strictEqual(await pg.evaluate(() => document.activeElement.id), 'sbsize', 'a mouse drag leaves the slider focused');
+    assert.deepStrictEqual(await pg.evaluate(async () => { document.querySelector('.brow').dataset.mark = '1'; drawnPane.h = ''; await draw(); return [!!document.querySelector('.brow[data-mark]'), document.activeElement.id]; }), [false, 'sbsize'], 'redrawn, the slider focused');
+    const n = await pg.$$eval('.brow .fr img', x => x.length); assert.ok(n >= 2, 'frames on the board: ' + n);
+    // a frame that has a time and one after it: where moving previews are drawn, frame 2 can be one, and a moving frame has no time to point at
+    const k = await pg.$$eval('.brow .fr', fs => fs.findIndex((f, i) => i < fs.length - 1 && f.querySelector('img[data-pt]'))); assert.ok(k >= 0, 'a frame with a time and one after it');
+    await pg.hover(`.brow .fr >> nth=${k}`); await pg.click(`.brow .fr >> nth=${k} >> .big`);
+    await pg.waitForSelector('#bigf img'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame ${k + 1} of ${n}`));
+    assert.ok(await pg.$eval('#bigf .bx', b => b === document.activeElement), 'Close has the focus');
+    for (let k = 0; k < 6; k++) { await pg.keyboard.press('Tab'); assert.ok(await pg.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest('#bigf')), 'Tab stays in the viewer'); }
+    await pg.keyboard.press('ArrowRight'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame ${k + 2} of ${n}`));
+    await pg.click('#bigf .bp'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame ${k + 1} of ${n}`));
+    const pt = await pg.$eval('#bigf img', i => i.dataset.pt); assert.ok(pt && pt === await pg.$$eval('.brow .fr img', (x, k) => x[k].dataset.pt, k), 'the enlarged frame keeps its time');
+    await pg.click('#bigf img'); await pg.waitForSelector('#pt input'); assert.match(await pg.textContent('#pt .what'), /0:/);
+    await pg.keyboard.press('Escape'); assert.strictEqual(await pg.locator('#pt').count(), 0); assert.strictEqual(await pg.locator('#bigf').count(), 1, 'Escape closes the point box first');
+    await pg.keyboard.press('Escape'); assert.strictEqual(await pg.locator('#bigf').count(), 0);
+    // where a person double-clicks: the hover has the frame's clip playing over its still
+    await pg.dblclick('.brow .fr >> nth=0'); await pg.waitForSelector('#bigf'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame 1 of ${n}`));
+    assert.strictEqual(await pg.$eval('#bigf .bp', b => b.disabled), true, 'no previous on the first frame');
+    await pg.focus('#bigf .bn'); for (let k = 1; k < n; k++) await pg.keyboard.press('Enter');
+    assert.strictEqual(await pg.evaluate(() => document.activeElement.className), 'bp', 'next turned off on the last frame: the focus is on previous');
+    await pg.click('#bigf .bx'); assert.strictEqual(await pg.locator('#bigf').count(), 0); assert.strictEqual(await pg.locator('#pt').count(), 0);
+    assert.match(await pg.evaluate(() => document.activeElement.getAttribute('aria-label') || ''), /^Enlarge card \d+ at \d+:/, 'Close puts the focus on an Enlarge button, named by card and time');
+    await shot('board-round-2.png', '#pane');
+    await pg.$eval('#sbsize', i => { i.value = '120'; i.dispatchEvent(new Event('input', { bubbles: true })); });
   });
   await t('a draft older than the edits says so once, in the banner, with what changed, and no card plays it', async () => {
     const past = new Date(Date.now() - 3600000); utimesSync(join(JD, 'reel-v1.mp4'), past, past);
