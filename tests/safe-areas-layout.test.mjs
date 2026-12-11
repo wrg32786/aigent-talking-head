@@ -97,8 +97,17 @@ try {
     const times = [0.3, 1.5, 3.5, 5.5], a = draw({ ...BASE, flips: inFlips }, 7, { stills: times }), b = draw({ ...BASE, flips: inFlips, safeFrame: SA.frame() }, 7, { stills: times });
     assert.ok(b.L.elements.length === 3 && b.L.elements.every(e => e.action === 'none' && same(e.box, e.final) && inside(e.box, R, 0)), JSON.stringify(b.L.elements.map(e => [e.text, e.action, e.box])));
     // what moved goes first in the message: the check keeps only the first lines of a failure, and CI's run cut the diff (row 25fc660f)
-    const moved = [...(b.L.elements.length !== a.L.elements.length ? [`elements ${a.L.elements.length} -> ${b.L.elements.length}`] : []), ...a.L.elements.flatMap((e, k) => { const f = b.L.elements[k] || {}; return [...new Set([...Object.keys(e), ...Object.keys(f)])].filter(key => JSON.stringify(e[key]) !== JSON.stringify(f[key])).map(key => `${e.text} ${key}: ${JSON.stringify(e[key])} -> ${JSON.stringify(f[key])}`); })];
-    assert.deepStrictEqual(b.L.elements, a.L.elements, 'the layout report is the same with and without the frame' + (moved.length ? ': ' + moved.slice(0, 4).join('; ') : '')); assert.deepStrictEqual(b.L.safe.moved, []);
+    // The two draws are two Chrome processes. The ink measure (kit/overlay.html boxNow) reads a box on a quarter-scale grid, one
+    // cell = 4 px, where alpha is over 56, and Chrome draws a soft shadow a shade differently from one run to the next (the frames
+    // below allow for it too). The 42% sticker's right edge is the tail of its glow: alpha 57 on its last counted cell, 55 on the
+    // next (measured 12-11, row 0c6cf59f), so a shade moved x1 560 <-> 564 on CI, either draw first. A box or final may differ
+    // by that one cell; every other key must be the same
+    const CELL = 4, near = (p, q) => ['x0', 'y0', 'x1', 'y1'].every(c => Math.abs(p[c] - q[c]) <= CELL);
+    const differs = (key, p, q) => ((key === 'box' || key === 'final') && p && q ? !near(p, q) : JSON.stringify(p) !== JSON.stringify(q));
+    const ci = { x0: 84, y0: 644, x1: 560, y1: 1016 }; // CI's pair passes; two cells, or any other key, does not
+    assert.ok(!differs('box', ci, { ...ci, x1: 564 }) && differs('box', ci, { ...ci, x1: 568 }) && differs('action', 'none', 'safe-area'), 'the comparison allows one measure cell and nothing else');
+    const moved = [...(b.L.elements.length !== a.L.elements.length ? [`elements ${a.L.elements.length} -> ${b.L.elements.length}`] : []), ...a.L.elements.flatMap((e, k) => { const f = b.L.elements[k] || {}; return [...new Set([...Object.keys(e), ...Object.keys(f)])].filter(key => differs(key, e[key], f[key])).map(key => `${e.text} ${key}: ${JSON.stringify(e[key])} -> ${JSON.stringify(f[key])}`); })];
+    assert.deepStrictEqual(moved, [], 'the layout report is the same with and without the frame' + (moved.length ? ': ' + moved.slice(0, 4).join('; ') : '')); assert.deepStrictEqual(b.L.safe.moved, []);
     const hasFf = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
     // The same PNG bytes, or (the encoder aside) the same pixels. Chrome now and then draws a soft shadow a shade
     // differently from one run to the next, with or without the frame (tests/framecap.e2e.mjs has the same rule): such
