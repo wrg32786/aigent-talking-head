@@ -352,10 +352,16 @@ test('the Modal stage, the MCP list, the setup script and the attribution are wi
   const engine = read('kit/cloud/modal_hyperframes.py');
   assert.match(engine, /NODE = "v22\.19\.0", "[a-f0-9]{64}"[\s\S]*sha256sum -c -[\s\S]*hyperframes\/lock\/package-lock\.json[\s\S]*npm ci --ignore-scripts[\s\S]*browser ensure[\s\S]*hyperframes_task\.py/);
   for (const py of [engine, stages]) assert.ok(!/\| *(?:ba)?sh\b/.test(py), 'no script piped into a shell');
-  // H4, H5, H7: the engine is its own app with no files volume, no network and its own ceilings; the stage hands it this job's archive only
-  assert.match(engine, /@app\.function\(image=image, cpu=4, memory=8192, timeout=1800, scaledown_window=10, max_containers=2, block_network=True\)\ndef engine\(archive, opts\):/);
-  assert.ok(!/volume/i.test(engine.slice(engine.indexOf('@app.function'))), 'no volume in the engine');
-  assert.match(stages, /@app\.function\(image=base\.env\(\{"STUDIO_STAGES_APP": NAME\}\), volumes=\{"\/data": volume\}, timeout=1900, max_containers=2\)\ndef hyperframes\(stage, digest, opts, job\):\n    _check_job\(digest, job\)[\s\S]*modal\.Function\.from_name\(NAME \+ "-hyperframes", "engine"\)[\s\S]*engine\.remote\(Path\("\/data\/" \+ digest\)\.read_bytes\(\), opts\)/);
+  // H4, H5, H7: the page renders in a Sandbox made from the engine's own image: no network, no volumes, no secrets, a time limit, CPU and
+  // memory set; argv only, the options as a file; the output's size checked before it is read; terminated in finally (Titus S1 to S5)
+  const fn = engine.slice(engine.indexOf('@app.function'));
+  assert.match(fn, /^@app\.function\(image=image, cpu=1, memory=3072, timeout=1900, scaledown_window=10, max_containers=2\)\ndef engine\(archive, opts\):/);
+  assert.match(fn, /modal\.Sandbox\.create\(app=app, image=modal\.Image\.from_id\(os\.environ\["MODAL_IMAGE_ID"\]\), block_network=True, timeout=1800, cpu=4, memory=8192\)/);
+  assert.ok(!/volume|secret/i.test(fn.replace(/no volumes, no secrets/, '')), 'no volume or secret anywhere in the engine');
+  assert.match(fn, /write_text\(json\.dumps\(opts\), "\/work\/opts\.json"\)[\s\S]*box\.exec\("python", "\/studio\/kit\/cloud\/stage_task\.py", "hyperframes", "\/work\/project\.tar\.gz", "\/work\/out", "@\/work\/opts\.json"\)/);
+  assert.match(fn, /stat\("\/work\/out"\)\.size > OUTPUT[\s\S]*read_bytes\("\/work\/out"\)\n    finally:\n        box\.terminate\(\)/);
+  assert.match(stages, /@app\.function\(image=base, volumes=\{"\/data": volume\}, timeout=1900, max_containers=2\).*\ndef hyperframes\(stage, digest, opts, job\):\n    _check_job\(digest, job\)[\s\S]*opts\.pop\("engine", NAME \+ "-hyperframes"\)[\s\S]*aigent-studio-stages\(\?:-\[a-z0-9-\]\+\)\?-hyperframes[\s\S]*from_name\(name, "engine"\)\.remote\(Path\("\/data\/" \+ digest\)\.read_bytes\(\), opts\)/);
+  assert.match(client, /if stage == "hyperframes":\n        opts\["engine"\] = app \+ "-hyperframes"/, 'the client names the engine app');
   assert.match(read('kit/cloud/setup.mjs'), /\['\.\/modal_stages\.py', '\.\/modal_hyperframes\.py'\]/, 'cloud:setup deploys both');
   const lock = JSON.parse(read('kit/hyperframes/lock/package-lock.json')), deps = JSON.parse(read('kit/hyperframes/lock/package.json')).dependencies;
   assert.deepEqual([deps.hyperframes, lock.packages['node_modules/hyperframes'].version], [H.PIN.version, H.PIN.version], 'the lock is the pin');

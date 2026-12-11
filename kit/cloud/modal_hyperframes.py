@@ -1,12 +1,13 @@
 """HyperFrames' engine on Modal, apart from the media stages: it runs a page the agent wrote, so it gets one job's archive and nothing else.
 In: the composition archive (bytes, packed by kit/hyperframes/engine.mjs) and { format, args } from kit/hyperframes, sent by the hyperframes
     stage of kit/cloud/modal_stages.py.
-Out: the rendered video as bytes. The engine has no files volume (other jobs' media), no network, a bare environment (hyperframes_task.py)
-     and its own ceilings. Deployed by npm run cloud:setup beside modal_stages.py, as "<stages app>-hyperframes".
+Out: the rendered video as bytes. The page renders in a Modal Sandbox made from this function's own image: no files volume (other jobs'
+     media), no network, no secrets, a bare environment for the CLI (hyperframes_task.py) and its own ceilings. This function moves the
+     archive in and the video out through the Sandbox's file API, so bytes of any size travel with the network closed where the page runs.
+     Deployed by npm run cloud:setup beside modal_stages.py, as "<stages app>-hyperframes".
 """
+import json
 import os
-import sys
-import tempfile
 from pathlib import Path
 
 import modal
@@ -28,15 +29,25 @@ image = (modal.Image.debian_slim(python_version="3.11")
                        "ln -s /opt/hyperframes/node_modules/.bin/hyperframes /usr/local/bin/hyperframes", "hyperframes browser ensure")
          .add_local_dir(kit / "fonts", "/usr/local/share/fonts/studio", ignore=lambda path: Path(path).suffix != ".ttf" or "local" in Path(path).parts, copy=True)
          .run_commands("fc-cache -f")
+         .add_local_file(kit / "cloud/stage_task.py", "/studio/kit/cloud/stage_task.py")
          .add_local_file(kit / "cloud/hyperframes_task.py", "/studio/kit/cloud/hyperframes_task.py")) if modal.is_local() else modal.Image.debian_slim()
+OUTPUT = 1 << 30  # kit/hyperframes/engine.mjs LIMITS.output and hyperframes_task.py OUTPUT
 
 
-@app.function(image=image, cpu=4, memory=8192, timeout=1800, scaledown_window=10, max_containers=2, block_network=True)
+@app.function(image=image, cpu=1, memory=3072, timeout=1900, scaledown_window=10, max_containers=2)
 def engine(archive, opts):
-    sys.path.insert(0, "/studio/kit/cloud")
-    from hyperframes_task import render
-    with tempfile.TemporaryDirectory() as temp:
-        src, dst = Path(temp) / "project.tar.gz", Path(temp) / "out"
-        src.write_bytes(archive)
-        render(str(src), str(dst), opts)
-        return dst.read_bytes()
+    # the Sandbox the page runs in: this image, no network, no volumes, no secrets, a time limit, 4 CPUs and 8 GB; always terminated
+    box = modal.Sandbox.create(app=app, image=modal.Image.from_id(os.environ["MODAL_IMAGE_ID"]), block_network=True, timeout=1800, cpu=4, memory=8192)
+    try:
+        box.filesystem.make_directory("/work")
+        box.filesystem.write_bytes(archive, "/work/project.tar.gz")
+        box.filesystem.write_text(json.dumps(opts), "/work/opts.json")  # the options go in as a file, never into the command
+        run = box.exec("python", "/studio/kit/cloud/stage_task.py", "hyperframes", "/work/project.tar.gz", "/work/out", "@/work/opts.json")
+        run.wait()
+        if run.returncode:
+            raise RuntimeError("hyperframes render failed: " + run.stderr.read()[-800:])
+        if box.filesystem.stat("/work/out").size > OUTPUT:
+            raise ValueError("The HyperFrames render is too big")
+        return box.filesystem.read_bytes("/work/out")
+    finally:
+        box.terminate()
