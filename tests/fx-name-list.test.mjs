@@ -34,6 +34,24 @@ test('the preview signature and the effects clip key change with name-list.json;
   assert.match(qr, /'--names', join\(dirname\(build\), 'name-list\.json'\)/, 'the quick preview passes the job\'s file');
 });
 
+test('kit/fx.cjs: the cut-out cache is the input clip\'s folder whatever the order, and the runner gets --names beside the plan', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'fx-args-')), rec = join(dir, 'rec.cjs'), log = join(dir, 'calls.jsonl'), clips = join(dir, 'clips'), plans = join(dir, 'plans');
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(clips); mkdirSync(plans); writeFileSync(join(clips, 'in.mp4'), ''); writeFileSync(join(plans, 'fx.json'), JSON.stringify({ effects: [{ fx: 'slow-push', start: 0.5, end: 2 }] }));
+  // node stands in for the effects Python: when it is asked to run fx_runner.py it writes down what it got and stops
+  writeFileSync(rec, `if (/fx_runner\\.py$/.test(process.argv[1] || '')) { require('fs').appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args: process.argv.slice(2), cache: process.env.FX_MATTE_CACHE }) + '\\n'); process.exit(0); }`);
+  for (const still of [[], ['--still', '1']]) {
+    const r = spawnSync(process.execPath, [join(ROOT, 'kit', 'fx.cjs'), join(clips, 'in.mp4'), '--plan', join(plans, 'fx.json'), '--mask', 'birefnet', '--out', join(dir, 'out.mp4'), ...still], { encoding: 'utf8', env: { ...process.env, FX_PYTHON: process.execPath, NODE_OPTIONS: '--require ' + JSON.stringify(rec).slice(1, -1) } });
+    assert.equal(r.status, 0, r.stderr);
+  }
+  const calls = readFileSync(log, 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  assert.equal(calls.length, 2);
+  for (const c of calls) {
+    assert.equal(c.cache, clips, 'the cut-out cache is the input clip\'s folder');
+    assert.equal(c.args[c.args.indexOf('--names') + 1], join(plans, 'name-list.json'));
+  }
+});
+
 const PROBE = `
 import contextlib, io, json, os, shutil, sys, tempfile
 sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1])
@@ -92,6 +110,9 @@ sizes, real = [], g['font']; g2 = {**g, 'font': lambda name, s: (sizes.append(s)
 put(named, {'names': {'zoom-punch': 'I' * 16, 'glitch': 'W' * 12}}); nl2 = load2(named, plan, fxs, 300, 30)
 c = g['Ctx'](); c.W, c.H = 1080, 1920; c.img = np.zeros((1920, 1080, 3), np.float32); draw2(c, 5.5, [], nl2)
 out['wfit'] = [real('anton', sizes[-1]).getlength('W' * 12), 340 - 84]
+# rows asks for more than the frame holds: the card is never taller than the frame
+hs, rr = [], g['rrect']; load3, draw3 = fx_runner.name_list({**g, 'rrect': lambda w, h, *r: (hs.append(h), rr(w, h, *r))[1]})
+put(named, {**GOOD, 'rows': 10000}); c = g['Ctx'](); c.W, c.H = 1080, 1920; c.img = np.zeros((1920, 1080, 3), np.float32); draw3(c, 1.5, [], load3(named, plan, fxs, 300, 30)); out['tall'] = max(hs)
 shutil.rmtree(root)
 print(json.dumps(out))
 `;
@@ -133,6 +154,7 @@ else {
   test('the widest name sets the size by measure; one that still does not fit is cut short inside the card', () => {
     assert.ok(out, r.stderr);
     assert.ok(Math.abs(out.pad[0] - out.pad[1]) < 0.02, `the card's right margin has no letters: ${out.pad}`);
+    assert.ok(out.tall <= 1920, `rows 10000 asks for a card ${out.tall} px tall`);
     assert.ok(out.wfit[0] <= out.wfit[1], `12 wide letters at the size the rows use: ${out.wfit[0]} of ${out.wfit[1]}`);
   });
 

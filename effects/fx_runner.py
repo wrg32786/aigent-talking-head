@@ -381,11 +381,11 @@ def name_list(g):
         while len(s) > 1 and f.getlength(s + '…') > room: s = s[:-1]
         return s.rstrip() + '…'
 
-    def card(n, lit, u, nl):
+    def card(n, lit, u, nl, H):
         rows, total, cfg = nl['rows'], len(nl['rows']), nl['cfg']
         # rows big enough to read on a phone (Will, 2026-12-10: "too small I can't read it"): the newest "rows" of them show and the
         # older ones roll off the top, the count stays up
-        show = int(cfg.get('rows', 11)); first = max(0, n - show); k = n - first
+        show = max(1, min(int(cfg.get('rows', 11)), int((H / u - 68) // 48))); first = max(0, n - show); k = n - first   # no more rows than the frame holds
         w, head, pitch, pad = 340 * u, 56 * u, 48 * u, 12 * u
         size, room = 38 * u, w - 84 * u
         while size > 12 * u and max(font('anton', size).getlength(r[2]) for r in rows) > room: size -= u   # the widest name, measured, sets the size
@@ -410,8 +410,8 @@ def name_list(g):
         lit, was = n - 1, sum(1 for r in rows if r[0] < last)   # rows that start together land together, the last of them lit
 
         def get(m, li):
-            if (m, li, c.W) not in cache: cache[(m, li, c.W)] = card(m, li, u, nl)
-            return cache[(m, li, c.W)]
+            if (m, li, c.W, c.H) not in cache: cache[(m, li, c.W, c.H)] = card(m, li, u, nl, c.H)
+            return cache[(m, li, c.W, c.H)]
         lay = get(n, lit); grow = ease_out((t - last) / 0.25)
         if grow < 1: lay = get(was, -1) * (1 - grow) + lay * grow   # the card grows from what showed before and the new rows fade in
         # clipped at the frame's edges, never wrapped round to the other side

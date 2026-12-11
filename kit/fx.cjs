@@ -24,7 +24,8 @@ const fs = require('fs');
 const path = require('path');
 
 const KIT = __dirname, ROOT = path.dirname(KIT), FX = path.join(ROOT, 'effects');
-const PY = path.join(FX, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+// FX_PYTHON: another Python with the effects packages in place of effects/.venv (the tests point it at a recorder)
+const PY = process.env.FX_PYTHON || path.join(FX, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const RUNNER = path.join(FX, 'fx_runner.py');
 const cat = JSON.parse(fs.readFileSync(path.join(FX, 'catalog.json'), 'utf8'));
 const byName = Object.fromEntries(cat.effects.map(e => [e.name, e]));
@@ -56,6 +57,8 @@ const matteModel = m => { if (!m) return undefined; const key = String(m).toLowe
 let CLOUD;
 const cloudOn = () => CLOUD ??= (() => { try { return execFileSync(PY, ['-c', 'import sys; sys.path[:0] = sys.argv[1:]; import cloud_env; print(cloud_env.provider() is not None)', path.join(KIT, 'cloud'), KIT], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'ignore'] }).trim() === 'True'; } catch { return false; } })();
 // cacheDir: the job's build/fx (none in direct mode)
+// the input clip of a runner call: its first value that is not an option's, whatever order the options come in
+const inputOf = args => args.find((a, i) => !a.startsWith('--') && !(i && args[i - 1].startsWith('--')));
 const runFx = (args, cacheDir) => {
   // PYTHONUTF8: Windows Python reads the plan as cp1252 otherwise, and "·" in a plan comes out as "Â·" on screen
   // Nothing chosen and the cloud GPU on (Will, 2026-12-10: "studio should use modal gpu for birefnet rembg highest
@@ -66,7 +69,7 @@ const runFx = (args, cacheDir) => {
     catch (e) { if (e.status !== 75) throw e; console.log('note: the cloud cut-out could not run; the effects use the local cut-out'); }
   }
   // a chosen BiRefNet model may use the cloud when it is on (FX_MATTE_CLOUD=allow), and is made here otherwise
-  if (matteModel(MATTE)) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: matteModel(MATTE), FX_MATTE_CLOUD: 'allow', FX_MATTE_CACHE: path.dirname(args[2]), FX_TRACK_W: process.env.FX_TRACK_W || '1080' });
+  if (matteModel(MATTE)) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: matteModel(MATTE), FX_MATTE_CLOUD: 'allow', FX_MATTE_CACHE: path.dirname(inputOf(args)), FX_TRACK_W: process.env.FX_TRACK_W || '1080' });
   // MediaPipe chosen (or nothing set): an FX_MATTE left in the environment must not switch the runner to a matte, and
   // its BiRefNet fallback (MediaPipe blocked) never uses the cloud
   if (!WSL) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: '', FX_MATTE_CLOUD: '' });
