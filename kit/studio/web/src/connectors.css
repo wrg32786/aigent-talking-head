@@ -15,7 +15,7 @@
 .conn .kr-st { flex-direction: column; align-items: flex-end; gap: 4px; text-align: end; }
 .conn-from { margin: 0; white-space: nowrap; }
 .conn[data-state="warn"] { border-color: color-mix(in srgb, var(--warning) 45%, var(--border)); }
-.conn .kr-in, .conn .kr-act, .conn > p { margin-inline-start: 44px; }
+.conn .kr-in, .conn .kr-act, .key-row.conn > p { margin-inline-start: 44px; }
 .conn code { font-size: 13px; overflow-wrap: anywhere; }
 #keys fieldset { min-inline-size: 0; }
 #broll-sources .src-list li .fine, #keys-where { min-width: 0; overflow-wrap: anywhere; }   /* a folder path is one long string (the Library row: 318 px against 289 at 320; the key file under a moved STUDIO_DIR) */   /* a fieldset is min-content wide by default: the Vault folder row pushed the drawer sideways at 320 */
@@ -24,6 +24,6 @@
   .conn .kr-act a { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 44px; }
   .conn .kr-h { grid-template-columns: 32px minmax(0, 1fr); }
   .conn .kr-st { grid-column: 2; flex-direction: row; align-items: center; flex-wrap: wrap; text-align: start; }
-  .conn .kr-in, .conn .kr-act, .conn > p { margin-inline-start: 0; }
+  .conn .kr-in, .conn .kr-act, .key-row.conn > p { margin-inline-start: 0; }
 }
 .conn :is(a, button, input):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }   /* instant, the shell's ring (studio.css) */

@@ -229,6 +229,9 @@ try {
     await pg.setViewportSize({ width: 1280, height: 860 }); await pg.goto(url + '/', { waitUntil: 'domcontentloaded' });
     await pg.click('#open-connectors'); await pg.waitForSelector('#keys .key-row[data-id="pixabay"]');
     assert.ok(!/MCP server/.test(await pg.textContent('#keys')), 'a developer word in the Higgsfield entry');
+    // an entry note lines up with the entry name, 44 px in, above 480 px wide (studio.css .key-row .fine sets margin 0)
+    const notes = await pg.$$eval('#keys .key-row.conn > p', ps => ps.map(p => getComputedStyle(p).marginInlineStart));
+    assert.ok(notes.length && notes.every(m => m === '44px'), 'entry notes at ' + notes.join(', '));
     for (const width of [320, 390]) {
       await pg.setViewportSize({ width, height: 844 }); await open(pg, '#keys'); await pg.waitForSelector('#keys .key-row[data-id="pixabay"] input'); await pg.waitForSelector('#broll-sources');
       await pg.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished)));   // the drawer slides in: measure where it stops
