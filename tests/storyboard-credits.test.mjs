@@ -12,6 +12,7 @@ import {ROOT} from '../kit/studio/core.mjs';
 import {editsOf,plan as writePlan} from '../kit/studio/beat-plan.mjs';
 import {prepareBoard, eventsOf} from '../kit/studio/storyboard-export.mjs';
 import {record} from '../kit/studio/consulted.mjs';
+import Words from '../kit/word-edits.cjs';
 
 delete process.env.STUDIO_MODE;
 const skill = 'video-ai-skills/designing-with-type/SKILL.md';
@@ -57,6 +58,16 @@ test('editing just a credit reuses the draft and changes the approval revision',
   assert.equal(revised.drawAt,first.drawAt);
   assert.equal(statSync(edits).mtimeMs,before);
   assert.notEqual(prepareBoard(ROOT,s,board,revised).cards[0].revision,original);
+});
+
+test('a plan keeps what was set apart from it: the phrases kept together in one caption and the density', t => {
+  const job = 'together-'+randomUUID(), dir = join(ROOT,'jobs',job);
+  mkdirSync(dir,{recursive:true});
+  t.after(() => rmSync(dir,{recursive:true,force:true}));
+  Words.write(dir,{...Words.EMPTY(),density:'dense',together:['Look again']});
+  writePlan({job,drafted:{at:Date.now()+1000}},[line],{skills:[skill],beats:[{n:1,...base}]});
+  const kept = Words.read(dir);
+  assert.deepEqual([kept.together,kept.density],[['Look again'],'dense']);
 });
 
 test('every type of decision on one card shows its own skill, cited entry or timestamp and reason', t => {

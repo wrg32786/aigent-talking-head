@@ -1,13 +1,15 @@
 // Exercise the default editor workflow against local artifacts without launching Studio or rendering.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import * as C from '../kit/studio/core.mjs';
 import { libraryTools, effectsIndex, effectDetail, skillIndex, skillText } from '../kit/studio/editor-library.mjs';
 import { consultation, record } from '../kit/studio/consulted.mjs';
 import { prepareBoard } from '../kit/studio/storyboard-export.mjs';
+import { storyboard } from '../kit/studio/storyboard.mjs';
 import { renderApproved } from '../kit/studio/render-tools.mjs';
 import { author } from '../kit/studio/authored-plan.mjs';
 import { editsOf } from '../kit/studio/beat-plan.mjs';
@@ -105,10 +107,102 @@ test('research nudges, exported stills, advisory findings and current-board appr
   assert.ok(SBR.gateMessage(SBR.summary(root,s.job,prepare().cards)));
 });
 
+// a job folder under jobs/, removed after the test, and jobs/ with it when the test made it
+const jobOf = (t, prefix) => {
+  const jobs = join(C.ROOT,'jobs'), made = !existsSync(jobs); mkdirSync(jobs,{recursive:true});
+  const dir = mkdtempSync(join(jobs,prefix));
+  t.after(() => { rmSync(dir,{recursive:true,force:true}); if (made && !readdirSync(jobs).length) rmSync(jobs,{recursive:true,force:true}); });
+  return {dir, job: dir.split(/[\\/]/).pop()};
+};
+// a drafted job of two cards, built by kit/studio/storyboard.mjs as Studio builds it: "one two three." 0 to 2.04 s, "four five six." from when "four" is heard to 4 s
+const twoCards = (t, cut = {}) => {
+  const {dir,job} = jobOf(t,'ai-first-own-'), s = {...C.defaultState(),job}, put = (f,x) => { mkdirSync(join(dir,f,'..'),{recursive:true}); writeFileSync(join(dir,f),typeof x === 'string' ? x : JSON.stringify(x)); };
+  put('build/words.json',{'take.mp4':[[0.1,0.5,'one'],[0.55,1,'two'],[1.05,1.5,'three.'],[2.1,2.5,'four'],[2.55,3,'five'],[3.05,3.5,'six.']]});
+  put('build/take.mp4','take one');
+  const cutIs = x => put('build/cut.json',{segs:[{file:'take.mp4',in:0,out:4}],tail:0,...cut,...x}), caps = (flips, more = {}) => put('build/captions.js','window.CAPTIONS='+JSON.stringify({flips,...more})+';\n');
+  cutIs({}); caps([]);
+  const cards = () => storyboard(C.ROOT,s,null).cards;
+  const sign = () => { const c = cards(); assert.deepEqual(c.map(x => [x.start,x.end]),[[0,2.04],[2.04,4]]); for (const x of c) SBR.setReady(C.ROOT,job,x,true); };
+  return {dir,s,put,cutIs,caps,sign,ready: () => SBR.status(C.ROOT,job,cards()).map(x => x.ready)};
+};
+
+test('a plan change reopens only the cards it changed, not every sign-off', t => {
+  const {job} = jobOf(t,'ai-first-signoff-');
+  // prepareBoard gives every card the board-wide revision; a resubmit changes it for all 19 cards when 2 changed (Will 12-10)
+  const card = (n, why, revision) => ({ n, start: n * 2, end: n * 2 + 2, said: 'line ' + n, revision, plain: 'plain ' + n, choices: [{ why }], placements: [], events: [], captions: [], cuts: [] });
+  for (const c of [card(1, 'count', 'r1'), card(2, 'pause', 'r1')]) SBR.setReady(C.ROOT, job, c, true);
+  assert.deepEqual(SBR.status(C.ROOT, job, [card(1, 'count', 'r2'), card(2, 'a longer pause', 'r2')]).map(x => x.ready), [true, false]);
+  assert.deepEqual(SBR.status(C.ROOT, job, [card(1, 'count', 'r3'), card(2, 'pause', 'r3')]).map(x => x.ready), [true, true], 'a revision alone reopens nothing');
+});
+
+// PR 192 round 2, Titus's table: a change that belongs to a card reopens it (rows 1 to 4); the whole video's look and sound reopen none (row 5)
+test('sign-off row 1: what a card prints from its beat reopens it (why, skill, source, sense, a placement with no draft event)', t => {
+  const {job} = jobOf(t,'ai-first-row1-');
+  const card = x => ({ n: 1, start: 0, end: 2, said: 'line', revision: 'r1', plain: 'p', choices: [], placements: [{ id: 'sfx:a' }], events: [], captions: [], cuts: [], skill: 'k', source: 's', why: 'w', sense: { kind: 'claim' }, unmatchedPlacements: [], ...x });
+  for (const x of [{ why: 'w2' }, { skill: 'k2' }, { source: 's2' }, { sense: { kind: 'proof' } }, { unmatchedPlacements: [{ id: 'sfx:a' }] }]) {
+    SBR.setReady(C.ROOT, job, card(), true);
+    assert.equal(SBR.status(C.ROOT, job, [card(x)])[0].ready, false, JSON.stringify(x));
+  }
+  assert.equal(SBR.status(C.ROOT, job, [card({ revision: 'r2' })])[0].ready, true);
+});
+
+test('sign-off row 2: a timed event reopens every card it plays over (an effect setting under the same id, a sound tail into the next card)', t => {
+  const b = twoCards(t,{sfx:{whoosh:[0.9]}}); // the whoosh sounds 0.21 to 1.96 s, on card 1 only
+  b.put('build/fx/plan.resolved.json',{effects:[{fx:'zoom-punch',start:1.5,end:2.5,params:{amount:1.2}}]}); b.sign();
+  b.put('build/fx/plan.resolved.json',{effects:[{fx:'zoom-punch',start:1.5,end:2.5,params:{amount:1.6}}]});
+  assert.deepEqual(b.ready(),[false,false],'the effect plays over both cards');
+  b.sign(); b.cutIs({sfx:{whoosh:[1.2]}}); // now 0.51 to 2.26 s: its tail plays over card 2
+  assert.deepEqual(b.ready(),[false,false],'the sound starts on card 1 and now ends on card 2');
+  const pop = vol => b.cutIs({sounds:{pop:{file:'sfx/whoosh.wav',vol,peak:0.69,duration:1.752}},sfx:{pop:[1.2]}});
+  pop(0.5); b.sign(); pop(0.9);
+  assert.deepEqual(b.ready(),[false,false],'a sound of its own, louder: its hits have no gain of their own');
+  const tx = transitionDur => b.cutIs({segs:[{file:'take.mp4',in:0,out:1.02},{file:'take.mp4',in:1.02,out:4,transition:'whip-pan',transitionDur}]});
+  tx(0.3); b.sign(); tx(0.6);
+  assert.deepEqual(b.ready(),[false,true],'a longer transition at 1.02 s: card 2, later in the same cut piece, stays signed');
+});
+
+test('sign-off row 3: a caption reopens every card it shows over (its word timing, its animation)', t => {
+  const b = twoCards(t), cap = (x = {}) => b.caps([{mode:0,start:1.05,end:2.5,text:'three four',land:'spoken',words:[[1.05,1.5,'three.'],[2.1,2.5,'four']],...x}]);
+  cap(); b.sign(); cap({words:[[1.05,1.5,'three.'],[2.2,2.5,'four']]});
+  assert.deepEqual(b.ready(),[false,false],'its middle is on card 1, its last word on card 2');
+  cap(); b.sign(); cap({land:'pop'});
+  assert.deepEqual(b.ready(),[false,false],'its animation');
+});
+
+test('sign-off row 4: the picture source reopens the cards it covers (a B-roll in-point, another take, a motion scene\'s settings)', t => {
+  const b = twoCards(t,{inserts:[{file:'broll.mp4',at:2.2,dur:1,in:0,place:'full'}]});
+  b.put('build/broll.mp4','b'); b.sign(); b.cutIs({inserts:[{file:'broll.mp4',at:2.2,dur:1,in:3,place:'full'}]});
+  assert.deepEqual(b.ready(),[true,false],'the same B-roll file and seconds, from 3 s into it');
+  b.sign(); b.put('build/take.mp4','another take, the same words');
+  assert.deepEqual(b.ready(),[false,false],'another take at the same words and times');
+  const track = text => b.put('motion/t1/track.json',{scenes:[{id:'a',start:0,end:1.8,template:'x',params:{text:'A'}},{id:'b',start:'w:3',end:'end',template:'x',params:{text}}]});
+  b.put('motion.json',{track:'t1',motionDir:join(b.dir,'motion')}); track('B'); b.sign(); track('B2');
+  assert.deepEqual(b.ready(),[true,false],'scene b starts on "four", card 2');
+  b.sign(); b.cutIs({segs:[{file:'take.mp4',in:0,out:3.8}],inserts:[{file:'broll.mp4',at:2.2,dur:1,in:3,place:'full'}]});
+  assert.deepEqual(b.ready(),[true,false],'one cut piece covers both cards: a trim at the end of card 2 leaves card 1 as it was');
+});
+
+test('sign-off row 5: the whole video\'s look and music reopen no card', t => {
+  const segs = frame => [{file:'take.mp4',in:0,out:2,...frame},{file:'take.mp4',in:2,out:4,...frame}];
+  const b = twoCards(t,{bed:'calm',bedVol:0.3,segs:segs({})}); b.sign();
+  b.cutIs({bed:'drive',bedVol:0.6,beatSync:true,segs:segs({zoom:1.2,punchX:0.1,punchY:-0.05,head:0.3})}); b.caps([],{captionStyle:'bold'}); b.put('build/theme.js','window.THEME={"font":"Inter"};\n');
+  Object.assign(b.s,{grade:'warm',fontPair:'serif',pace:'fast'});
+  assert.deepEqual(b.ready(),[true,true],'framing on every segment, the bed, caption style, theme and draft style');
+});
+
+test('a sign-off stored with the fingerprint before PR 192 stays signed while its card is as it was, and is stored again', t => {
+  const {job} = jobOf(t,'ai-first-carry-');
+  const card = (n, revision) => ({ n, start: n * 2, end: n * 2 + 2, said: 'line ' + n, revision, plain: 'p', choices: [], placements: [], events: [], captions: [], cuts: [] });
+  // origin/main's cardFp before PR 192, written out so a change to it shows here
+  const mainFp = c => createHash('sha1').update(JSON.stringify({ revision: c.revision, events: c.events, captions: c.captions, cuts: c.cuts, n: c.n, start: c.start, end: c.end, said: c.said, cutIn: null, titles: [], graphics: [], broll: [], effects: [], extras: [] })).digest('hex').slice(0, 12);
+  writeFileSync(SBR.fileOf(C.ROOT, job), JSON.stringify({ version: 1, ready: { 1: { fp: mainFp(card(1, 'r1')), at: 1 }, 2: { fp: mainFp(card(2, 'r1')), at: 1 } }, notes: [] }));
+  assert.deepEqual(SBR.status(C.ROOT, job, [card(1, 'r1'), card(2, 'r2')]).map(x => x.ready), [true, false], 'card 2 changed since');
+  assert.equal(SBR.read(C.ROOT, job).ready[1].fp, SBR.cardFp(card(1, 'r1')));
+  assert.equal(SBR.status(C.ROOT, job, [card(1, 'r3')])[0].ready, true, 'stored again: a later revision alone reopens nothing');
+});
+
 test('a failing set of book scores remains available to the editor', t => {
-  mkdirSync(join(C.ROOT,'jobs'),{recursive:true});
-  const dir = mkdtempSync(join(C.ROOT,'jobs','ai-first-score-'));
-  t.after(() => rmSync(dir,{recursive:true,force:true}));
+  const {dir} = jobOf(t,'ai-first-score-');
   const scores = requireBooks(dir.split('/').pop());
   assert.equal(scores.card.pass,false);
   assert.ok(scores.flags.length);
