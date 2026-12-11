@@ -121,5 +121,5 @@ try {
   console.log(`\n${n} checks passed`);
 } finally {
   await browser.close(); srv.kill(); media.close();
-  try { rmSync(STATE, { recursive: true, force: true }); rmSync(join(ROOT, 'teardown', `studio-${JOB}-r1`), { recursive: true, force: true }); rmSync(join(ROOT, 'teardown-in', 'studio', JOB), { recursive: true, force: true }); } catch {}
+  try { rmSync(STATE, { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'teardown', `studio-${JOB}-r1`), { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'teardown-in', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 }); } catch {}
 }

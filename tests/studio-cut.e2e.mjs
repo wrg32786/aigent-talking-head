@@ -65,9 +65,11 @@ writeFileSync(TXW, JSON.stringify({ 'long-take': {duration:112,words:cameraWords
 const cutPython = execFileSync(PY, [join(ROOT, 'tests/fixtures/isolated-python.py'), join(STATE, 'python')], { encoding: 'utf8' }).trim();
 const env = { ...process.env, PYTHON: cutPython, FAKE_REEL_EDIT:'transcript', FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '300', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs',
   STUDIO_AUTOREAD: '0' }; // this test presses Show transcript and Find the clips itself; the read on landing has its own test (tests/studio-read-on-land.test.mjs)
-let srv;
+// every Studio this test starts runs in its own process group (not on Windows): the reader install it starts (pip, under kit/teardown.mjs)
+// outlives it and goes on writing into STATE, so the last teardown stops each whole group before it removes STATE
+let srv; const groups = [];
 async function startStudio(mode) {
-  srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...env, STUDIO_MODE: mode } });
+  srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...env, STUDIO_MODE: mode }, detached: process.platform !== 'win32' }); groups.push(srv.pid);
   return new Promise((resolve, reject) => {
     let out = '';
     srv.stdout.on('data', chunk => {
@@ -79,6 +81,12 @@ async function startStudio(mode) {
     srv.once('error', reject);
     srv.once('close', code => reject(new Error('Studio exited during startup: ' + code)));
   });
+}
+async function endGroups() {
+  if (process.platform === 'win32') return;
+  const alive = g => { try { process.kill(-g, 0); return true; } catch { return false; } };
+  for (const g of groups) try { process.kill(-g, 'SIGTERM'); } catch {}
+  for (let i = 0; i < 50 && groups.some(alive); i++) await new Promise(r => setTimeout(r, 100));
 }
 async function stopStudio() {
   if (srv.exitCode !== null || srv.signalCode !== null) return;
@@ -408,10 +416,10 @@ try {
   assert.deepStrictEqual(errs.filter(e => !/favicon/.test(e)), []);
   await pg.close();
 } finally {
-  await browser.close(); await stopStudio();
-  rmSync(STATE, { recursive: true, force: true });
-  for (const d of [join('inbox', 'studio', JOB), join('teardown-in', 'studio', JOB), join('teardown', `studio-${JOB}-r1`), join('jobs', JOB)]) rmSync(join(ROOT, d), { recursive: true, force: true });
-  try { for (const d of subs()) rmSync(join(ROOT, 'jobs', d), { recursive: true, force: true }); } catch {}
+  await browser.close(); await stopStudio(); await endGroups();
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
+  for (const d of [join('inbox', 'studio', JOB), join('teardown-in', 'studio', JOB), join('teardown', `studio-${JOB}-r1`), join('jobs', JOB)]) rmSync(join(ROOT, d), { recursive: true, force: true, maxRetries: 5 });
+  try { for (const d of subs()) rmSync(join(ROOT, 'jobs', d), { recursive: true, force: true, maxRetries: 5 }); } catch {}
 }
 console.log(`\n${n} studio cut browser tests passed`);
 process.exit(0);

@@ -216,4 +216,4 @@ try {
     }
   }
   console.log(`\n${n} checks passed`);
-} finally { await browser.close(); srv.kill(); rmSync(STATE, { recursive: true, force: true }); }
+} finally { await browser.close(); srv.kill(); rmSync(STATE, { recursive: true, force: true, maxRetries: 5 }); }

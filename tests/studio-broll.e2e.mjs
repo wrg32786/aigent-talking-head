@@ -266,8 +266,8 @@ try {
   assert.deepStrictEqual(errs, [], 'page errors: ' + errs.join(' | '));
 } finally {
   await browser.close(); srv.kill(); mock.close();
-  rmSync(STATE, { recursive: true, force: true });
-  for (const d of [join('jobs', JOB), join('inbox', 'studio', JOB)]) rmSync(join(ROOT, d), { recursive: true, force: true });
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
+  for (const d of [join('jobs', JOB), join('inbox', 'studio', JOB)]) rmSync(join(ROOT, d), { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`\n${n} studio b-roll e2e tests passed`);
 process.exit(0);

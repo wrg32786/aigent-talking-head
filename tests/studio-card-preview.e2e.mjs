@@ -232,4 +232,4 @@ try {
   });
   assert.deepStrictEqual(errs, [], 'no page errors: ' + errs.join('; '));
   console.log(`${n} passed`);
-} finally { try { if (browser) await browser.close(); } catch {} try { srv.kill('SIGKILL'); } catch {} rmSync(STATE, { recursive: true, force: true }); rmSync(JD, { recursive: true, force: true }); }
+} finally { try { if (browser) await browser.close(); } catch {} try { srv.kill('SIGKILL'); } catch {} rmSync(STATE, { recursive: true, force: true, maxRetries: 5 }); rmSync(JD, { recursive: true, force: true, maxRetries: 5 }); }

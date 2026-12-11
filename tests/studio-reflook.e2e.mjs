@@ -120,8 +120,8 @@ try {
   });
 } finally {
   await browser.close(); srv.kill();
-  rmSync(STATE, { recursive: true, force: true }); rmSync(DIR, { recursive: true, force: true });
-  rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true }); rmSync(join(ROOT, 'packs', 'local', `ref-${JOB}`), { recursive: true, force: true });
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 }); rmSync(DIR, { recursive: true, force: true, maxRetries: 5 });
+  rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'packs', 'local', `ref-${JOB}`), { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`\n${n} studio reflook e2e tests passed`);
 process.exit(0);

@@ -122,6 +122,6 @@ try {
 } finally {
   await browser.close().catch(() => {});
   srv.kill();
-  for (const d of made) rmSync(d, { recursive: true, force: true });
-  rmSync(STATE, { recursive: true, force: true });
+  for (const d of made) rmSync(d, { recursive: true, force: true, maxRetries: 5 });
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
 }

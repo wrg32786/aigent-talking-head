@@ -108,5 +108,5 @@ try {
     await p3.close();
   });
   assert.deepStrictEqual(errs, []);
-} finally { await browser.close(); for (const s of servers) s.kill(); rmSync(TMP, { recursive: true, force: true }); }
+} finally { await browser.close(); for (const s of servers) s.kill(); rmSync(TMP, { recursive: true, force: true, maxRetries: 5 }); }
 console.log(`\n${n} studio folder browser tests passed`);

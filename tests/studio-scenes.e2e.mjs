@@ -108,7 +108,7 @@ try {
   });
   assert.deepStrictEqual(errs, []);
 } finally {
-  await browser.close(); srv.kill(); rmSync(STATE, { recursive: true, force: true }); rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true });
+  await browser.close(); srv.kill(); rmSync(STATE, { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`studio-scenes e2e: ${n} passed`);
 process.exit(0);

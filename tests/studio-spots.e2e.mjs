@@ -56,7 +56,7 @@ const until = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) 
 const waitTask = async (ms = 3 * 60e3) => { await wait(400); return until(async () => { const v = await api('/api/state'); return v.task && v.task.status !== 'running' ? v : null; }, ms); };
 const log = job => { try { return readFileSync(join(ROOT, 'jobs', job, 'fake-reel.log'), 'utf8'); } catch { return ''; } };
 const spot = async k => (await api('/api/broll')).beats[k - 1];
-const cleanJobs = () => { rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true }); rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true }); };
+const cleanJobs = () => { rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 }); };
 const theme = async (pg, th) => { await pg.evaluate(x => localStorage.setItem('studio.theme', x), th); await reload(pg); await pg.waitForSelector('#broll-lane'); };
 const shot = async (pg, sel, name) => {
   if (!shots) return;
@@ -160,7 +160,7 @@ try {
 } finally {
   try { await client?.close(); } catch {}
   await browser.close(); srv.kill(); cleanJobs();
-  rmSync(STATE, { recursive: true, force: true });
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`\n${n} studio spots e2e tests passed`);
 process.exit(0);
