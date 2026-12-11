@@ -268,8 +268,8 @@ def brandmark(stage, digest, opts, job):
 def motion(stage, digest, opts, job):
     return execute("motion", digest, opts, job)
 
-# HyperFrames: the engine is its own app (kit/cloud/modal_hyperframes.py: no files volume, no network); this stage hands it this job's archive
-@app.function(image=base, volumes={"/data": volume}, timeout=1900, max_containers=2)
+# HyperFrames: the engine is its own app (kit/cloud/modal_hyperframes.py: no files volume, no network); this stage hands it this job's archive. Its image keeps the app name, so the engine app is found under any STUDIO_STAGES_APP
+@app.function(image=base.env({"STUDIO_STAGES_APP": NAME}), volumes={"/data": volume}, timeout=1900, max_containers=2)
 def hyperframes(stage, digest, opts, job):
     _check_job(digest, job)
     volume.reload()

@@ -355,7 +355,7 @@ test('the Modal stage, the MCP list, the setup script and the attribution are wi
   // H4, H5, H7: the engine is its own app with no files volume, no network and its own ceilings; the stage hands it this job's archive only
   assert.match(engine, /@app\.function\(image=image, cpu=4, memory=8192, timeout=1800, scaledown_window=10, max_containers=2, block_network=True\)\ndef engine\(archive, opts\):/);
   assert.ok(!/volume/i.test(engine.slice(engine.indexOf('@app.function'))), 'no volume in the engine');
-  assert.match(stages, /@app\.function\(image=base, volumes=\{"\/data": volume\}, timeout=1900, max_containers=2\)\ndef hyperframes\(stage, digest, opts, job\):\n    _check_job\(digest, job\)[\s\S]*modal\.Function\.from_name\(NAME \+ "-hyperframes", "engine"\)[\s\S]*engine\.remote\(Path\("\/data\/" \+ digest\)\.read_bytes\(\), opts\)/);
+  assert.match(stages, /@app\.function\(image=base\.env\(\{"STUDIO_STAGES_APP": NAME\}\), volumes=\{"\/data": volume\}, timeout=1900, max_containers=2\)\ndef hyperframes\(stage, digest, opts, job\):\n    _check_job\(digest, job\)[\s\S]*modal\.Function\.from_name\(NAME \+ "-hyperframes", "engine"\)[\s\S]*engine\.remote\(Path\("\/data\/" \+ digest\)\.read_bytes\(\), opts\)/);
   assert.match(read('kit/cloud/setup.mjs'), /\['\.\/modal_stages\.py', '\.\/modal_hyperframes\.py'\]/, 'cloud:setup deploys both');
   const lock = JSON.parse(read('kit/hyperframes/lock/package-lock.json')), deps = JSON.parse(read('kit/hyperframes/lock/package.json')).dependencies;
   assert.deepEqual([deps.hyperframes, lock.packages['node_modules/hyperframes'].version], [H.PIN.version, H.PIN.version], 'the lock is the pin');
