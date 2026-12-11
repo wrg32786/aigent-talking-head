@@ -186,7 +186,7 @@ try {
     await pg.waitForFunction(() => anim && !anim.a.paused && anim.a.currentTime > 0.3, null, { timeout: 8000 });
     assert.ok(/clips\/full\.mp4$/.test(await pg.evaluate(() => anim.a.src)), 'the take\'s own file plays');
     await pg.waitForFunction(() => bigI > 0, null, { timeout: 8000 });
-    const [pt, clock] = await pg.evaluate(() => [+bigList[bigI].pt, anim.t0 + (performance.now() - anim.w0) / 1000]); assert.ok(pt <= clock + 0.05, 'the frame shown is at or before the reel clock: ' + pt + ' ' + clock);
+    const [at, clock] = await pg.evaluate(() => [bigList[bigI].at, anim.t0 + (performance.now() - anim.w0) / 1000]); assert.ok(at <= clock + 0.05, 'the frame shown is at or before the reel clock: ' + at + ' ' + clock); // a moving frame has no pt: its time is at
     await pg.click('#bigf .ba'); assert.deepStrictEqual(await pg.evaluate(() => [anim, document.querySelector('#bigf .ba').textContent]), [null, '\u25b6 Animatic'], 'pause stops the sound');
     const paused = await pg.$eval('#bigf .ba', b => [b.getBoundingClientRect().width, b.getAttribute('aria-pressed'), b.getAttribute('aria-label')]); assert.deepStrictEqual(paused.slice(1), ['false', 'Animatic']);
     assert.ok(playing[0] >= 92 && Math.abs(playing[0] - paused[0]) < 0.5, 'the same width playing and paused: ' + playing[0] + ' ' + paused[0]);
@@ -196,7 +196,7 @@ try {
     writeFileSync(pvf, JSON.stringify({ ...pvj, motion: [{ n: 1, at: 1.2, file: still.file, label: 'zoom' }] }));
     await pg.evaluate(() => loadBoard()); await pg.waitForSelector('.brow .fr img[alt$=", moving"]'); assert.strictEqual(await pg.locator('.brow .fr img[alt$=", moving"]').first().getAttribute('data-pt'), null, 'a moving frame takes no point');
     await pg.click('[data-anim]'); await pg.waitForFunction(() => anim && !anim.a.paused, null, { timeout: 8000 });
-    const j = await pg.evaluate(() => bigList.findIndex(x => !x.pt)); assert.ok(j > 0, 'the moving frame is in the viewer');
+    const j = await pg.evaluate(() => bigList.findIndex(x => !x.pt && Math.abs(x.at - 1.2) < 0.01)); assert.ok(j > 0, 'the moving frame is in the viewer'); // by its time: the runner draws moving frames of its own
     for (let i = 0; i < 12 && await pg.evaluate(j => bigI !== j, j); i++) await pg.keyboard.press(await pg.evaluate(j => bigI < j, j) ? 'ArrowRight' : 'ArrowLeft');
     assert.deepStrictEqual(await pg.evaluate(() => [bigI, Math.round(anim.t0 * 100) / 100]), [j, 1.2], 'on the moving frame the clock is at its own time');
     await pg.click('#bigf .bx'); writeFileSync(pvf, pv0); await pg.evaluate(() => loadBoard());
