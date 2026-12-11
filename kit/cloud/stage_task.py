@@ -22,6 +22,9 @@ def run(stage, src, dst, opts):
     if stage == "brandmark":
         from brand_mark import render
         return render(src, dst, opts)
+    if stage == "hyperframes":
+        from hyperframes_task import render
+        return render(src, dst, opts)
     if stage == "motion":
         from motion_preview import render
         return render(src,dst,opts)

@@ -183,6 +183,8 @@ For a moving cue, open the \`preview:motion\` brush and play the card’s labell
 
 For a small picture of an idea (money, growth, a lock), search \`icon:\` in the effect index. \`find_icon\` searches the Lucide library by tag and draws a sheet to compare; \`make_icon\` draws one icon at any size, color and stroke width in a plain, raised, extruded, glass or badge finish. Lucide has no brand logos. Credit an icon with source \`lucide:<name>\`. [Icons](topics/icons.md)
 
+For a motion scene, B-roll card or overlay you design yourself in HTML, CSS and GSAP, search \`hyperframes-engine:\` in the effect index. \`hyperframes_guide\` gives the contract and a skeleton, \`hyperframes_compose\` stores it, \`hyperframes_check\` lints it and writes stills to look at, and \`hyperframes_render\` renders it with the HyperFrames engine (on Modal when the cloud is set up). Credit the clip with source \`hyperframes:<name>\`. [HyperFrames](topics/hyperframes.md)
+
 For a named product, search \`brand-mark:\` in the effect index. Compare the owner’s silhouette at the intended screen size. \`fetch_logo\` accepts \`style\` of \`extruded\`, \`glass\`, \`badge\` or \`raised\`. Each returns a PNG, its source and a placement you can choose. A wide wordmark may need more width.
 
 ## One line per effect skill

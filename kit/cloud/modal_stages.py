@@ -268,6 +268,14 @@ def brandmark(stage, digest, opts, job):
 def motion(stage, digest, opts, job):
     return execute("motion", digest, opts, job)
 
+# HyperFrames: Node 22, the pinned CLI (kit/hyperframes/pin.json) and its headless Chrome; Debian's chromium brings the libraries.
+hyperframes_image = (base.apt_install("curl", "ca-certificates", "chromium", "fonts-liberation", "fontconfig").env({"HYPERFRAMES_NO_TELEMETRY": "1", "HYPERFRAMES_NO_UPDATE_CHECK": "1", "HYPERFRAMES_SKIP_SKILLS": "1"})
+    .run_commands("curl -fsSL https://deb.nodesource.com/setup_22.x | bash -", "apt-get install -y nodejs", "npm install -g --no-audit --no-fund hyperframes@" + json.loads((kit / "hyperframes/pin.json").read_text(encoding="utf-8"))["version"], "hyperframes browser ensure")
+    .add_local_dir(kit / "fonts", "/usr/local/share/fonts/studio", ignore=lambda path: Path(path).suffix != ".ttf" or "local" in Path(path).parts, copy=True)
+    .run_commands("fc-cache -f").add_local_file(kit / "cloud/stage_task.py", "/studio/kit/cloud/stage_task.py").add_local_file(kit / "cloud/hyperframes_task.py", "/studio/kit/cloud/hyperframes_task.py")) if modal.is_local() else base
+@app.function(image=hyperframes_image, **resources)
+def hyperframes(stage, digest, opts, job):
+    return execute("hyperframes", digest, opts, job)
 
 @app.function(image=effects_image, **resources)
 def shot_looks(digest, shots, graphics, start, stop):
