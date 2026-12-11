@@ -443,7 +443,8 @@ def backdrop_letters(g):
     head over the bottom of the word, holds a beat, then eases up so the head only just cuts into it and the word reads
     (Will, 2026-11-11: "not fully covered just slightly and they should rise up with motion after they land").
     "drop" moves the landing lower. Options: text, color, font (any upstream font name; default anton), rise (how far
-    it eases up, as a share of the word's height; default 0.3, 0 keeps it where it lands).
+    it eases up, as a share of the word's height; default 0.3, 0 keeps it where it lands), flicker (true: once the word has fully
+    risen it flickers as the presenter flicker does, Will 2026-12-11: gone, negative, gone, negative, then back, one frame each).
     """
     font, text_img, place, rgb, clamp, ease_back, ease_out, cached = (g[k] for k in ('font', 'text_img', 'place', 'rgb', 'clamp', 'ease_back', 'ease_out', 'cached'))
 
@@ -540,6 +541,13 @@ def backdrop_letters(g):
             left += math.ceil(a) if a > 0 else -math.ceil(b) if b > 0 else 0
         land = (n - 1) * st + 0.42   # the last letter has settled
         cy -= float(e.o.get('rise', 0.3)) * h * ease_out(clamp((c.lt - land - 0.15) / 0.45))
+        neg = False
+        if e.o.get('flicker') is True:   # from the frame the word has fully risen (land + 0.6 s, kit/spoken-fx.cjs counts it there too)
+            j = math.floor((c.lt - land - 0.6) * c.fps + 1e-6)
+            if j in (0, 2): return   # gone
+            neg = j in (1, 3)
+            cached(e, 'flicker-fits', lambda: e.d >= land + 0.6 + 5 / c.fps or print(f'note: backdrop-word "{str(e.o.get("text", ""))[:24]}" ends before its flicker: give it {land + 0.6 + 5 / c.fps:.2f} s or more', flush=True))
+        if neg: from PIL import Image; letters = cached(e, 'negative', lambda: [(Image.merge('RGBA', (*Image.eval(im.convert('RGB'), lambda v: 255 - v).split(), im.getchannel('A'))), mx) for im, mx in letters])
         for i, (im, mx) in enumerate(letters):
             t = c.lt - i * st
             if t <= 0: break
