@@ -42,7 +42,7 @@ def engine(archive, opts):
     try:
         box.filesystem.make_directory("/work")
         box.filesystem.write_bytes(archive, "/work/project.tar.gz")
-        box.filesystem.write_text(json.dumps(opts), "/work/opts.json")  # the options go in as a file, never into the command
+        box.filesystem.write_bytes(json.dumps(opts).encode("utf-8"), "/work/opts.json")  # the options go in as a file, never into the command
         run = box.exec("python", "/studio/kit/cloud/stage_task.py", "hyperframes", "/work/project.tar.gz", "/work/out", "@/work/opts.json")
         run.wait()
         if run.returncode:
