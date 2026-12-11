@@ -2193,7 +2193,8 @@
    "options": {
     "text": "lines joined with |",
     "color": "hex",
-    "push": "default 1.08"
+    "push": "default 1.08",
+    "type": "how long the sign takes to spell itself, as a multiple of 0.9 s: a positive number, default 1; 0.4 spells it in 0.36 s for a short slot"
    },
    "required": [
     "text"
