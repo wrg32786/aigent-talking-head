@@ -4,9 +4,9 @@
 // render starts over; one older than 12 h does not block; a render still being made is not an output yet; a review that cannot run opens the
 // gate, says so and is logged; the sheets are cut without blocking the server.
 // Needs ffmpeg and ffprobe. Run: node --test tests/render-frames.test.mjs
-import test from 'node:test';
+import nodeTest from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -16,6 +16,9 @@ import * as C from '../kit/studio/core.mjs';
 import * as NOTES from '../kit/studio/notes.mjs';
 import * as RR from '../kit/studio/render-review.mjs';
 
+// ffmpeg and ffprobe cut the sheets: without them (npm run check on CI) every case is skipped and says so; the smoke job (kit/smoke.mjs) runs them
+const FF = ['ffmpeg', 'ffprobe'].every(c => spawnSync(c, ['-version'], { stdio: 'ignore' }).status === 0);
+const test = (name, fn) => nodeTest(name, { skip: !FF && 'no ffmpeg on this machine' }, fn);
 // a job folder under jobs/ with a reel at 24 fps (3 s: 72 frames), named as Studio names a job (lowercase); removed after, and jobs/ with it when the test made it
 const video = (file, seconds) => { mkdirSync(dirname(file), { recursive: true }); execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc=size=270x480:rate=24:duration=${seconds}`, '-pix_fmt', 'yuv420p', file]); };
 let n = 0;

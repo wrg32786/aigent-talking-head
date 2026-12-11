@@ -642,6 +642,9 @@ try {
   step('clip.py keeps the sound of a cut on its picture (tests/clip-sound.test.mjs): the loudnorm stamp jump, holes in the sound, a late sound track', () => {
     run(node, [join(dirname(KIT), 'tests', 'clip-sound.test.mjs')], work);
   });
+  step('every frame of a render is read before the agent judges it or replies (tests/render-frames.test.mjs): sheets, chunks, the gate on every reply, the judge, a render still being made', () => {
+    run(node, [join(dirname(KIT), 'tests', 'render-frames.test.mjs')], work);
+  });
   step('clip.py cut rules (tests/test_clip.py): first word kept, no mid-word end, short pieces joined, file order, already-cut files, retakes, fragments, list first, paged sheet', () => {
     const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
     run(py, [join(dirname(KIT), 'tests', 'test_clip.py')], work);
