@@ -175,3 +175,19 @@ test('R7: the sheets are cut while the server keeps answering', async t => {
   assert.equal(r.sheets.length, 3);
   assert.ok(ticks > 0, `the event loop ran ${ticks} times while ffmpeg cut the sheets`);
 });
+
+// The flash count (16ecc3e5): read from the output's own frames on the frame review, whatever made the flash, with the frames named.
+// WCAG 2.3.1: more than three flashes in any second (7+ alternating changes) is over the limit
+test('the frame review counts flashes from the frames: a strobe is flagged with its frames and in the notes; a clean reel is not', async t => {
+  const { s, reel } = jobOf(t);
+  const clean = await RR.readFrames(s);
+  assert.match(clean.flash, /^ok/, clean.flash);
+  // white and black every 3 frames at 24 fps: 8 changes in every second
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=black:size=270x480:rate=24:duration=3', '-vf', "geq=lum='if(lt(mod(N\\,6)\\,3)\\,16\\,235)':cb=128:cr=128", '-pix_fmt', 'yuv420p', reel]);
+  const later = new Date(Date.now() + 5000); utimesSync(reel, later, later);
+  const r = await RR.readFrames(s);
+  assert.match(r.flash, /more than three flashes/);
+  assert.match(r.flash, /8 times in frames 3 to 26 \(0.13 to 1.13 s\)/, r.flash); // frames 0-2 dark, the first change on frame 3, one second of 24 frames from there
+  assert.match(r.next, /more than three flashes/);
+  assert.ok(NOTES.read(s.job).notes.some(x => x.kind === 'render' && /reel-v1\.mp4 has more than three flashes/.test(x.text)), 'the person sees it in the job notes');
+});

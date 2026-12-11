@@ -22,7 +22,7 @@ import * as JUDGE from './judge.mjs';
 import * as CU from './frame-closeups.mjs';
 import { assessRender, predictionFor } from '../book-gates/render-assessment.mjs';
 
-const require = createRequire(import.meta.url), R = require('../rules.cjs'), SP = require('../spoken.cjs');
+const require = createRequire(import.meta.url), R = require('../rules.cjs'), SP = require('../spoken.cjs'), PIC = require('../picturecheck.cjs');
 const bad = (m, code = 400) => Object.assign(new Error(m), { code }), read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } }, r2 = x => +(+x).toFixed(2);
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 export const LIMITS = { pause: 0.6, cta: R.CTA_HOLD, perWord: 0.22, title: 0.8, empty: 2.5, said: 0.6 };
@@ -242,8 +242,37 @@ const couldNot = d => ({ output: d.output, cannot: d.cannot, next: 'The frame re
 // the next three sheets of frames nobody has read. output: which one, by name (the newest output when left out, or the newest full render the
 // judge scores when a quick render is newer). saw: what each sheet of the open chunk showed, one entry per sheet, in the agent's own words, with
 // output and chunk naming what it answers, so a saw is only ever credited to its own output and chunk.
-// The sheets are cut by ffmpeg in its own process, so Studio's server keeps answering while they are made
-export async function readFrames(s, { saw, chunk, output } = {}) {
+// The sheets are cut by ffmpeg in its own process, so Studio's server keeps answering while they are made.
+// Every answer carries flash: the output's flash count (flashOf), and an output over the limit puts it first in next
+export async function readFrames(s, o = {}) {
+  const r = await readSheets(s, o);
+  if (!r.output || r.cannot) return r;
+  const f = await flashOf(s, r.output);
+  return { ...r, flash: f.line || (f.cannot ? `The flash count could not run: ${f.cannot}.` : 'ok: no more than three flashes in any second.'), ...(f.over.length ? { next: `${f.line} ${r.next || ''}`.trim() } : {}) };
+}
+// The flash count of an output (kit/picturecheck.cjs flashCount, WCAG 2.3.1: more than three flashes in any second fails), read from its own
+// frames once per output, so a flash is caught whatever made it: a spoken effect, a cut, a scene, a made scene. The plan's count
+// (kit/spoken-fx.cjs tooManyFlashes) only knows what it placed. Over the limit, or a count that could not run, goes in the job's notes once.
+// Saved in review/frames/<output>-flash.json: { mtime, fps, luminance, red: { count, from, to, frames: [first, last] }, over: [channel], line }
+export async function flashOf(s, out) {
+  const abs = join(C.ROOT, out), m = mtime(out), file = join(C.ROOT, 'jobs', s.job, 'review', 'frames', basename(out).replace(/\.mp4$/, '-flash.json')), have = read(file);
+  if (have && have.mtime === m) return have;
+  let d;
+  try {
+    const st = JSON.parse((await run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'json', abs])).stdout).streams[0];
+    const [p, q] = String(st.r_frame_rate).split('/'), fps = +p / (+q || 1), raw = (await run('ffmpeg', PIC.flashArgs(abs), { encoding: 'buffer', maxBuffer: 512 << 20 })).stdout;
+    if (!(fps > 0) || !raw.length || raw.length % PIC.FLASH_BYTES) throw new Error('the frames did not come out whole');
+    const n = raw.length / PIC.FLASH_BYTES, c = PIC.flashOfRaw(raw, fps);
+    const at = ({ count, time }) => { const a = Math.round(time * fps); return { count, from: r2(time), to: r2(Math.min(time + 1, n / fps)), frames: [a, Math.min(n - 1, a + Math.round(fps) - 1)] }; };
+    d = { mtime: m, fps: r2(fps), luminance: at(c.luminance), red: at(c.red) };
+    d.over = ['luminance', 'red'].filter(k => d[k].count >= PIC.T.flashFail);
+    if (d.over.length) d.line = `${basename(out)} has more than three flashes in a second, over the WCAG 2.3.1 limit: ${d.over.map(k => `${k === 'red' ? 'red' : 'brightness'} changes ${d[k].count} times in frames ${d[k].frames[0]} to ${d[k].frames[1]} (${d[k].from} to ${d[k].to} s)`).join('; ')}. Find what makes it (an effect, a cut, a scene) and change it before the person sees this video.`;
+  } catch (err) { d = { mtime: m, over: [], cannot: String((err && (err.stderr || err.message)) || err).trim().split('\n').pop().slice(0, 200) || 'unknown error' }; }
+  if (d.line || d.cannot) NOTES.log(s.job, { kind: 'render', text: d.line || `The flash count of ${basename(out)} could not run: ${d.cannot}` });
+  try { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(d, null, 1)); } catch {}
+  return d;
+}
+async function readSheets(s, { saw, chunk, output } = {}) {
   const reel = newest(s, done(s)), out = output == null ? outputOf(s) : [outputOf(s), reel].find(f => f && basename(f) === output);
   if (output != null && !out) throw bad(`output: ${output} is not the newest render or quick render (${[outputOf(s), reel].filter(Boolean).map(f => basename(f)).join(' or ') || 'there is none'}).`, 409);
   const d = frameReading(s, out); if (!d) throw bad('There is no render to read yet: make one first (Quick render or Render).', 409);
