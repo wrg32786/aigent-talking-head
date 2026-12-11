@@ -37,7 +37,9 @@ const flips = () => [{ start: 0.2, end: 1.7, text: 'Every effect in this', mode:
 const writeCaps = () => writeFileSync(join(BUILD, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'kinetic', flips: flips() }) + ';\n');
 writeCaps();
 writeFileSync(join(JD, 'choices.json'), JSON.stringify({ titles: [{ text: 'Spotlight and backdrop', start: 3, end: 4.2, entrance: 'slam' }] }));
-const later = new Date(Date.now() + 60000); utimesSync(join(JD, 'reel-v1.mp4'), later, later);   // the draft picture is newer than every edit
+// the draft picture is newer than every edit the steps make, however slow the runner: a 60 s margin ran out on CI, where the lock and hand-tweak
+// steps wrote their edits after it and the Board, rightly, stopped playing an older draft (no .thumbbox after the reload in the panel-bar step)
+const later = new Date(Date.now() + 24 * 3600e3); utimesSync(join(JD, 'reel-v1.mp4'), later, later);
 
 const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX_SIGNOFF: '1' };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
