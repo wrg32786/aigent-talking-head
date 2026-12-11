@@ -4,7 +4,7 @@ import {asCurrentDraft} from './fixtures/current-draft.mjs';
 //  - hovering a card plays just that line of the draft (looping, silent); Play plays it with sound until clicked again
 //  - a click on the picture itself is pointing: a box that says what is there, for what should change
 //  - a clip that plays is not wiped by a board redraw (the PR #148 guard), and neither is a card being edited by hand
-//  - a draft older than the edits says so on the card
+//  - a draft older than the edits says so once, in the banner, and no card plays it
 //  - a note sent from a playing card carries the card, its times and the moment being watched
 //  - lock a card: it shows, the agent's state says so; tweak a title: it shows as yours and a fresh draft puts it back
 //  - the bar between the chat and the storyboard (web/src/panels.js): arrow keys, a reload, a double click, none when narrow
@@ -82,7 +82,7 @@ try {
   await t('the board has a card per line and says which draft the clips come from', async () => {
     assert.strictEqual(b0.cards.length, 3, JSON.stringify(b0.cards.map(c => [c.start, c.end])));
     assert.strictEqual(b0.preview.current, true);
-    assert.strictEqual(await pg.locator('.stale').count(), 0, 'a current draft says nothing about age');
+    assert.strictEqual(await pg.locator('.pvold').count(), 0, 'a current draft says nothing about age');
   });
   const c2 = b0.cards[1];
   await t('hover plays only that card\'s time range, looping and silent', async () => {
