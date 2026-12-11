@@ -10,7 +10,7 @@
 // When the effects pass (kit/fx.cjs) already made reel-fx-vN.mp4 for that reel, the spoken effects go on top of it.
 'use strict';
 const fs = require('fs'), path = require('path');
-const SP = require('./spoken.cjs'), R = require('./rules.cjs'), LK = require('./look.cjs');
+const SP = require('./spoken.cjs'), R = require('./rules.cjs'), LK = require('./look.cjs'), WE = require('./word-edits.cjs');
 
 const KIT = __dirname, ROOT = path.dirname(KIT);
 const PY = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'); // as kit/fx.cjs
@@ -103,6 +103,18 @@ function flashes(jobDir, plan) {
     (cut.inserts || []).forEach((x, i) => { if (!x || x.skip) return; const l = look.inserts[i] || {};
       for (const [c, at] of [[l.cutIn, +x.at], [l.cutOut, +x.at + +x.dur]]) if (c && FLASH_CUTS.includes(c.transition)) out.push({ at: r2(at), n: 1, what: `a ${c.transition} on B-roll at ${r2(at)}s` }); });
     for (const f of caps.flips || []) if (f.mode === 39 && FLASH_SCENE.test(f.scene || '')) out.push({ at: r2(f.start), n: 1, what: `the ${f.scene} scene at ${r2(f.start)}s` });
+    // a backdrop word set to flicker: up to five opposing changes (gone, negative, gone, negative, back, with its fade out or its colour in the
+    // same second), so three flashes from its first gone frame, once it has fully risen (effects/fx_runner.py backdrop_letters: letters at most
+    // 0.06 s apart, the last settled 0.42 s in, then 0.6 s to rise). None when the word ends before it can flicker. From the word edits and from
+    // what the last effects pass drew (build/fx/plan.resolved.json, which a plan written for npm run fx reaches too), each word once
+    let drawn = []; try { drawn = JSON.parse(fs.readFileSync(path.join(build, 'fx', 'plan.resolved.json'), 'utf8')).effects || []; } catch {}
+    const seen = new Set();
+    for (const e of [...WE.fxFor(jobDir), ...drawn]) {
+      if (e.fx !== 'backdrop-word' || e.flicker !== true) continue;
+      const n = [...String(e.text || '')].length, rise = (n - 1) * Math.min(0.06, 0.5 / Math.max(1, n)) + 1.02, at = r2(+e.start + rise), key = `${at}|${e.text}`;
+      if (seen.has(key) || +e.end - +e.start < rise + 1 / 24) continue;
+      seen.add(key); out.push({ at, n: 3, what: `the ${e.text} backdrop-word flicker at ${at}s` });
+    }
     // a title that flickers: one flash a blink (TITLE_BLINKS, frames at 24 a second from its start), counted from its first blink. Which ones
     // flicker is the look's own decision (look.words.titles, from the full captions.js, as the renderer gets it), one per title in order of start
     const ts = (caps.flips || []).filter(f => f.mode === R.TITLE_MODE).sort((a, b) => a.start - b.start);
