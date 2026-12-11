@@ -3,7 +3,7 @@ import {approveBoard} from './fixtures/approve-board.mjs';
 // (no real keys, no network):
 // - the lane: beats from a draft (tests/fixtures/fake-reel.mjs), upload onto a beat, full cutaway, split top panel and
 //   picture in picture, timing, clear
-// - API keys and providers: save a key (the page never shows it again), Test key, sources turn on, Allow generating
+// - Connectors: connect a key (the page never shows it again), Test key, sources turn on, Allow generating
 // - stock: search the mock Pexels, credit and link shown, Use puts it on the beat
 // - Make: a counter card rendered with headless Chrome
 // - ideas: the agent's idea waits for Approve
@@ -127,14 +127,14 @@ try {
     await pg.click('#bp-library .bthumb'); await until(async () => (await beatOf(1)).slot);
     await pg.click('#slot-clear'); await until(async () => !(await beatOf(1)).slot);
   });
-  await t('API keys and providers: save a key (never shown again), Test key works, the Pexels source turns on', async () => {
+  await t('Connectors: connect a key (never shown again), Test works, the Pexels source turns on', async () => {
     await pg.click('#broll-lane .beat[data-beat="3"]'); await tab(pg, '#btab-stock');
     await pg.waitForSelector('#stock-keys'); await pg.click('#stock-keys');
     await pg.waitForSelector('#keys .key-row[data-id="pexels"]');
     assert.ok(/Not connected/.test(await pg.textContent('#key-status-pexels')));
     await pg.fill('#key-in-pexels', PEX); await pg.click('#key-save-pexels');
-    await pg.waitForFunction(() => /Saved on this computer/.test(document.querySelector('#key-status-pexels').textContent));
-    assert.strictEqual(await pg.inputValue('#key-in-pexels'), ''); assert.ok(!(await pg.content()).includes(PEX), 'the key is not in the page');
+    await pg.waitForFunction(() => /Connected.*Saved on this computer/s.test(document.querySelector('#key-status-pexels').textContent));
+    assert.strictEqual(await pg.locator('#key-in-pexels').count(), 0, 'the key field closes once connected'); assert.ok(!(await pg.content()).includes(PEX), 'the key is not in the page');
     await pg.click('#key-test-pexels'); await pg.waitForFunction(() => /Works/.test(document.querySelector('#key-status-pexels').textContent));
     assert.ok(/accepted the key/.test(await pg.textContent('#key-res-pexels')));
     assert.ok(await pg.$('#broll-sources li[data-id="pexels"].on'));
@@ -214,7 +214,7 @@ try {
     assert.ok(cut.inserts.every(x => existsSync(join(ROOT, 'jobs', JOB, 'build', x.file))), 'paths resolve from build/');
     const cr = readFileSync(join(ROOT, 'jobs', JOB, 'credits.txt'), 'utf8'); assert.ok(/Ana Lens/.test(cr) && /Videos provided by Pexels/.test(cr) && /generated with Higgsfield/.test(cr), cr);
   });
-  await t('Settings links to API keys and providers; the phone layout fits', async () => {
+  await t('Settings links to Connectors; the phone layout fits', async () => {
     await pg.click('#open-settings'); await pg.waitForSelector('#settings-keys'); assert.ok(/Pexels/.test(await pg.textContent('#keys-summary')));
     await pg.keyboard.press('Escape'); await wait(300);
     await pg.setViewportSize({ width: 390, height: 844 }); await open(pg, '#step=broll'); await pg.waitForSelector('#broll-lane');
