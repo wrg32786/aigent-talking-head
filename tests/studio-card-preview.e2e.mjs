@@ -6,6 +6,7 @@ import {asCurrentDraft} from './fixtures/current-draft.mjs';
 //  - a clip that plays is not wiped by a board redraw (the PR #148 guard), and neither is a card being edited by hand
 //  - the Board view: frames wrap, a remembered size slider, enlarge with previous and next (button or double-click), and a
 //    click on the enlarged frame still points
+//  - the animatic: the Board's stills in time with the take's own sound, before any render; pause and close stop it
 //  - a draft older than the edits says so once, in the banner, and no card plays it
 //  - a note sent from a playing card carries the card, its times and the moment being watched
 //  - lock a card: it shows, the agent's state says so; tweak a title: it shows as yours and a fresh draft puts it back
@@ -158,6 +159,16 @@ try {
     await pg.click('#bigf .bx'); assert.strictEqual(await pg.locator('#bigf').count(), 0); assert.strictEqual(await pg.locator('#pt').count(), 0);
     await shot('board-round-2.png', '#pane');
     await pg.$eval('#sbsize', i => { i.value = '120'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  });
+  await t('the animatic: the Board\'s stills in time with the take\'s own sound, before any render', async () => {
+    const take = await pg.evaluate(() => board.take); assert.ok(take.length === 1 && take[0].file === 'jobs/' + JOB + '/clips/full.mp4' && take[0].at === 0 && take[0].end === 8, JSON.stringify(take));
+    await pg.click('[data-anim]'); await pg.waitForSelector('#bigf'); assert.match(await pg.textContent('#bigf .ba'), /Pause/);
+    await pg.waitForFunction(() => anim && !anim.a.paused && anim.a.currentTime > 0.3, null, { timeout: 8000 });
+    assert.ok(/clips\/full\.mp4$/.test(await pg.evaluate(() => anim.a.src)), 'the take\'s own file plays');
+    await pg.waitForFunction(() => bigI > 0, null, { timeout: 8000 });
+    const [pt, clock] = await pg.evaluate(() => [+bigList[bigI].pt, anim.t0 + (performance.now() - anim.w0) / 1000]); assert.ok(pt <= clock + 0.05, 'the frame shown is at or before the reel clock: ' + pt + ' ' + clock);
+    await pg.click('#bigf .ba'); assert.deepStrictEqual(await pg.evaluate(() => [anim, document.querySelector('#bigf .ba').textContent]), [null, '\u25b6 Animatic'], 'pause stops the sound');
+    await pg.click('#bigf .bx'); assert.strictEqual(await pg.locator('#bigf').count(), 0);
   });
   await t('a draft older than the edits says so once, in the banner, with what changed, and no card plays it', async () => {
     const past = new Date(Date.now() - 3600000); utimesSync(join(JD, 'reel-v1.mp4'), past, past);
