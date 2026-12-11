@@ -1,3 +1,4 @@
+import { typeOf, fileHeaders } from './file-headers.mjs';
 import { renderEffects } from './render-effects.mjs';
 import { draftStyle, prepareBoard, drawingStatus } from './storyboard-export.mjs';
 import { referenceSpots } from './ref-spots.mjs';
@@ -113,8 +114,6 @@ if ((flag('signoff') || process.env.npm_lifecycle_event === 'studio') && !String
 const PORT = +(opt('port') || process.env.STUDIO_PORT || 4757);
 const HOST = '127.0.0.1';
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.svg': 'image/svg+xml',
-  '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.ttf': 'font/ttf', '.md': 'text/markdown; charset=utf-8' };
 // what the page may load from the repo
 const SERVE = ['inbox/studio/', 'teardown-in/studio/', 'docs/menu/', 'showcase/media/', 'showcase/source/', 'packs/', 'kit/music/', 'kit/sfx/', 'kit/fonts/', 'jobs/', 'teardown/', 'docs/studio/'];
 const VIDEO = ['.mp4', '.mov', '.m4v', '.webm', '.mkv'], AUDIO = ['.mp3', '.wav', '.m4a', '.aac', '.flac'];
@@ -1393,7 +1392,7 @@ function queueLookSample(name) {
 function serveFile(req, res, file) {
   let st; try { st = statSync(file); } catch { return json(res, 404, { error: 'not found' }); }
   if (!st.isFile()) return json(res, 404, { error: 'not found' });
-  const type = MIME[extname(file).toLowerCase()] || 'application/octet-stream';
+  const type = typeOf(file);
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
   const headers = { 'content-type': type, 'accept-ranges': 'bytes', 'cache-control': file.includes(sep + 'jobs' + sep) ? 'no-store' : file.startsWith(join(STUDIO, 'public') + sep) ? 'no-cache' : 'max-age=300' };
   if (new URL(req.url, 'http://x').searchParams.has('download')) headers['content-disposition'] = `attachment; filename="${basename(file)}"`;
@@ -2299,10 +2298,7 @@ const server = http.createServer(async (req, res) => {
       const real = p => /* Studio's private folder (keys.json, the session) by where it really is, whatever the spelling: case, backslashes or a link */ { try { return realpathSync.native(p); } catch { return p; } }, fold = p => /* Windows and macOS ignore case by default */ ['win32', 'darwin'].includes(process.platform) ? p.toLowerCase() : p;
       const priv = fold(real(resolve(process.env.STUDIO_DIR || join(ROOT, 'jobs', '.studio')))), at = fold(real(abs));
       if (!abs.startsWith(ROOT + sep) || relp.includes('..') || !SERVE.some(d => relp.startsWith(d)) || /(^|[\\/])\.studio([\\/]|$)/i.test(relp) || at === priv || at.startsWith(priv + sep)) return json(res, 403, { error: 'not served' });
-      // a page or SVG an agent wrote under jobs/ opens with no scripts and not as Studio's origin (/api, /mcp). Not video or audio: Chrome's own
-      // player for a file opened by its link loads nothing under sandbox (an empty 0:00 player), and nosniff keeps such a file media, never a page
-      if (/^(video|audio)\//.test(MIME[extname(abs).toLowerCase()] || '')) res.setHeader('x-content-type-options', 'nosniff');
-      else res.setHeader('content-security-policy', 'sandbox');
+      for (const [k, v] of Object.entries(fileHeaders(abs))) res.setHeader(k, v); // a page or SVG an agent wrote under jobs/ opens with no scripts and not as Studio's origin (/api, /mcp); video and audio play (kit/studio/file-headers.mjs)
       return serveFile(req, res, abs);
     }
     json(res, 404, { error: 'not found' });
