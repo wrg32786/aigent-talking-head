@@ -3,6 +3,7 @@
   "authored-page.test.mjs",
   "authored-sound.test.mjs",
   "brand-mark-brush.test.mjs",
+  "fx-runner-patches.test.mjs",
   "lucide-icons.test.mjs",
   "head-region-brush.test.mjs",
   "reference-layout-brush.test.mjs",
@@ -10,5 +11,6 @@
   "storyboard-prune.test.mjs",
   "transition-brush.test.mjs",
   "storyboard-credits.test.mjs",
-  "storyboard-old-render.test.mjs"
+  "storyboard-old-render.test.mjs",
+  "quick-render-publish.test.mjs"
 ]

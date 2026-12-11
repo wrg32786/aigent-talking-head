@@ -187,7 +187,7 @@ Pass options as keys on the plan entry (`{"fx": "backdrop-word", "start": 3.2, "
 - `carousel-spin`: images (folder of covers), count (6-12), size (default 0.3), turns (default 1.1)
 - `match-cut`: **text** (the word), color (hex)
 - `apple-toggles`: **text** (rows joined with |), ticks (seconds of each flip, joined with |), color (hex), pos (above (default) or below), zoom (default 1.12)
-- `led-sign`: **text** (lines joined with |), color (hex), push (default 1.08)
+- `led-sign`: **text** (lines joined with |), color (hex), push (default 1.08), type (how long the sign takes to spell itself, as a multiple of 0.9 s: a positive number, default 1; 0.4 spells it in 0.36 s for a short slot)
 - `slow-push`: zoom (default 1.6), blur (default 0.006)
 - `over-the-shoulder-zoom`: **text** (two labels joined with |), **to** (two numbers joined with |, e.g. 197K|672K), zoom (default 2.0)
 - `messages`: **text** (messages joined with |), title (default Messages), y (bottom of the stack, default 0.61)
