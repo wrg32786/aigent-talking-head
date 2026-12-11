@@ -132,6 +132,10 @@ try {
     const rows = await pg.$$eval('.brow .frames', fs => fs.map(f => ({ over: f.scrollWidth - f.clientWidth, wrap: getComputedStyle(f).flexWrap })));
     assert.ok(rows.length && rows.every(r => r.over <= 1 && r.wrap === 'wrap'), JSON.stringify(rows));
     const w0 = await pg.$eval('.brow .fr', f => f.getBoundingClientRect().width); assert.ok(Math.abs(w0 - 120) < 1, 'default frame width ' + w0);
+    for (const w of ['72', '120', '240']) { // Enlarge never covers Play, whatever the size
+      await pg.$eval('#sbsize', (i, w) => { i.value = w; i.dispatchEvent(new Event('input', { bubbles: true })); }, w);
+      assert.strictEqual(await pg.$eval('.brow .thumbbox', t => { const a = t.querySelector('.pl').getBoundingClientRect(), b = t.parentElement.querySelector('.big').getBoundingClientRect(); return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); }), 0, 'Enlarge clear of Play at ' + w + ' px');
+    }
     await pg.$eval('#sbsize', i => { i.value = '200'; i.dispatchEvent(new Event('input', { bubbles: true })); });
     assert.ok(Math.abs(await pg.$eval('.brow .fr', f => f.getBoundingClientRect().width) - 200) < 1, 'the slider sets the frame size');
     await pg.reload(); await pg.waitForSelector('.brow .fr');
@@ -146,6 +150,7 @@ try {
     await pg.hover('.brow .fr >> nth=1'); await pg.click('.brow .fr >> nth=1 >> .big');
     await pg.waitForSelector('#bigf img'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame 2 of ${n}`));
     assert.ok(await pg.$eval('#bigf .bx', b => b === document.activeElement), 'Close has the focus');
+    for (let k = 0; k < 6; k++) { await pg.keyboard.press('Tab'); assert.ok(await pg.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest('#bigf')), 'Tab stays in the viewer'); }
     await pg.keyboard.press('ArrowRight'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame 3 of ${n}`));
     await pg.click('#bigf .bp'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame 2 of ${n}`));
     const pt = await pg.$eval('#bigf img', i => i.dataset.pt); assert.ok(pt, 'the enlarged frame keeps its time');
@@ -155,7 +160,10 @@ try {
     // where a person double-clicks: the hover has the frame's clip playing over its still
     await pg.dblclick('.brow .fr >> nth=0'); await pg.waitForSelector('#bigf'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame 1 of ${n}`));
     assert.strictEqual(await pg.$eval('#bigf .bp', b => b.disabled), true, 'no previous on the first frame');
+    await pg.focus('#bigf .bn'); for (let k = 1; k < n; k++) await pg.keyboard.press('Enter');
+    assert.strictEqual(await pg.evaluate(() => document.activeElement.className), 'bp', 'next turned off on the last frame: the focus is on previous');
     await pg.click('#bigf .bx'); assert.strictEqual(await pg.locator('#bigf').count(), 0); assert.strictEqual(await pg.locator('#pt').count(), 0);
+    assert.match(await pg.evaluate(() => document.activeElement.getAttribute('aria-label') || ''), /^Enlarge card \d+ at \d+:/, 'Close puts the focus on an Enlarge button, named by card and time');
     await shot('board-round-2.png', '#pane');
     await pg.$eval('#sbsize', i => { i.value = '120'; i.dispatchEvent(new Event('input', { bubbles: true })); });
   });
