@@ -89,11 +89,16 @@ export function stage(build, log = () => {}) {
 
 // the finished quick render takes its place. On Windows the Studio page's video keeps the last one open, which blocks a
 // rename over it (EPERM) but not a rename of it: the old one is moved aside first, and asides from earlier runs are
-// removed once nothing holds them. The board only ever shows quick.mp4 from this folder
+// removed once nothing holds them. If the finished one is held too, the old one goes back and stays playable, the
+// finished one stays as the part, and the first refusal is the error. The board only ever shows quick.mp4 from this folder
 export function publish(part, out) {
-  const dir = dirname(out), aside = basename(out, '.mp4') + '.old-';
-  for (const f of readdirSync(dir)) if (f.startsWith(aside) && f.endsWith('.mp4')) try { rmSync(join(dir, f)); } catch {}
-  try { renameSync(part, out); } catch (e) { if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e; renameSync(out, join(dir, aside + Date.now() + '.mp4')); renameSync(part, out); }
+  const dir = dirname(out), name = basename(out, '.mp4'), old = new RegExp(`^${name}\\.old-\\d+\\.mp4$`);
+  for (const f of readdirSync(dir)) if (old.test(f)) try { rmSync(join(dir, f)); } catch {}
+  try { renameSync(part, out); } catch (e) {
+    if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code) || !existsSync(out)) throw e;
+    const aside = join(dir, `${name}.old-${Date.now()}.mp4`); renameSync(out, aside);
+    try { renameSync(part, out); } catch { renameSync(aside, out); throw e; }
+  }
 }
 
 export function make(job, log = () => {}) {
