@@ -61,6 +61,33 @@ print(json.dumps(out))`;
   assert.ok(Object.values(got).every(([, b]) => b.join() === grey.join()), 'the room never changes');
 });
 
+nodeTest('placed more than once, the flicker plays at every placement, and it is never a row of the panel (Pheme 12-11: take 1 had three, only the last drew)', { skip: (!PY && 'no Python with numpy, OpenCV and Pillow') || (!FF && 'no ffmpeg') }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'presenter-flicker-3-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const starts = [0.5, 1.75, 3];
+  writeFileSync(join(dir, 'plan.json'), JSON.stringify({ effects: starts.map(start => ({ id: 'presenter-flicker', start, end: start + 0.2 })), panel: { title: 'IN THIS VIDEO' } }));
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=black:s=64x64:r=24', '-frames:v', '90', '-pix_fmt', 'yuv420p', join(dir, 'src.mp4')]);
+  const py = `
+import os, sys, json, numpy as np, cv2
+W, H = 1080, 1920
+work = sys.argv[1]
+m = np.zeros((H // 4, W // 4), np.uint8); m[120:400, 80:190] = 255
+np.save(os.path.join(work, 'masks.npy'), np.repeat(m[None], 90, 0)); np.save(os.path.join(work, 'faces.npy'), np.zeros((90, 4), np.float32))
+cv2.imwrite(os.path.join(work, 'plate.png'), np.full((H, W, 3), (90, 160, 40), np.uint8))
+os.environ.update(SPOKEN_FX_WORK=work, SPOKEN_FX_SRC=os.path.join(work, 'src.mp4'), SPOKEN_FX_PLAN=os.path.join(work, 'plan.json'))
+sys.path.insert(0, ${JSON.stringify(join(ROOT, 'kit', 'spoken_fx'))}); import effects as E
+fr = np.full((H, W, 3), 128, np.uint8); fr[480:1600, 320:760] = (200, 60, 30)
+out = []
+for s in ${JSON.stringify(starts)}:
+    i0 = int(round(s * E.FPS)); out.append([E.frame(fr.copy(), i)[1000, 540].tolist() for i in range(i0, i0 + 5)])
+print(json.dumps({'runs': out, 'rows': E.ORDER}))`;
+  writeFileSync(join(dir, 'draw.py'), py);
+  const r = spawnSync(PY, [join(dir, 'draw.py'), dir], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr.slice(-800));
+  const got = JSON.parse(r.stdout.trim().split('\n').pop()), person = [200, 60, 30], plate = [40, 160, 90], negative = person.map(v => 255 - v);
+  got.runs.forEach((run, k) => assert.deepEqual(run, [plate, negative, plate, negative, person], `the placement at ${starts[k]} s: gone, negative, gone, negative, back`));
+  assert.deepEqual(got.rows, [], 'the panel lists the effects whose names are said; the flicker is placed, never said');
+});
+
 nodeTest('three flashes a second at most across every effect: the flicker (two), a white or black dip cut, a flash scene (Titus 12-11: the ads are public)', t => {
   const job = mkdtempSync(join(tmpdir(), 'presenter-flicker-job-')); t.after(() => rmSync(job, { recursive: true, force: true }));
   const build = join(job, 'build'); mkdirSync(build, { recursive: true });
