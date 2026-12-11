@@ -36,13 +36,19 @@ function onPath(name, env) {
   }
   return null;
 }
+// a .cmd or .bat shim runs only through a shell, where tool input could become command text: run the script npm put beside
+// it with node instead, or nothing. A .js or .mjs file runs with node too
+function runnable(bin, from) {
+  if (/\.(?:cmd|bat)$/i.test(bin)) { const js = path.join(path.dirname(bin), 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs'); return fs.existsSync(js) ? { bin: js, from, node: true } : null; }
+  return { bin, from, ...(/\.[cm]?js$/i.test(bin) ? { node: true } : {}) };
+}
 // the CLI Studio runs: HYPERFRAMES_BIN, then the pinned copy npm run hyperframes:setup installs, then one on PATH
 function findBin(env = process.env) {
-  if (env.HYPERFRAMES_BIN) return fs.existsSync(env.HYPERFRAMES_BIN) ? { bin: env.HYPERFRAMES_BIN, from: 'HYPERFRAMES_BIN' } : null;
+  if (env.HYPERFRAMES_BIN) return fs.existsSync(env.HYPERFRAMES_BIN) ? runnable(env.HYPERFRAMES_BIN, 'HYPERFRAMES_BIN') : null;
   const own = path.join(RUNTIME, 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs');
   if (fs.existsSync(own)) return { bin: own, from: 'kit/hyperframes/runtime', node: true };
   const found = onPath('hyperframes', env);
-  return found ? { bin: found, from: 'PATH' } : null;
+  return found ? runnable(found, 'PATH') : null;
 }
 function status(env = process.env) {
   const found = findBin(env), node = process.versions.node;

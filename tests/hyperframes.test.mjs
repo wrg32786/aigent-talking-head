@@ -4,10 +4,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {basename, dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
 import {check, cli, compose, list, pack, render, snapshot, toFrames} from '../kit/hyperframes/engine.mjs';
 import {CONTRACT, SKELETON, tools} from '../kit/hyperframes/tools.mjs';
@@ -20,7 +21,7 @@ import {sourceKind, sourceText} from '../kit/studio/decision-credit.mjs';
 import {eventsOf, prepareBoard} from '../kit/studio/storyboard-export.mjs';
 
 const require = createRequire(import.meta.url), H = require('../kit/hyperframes/index.cjs');
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = f => readFileSync(join(ROOT, f), 'utf8');
 const folder = t => { const dir = mkdtempSync(join(tmpdir(), 'hyperframes-')); t.after(() => rmSync(dir, {recursive: true, force: true})); return dir; };
 const has = cmd => spawnSync(cmd, ['-version'], {stdio: 'ignore'}).status === 0;
@@ -82,7 +83,7 @@ test('contract notes are homework hints read off the HTML, and the skeleton pass
 test('compose writes a composition, its sub-compositions and media copies, and refuses paths outside it', t => {
   const root = folder(t), media = join(root, 'logo.png');
   writeFileSync(media, 'png');
-  const done = compose(root, {name: 'offer-intro', html: page(), files: [{path: 'compositions/intro.html', text: '<template><div id="root"></div></template>'}], assets: [{from: media, to: 'assets/logo.png'}]});
+  const done = compose(root, {name: 'offer-intro', html: page(), files: [{path: 'compositions/intro.html', text: '<template><div id="root"></div></template>'}], assets: [{from: media, to: 'assets/logo.png'}]}, {media: [root]});
   assert.deepEqual([done.credit, done.source, done.notes.length], ['HyperFrames: offer-intro', 'hyperframes:offer-intro', 0]);
   assert.deepEqual(done.written, ['index.html', 'compositions/intro.html', 'assets/logo.png']);
   assert.equal(readFileSync(join(root, 'offer-intro', 'assets', 'logo.png'), 'utf8'), 'png');
@@ -94,6 +95,45 @@ test('compose writes a composition, its sub-compositions and media copies, and r
     {name: 'a', html: 'x', assets: [{from: media, to: 'compositions/logo.png'}]}, {name: 'a', html: 'x', assets: [{from: join(root, 'nope.png'), to: 'assets/n.png'}]},
     {name: 'a', html: 'x'.repeat(600 * 1024)}])
     assert.throws(() => compose(root, bad));
+});
+
+test('an asset is copied only from where Studio takes this video\'s media, by where the file really is', async t => {
+  const root = folder(t), mine = folder(t), other = folder(t);
+  writeFileSync(join(mine, 'logo.png'), 'png'); writeFileSync(join(other, 'secret.txt'), 'secret');
+  const media = [mine], one = from => ({name: 'leak', html: page(), assets: [{from, to: 'assets/x.png'}]}), near = mine + '-x';
+  mkdirSync(near); writeFileSync(join(near, 'x.png'), 'png'); t.after(() => rmSync(near, {recursive: true, force: true}));
+  assert.deepEqual(compose(root, {...one(join(mine, 'logo.png')), name: 'ok'}, {media}).written, ['index.html', 'assets/x.png']);
+  for (const from of [join(other, 'secret.txt'), join(mine, '..', basename(other), 'secret.txt'), join(near, 'x.png')])
+    assert.throws(() => compose(root, one(from), {media}), /assets: .*only from/, from);
+  assert.throws(() => compose(root, one(join(mine, 'logo.png'))), /assets: .*only from/, 'no places given: nothing is copied');
+  let linked = false; try { symlinkSync(other, join(mine, 'out'), 'junction'); linked = true; } catch { /* no links here */ }
+  if (process.platform === 'win32') assert.ok(linked, 'a junction needs no rights on Windows');
+  if (linked) assert.throws(() => compose(root, one(join(mine, 'out', 'secret.txt')), {media}), /assets: .*only from/, 'a link inside the places reaches past them');
+  assert.ok(!existsSync(join(root, 'leak')), 'nothing was written');
+  const [, write] = tools({root: () => join(root, 'hf'), media: () => media});
+  await assert.rejects(write.direct(one(join(other, 'secret.txt'))), /assets: .*only from/, 'the agent tool passes the places');
+  assert.deepEqual((await write.direct({...one(join(mine, 'logo.png')), name: 'tool'})).written, ['index.html', 'assets/x.png']);
+  await assert.rejects(tools({root: () => join(root, 'hf')})[1].direct({...one(join(mine, 'logo.png')), name: 'none'}), /assets: .*only from/, 'no places given to the tool: nothing is copied');
+});
+
+test('tool input never becomes command text: topic from its list, frames and at checked, and no shell for a .cmd shim', async t => {
+  const root = folder(t), {bin, calls} = fakeCli(root), saved = process.env.HYPERFRAMES_BIN;
+  process.env.HYPERFRAMES_BIN = bin; t.after(() => { if (saved == null) delete process.env.HYPERFRAMES_BIN; else process.env.HYPERFRAMES_BIN = saved; });
+  const [guide, write, look] = tools({root: () => join(root, 'hf')});
+  await write.direct({name: 'card', html: page()});
+  const n = calls().length;
+  for (const topic of ['gsap & calc', 'gsap" & calc & "', 'gsap|whoami']) await assert.rejects(guide.direct({topic}), /topic: one of/, topic);
+  for (const frames of ['3 & calc', 2.5, 0, 25, '5']) await assert.rejects(look.direct({name: 'card', frames}), /frames: a whole number from 1 to 24/, String(frames));
+  for (const at of [['1 & calc'], [-1], [Infinity], Array(25).fill(1)]) await assert.rejects(look.direct({name: 'card', at}), /at: up to 24 seconds/, String(at));
+  assert.equal(calls().length, n, 'the engine never ran');
+  const dir = folder(t), cmd = join(dir, 'hyperframes.cmd'), js = join(dir, 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs');
+  writeFileSync(cmd, '@echo off\r\n');
+  assert.equal(H.findBin({HYPERFRAMES_BIN: cmd}), null, 'a shim with no script beside it is never run');
+  assert.equal(H.status({HYPERFRAMES_BIN: cmd, PATH: ''}).installed, false);
+  mkdirSync(dirname(js), {recursive: true}); writeFileSync(js, '');
+  assert.deepEqual(H.findBin({HYPERFRAMES_BIN: cmd}), {bin: js, from: 'HYPERFRAMES_BIN', node: true}, 'the script npm put beside the shim, run with node');
+  if (process.platform === 'win32') assert.deepEqual(H.findBin({PATH: dir, PATHEXT: '.CMD'}), {bin: js, from: 'PATH', node: true}, 'the same for a shim found on PATH');
+  assert.doesNotMatch(read('kit/hyperframes/engine.mjs'), /shell\s*:/, 'no engine call runs through a shell');
 });
 
 test('lint, full check and stills run the CLI with Studio\'s quiet settings and return its JSON and the files', async t => {

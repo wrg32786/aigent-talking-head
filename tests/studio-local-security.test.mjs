@@ -1,6 +1,7 @@
 // Studio on 127.0.0.1 against another web page in the member's browser, and a provider's own words kept off the page.
 // 1. The local model list: only the page's own call, and LOCAL_LLM_API_KEY only to the configured server.
 // 2. /files/ never serves Studio's private folder (keys.json, the session), whatever the spelling or a link to it.
+// 5. /files/ serves every file sandboxed, so a page an agent wrote under jobs/ runs no script with Studio's origin.
 // 3. Keys are saved and tested from Studio's own origin with the page's header only.
 // 4. A provider's text never reaches the page, the chat or posts.json (Find models, a public link, a Buffer refusal): fixed words.
 // Run: node --test tests/studio-local-security.test.mjs   (no network, no real keys: a local mock stands in)
@@ -118,4 +119,16 @@ test('4. a provider\'s error text never reaches the page, the chat or a Buffer r
     saved = readFileSync(hist, 'utf8'); assert.match(saved, /Buffer did not create the post\./, 'the refusal is in posts.json');
   } finally { rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true }); }
   for (const s of [t1.error, t2.error, chat.reply, JSON.stringify(chat), models.error, pub.error, saved]) assert.ok(!String(s).includes(PROVIDER_TEXT), 'provider text reached us: ' + String(s).slice(0, 200));
+});
+
+test('5. /files/ serves every file sandboxed: a page written under jobs/ runs no script with Studio\'s origin', async () => {
+  const f = join(ROOT, 'jobs', TAG + '-page.html');
+  writeFileSync(f, '<script>fetch("/api/state")</script>');
+  try {
+    for (const h of [{}, { range: 'bytes=0-7' }]) {
+      const r = await get(`/files/jobs/${TAG}-page.html`, h);
+      assert.ok([200, 206].includes(r.status), String(r.status));
+      assert.equal(r.headers.get('content-security-policy'), 'sandbox', JSON.stringify(h));
+    }
+  } finally { rmSync(f, { force: true }); }
 });
