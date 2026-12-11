@@ -1,6 +1,11 @@
 import BookGates from '../book-gates/index.cjs';
 import { refContext } from './core.mjs';
 import { HUMANIZER_RULES, SCRIPT_CRAFT_RULES, SCRIPT_FORMAT } from './scripts.mjs';
+import { netWhy } from './keys.mjs';
+// a failure in our own words (a status number at most), safe for the page, a log or the disk
+const said = m => Object.assign(new Error(m), { ours: true });
+// why a model call failed: our own words, or the local network's code; never text the far side chose (a JSON parse error quotes it)
+export const why = e => (e && e.ours) ? e.message : netWhy(e);
 // Fallback chat backends for Studio, when no terminal agent answers the page chat (the default backend, see
 // kit/studio/channel.mjs). Pick one in Studio's settings or with STUDIO_CHAT:
 //   anthropic  ANTHROPIC_API_KEY, model STUDIO_MODEL (default claude-sonnet-4-5), ANTHROPIC_BASE_URL for a compatible server
@@ -24,8 +29,8 @@ export function provider(env = process.env, chat = null) {
 // the models a local (or OpenAI-compatible) server offers, for the model picker
 export async function models(base, key) {
   const r = await fetch(String(base).replace(/\/$/, '') + '/models', { headers: key ? { authorization: 'Bearer ' + key } : {}, signal: AbortSignal.timeout(5000) });
-  if (!r.ok) throw new Error(`${base} answered ${r.status}`);
-  const j = await r.json();
+  if (!r.ok) throw said(`it answered ${r.status}`);
+  const j = await r.json().catch(() => { throw said(`it answered ${r.status} with no model list`); });
   return (j.data || j.models || []).map(m => m.id || m.name).filter(Boolean);
 }
 
@@ -62,7 +67,7 @@ export function parseReply(text) {
 
 export async function chat(text, state, cat, env = process.env, chatSettings = null, scripts = []) {
   const p = provider(env, chatSettings);
-  if (!p) throw new Error('no chat backend: set ANTHROPIC_API_KEY or OPENAI_API_KEY, or pick a local model in Studio settings');
+  if (!p) throw said('no chat backend: set ANTHROPIC_API_KEY or OPENAI_API_KEY, or pick a local model in Studio settings');
   const history = (state.chat || []).filter(m => m.kind !== 'action').slice(-8).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.text }));
   const r = await complete(systemPrompt(state, cat, scripts), text, env, chatSettings, { maxTokens: 1600, history, timeout: p.name === 'local' ? 180e3 : 60e3 });
   return { ...parseReply(r.text), provider: r.provider, model: r.model };
@@ -73,22 +78,23 @@ export async function chat(text, state, cat, env = process.env, chatSettings = n
 // user text (only kit/studio/ref-titles.mjs sends any, on the user's click)
 export async function complete(system, user, env = process.env, chatSettings = null, { maxTokens = 2000, json = true, images = [], history = [], timeout = 0 } = {}) {
   const p = provider(env, chatSettings);
-  if (!p) throw new Error('no model backend: set ANTHROPIC_API_KEY or OPENAI_API_KEY, or pick a local model in Studio settings');
+  if (!p) throw said('no model backend: set ANTHROPIC_API_KEY or OPENAI_API_KEY, or pick a local model in Studio settings');
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeout || (p.name === 'local' ? 300e3 : 90e3));
   try {
     if (p.name === 'anthropic') {
       const r = await fetch(p.base + '/v1/messages', { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-api-key': p.key, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({ model: p.model, max_tokens: maxTokens, system, messages: [...history, { role: 'user', content: images.length ? [...images.map(im => ({ type: 'image', source: { type: 'base64', media_type: im.type, data: im.data } })), { type: 'text', text: user }] : user }] }) });
-      const j = await r.json(); if (!r.ok) throw new Error(`anthropic answered ${r.status}`);   // the provider's own text never reaches the chat
+      if (!r.ok) throw said(`anthropic answered ${r.status}`);   // the provider's own text never reaches the chat
+      const j = await r.json().catch(() => ({}));
       return { text: (j.content || []).map(c => c.text || '').join(''), provider: p.name, model: p.model };
     }
     let model = p.model;
-    if (!model && p.name === 'local') { const ms = await models(p.base, p.key).catch(() => []); model = ms[0]; if (!model) throw new Error(`no model found at ${p.base}; start your local server and pull a model`); }
+    if (!model && p.name === 'local') { const ms = await models(p.base, p.key).catch(() => []); model = ms[0]; if (!model) throw said(`no model found at ${p.base}; start your local server and pull a model`); }
     const send = fmt => fetch(p.base + '/chat/completions', { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', ...(p.key ? { authorization: 'Bearer ' + p.key } : {}) },
       body: JSON.stringify({ model, ...(fmt ? { response_format: { type: 'json_object' } } : {}), messages: [{ role: 'system', content: system }, ...history, { role: 'user', content: images.length ? [{ type: 'text', text: user }, ...images.map(im => ({ type: 'image_url', image_url: { url: `data:${im.type};base64,${im.data}` } }))] : user }] }) });
     let r = await send(json);
     if (!r.ok && json && p.name === 'local' && r.status >= 400 && r.status < 500) r = await send(false);
-    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(`${p.name} answered ${r.status}`);
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw said(`${p.name} answered ${r.status}`);
     return { text: (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '', provider: p.name, model };
   } finally { clearTimeout(timer); }
 }

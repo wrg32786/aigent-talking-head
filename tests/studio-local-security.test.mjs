@@ -2,37 +2,50 @@
 // 1. The local model list: only the page's own call, and LOCAL_LLM_API_KEY only to the configured server.
 // 2. /files/ never serves Studio's private folder (keys.json, the session), whatever the spelling or a link to it.
 // 3. Keys are saved and tested from Studio's own origin with the page's header only.
-// 4. A provider's error text never reaches the page, the chat or posts.json: fixed words of our own.
+// 4. A provider's text never reaches the page, the chat or posts.json (Find models, a public link, a Buffer refusal): fixed words.
 // Run: node --test tests/studio-local-security.test.mjs   (no network, no real keys: a local mock stands in)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PROVIDERS } from '../kit/studio/keys.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), TAG = 'sec' + process.pid;
 const PRIV = join(ROOT, 'jobs', '.' + TAG), LINK = join(ROOT, 'jobs', TAG + '-link'), SPOT = join(ROOT, 'jobs', '.studio');
 const SECRET = 'llm-secret-' + TAG, PROVIDER_TEXT = 'PROVIDER-SAYS-' + TAG;
+// a clean environment for Studio and this test: a shell can hold real provider keys (PIXABAY_API_KEY made case 3 fail on a
+// correct tree), and the in-process calls in case 4 must use the throwaway folder, never the member's jobs/.studio
+for (const k of Object.keys(process.env)) if (/^(STUDIO_|ANTHROPIC_|OPENAI_|LOCAL_LLM_)/.test(k) || PROVIDERS.some(p => p.env.includes(k))) delete process.env[k];
+process.env.STUDIO_DIR = PRIV;
 const seen = [];   // every request the mock got: [port role, path, authorization]
 const mock = http.createServer((req, res) => {
   const role = req.headers.host.endsWith(':' + mockB.address().port) ? 'other' : 'mine';
   seen.push([role, req.url, req.headers.authorization || '']);
   if (req.url === '/v1/models') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ data: [{ id: 'm1' }] })); }
   if (req.url.startsWith('/v1/chat') || req.url.startsWith('/v1/videos')) { res.writeHead(500, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ error: { message: PROVIDER_TEXT } })); }
-  if (req.url === '/graphql' || req.url === '/') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ errors: [{ message: PROVIDER_TEXT + ' unauthorized' }] })); }
+  if (req.url === '/bad/models') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(PROVIDER_TEXT); }   // not JSON: the parser quotes it
+  if (req.url === '/page.html') { res.writeHead(200, { 'content-type': 'application/x-' + PROVIDER_TEXT.toLowerCase() }); return res.end(); }
+  if (req.url === '/graphql' || req.url === '/') { let b = ''; req.on('data', d => { b += d; }); return req.on('end', () => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    if (/StudioOrgs/.test(b)) return res.end(JSON.stringify({ data: { account: { organizations: [{ id: 'org1', name: 'Org' }] } } }));
+    if (/StudioChannels/.test(b)) return res.end(JSON.stringify({ data: { channels: [{ id: 'ch-li', name: 'li', service: 'linkedin' }] } }));
+    if (/StudioCreatePost/.test(b)) return res.end(JSON.stringify({ data: { createPost: { __typename: 'MutationError', message: PROVIDER_TEXT } } }));
+    res.end(JSON.stringify({ errors: [{ message: PROVIDER_TEXT + ' unauthorized' }] }));
+  }); }
   res.writeHead(500); res.end(PROVIDER_TEXT);
 });
 const mockB = http.createServer((req, res) => mock.emit('request', req, res));
-let url = '', port = 0, srv, A = '', B = '';
+let url = '', port = 0, srv, A = '', B = '', linked = false;
 
 test.before(async () => {
   await new Promise(r => mock.listen(0, '127.0.0.1', r)); await new Promise(r => mockB.listen(0, '127.0.0.1', r));
   A = `http://127.0.0.1:${mock.address().port}`; B = `http://127.0.0.1:${mockB.address().port}`;
   mkdirSync(PRIV, { recursive: true }); writeFileSync(join(PRIV, 'keys.json'), JSON.stringify({ pexels: 'never-served-' + TAG }));
   mkdirSync(SPOT, { recursive: true }); writeFileSync(join(SPOT, TAG + '.txt'), 'never-served-' + TAG);
-  try { symlinkSync(PRIV, LINK, 'junction'); } catch { /* no links here: that case is skipped */ }
+  try { symlinkSync(PRIV, LINK, 'junction'); linked = true; } catch { /* no links on this machine: case 2 says so */ }
   srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT,
     env: { ...process.env, CI: '1', STUDIO_DIR: PRIV, STUDIO_CHAT: 'local', STUDIO_LOCAL_URL: A + '/v1', STUDIO_MODEL: 'm1', LOCAL_LLM_API_KEY: SECRET, STUDIO_AGENT_CLIENT: '' } });
   let out = ''; url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:(\d+))/); if (m) ok(m[1]); }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
@@ -54,8 +67,10 @@ test('1. the model list: only the page asks, and the local key goes only to the 
   assert.deepEqual(seen.at(-1), ['mine', '/v1/models', 'Bearer ' + SECRET], 'the configured server gets it');
 });
 
-test('2. /files/ never serves the private folder: its own name, another case, backslashes or a link', async () => {
-  const tries = [`/files/jobs/.${TAG}/keys.json`, `/files/jobs/.STUDIO/${TAG}.txt`, `/files/jobs/.studio/${TAG}.txt`, `/files/jobs%5C.studio%5C${TAG}.txt`, `/files/jobs/${TAG}-link/keys.json`];
+test('2. /files/ never serves the private folder: its own name, another case, backslashes or a link', async t => {
+  if (process.platform === 'win32') assert.ok(linked, 'a junction needs no rights on Windows, so the link case always runs here');
+  else if (!linked) t.diagnostic('no link could be made on this machine: the link spelling was NOT checked');
+  const tries = [`/files/jobs/.${TAG}/keys.json`, `/files/jobs/.STUDIO/${TAG}.txt`, `/files/jobs/.studio/${TAG}.txt`, `/files/jobs%5C.studio%5C${TAG}.txt`, ...(linked ? [`/files/jobs/${TAG}-link/keys.json`] : [])];
   for (const p of tries) {
     const r = await get(p), body = await r.text();
     assert.ok(!body.includes('never-served-' + TAG), `${p} served the private file (${r.status})`);
@@ -68,7 +83,8 @@ test('2. /files/ never serves the private folder: its own name, another case, ba
 
 test('3. keys are saved and tested only from Studio\'s origin with the page header', async () => {
   const saved = async () => (await (await get('/api/keys')).json()).keys.find(k => k.id === 'pixabay').from;
-  for (const [why, h] of [['no origin, no header', {}], ['the header without an origin', { 'x-studio-page': '1' }], ['Studio\'s origin without the header', { origin: `http://127.0.0.1:${port}` }], ['another local port', { 'x-studio-page': '1', origin: `http://localhost:${port + 1}` }]]) {
+  for (const [why, h] of [['no origin, no header', {}], ['the header without an origin', { 'x-studio-page': '1' }], ['Studio\'s origin without the header', { origin: `http://127.0.0.1:${port}` }], ['another local port', { 'x-studio-page': '1', origin: `http://localhost:${port + 1}` }],
+    ['[::1] at this port (Studio listens on 127.0.0.1 only)', { 'x-studio-page': '1', origin: `http://[::1]:${port}` }], ['localhost at this port', { 'x-studio-page': '1', origin: `http://localhost:${port}` }]]) {
     assert.equal((await post('/api/keys', { id: 'pixabay', value: 'pix-' + TAG }, h)).status, 403, why);
     assert.equal((await post('/api/keys/test', { id: 'pixabay' }, h)).status, 403, why + ' (test)');
   }
@@ -76,11 +92,13 @@ test('3. keys are saved and tested only from Studio\'s origin with the page head
   assert.equal((await post('/api/keys', { id: 'pixabay', value: 'pix-' + TAG }, PAGE())).status, 200);
   assert.equal(await saved(), 'settings');
   assert.equal((await post('/api/keys', { id: 'pixabay', remove: true }, PAGE())).status, 200);
+  const r = await new Promise((ok, bad) => http.get({ host: '127.0.0.1', port, path: '/', headers: { host: `localhost:${port}` } }, ok).on('error', bad)); r.resume();
+  assert.equal(r.statusCode, 302); assert.equal(r.headers.location, `http://127.0.0.1:${port}/`, 'the page opened at localhost moves to the address whose Origin it trusts');
 });
 
 test('4. a provider\'s error text never reaches the page, the chat or a Buffer result', async () => {
   const KEYS = await import('../kit/studio/keys.mjs'), P = await import('../kit/studio/post.mjs');
-  const env = { ...process.env, STUDIO_API_BASE_PEXELS: A, STUDIO_API_BASE_BUFFER: A };
+  const env = { ...process.env, STUDIO_API_BASE_PEXELS: A, STUDIO_API_BASE_BUFFER: A, BUFFER_API_KEY: 'buf-' + TAG };
   const t1 = await KEYS.test('pexels', { value: 'k-' + TAG, env });
   assert.equal(t1.error, 'Pexels answered 500.');
   const t2 = await KEYS.test('openai', { value: 'k-' + TAG, env: { ...env, STUDIO_API_BASE_OPENAI: 'http://127.0.0.1:9' } });
@@ -88,5 +106,16 @@ test('4. a provider\'s error text never reaches the page, the chat or a Buffer r
   await assert.rejects(P.gql('query { x }', undefined, { key: 'buf-' + TAG, env, tries: 1 }), e => e.message === 'Buffer did not accept the key.');
   const chat = await (await post('/api/chat', { text: 'calmer please' })).json();
   assert.ok(chat.reply && /local answered 500/.test(chat.reply), chat.reply);
-  for (const s of [t1.error, t2.error, chat.reply, JSON.stringify(chat)]) assert.ok(!String(s).includes(PROVIDER_TEXT), 'provider text reached us: ' + String(s).slice(0, 200));
+  const models = await (await get('/api/llm/models?base=' + encodeURIComponent(A + '/bad'), { 'x-studio-page': '1' })).json();
+  assert.equal(models.error, `${A}/bad: it answered 200 with no model list. Is Ollama, LM Studio or your llama.cpp server running?`, 'Find models: no piece of an answer that is not JSON');
+  const pub = await P.checkPublic(A + '/page.html', { env });
+  assert.equal(pub.error, 'The link does not open a video file. Buffer needs a direct link to the file.');
+  const JOB = TAG + '-post', hist = join(ROOT, 'jobs', JOB, 'post', 'posts.json');
+  let saved = '';
+  try {
+    const out = await P.send({ job: JOB, url: 'https://example.com/reel.mp4', channels: ['ch-li'], caption: 'hello', checkLink: false }, { env });
+    assert.equal(out.results[0].error, 'Buffer did not create the post.');
+    saved = readFileSync(hist, 'utf8'); assert.match(saved, /Buffer did not create the post\./, 'the refusal is in posts.json');
+  } finally { rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true }); }
+  for (const s of [t1.error, t2.error, chat.reply, JSON.stringify(chat), models.error, pub.error, saved]) assert.ok(!String(s).includes(PROVIDER_TEXT), 'provider text reached us: ' + String(s).slice(0, 200));
 });

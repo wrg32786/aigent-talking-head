@@ -211,7 +211,7 @@ async function uploadR2(file, { env, fetchImpl, job, st }) {
   const headers = sigv4({ method: 'PUT', url, headers: { 'content-type': 'video/mp4', 'cache-control': 'public, max-age=31536000' }, payloadHash: sha256(body), accessKey: ak, secret: sk });
   delete headers.host;
   let res; try { res = await fetchImpl(url, { method: 'PUT', headers, body, signal: AbortSignal.timeout(15 * 60e3) }); } catch (e) { throw bad(`Could not reach R2 (${KEYS.netWhy(e)}).`, 502); }
-  if (!res.ok) { const t = await res.text().catch(() => ''); const code = ((t.match(/<Code>([A-Za-z]{1,40})<\/Code>/) || [])[1]); /* only S3's own short code word, never its message */ throw bad(res.status === 403 ? `R2 refused the upload (403${code ? ' ' + code : ''}). Check the access key has Object Read and Write on bucket ${c.bucket}.` : res.status === 404 ? `R2 has no bucket ${c.bucket} (404). Check the account ID and bucket name.` : `R2 answered ${res.status}${code ? ' ' + code : ''}.`, 502); }
+  if (!res.ok) { /* the status number only: no word R2 chose reaches the page or posts.json */ throw bad(res.status === 403 ? `R2 refused the upload (403). Check the access key has Object Read and Write on bucket ${c.bucket}.` : res.status === 404 ? `R2 has no bucket ${c.bucket} (404). Check the account ID and bucket name.` : `R2 answered ${res.status}.`, 502); }
   return { url: `${c.publicBase.replace(/\/$/, '')}/${key.split('/').map(enc).join('/')}`, host: 'r2', key };
 }
 const cloudBase = env => (env.STUDIO_API_BASE_CLOUDINARY || 'https://api.cloudinary.com').replace(/\/$/, '');
@@ -241,7 +241,7 @@ async function uploadCloudinary(file, { env, fetchImpl, job, st }) {
     }
   } finally { closeSync(fd); }
   if (!last || !last.secure_url) throw bad('Cloudinary did not return a link.', 502);
-  if (last.type && last.type !== 'upload') throw bad(`Cloudinary stored it as "${last.type}", which needs a signed link that expires. Use a preset with delivery type upload (public).`, 400);
+  if (last.type && last.type !== 'upload') throw bad(`Cloudinary stored it where only a signed link that expires can open it. Use a preset with delivery type upload (public).`, 400);
   return { url: last.secure_url, host: 'cloudinary', key: last.public_id };
 }
 // Check host in the Post step: R2 a signed HEAD on the bucket, Cloudinary the Admin API ping (signed) or nothing to check (unsigned)
@@ -273,7 +273,7 @@ export async function checkPublic(link, { fetchImpl = fetch, env = process.env }
     if (r.status === 405) r = await fetchImpl(url, { headers: { range: 'bytes=0-1' }, signal: AbortSignal.timeout(20000) });
     if (!r.ok) return { ok: false, error: `The public link answered ${r.status}. ${r.status === 401 || r.status === 403 ? 'It needs a sign-in, so Buffer cannot fetch it. Turn on public access for the bucket (r2.dev or your own domain) or use a public host.' : r.status === 404 ? 'Nothing is there yet. Check the public bucket URL in Set up.' : ''}`.trim() };
     const ct = r.headers.get('content-type') || '';
-    if (ct && !/^video\/|octet-stream/.test(ct)) return { ok: false, error: `The link opens ${ct.split(';')[0]}, not a video file. Buffer needs a direct link to the file.` };
+    if (ct && !/^video\/|octet-stream/.test(ct)) return { ok: false, error: `The link does not open a video file. Buffer needs a direct link to the file.` };
     return { ok: true, type: ct || null, bytes: +(r.headers.get('content-length') || 0) || null };
   } catch (e) { return { ok: false, error: `Could not open the public link (${KEYS.netWhy(e)}).` }; }
 }
