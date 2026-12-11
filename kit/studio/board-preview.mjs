@@ -23,6 +23,8 @@ const FXPY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scri
 const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
+// the job's list of effect names (effects/fx_runner.py name_list), as text; [] with no file, so a job without one keeps its old signature
+export const namesOf = build => { const f = join(build, '..', 'name-list.json'); return existsSync(f) ? [read(f)] : []; };
 
 export function sigOf(build, version = '10') {
   const inputs = ['captions.js','cut.json','theme.js'].map(f => join(build,f)).concat(laneFile(build),aheadFile(build)).map(read);
@@ -35,7 +37,7 @@ export function sigOf(build, version = '10') {
     try { st = statSync(resolve(build,file), {throwIfNoEntry:false}); } catch { /* Unreadable media has no stamp. */ }
     return [file,st?.size,st?.mtimeMs,st?.ctimeMs];
   });
-  return createHash('sha1').update(JSON.stringify([version,inputs,stamps,read(join(build,'..','spoken-fx.json'))])).digest('hex').slice(0,16);
+  return createHash('sha1').update(JSON.stringify([version,inputs,stamps,read(join(build,'..','spoken-fx.json')),...namesOf(build)])).digest('hex').slice(0,16);
 }
 function hasPicture(shot) {
   try {

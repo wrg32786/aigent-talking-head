@@ -24,7 +24,8 @@ const fs = require('fs');
 const path = require('path');
 
 const KIT = __dirname, ROOT = path.dirname(KIT), FX = path.join(ROOT, 'effects');
-const PY = path.join(FX, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+// FX_PYTHON: another Python with the effects packages in place of effects/.venv (the tests point it at a recorder)
+const PY = process.env.FX_PYTHON || path.join(FX, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const RUNNER = path.join(FX, 'fx_runner.py');
 const cat = JSON.parse(fs.readFileSync(path.join(FX, 'catalog.json'), 'utf8'));
 const byName = Object.fromEntries(cat.effects.map(e => [e.name, e]));
@@ -56,6 +57,8 @@ const matteModel = m => { if (!m) return undefined; const key = String(m).toLowe
 let CLOUD;
 const cloudOn = () => CLOUD ??= (() => { try { return execFileSync(PY, ['-c', 'import sys; sys.path[:0] = sys.argv[1:]; import cloud_env; print(cloud_env.provider() is not None)', path.join(KIT, 'cloud'), KIT], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'ignore'] }).trim() === 'True'; } catch { return false; } })();
 // cacheDir: the job's build/fx (none in direct mode)
+// the input clip of a runner call: its first value that is not an option's, whatever order the options come in
+const inputOf = args => args.find((a, i) => !a.startsWith('--') && !(i && args[i - 1].startsWith('--')));
 const runFx = (args, cacheDir) => {
   // PYTHONUTF8: Windows Python reads the plan as cp1252 otherwise, and "·" in a plan comes out as "Â·" on screen
   // Nothing chosen and the cloud GPU on (Will, 2026-12-10: "studio should use modal gpu for birefnet rembg highest
@@ -66,7 +69,7 @@ const runFx = (args, cacheDir) => {
     catch (e) { if (e.status !== 75) throw e; console.log('note: the cloud cut-out could not run; the effects use the local cut-out'); }
   }
   // a chosen BiRefNet model may use the cloud when it is on (FX_MATTE_CLOUD=allow), and is made here otherwise
-  if (matteModel(MATTE)) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: matteModel(MATTE), FX_MATTE_CLOUD: 'allow', FX_MATTE_CACHE: path.dirname(args[2]), FX_TRACK_W: process.env.FX_TRACK_W || '1080' });
+  if (matteModel(MATTE)) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: matteModel(MATTE), FX_MATTE_CLOUD: 'allow', FX_MATTE_CACHE: path.dirname(inputOf(args)), FX_TRACK_W: process.env.FX_TRACK_W || '1080' });
   // MediaPipe chosen (or nothing set): an FX_MATTE left in the environment must not switch the runner to a matte, and
   // its BiRefNet fallback (MediaPipe blocked) never uses the cloud
   if (!WSL) return sh(PY, [RUNNER, ...args], undefined, { PYTHONUTF8: '1', FX_MATTE: '', FX_MATTE_CLOUD: '' });
@@ -153,7 +156,7 @@ if (direct) {
   const pf = path.join(path.dirname(path.resolve(out)), path.basename(out).replace(/\.[^.]+$/, '') + '.plan.json');
   fs.writeFileSync(pf, JSON.stringify({ effects: clean }, null, 1));
   console.warn('note: direct mode draws effects over anything already in the video, captions included. Use --name <job> to keep captions on top.');
-  runFx(['--plan', pf, path.resolve(direct), path.resolve(out), ...(still ? ['--still', still] : [])]);
+  runFx(['--plan', pf, '--names', path.join(path.dirname(path.resolve(planPath)), 'name-list.json'), path.resolve(direct), path.resolve(out), ...(still ? ['--still', still] : [])]);   // the list of effect names: the file beside your plan
   process.exit(0);
 }
 
@@ -177,7 +180,7 @@ if (!fs.existsSync(zf) || fs.readFileSync(zf, 'utf8') !== zsrc) {
   fs.writeFileSync(zf, zsrc);
   if (cut.overlay) { console.log('> caption zones changed, re-rendering the overlay', zones.map(z => `${z.fx} ${z.act}`).join(', ')); sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build); }
 }
-const pf = path.join(dir, 'plan.resolved.json');
+const pf = path.join(dir, 'plan.resolved.json'), NAMES = path.join(job, 'name-list.json');   // the job's list of effect names, if it has one
 fs.writeFileSync(pf, JSON.stringify(LK.effectsIn(look.paint, clean), null, 1));
 const base = path.join(dir, 'base.mp4');
 // the picture the render made is the one the effects go on: it is only made again when it changed (kit/placing.cjs)
@@ -186,7 +189,7 @@ const base = path.join(dir, 'base.mp4');
   else { console.log('> base cut (no captions) for the effects'); sh(process.execPath, [path.join(KIT, 'assemble.cjs'), base], build, { BASEONLY: '1' }); } }
 if (still) {
   for (const f of fs.readdirSync(dir)) if (/^check.*\.png$/.test(f)) fs.rmSync(path.join(dir, f));
-  runFx(['--plan', pf, base, path.join(dir, 'check.png'), '--still', still], dir);
+  runFx(['--plan', pf, '--names', NAMES, base, path.join(dir, 'check.png'), '--still', still], dir);
   const pngs = fs.readdirSync(dir).filter(f => /^check(_[0-9.]+)?\.png$/.test(f));
   for (const f of pngs) {
     const png = path.join(dir, f), m = f.match(/_([0-9.]+)\.png$/), t = m ? +m[1] : +still;
@@ -200,7 +203,7 @@ if (still) {
   process.exit(0);
 }
 const fxv = path.join(dir, 'base-fx.mp4');
-runFx(['--plan', pf, base, fxv], dir);
+runFx(['--plan', pf, '--names', NAMES, base, fxv], dir);
 // the person's sound ask holds here too (kit/sound-rule.cjs): with no sounds the effects bring none (lap5f: two sparkles of moody after "no whooshes")
 const sfxOff = opt('sfx') === 'off' || flag('no-sfx') || process.env.NOSFX || SR.rule(cut) === 'none';
 let sfxHits = [];

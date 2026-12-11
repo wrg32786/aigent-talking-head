@@ -14,6 +14,19 @@ PATCHES = [
     # the cloud cut-out mattes every frame the tracking pass will use in one parallel batch first (Tracker.prefetch, matte_tracker)
     ("""trk = Tracker(aw, ah); masks, faces, thumbs = {}, [], []""",
      """trk = Tracker(aw, ah); getattr(trk, 'prefetch', lambda *a: None)(src, aw, ah, fr, fps, inwin, max((f.end for f in fxs), default=0) + 0.5); masks, faces, thumbs = {}, [], []"""),
+    # name-list: draw the running list of effect names last on every frame from its first row on (see name_list below).
+    # The caller names the file (--names; kit/fx.cjs and Studio pass the job's), else it is the one beside the plan
+    ("""    ap.add_argument('--list', action='store_true')""",
+     """    ap.add_argument('--list', action='store_true'); ap.add_argument('--names', help='name-list.json for the running list of effect names (default: beside the plan; "" for none)')"""),
+    ("""    print('Pass 2: adding the effects...', flush=True)""",
+     """    print('Pass 2: adding the effects...', flush=True); _nl = _name_list_load(a.names, a.plan, fxs, int(dur * fps), fps)"""),
+    ("""        if act:
+            c = Ctx()""",
+     """        if act or (_nl and t >= _nl['rows'][0][0]):
+            c = Ctx()"""),
+    ("""            frame = (np.clip(c.img, 0, 1) * 255 + 0.5).astype(np.uint8)""",
+     """            if _nl: _name_list_draw(c, t, act, _nl)
+            frame = (np.clip(c.img, 0, 1) * 255 + 0.5).astype(np.uint8)"""),
     # headline-wall: the per-card handle was hard-coded (upstream's author, scrubbed to @yourhandle); use the plan's "handle" (blank if none)
     ("""('@yourhandle  ·  ' + meta) if meta else '@yourhandle'""",
      """('  ·  '.join(x for x in (e.o.get('handle', ''), meta) if x))"""),
@@ -328,8 +341,98 @@ def load(plan=None):
                 try: return matte_tracker(g)(aw, ah)
                 except ImportError: sys.exit('The birefnet cut-out is not installed. Run: npm run effects:setup -- --birefnet')
         g['Tracker'] = tracker
+    g['_name_list_load'], g['_name_list_draw'] = name_list(g)
     g['EFFECTS']['backdrop-word'] = (backdrop_letters(g), 'a giant word in tall type rises in behind you, letter by letter')
     return g
+
+
+def name_list(g):
+    """The running list of the effects named in a reel (Will, 2026-12-10: "the list that slowly stack of the names of
+    each effect"), in the look of the first effects reel's IN THIS VIDEO panel, with bigger rows.
+
+    It is not a plan effect. It is drawn last, in screen space, on every frame from its first row on, so camera moves and
+    grades leave it alone. A row lands when its effect starts and stays lit until the next row lands.
+    jobs/<job>/name-list.json: { "names": { "<effect id>": "ROW TEXT" }, "title": "IN THIS VIDEO", "x": 0.022, "y": 0.245,
+    "hide": ["led-sign"], "rows": 11 } (x, y: the top left corner as a share of the frame; hide: effects it fades out for,
+    one name or a list; rows: how many show at once). Only effects that are on screen for at least one frame get a row.
+    The caller passes the file (--names); without --names it is the one beside the plan. No file: nothing is drawn. A
+    file that is wrong is named in one note and the effects are drawn without the list.
+    """
+    font, rrect, to_np, clamp, ease_out = (g[k] for k in ('font', 'rrect', 'to_np', 'clamp', 'ease_out'))
+    np, ImageDraw = g['np'], g['ImageDraw']
+    AMBER, CREAMY, DIM = (251, 192, 61, 255), (244, 233, 216, 255), (150, 160, 156, 255)   # the reel's gold and cream
+    cache = {}
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+    def check(cfg):   # what is wrong with the file, or None
+        if not isinstance(cfg, dict): return 'it is not a JSON object'
+        if not isinstance(cfg.get('names'), dict) or not all(isinstance(v, str) for v in cfg['names'].values()): return '"names" must map effect names to the text of their rows'
+        for k in ('x', 'y'):
+            if k in cfg and not num(cfg[k]): return f'"{k}" must be a number, a share of the frame'
+        if 'rows' in cfg and not (num(cfg['rows']) and cfg['rows'] == int(cfg['rows']) and cfg['rows'] >= 1): return '"rows" must be a whole number of 1 or more'
+        if 'title' in cfg and not isinstance(cfg['title'], str): return '"title" must be text'
+        h = cfg.get('hide')
+        if h is not None and not isinstance(h, str) and not (isinstance(h, list) and all(isinstance(x, str) for x in h)): return '"hide" must be an effect name or a list of them'
+        return None
+
+    def load(path, plan_path, fxs, total, fps):
+        if path is None: path = os.path.join(os.path.dirname(os.path.abspath(plan_path)), 'name-list.json') if plan_path else ''
+        if not path or not os.path.isfile(path): return None
+        try:
+            with open(path, encoding='utf-8') as fh: cfg = json.load(fh)
+        except (OSError, ValueError) as e: cfg, why = None, f'it is not valid JSON ({e})'
+        else: why = check(cfg)
+        if why: print(f'note: the list of effect names is left out: {path}: {why}', flush=True); return None
+        h = cfg.get('hide'); cfg = {**cfg, 'hide': [h] if isinstance(h, str) else h or []}
+        plays = lambda x: math.ceil(max(0.0, x.start) * fps - 1e-6) < min(total, x.end * fps - 1e-6)   # a frame i with start <= i / fps < end
+        rows = [(x.start, x.end, cfg['names'][x.name]) for x in sorted(fxs, key=lambda x: x.start) if x.name in cfg['names'] and plays(x)]
+        return {'cfg': cfg, 'rows': rows} if rows else None
+
+    def fit(s, f, room):   # cut a name short when even the smallest size does not fit it
+        if f.getlength(s) <= room: return s
+        while len(s) > 1 and f.getlength(s + '…') > room: s = s[:-1]
+        return s.rstrip() + '…'
+
+    def card(n, lit, u, nl, H):
+        rows, total, cfg = nl['rows'], len(nl['rows']), nl['cfg']
+        # rows big enough to read on a phone (Will, 2026-12-10: "too small I can't read it"): the newest "rows" of them show and the
+        # older ones roll off the top, the count stays up
+        show = max(1, min(int(cfg.get('rows', 11)), int((H / u - 68) // 48))); first = max(0, n - show); k = n - first   # no more rows than the frame holds
+        w, head, pitch, pad = 340 * u, 56 * u, 48 * u, 12 * u
+        size, room = 38 * u, w - 84 * u
+        while size > 12 * u and max(font('anton', size).getlength(r[2]) for r in rows) > room: size -= u   # the widest name, measured, sets the size
+        im = rrect(w, head + show * pitch + pad, 0, (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        d.rounded_rectangle([0, 0, w - 1, head + k * pitch + pad - 1], int(22 * u), fill=(38, 52, 51, 230), outline=(70, 86, 82, 255), width=max(1, int(2 * u)))
+        d.text((18 * u, 28 * u), str(cfg.get('title') or 'IN THIS VIDEO'), font=font('mono', 18 * u), fill=AMBER, anchor='lm')
+        d.text((w - 18 * u, 28 * u), f'{n:02d} / {total}', font=font('anton', 28 * u), fill=CREAMY, anchor='rm')
+        for j in range(k):
+            i = first + j; y = head + j * pitch; mid = y + pitch / 2 - 2 * u
+            if i == lit: d.rounded_rectangle([8 * u, y, w - 8 * u, y + pitch - 4 * u], int(8 * u), fill=(80, 79, 53, 230))   # the gold at 50/255 over the card, worked out: ImageDraw replaces pixels, so a 50-alpha fill made a hole in the card
+            d.text((18 * u, mid), f'{i + 1:02d}', font=font('mono', 21 * u), fill=AMBER if i == lit else DIM, anchor='lm')
+            d.text((66 * u, mid), fit(rows[i][2], font('anton', size), room), font=font('anton', size), fill=AMBER if i == lit else CREAMY, anchor='lm')
+        return to_np(im)
+
+    def draw(c, t, act, nl):
+        rows, cfg = nl['rows'], nl['cfg']
+        if t < rows[0][0]: return
+        hide = set(cfg['hide'])
+        k = 1 - max([min(clamp((t - f.start) / 0.15), clamp((f.end - t) / 0.15)) for f in act if f.name in hide] or [0])
+        if k <= 0: return
+        u = c.W / 1080.0; n = sum(1 for r in rows if t >= r[0]); last = rows[n - 1][0]
+        lit, was = n - 1, sum(1 for r in rows if r[0] < last)   # rows that start together land together, the last of them lit
+
+        def get(m, li):
+            if (m, li, c.W, c.H) not in cache: cache[(m, li, c.W, c.H)] = card(m, li, u, nl, c.H)
+            return cache[(m, li, c.W, c.H)]
+        lay = get(n, lit); grow = ease_out((t - last) / 0.25)
+        if grow < 1: lay = get(was, -1) * (1 - grow) + lay * grow   # the card grows from what showed before and the new rows fade in
+        # clipped at the frame's edges, never wrapped round to the other side
+        x0, y0 = int(math.floor(c.W * float(cfg.get('x', 0.022)))), int(math.floor(c.H * float(cfg.get('y', 0.245))))
+        ax, ay, bx, by = max(0, x0), max(0, y0), min(c.W, x0 + lay.shape[1]), min(c.H, y0 + lay.shape[0])
+        if bx <= ax or by <= ay: return
+        part = lay[ay - y0:by - y0, ax - x0:bx - x0]; a = part[..., 3:4] * k
+        c.img[ay:by, ax:bx] = c.img[ay:by, ax:bx] * (1 - a) + part[..., :3] * a
+    return load, draw
 
 
 def backdrop_letters(g):
