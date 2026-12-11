@@ -35,8 +35,10 @@ export function reviewJob(job, opts = {}) {
   const previews = savedBoard(build);
   const currentBoard = !existsSync(join(boardDir,'previews.json')) || !!previews;
   const shown = quick ? join(dirOf(job),'shown.json') : currentBoard ? join(boardDir,'shown.json') : join(build,'shown.json');
+  // what changes on screen that the build does not hold before a render (planned effects, the B-roll lane): the still check counts it
+  const located = plan && Timeline.locations(dir,plan.beats || []), events = located ? [...located.motion.map(m => m.time),...(located.broll || []).flatMap(b => [b.at,(b.visibleAt ?? b.at)+b.dur])].filter(Number.isFinite) : [];
   for (const [check,reader] of Object.entries(readers)) {
-    const rows = reader.flags(build, existsSync(shown) ? {shownFile:shown} : {});
+    const rows = reader.flags(build, {...(existsSync(shown) ? {shownFile:shown} : {}),events});
     for (const row of rows) findings.push({...row,fix:Repairs.hint(check,row.drift)});
   }
   const savedEye = join(boardDir,'eye.json');
@@ -49,7 +51,7 @@ export function reviewJob(job, opts = {}) {
       fix:'Add a fresh measured storyboard preview and compare it with the selected reference.'});
   for (const d of eye?.diffs || []) findings.push({check:'eye',at:d.t ?? 'reel',drift:d.what,what:d.say,fix:Repairs.hint('eye',d.what)});
   const waivers = Ready.read(ROOT,job);
-  const actual = plan && {...plan,timeline:Timeline.locations(dir,plan.beats || [])};
+  const actual = plan && {...plan,timeline:located};
   const strips = previews?.cameraStrips || [];
   if (actual && strips.length) actual.timeline.cameraMoves = strips.map(({label,times}) => ({label,times}));
   const locate = f => {
