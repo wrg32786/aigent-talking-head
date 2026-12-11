@@ -29,8 +29,9 @@ image = (modal.Image.debian_slim(python_version="3.11")
                        "ln -s /opt/hyperframes/node_modules/.bin/hyperframes /usr/local/bin/hyperframes", "hyperframes browser ensure")
          .add_local_dir(kit / "fonts", "/usr/local/share/fonts/studio", ignore=lambda path: Path(path).suffix != ".ttf" or "local" in Path(path).parts, copy=True)
          .run_commands("fc-cache -f")
-         .add_local_file(kit / "cloud/stage_task.py", "/studio/kit/cloud/stage_task.py")
-         .add_local_file(kit / "cloud/hyperframes_task.py", "/studio/kit/cloud/hyperframes_task.py")) if modal.is_local() else modal.Image.debian_slim()
+         # copy=True: in the image itself, since the Sandbox is made from the image alone, without a function's mounts
+         .add_local_file(kit / "cloud/stage_task.py", "/studio/kit/cloud/stage_task.py", copy=True)
+         .add_local_file(kit / "cloud/hyperframes_task.py", "/studio/kit/cloud/hyperframes_task.py", copy=True)) if modal.is_local() else modal.Image.debian_slim()
 OUTPUT = 1 << 30  # kit/hyperframes/engine.mjs LIMITS.output and hyperframes_task.py OUTPUT
 
 

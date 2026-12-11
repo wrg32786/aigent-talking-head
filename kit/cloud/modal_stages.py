@@ -272,8 +272,7 @@ def motion(stage, digest, opts, job):
 def hyperframes(stage, digest, opts, job):
     _check_job(digest, job)
     volume.reload()
-    name = opts.pop("engine", NAME + "-hyperframes")  # the client names it: STUDIO_STAGES_APP is not set in here
-    if not re.fullmatch(r"aigent-studio-stages(?:-[a-z0-9-]+)?-hyperframes", name): raise ValueError("Invalid engine app")
+    if not re.fullmatch(r"aigent-studio-stages(?:-[a-z0-9-]+)?-hyperframes", name := opts.pop("engine", NAME + "-hyperframes")): raise ValueError("Invalid engine app")  # the client names it
     Path("/data/" + job).write_bytes(modal.Function.from_name(name, "engine").remote(Path("/data/" + digest).read_bytes(), opts))
     volume.commit()
     return BOX
