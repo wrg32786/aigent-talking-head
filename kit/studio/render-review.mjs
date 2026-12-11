@@ -217,9 +217,9 @@ const leftOf = d => { const left = []; let at = 0; for (const [a, b] of [...d.re
 // quick render the agent makes over the person's inherits the ask: it only ever turns close-ups on, never off
 const askOf = out => read(join(C.ROOT, dirname(out), 'asked.json')), metFile = s => join(C.ROOT, 'jobs', s.job, 'review', 'frames', 'asks-met.json');
 const asked = (s, out) => { if (basename(out) !== 'quick.mp4') return true; const a = askOf(out); return !!(a && Number.isFinite(a.mtimeMs) && a.mtimeMs <= mtime(out) && !(read(metFile(s)) || []).includes(a.mtimeMs)); };
-// the close-ups could not be made (a part B failure): kept on their own field and logged once. The sheets and their gate are untouched; once
-// every sheet is read the gate opens with Studio's line saying so
-function closeCannot(s, d, err) { d.fullCannot = String((err && (err.stderr || err.message)) || err).trim().split('\n').pop().slice(0, 200) || 'unknown error'; delete d.full; d.fullOpen = null; NOTES.log(s.job, { kind: 'render', text: `The close-ups of ${basename(d.output)} could not be made: ${d.fullCannot}` }); }
+// the close-ups could not be made (a part B failure): kept on their own field, saved, and logged once (a saved failure is not tried again for
+// that output). The sheets and their gate are untouched; once every sheet is read the gate opens with Studio's line saying so
+function closeCannot(s, d, file, err) { d.fullCannot = String((err && (err.stderr || err.message)) || err).trim().split('\n').pop().slice(0, 200) || 'unknown error'; delete d.full; d.fullOpen = null; try { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(d, null, 1)); } catch {} NOTES.log(s.job, { kind: 'render', text: `The close-ups of ${basename(d.output)} could not be made: ${d.fullCannot}` }); }
 const sizeOf = abs => { const st = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'json', abs], { encoding: 'utf8', stdio: 'pipe' })).streams[0]; return { w: +st.width, h: +st.height }; };
 const closeLeft = d => (d.full ? d.full.pictures.map((_, i) => i).filter(i => !d.fullRead.includes(i)) : []);
 const inChunk = (d, k) => d.full.pictures.map((p, i) => (p.chunk === k ? i : -1)).filter(i => i >= 0);
@@ -232,7 +232,7 @@ export function frameReading(s, out = outputOf(s)) {
   if (!d) { d = { output: out, mtime: m, frames: 0, fps: 0, read: [], notes: [], open: null, fullRead: [], fullNotes: [], fullOpen: null };
     try { const st = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets,r_frame_rate,width,height', '-of', 'json', abs], { encoding: 'utf8', stdio: 'pipe' })).streams[0], [p, q] = String(st.r_frame_rate).split('/'); Object.assign(d, { frames: +st.nb_read_packets, fps: +p / (+q || 1), w: +st.width, h: +st.height }); if (!(d.frames > 0)) throw new Error('no frames in it'); }
     catch (err) { cannot(s, d, file, err); } }
-  if (!d.cannot && !d.full && !d.fullCannot && asked(s, out)) try { if (!d.w) Object.assign(d, sizeOf(abs)); d.full = CU.plan(CU.list(s, out, d.fps, d.frames, d.w, d.h), d.w, d.h); } catch (err) { closeCannot(s, d, err); }
+  if (!d.cannot && !d.full && !d.fullCannot && asked(s, out)) try { if (!d.w) Object.assign(d, sizeOf(abs)); d.full = CU.plan(CU.list(s, out, d.fps, d.frames, d.w, d.h), d.w, d.h); } catch (err) { closeCannot(s, d, file, err); }
   return { ...d, left: leftOf(d), fullLeft: closeLeft(d), file };
 }
 // the review could not run (no ffprobe or ffmpeg, a broken file, a full disk): kept with why, and logged in the job's notes. The gate opens with Studio's line
@@ -273,7 +273,7 @@ export async function readFrames(s, { saw, chunk, output } = {}) {
     if (k == null) { save(); return { output: d.output, done: true, frames: d.frames, read: total, notes: d.notes, ...counts, ...(d.fullNotes.length ? { closeupNotes: d.fullNotes } : {}), ...(d.fullCannot ? { closeupsCannot: d.fullCannot, next: 'The close-ups could not be made. Tell the person that, in plain words, with why.' } : {}), ...(refused ? { refused } : {}) }; }
     keep.fullOpen = k; save();
     const ids = inChunk(d, k), files = ids.map(i => join(dirname(file), `${stem}-${d.mtime}-close-${String(i).padStart(4, '0')}.jpg`));
-    try { await CU.make(abs, ids.map(i => d.full.pictures[i]), files); } catch (err) { closeCannot(s, keep, err); save(); return { output: d.output, done: true, frames: d.frames, read: total, notes: d.notes, closeupsCannot: keep.fullCannot, next: 'The close-ups could not be made. Tell the person that, in plain words, with why.' }; }
+    try { await CU.make(abs, ids.map(i => d.full.pictures[i]), files); } catch (err) { closeCannot(s, keep, file, err); return { output: d.output, done: true, frames: d.frames, read: total, notes: d.notes, closeupsCannot: keep.fullCannot, next: 'The close-ups could not be made. Tell the person that, in plain words, with why.' }; }
     return { output: d.output, frames: d.frames, fps: d.fps, read: total, ...counts, closeup: true, chunk: d.frames + k, sheets: ids.map((i, j) => { const p = d.full.pictures[i]; return { file: files[j], kind: p.kind, frames: p.frames, why: Object.fromEntries(p.frames.map(f => [f, d.full.why[f]])) }; }), ...(refused ? { refused } : {}),
       next: `${refused ? refused + ' ' : ''}Every frame is read. Now the close-ups, where a fault hides between two tiles: a crop is a word's box at full size on the frames where it comes on and goes; a whole frame is a cut, a camera move or its edges, an effect, or a word behind the person during a move. why says what happens on each frame. Read each picture, then call again with output: "${basename(d.output)}", chunk: ${d.frames + k} and saw: what each picture showed and anything wrong, with frame numbers, one entry per picture.` };
   }
@@ -295,9 +295,11 @@ export async function readFrames(s, { saw, chunk, output } = {}) {
 export function frameGate(s, o = {}) {
   const out = s && s.job && (o.output || outputOf(s)), r = gateOn(s, out, o);
   // a quick render the person did not ask for (a draft the agent made for itself) never lifts the gate of the newest render of the last 12 h
-  // while that render's close-ups are unread
-  const reel = !o.output && out && basename(out) === 'quick.mp4' && !asked(s, out) && newest(s, done(s));
-  if (reel && Date.now() - mtime(reel) <= 12 * 3600e3) { const d = frameReading(s, reel); if (!d.cannot && d.full && d.full.pictures.length && (d.left.length || d.fullLeft.length)) return gateOn(s, reel, o); }
+  // while that render's close-ups are unread. A render the person has moved past is not held: they asked for a quick render after it, made
+  // no later than this one, and its close-ups were all looked at (a met ask)
+  const reel = !o.output && out && basename(out) === 'quick.mp4' && !asked(s, out) && newest(s, done(s)), a = reel && askOf(out);
+  const past = !!(a && a.mtimeMs >= mtime(reel) && a.mtimeMs <= mtime(out) && (read(metFile(s)) || []).includes(a.mtimeMs));
+  if (reel && !past && Date.now() - mtime(reel) <= 12 * 3600e3) { const d = frameReading(s, reel); if (!d.cannot && d.full && d.full.pictures.length && (d.left.length || d.fullLeft.length)) return gateOn(s, reel, o); }
   return r;
 }
 function gateOn(s, out, { replyTo, judge = false } = {}) {

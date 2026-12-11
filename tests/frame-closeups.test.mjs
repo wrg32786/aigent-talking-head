@@ -163,11 +163,11 @@ test('T3: a word whose box cannot be cropped (none, under 2 px, off the frame, n
 
 test('R4: when the close-ups cannot be made, the sheets and their gate stay as they were; once they are read the gate opens with Studio\'s line, and it is logged', async t => {
   const { s } = job(t, { reel: 'reel-v1.mp4', ...small, cut: { segs: 7 } }); // a cut the list cannot read
-  refused(() => RR.frameGate(s), /^Read every frame of reel-v1\.mp4 first: .*\(0 of 72 frames read\)/);
+  for (let i = 0; i < 3; i++) refused(() => RR.frameGate(s), /^Read every frame of reel-v1\.mp4 first: .*\(0 of 72 frames read\)/); // three refused replies
   const r = await readAll(s);
   assert.deepEqual([r.done, r.read, typeof r.closeupsCannot], [true, 72, 'string'], JSON.stringify(r).slice(0, 300));
   assert.match(RR.frameGate(s).line, /^Studio: the close-ups of reel-v1\.mp4 could not be made \(.+\)\.$/);
-  assert.ok(NOTES.read(s.job).notes.some(x => /The close-ups of reel-v1\.mp4 could not be made/.test(x.text)), 'in the job\'s notes');
+  assert.equal(NOTES.read(s.job).notes.filter(x => /The close-ups of reel-v1\.mp4 could not be made/.test(x.text)).length, 1, 'in the job\'s notes, once');
 });
 
 test('R1: a quick render the agent made for itself never lifts the gate of the newest render while that render\'s close-ups are unread; one the person asked for does', async t => {
@@ -186,6 +186,17 @@ test('R1: a quick render the agent made for itself never lifts the gate of the n
   refused(() => RR.frameGate(s), /^Read every frame of quick\.mp4 first/);
   await readAll(s, 'quick.mp4');
   assert.equal(RR.frameGate(s), null, 'the person\'s quick render, read with its close-ups: open');
+});
+
+test('R1: a render the person has moved past is not held: once their quick render made after it has every close-up looked at, the render\'s unread close-ups do not come back', async t => {
+  const { s, dir } = job(t, { reel: 'reel-v1.mp4', ...small }); older(join(dir, 'reel-v1.mp4'), 120000);
+  assert.equal((await sheetsDone(s)).closeup, true, 'the render\'s sheets read, its close-ups not');
+  quickOf(s, dir, { ask: true });
+  await readAll(s, 'quick.mp4');
+  assert.equal(RR.frameGate(s), null, 'the person\'s quick render read with its close-ups (the ask met): the render is behind them');
+  quickOf(s, dir);
+  await readAll(s, 'quick.mp4');
+  assert.equal(RR.frameGate(s), null, 'nor after a quick render the agent makes next');
 });
 
 test('T4: the close-ups come after the sheets; every reply and the judge wait on each of them, but an answer to the person; a saw is credited to its own chunk only', async t => {
