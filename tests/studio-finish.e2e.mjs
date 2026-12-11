@@ -19,6 +19,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { findChrome } from '../kit/chrome.mjs';
 import { patient } from './fixtures/patient.mjs';
+import { readAllFrames } from './fixtures/read-frames.mjs'; // the agent reads a render's frames before it replies
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const STATE = mkdtempSync(join(tmpdir(), 'studio-finish-e2e-')), JOB = 'finish-e2e-' + process.pid;
@@ -194,10 +195,10 @@ try {
     const names = (await client.listTools()).tools.map(x => x.name); assert.ok(names.includes('get_edit') && names.includes('studio_run'));
     const call = async (name, args) => { const r = await client.callTool({ name, arguments: args }); assert.ok(!r.isError, JSON.stringify(r).slice(0, 400)); return JSON.parse(r.content[0].text); };
     const e = await call('get_edit', {}); assert.strictEqual(e.combo.pieces.length, 2); assert.ok(e.edit.making.text);
-    const t0 = await taskId(); await api('/api/chat', { text: 'ok, draft the whole take' }); await call('studio_reply', { text: 'Drafting the next one.' }); await call('studio_run', { action: 'draft', from: 'take' }); let v = await waitTask(t0); assert.strictEqual(v.task.status, 'done');
+    const t0 = await taskId(); await api('/api/chat', { text: 'ok, draft the whole take' }); await readAllFrames(client); await call('studio_reply', { text: 'Drafting the next one.' }); await call('studio_run', { action: 'draft', from: 'take' }); let v = await waitTask(t0); assert.strictEqual(v.task.status, 'done');
     assert.strictEqual(v.state.finish.from, 'take'); assert.strictEqual(v.state.drafted.from, 'take');
     const L = log(JOB).trim().split('\n').pop(); assert.ok(!/--as-is/.test(L) && /finish-take/.test(L), 'the whole take: ' + L);
-    const t1 = await taskId(); await api('/api/chat', { text: 'now from my pieces' }); await call('studio_reply', { text: 'Drafting the next one.' }); await call('studio_run', { action: 'draft', from: 'pieces' }); v = await waitTask(t1); assert.strictEqual(v.state.drafted.from, 'pieces');
+    const t1 = await taskId(); await api('/api/chat', { text: 'now from my pieces' }); await readAllFrames(client); await call('studio_reply', { text: 'Drafting the next one.' }); await call('studio_run', { action: 'draft', from: 'pieces' }); v = await waitTask(t1); assert.strictEqual(v.state.drafted.from, 'pieces');
     const t2 = await taskId(); const r = await call('studio_run', { action: 'render', exports: { clips: true } }); assert.strictEqual(r.clips.length, 2);
     v = await waitTask(t2); assert.strictEqual(v.task.status, 'done'); assert.ok(existsSync(join(ROOT, 'jobs', JOB, 'reel-v3.mp4')) || existsSync(join(ROOT, 'jobs', JOB, 'reel-v2.mp4')));
   });

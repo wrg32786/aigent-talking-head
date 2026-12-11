@@ -7,6 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { ROOT, catalog } from '../../kit/studio/core.mjs';
 import { storyboard } from '../../kit/studio/storyboard.mjs';
+import { readAllFrames } from './read-frames.mjs';
 
 export const approveBoard = (url, env) => editBoard(url, env, true);
 export const authorFixtureBoard = (url, env) => editBoard(url, env, false);
@@ -69,12 +70,7 @@ async function editBoard(url, env, render) {
     const message = (await api('/api/state')).state.chat.filter(m => m.role === 'user').at(-1);
     const approval = await call('approve_storyboard',{message:message.id});
     assert.equal(approval.signoff.allReady,true);
-    // a render from an earlier step is read frame by frame before the agent talks (kit/studio/render-review.mjs frameGate)
-    for (let r = await client.callTool({name:'studio_render_frames',arguments:{}}); !r.isError && !r.structuredContent.done && !r.structuredContent.cannot;) {
-      const {output, chunk, sheets} = r.structuredContent;
-      r = await client.callTool({name:'studio_render_frames',arguments:{output:output.split('/').pop(),chunk,saw:sheets.map(x => `frames ${x.frames.join(' to ')}: the fixture reel, every frame looked at`)}});
-      assert.ok(!r.isError, 'studio_render_frames ' + (r.isError ? r.content[0].text : ''));
-    }
+    await readAllFrames(client); // a render from an earlier step is read frame by frame before the agent talks
     await call('studio_reply',{text:'Rendering the approved storyboard.'});
   } finally { await client.close(); }
 }
