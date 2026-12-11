@@ -26,7 +26,9 @@ function save(root, job, d) { const f = fileOf(root, job); mkdirSync(dirname(f),
 // what the person looks at on a card, nothing else (not thumbnails, not wps): a change here changes the card
 export function cardFp(c) {
   const pick = {
-    ...(gated() ? {} : { revision: c.revision, events: c.events, captions: c.captions, cuts: c.cuts }),
+    // the card's own plan, never the board-wide revision: a plan resubmit that changes 2 cards reopens those 2, not all
+    // of them (Will 12-10: 19 sign-offs reopened for a 2-card change)
+    ...(gated() ? {} : { plain: c.plain || null, choices: c.choices || [], placements: c.placements || [], events: c.events, captions: c.captions, cuts: c.cuts }),
     n: c.n, start: r2(c.start), end: r2(c.end), said: c.said || '', cutIn: c.cutIn || null,
     titles: (c.titles || []).map(x => [x.text, r2(x.at), x.entrance || null, ...['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => x[k] != null).map(k => `${k} ${x[k]}`)]),
     graphics: (c.graphics || []).map(x => [x.kind, x.text || null, r2(x.at)]),

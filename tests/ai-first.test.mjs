@@ -105,6 +105,17 @@ test('research nudges, exported stills, advisory findings and current-board appr
   assert.ok(SBR.gateMessage(SBR.summary(root,s.job,prepare().cards)));
 });
 
+test('a plan change reopens only the cards it changed, not every sign-off', t => {
+  mkdirSync(join(C.ROOT,'jobs'),{recursive:true});
+  const dir = mkdtempSync(join(C.ROOT,'jobs','ai-first-signoff-')), job = dir.split(/[\\/]/).pop();
+  t.after(() => rmSync(dir,{recursive:true,force:true}));
+  // prepareBoard gives every card the board-wide revision; a resubmit changes it for all 19 cards when 2 changed (Will 12-10)
+  const card = (n, why, revision) => ({ n, start: n * 2, end: n * 2 + 2, said: 'line ' + n, revision, plain: 'plain ' + n, choices: [{ why }], placements: [], events: [], captions: [], cuts: [] });
+  for (const c of [card(1, 'count', 'r1'), card(2, 'pause', 'r1')]) SBR.setReady(C.ROOT, job, c, true);
+  assert.deepEqual(SBR.status(C.ROOT, job, [card(1, 'count', 'r2'), card(2, 'a longer pause', 'r2')]).map(x => x.ready), [true, false]);
+  assert.deepEqual(SBR.status(C.ROOT, job, [card(1, 'count', 'r3'), card(2, 'pause', 'r3')]).map(x => x.ready), [true, true], 'a revision alone reopens nothing');
+});
+
 test('a failing set of book scores remains available to the editor', t => {
   mkdirSync(join(C.ROOT,'jobs'),{recursive:true});
   const dir = mkdtempSync(join(C.ROOT,'jobs','ai-first-score-'));
