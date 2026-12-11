@@ -147,13 +147,15 @@ try {
     assert.strictEqual(await pg.evaluate(() => document.activeElement.id), 'sbsize', 'a mouse drag leaves the slider focused');
     assert.deepStrictEqual(await pg.evaluate(async () => { document.querySelector('.brow').dataset.mark = '1'; drawnPane.h = ''; await draw(); return [!!document.querySelector('.brow[data-mark]'), document.activeElement.id]; }), [false, 'sbsize'], 'redrawn, the slider focused');
     const n = await pg.$$eval('.brow .fr img', x => x.length); assert.ok(n >= 2, 'frames on the board: ' + n);
-    await pg.hover('.brow .fr >> nth=1'); await pg.click('.brow .fr >> nth=1 >> .big');
-    await pg.waitForSelector('#bigf img'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame 2 of ${n}`));
+    // a frame that has a time and one after it: where moving previews are drawn, frame 2 can be one, and a moving frame has no time to point at
+    const k = await pg.$$eval('.brow .fr', fs => fs.findIndex((f, i) => i < fs.length - 1 && f.querySelector('img[data-pt]'))); assert.ok(k >= 0, 'a frame with a time and one after it');
+    await pg.hover(`.brow .fr >> nth=${k}`); await pg.click(`.brow .fr >> nth=${k} >> .big`);
+    await pg.waitForSelector('#bigf img'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame ${k + 1} of ${n}`));
     assert.ok(await pg.$eval('#bigf .bx', b => b === document.activeElement), 'Close has the focus');
     for (let k = 0; k < 6; k++) { await pg.keyboard.press('Tab'); assert.ok(await pg.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest('#bigf')), 'Tab stays in the viewer'); }
-    await pg.keyboard.press('ArrowRight'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame 3 of ${n}`));
-    await pg.click('#bigf .bp'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame 2 of ${n}`));
-    const pt = await pg.$eval('#bigf img', i => i.dataset.pt); assert.ok(pt, 'the enlarged frame keeps its time');
+    await pg.keyboard.press('ArrowRight'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame ${k + 2} of ${n}`));
+    await pg.click('#bigf .bp'); assert.match(await pg.textContent('#bigf .bh'), new RegExp(`Frame ${k + 1} of ${n}`));
+    const pt = await pg.$eval('#bigf img', i => i.dataset.pt); assert.ok(pt && pt === await pg.$$eval('.brow .fr img', (x, k) => x[k].dataset.pt, k), 'the enlarged frame keeps its time');
     await pg.click('#bigf img'); await pg.waitForSelector('#pt input'); assert.match(await pg.textContent('#pt .what'), /0:/);
     await pg.keyboard.press('Escape'); assert.strictEqual(await pg.locator('#pt').count(), 0); assert.strictEqual(await pg.locator('#bigf').count(), 1, 'Escape closes the point box first');
     await pg.keyboard.press('Escape'); assert.strictEqual(await pg.locator('#bigf').count(), 0);
