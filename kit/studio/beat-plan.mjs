@@ -333,11 +333,12 @@ function wholeOf(s) {
   if (C.copiesStyle(r)) return 'The references guide the cuts, how the words enter, and which titles go behind your head.';
   return style ? `I would use your saved style "${style.title}".` : '';
 }
-// the plan's edits on the words: they take the place of the last plan's. What the agent or the person set apart from a plan stays, and so does a locked card
+// the plan's edits on the words: they take the place of the last plan's. What the agent or the person set apart from a plan stays (the density, the
+// phrases kept together in one caption), and so does a locked card
 function apply(job, P) {
   const dir = join(C.ROOT, 'jobs', job), old = WE.read(dir) || WE.EMPTY(), mine = editsOf(P); mkdirSync(dir, { recursive: true });
   let words = []; try { words = SP.timeline(JSON.parse(readFileSync(join(dir, 'build', 'cut.json'), 'utf8')).segs, join(dir, 'build')); } catch {}
-  const locked = e => { const w = e.at != null ? {start:e.at, end:e.at+1/24} : words.length ? WE.find(words, e.say, e.nth || 1) : null; return !!(w && PINS.lockedIn(dir, w.start, w.end).length); }, next = { ...WE.EMPTY(), ...(old.density ? { density: old.density } : {}) }; let n = 0;
+  const locked = e => { const w = e.at != null ? {start:e.at, end:e.at+1/24} : words.length ? WE.find(words, e.say, e.nth || 1) : null; return !!(w && PINS.lockedIn(dir, w.start, w.end).length); }, next = { ...WE.EMPTY(), ...(old.density ? { density: old.density } : {}), ...(old.together ? { together: old.together } : {}) }; let n = 0;
   for (const k of WE.KINDS) { const keep = old[k].filter(e => !e.plan || locked(e)), add = mine[k].filter(e => !locked(e)); next[k] = WE.merge({ ...WE.EMPTY(), [k]: add }, { ...WE.EMPTY(), [k]: keep })[k]; n += add.length; }
   WE.write(dir, next); return `${n} put on their words; the next draft shows them`;
 }
