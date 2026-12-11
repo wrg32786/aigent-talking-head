@@ -103,6 +103,10 @@ function flashes(jobDir, plan) {
     (cut.inserts || []).forEach((x, i) => { if (!x || x.skip) return; const l = look.inserts[i] || {};
       for (const [c, at] of [[l.cutIn, +x.at], [l.cutOut, +x.at + +x.dur]]) if (c && FLASH_CUTS.includes(c.transition)) out.push({ at: r2(at), n: 1, what: `a ${c.transition} on B-roll at ${r2(at)}s` }); });
     for (const f of caps.flips || []) if (f.mode === 39 && FLASH_SCENE.test(f.scene || '')) out.push({ at: r2(f.start), n: 1, what: `the ${f.scene} scene at ${r2(f.start)}s` });
+    // a title that flickers: one flash a blink (TITLE_BLINKS, frames at 24 a second from its start), counted from its first blink. Which ones
+    // flicker is the look's own decision (look.words.titles, from the full captions.js, as the renderer gets it), one per title in order of start
+    const ts = (caps.flips || []).filter(f => f.mode === R.TITLE_MODE).sort((a, b) => a.start - b.start);
+    look.words.titles.forEach((t, i) => { if (!t.flicker || !ts[i]) return; const at = r2(ts[i].start + R.TITLE_BLINKS[0] / 24); out.push({ at, n: R.TITLE_BLINKS.length, what: `the title "${ts[i].text}" flicker at ${at}s` }); });
   }
   return out.sort((a, b) => a.at - b.at);
 }
