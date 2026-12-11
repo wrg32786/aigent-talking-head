@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import Sounds from '../sfx-plan.cjs';
 import Rules from '../rules.cjs';
 const graphics = JSON.parse(readFileSync(new URL('../graphics.json',import.meta.url))).graphics;
-import { creditOf, iconNames, referenceId, sourceText } from './decision-credit.mjs';
+import { creditOf, sourceKind, sourceText } from './decision-credit.mjs';
 import { consultation } from './consulted.mjs';
 
 // These selections are baked into draft pixels. Media lane and timed effect changes have their own preview signature.
@@ -82,7 +82,7 @@ function creditsFor(event, beat, placements, used) {
   matches.forEach(f => used.add(f));
   return matches.map(f => ({...creditOf(f),id:f.id,say:f.say}));
 }
-const describeCredit = c => 'Skill · '+c.skill+' | '+(referenceId(c.source) ? 'Reference' : iconNames(c.source) ? 'Icon' : 'Library entry')+' · '+sourceText(c.source)+' | Why · '+c.why;
+const describeCredit = c => 'Skill · '+c.skill+' | '+sourceKind(c.source)+' · '+sourceText(c.source)+' | Why · '+c.why;
 function write(file,text) {
   if (existsSync(file) && readFileSync(file,'utf8') === text) return;
   const tmp = file + '.'+process.pid+'.tmp';

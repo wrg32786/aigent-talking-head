@@ -1,0 +1,41 @@
+# HyperFrames: scenes you write in HTML, CSS and GSAP
+
+Read this when a beat wants something you would rather design than pick: a kinetic type card, a chart that builds, a UI mockup, a diagram, a map, a lower third or a callout over the talking head. These are options, not a checklist. Studio designs none of it; the scene is yours.
+
+## What is on offer
+
+[HyperFrames](https://github.com/heygen-com/hyperframes) (HeyGen, Apache-2.0) renders an HTML page to video by seeking a paused GSAP timeline frame by frame, so the same composition renders the same way every time. Anything a web page can draw can be a clip: CSS, SVG, canvas, GSAP, Lottie, Tailwind, web fonts. Studio runs the real `hyperframes` CLI (the version in `kit/hyperframes/pin.json`); it does not copy or rebuild it.
+
+| Tool | What it does |
+| --- | --- |
+| `hyperframes_guide` | The render contract, a blank 1080 x 1920 skeleton, whether the engine is installed here, where renders run, the official skills and docs, your compositions so far. `topic` reads a page of the CLI's own docs (`gsap`, `data-attributes`, `compositions`, `rendering`, `examples`, `troubleshooting`). |
+| `hyperframes_compose` | Writes or replaces one composition for the open video: `name`, the root `html`, optional `files` (sub-compositions under `compositions/`, css or js under `assets/`) and `assets` (copies of local pictures, footage or fonts into `assets/`). Returns homework notes from the contract. They are hints, never a block. |
+| `hyperframes_check` | The engine's own linter (each error has a Fix line). `full: true` runs its whole check in headless Chrome (runtime, layout, motion, contrast). `at: [seconds]` or `frames` writes stills you Read before you render. |
+| `hyperframes_render` | Renders it: `mp4` for a full-frame clip, `webm` or `mov` for a see-through overlay, `gif` for a small loop. `fps`, `quality` (`draft`, `looks`, `delivery`), `start`, `end` and `resolution` (supersampling) are optional. `track` renders it see-through into a motion track and returns a frame layer for `build_scene`. |
+
+The effect library lists the same options as `hyperframes-engine:scene`, `hyperframes-engine:overlay` and `hyperframes-engine:layer`.
+
+## Where it runs
+
+`hyperframes_render` runs on Modal when Studio's cloud is set up (`STUDIO_CLOUD=modal`, `npm run cloud:setup`), in the `hyperframes` stage with Node 22, the pinned CLI and its headless Chrome. Without the cloud it runs on this computer, which needs Node 22.19 or newer and `npm run hyperframes:setup` (the pinned CLI into `kit/hyperframes/runtime`, about 120 MB, plus its Chrome). If Modal fails and the engine is installed here, the render falls back to this computer and says why. `hyperframes_check` and its stills always run on this computer. `HYPERFRAMES_BIN` points Studio at another copy of the CLI. Studio turns off the CLI's usage reports and update checks.
+
+## The contract in short
+
+- The root element carries `data-composition-id`, `data-start="0"`, `data-duration`, `data-width` and `data-height`.
+- Every timed element has `class="clip"`, `data-start` and `data-duration`.
+- One paused GSAP timeline per composition, registered as `window.__timelines["<id>"] = tl`.
+- Nothing random or clocked: no `Date.now()`, unseeded `Math.random()`, timers, fetches or `repeat: -1`.
+- Media and fonts in `assets/`. A see-through overlay leaves `html` and `body` without a background.
+
+The official skills hold the craft and the full contract: [heygen-com/hyperframes/skills](https://github.com/heygen-com/hyperframes/tree/main/skills) (`hyperframes` first, `hyperframes-registry` for ready-made blocks). The docs index is [hyperframes.heygen.com/llms.txt](https://hyperframes.heygen.com/llms.txt).
+
+## Choosing
+
+- Words first: say what the beat means, then decide whether a written scene says it better than footage, a card or a page capture.
+- Size it for the phone: check the stills at the size the clip will have, and keep text inside the title-safe area and off the face.
+- Match the reel: take colors, faces and the grade from the look, not from a template.
+- A draft render is fast for timing; render `looks` or `delivery` for the final.
+
+## Placing and credit
+
+Place an mp4 with `add_broll { file, title, beat, place }`. A see-through webm or mov goes over the picture. A `track` render goes into a scene's `layers`. Every use is credited on the storyboard placement like any other source: `source: "hyperframes:<name>"` (several: `hyperframes:hook,outro`). The card shows it as `HyperFrames: <name>`, and homework asks you to look at its stills with `hyperframes_check` before you settle on it.

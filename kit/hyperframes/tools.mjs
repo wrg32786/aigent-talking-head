@@ -1,0 +1,88 @@
+// The plugged-in AI's HyperFrames tools: read the contract, write a composition, check it, render it (Modal or here).
+// In:  where the open video keeps its compositions (root()), given by kit/mcp.mjs
+// Out: tool definitions for kit/mcp.mjs; each result says how to place the clip and how to credit it on the storyboard
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { check, cli, compose, list, render, snapshot, toFrames } from './engine.mjs';
+
+const require = createRequire(import.meta.url), H = require('./index.cjs'), E = require('../motion/engine.cjs');
+const TOPICS = ['data-attributes', 'gsap', 'compositions', 'rendering', 'examples', 'troubleshooting'];
+const SKILLS = 'https://github.com/heygen-com/hyperframes/tree/main/skills';
+export const CONTRACT = [
+  'The root element carries data-composition-id, data-start="0", data-duration (the clip length in seconds), data-width and data-height (1080 x 1920 for a 9:16 reel).',
+  'Every timed element has class="clip", data-start and data-duration, and shows over [start, start + duration).',
+  'Each composition builds one paused GSAP timeline and registers it after its tweens: window.__timelines["<data-composition-id>"] = tl.',
+  'Deterministic only: no Date.now(), unseeded Math.random(), timers, network fetches or repeat: -1. Every frame is a function of timeline time.',
+  'Never tween display or visibility on a .clip (animate a child); animate transforms, not left, top, width or height.',
+  'Media and fonts live in assets/ (paths without a leading /); a font other than the bundled ones needs @font-face to a file there.',
+  'A sub-composition goes in compositions/<name>.html inside <template>, mounted from index.html with data-composition-src.',
+  'For a see-through overlay leave html and body without a background and render webm or mov; an mp4 has no see-through, so give it a background color or the page shows white.',
+];
+export const SKELETON = `<!doctype html>
+<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=1080, height=1920" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>html,body{margin:0;width:1080px;height:1920px;overflow:hidden}</style></head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <!-- your timed elements: class="clip" data-start="..." data-duration="..." -->
+</div>
+<script>
+  window.__timelines = window.__timelines || {};
+  const tl = gsap.timeline({ paused: true });
+  // your tweens on tl
+  window.__timelines["main"] = tl;
+</script>
+</body></html>`;
+const where = { type: 'string', enum: ['auto', 'modal', 'remote', 'local'], description: 'auto (default) renders on Modal when Studio\'s cloud is set up, else on this computer; modal or local insist.' };
+
+export function tools({ root }) {
+  return [
+    { name: 'hyperframes_guide', description: 'HyperFrames (HeyGen, Apache-2.0): write a motion scene, B-roll card or overlay as HTML, CSS and GSAP, and the real hyperframes engine renders it frame by frame to video. Returns the render contract, a blank skeleton, whether the engine is installed here and on which machine renders run, the official skills and docs, your compositions so far and how to credit one. topic reads one page of the CLI\'s own docs (' + TOPICS.join(', ') + '). Studio designs nothing: the scene is yours.',
+      inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: TOPICS } }, additionalProperties: false },
+      direct: async a => {
+        const engine = H.status();
+        const out = { engine: { installed: engine.installed, pinned: H.PIN.version, from: engine.from || null, fix: engine.fix },
+          renders: 'hyperframes_render runs on Modal when Studio\'s cloud is set up (STUDIO_CLOUD=modal, npm run cloud:setup), else on this computer when the engine is installed. hyperframes_check and its stills run on this computer.',
+          contract: CONTRACT, skeleton: SKELETON, formats: Object.fromEntries(Object.entries(H.FORMATS).map(([k, v]) => [k, v.use])),
+          skills: SKILLS + ' (the hyperframes skill holds the contract and the work loop; hyperframes-registry has ready-made blocks; read them for craft, Studio does not copy them)',
+          docs: 'https://hyperframes.heygen.com/llms.txt', compositions: list(root()),
+          credit: 'Credit a placed clip on the storyboard with source "hyperframes:<name>" (shown as "HyperFrames: <name>").' };
+        if (a.topic) {
+          if (!engine.installed) out.topic = { topic: a.topic, error: engine.fix };
+          else { const r = await cli(['docs', a.topic], { timeout: 30e3 }); out.topic = { topic: a.topic, text: (r.stdout || r.stderr).slice(0, 12000) }; }
+        }
+        return out;
+      } },
+    { name: 'hyperframes_compose', description: 'Write or replace one HyperFrames composition for the open video: name, the root HTML (index.html), optional files (sub-compositions under compositions/, css or js under assets/) and assets (copies of local media into assets/). Returns its folder and homework notes from the render contract (hints, never a block). Then hyperframes_check, then hyperframes_render.',
+      inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Lower case letters, digits and dashes, such as "offer-intro". The same name replaces it.' },
+        html: { type: 'string', description: 'The root composition, a whole HTML page (see hyperframes_guide skeleton).' },
+        files: { type: 'array', maxItems: 40, items: { type: 'object', properties: { path: { type: 'string' }, text: { type: 'string' } }, required: ['path', 'text'], additionalProperties: false } },
+        assets: { type: 'array', maxItems: 40, items: { type: 'object', properties: { from: { type: 'string', description: 'A file on this computer.' }, to: { type: 'string', description: 'Where it goes, such as assets/logo.png.' } }, required: ['from', 'to'], additionalProperties: false } } },
+        required: ['name', 'html'], additionalProperties: false },
+      direct: a => ({ ...compose(root(), a), next: 'Run hyperframes_check (add at: [seconds] for stills to Read), then hyperframes_render.' }) },
+    { name: 'hyperframes_check', description: 'Check a HyperFrames composition with the engine\'s own linter (errors carry a Fix line). full runs the engine\'s whole check in headless Chrome (runtime, layout, motion and contrast). at (seconds) or frames writes stills to Read before you render. Runs on this computer and needs the engine installed (hyperframes_guide says how).',
+      inputSchema: { type: 'object', properties: { name: { type: 'string' }, full: { type: 'boolean' }, at: { type: 'array', items: { type: 'number', minimum: 0 }, maxItems: 24 }, frames: { type: 'integer', minimum: 1, maximum: 24 } }, required: ['name'], additionalProperties: false },
+      direct: async a => {
+        const out = { result: await check(root(), a.name, { full: a.full }) };
+        if (a.at?.length || a.frames) out.stills = await snapshot(root(), a.name, { at: a.at, frames: a.frames });
+        return out;
+      } },
+    { name: 'hyperframes_render', description: 'Render a HyperFrames composition to video with the real engine: mp4 for a full-frame B-roll clip or motion scene, webm or mov for a see-through overlay, gif for a small loop. Size comes from the composition (resolution supersamples it); fps, quality (draft, looks, delivery), start and end are optional. Renders on Modal when Studio\'s cloud is set up, else on this computer. Place the file with add_broll { file, title, beat, place } or as an overlay; track renders it see-through into a motion track as a frame layer instead and returns the layer for build_scene. Credit the placement with source "hyperframes:<name>".',
+      inputSchema: { type: 'object', properties: { name: { type: 'string' }, format: { type: 'string', enum: Object.keys(H.FORMATS) }, fps: { type: 'number', minimum: 1, maximum: 120 },
+        quality: { type: 'string', enum: H.QUALITY }, resolution: { type: 'string', enum: H.RESOLUTIONS }, start: { type: 'number', minimum: 0 }, end: { type: 'number', exclusiveMinimum: 0 }, where,
+        track: { type: 'string', description: 'A motion track (motion_new_track): render see-through into its frames/<name>/ for a scene layer.' } }, required: ['name'], additionalProperties: false },
+      direct: async a => {
+        if (a.track) {
+          const t = E.load(a.track);
+          if (!t) throw new Error('No motion track called "' + a.track + '" (motion_new_track starts one).');
+          const done = await render(root(), a.name, { ...a, format: 'mov' }, { where: a.where });
+          const meta = await toFrames(done.file, join(E.trackDir(t.name), 'frames', a.name), { fps: a.fps });
+          return { ...done, layer: { kind: 'frames', name: a.name, count: meta.count, fps: meta.fps, x: 0, y: 0, w: meta.w, h: meta.h, at: 0 },
+            next: 'Add layer to a scene\'s layers in build_scene, then credit the placement with source "' + done.source + '".' };
+        }
+        const done = await render(root(), a.name, a, { where: a.where });
+        return { ...done, next: done.alpha ? 'A see-through overlay: place it over the picture, then credit the placement with source "' + done.source + '".'
+          : 'Place it with add_broll { file, title, beat, place }, then credit the B-roll placement with source "' + done.source + '".' };
+      } },
+  ];
+}

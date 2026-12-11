@@ -73,6 +73,8 @@ looks/local/
 
 # motion: MotionForge runtime (npm run motion:mf-setup) and stray page files
 kit/motion/mf-runtime/
+# HyperFrames CLI (npm run hyperframes:setup)
+kit/hyperframes/runtime/
 kit/motion/.motion-page-*.html
 
 # the trained eye build: downloaded reels, frames and logs stay on the computer
