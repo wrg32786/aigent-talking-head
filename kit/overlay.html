@@ -172,7 +172,7 @@ function logoPlate(dt,c){const o=c?.[4]||{},im=o.logo?gimg(o.logo):SK;if(!im?.na
 // common kinetic-type recipes such as nexu-io/motion-anything (Apache-2.0, reference only; see THIRD_PARTY.md).
 const elastic=x=>x<=0?0:x>=1?1:Math.pow(2,-10*x)*Math.sin((x*10-.75)*2.094)+1;const overshoot=(x,o)=>Entrance.over(cl(x)); // Higgsfield's overshoot (0.22, 1.22, 0.36, 1) for every entrance that had a bounce of its own (kit/entrance.cjs)
 function titleSolo(c,t){const dt=t-c[0],txt=!titleFull(c)?String(c[2]).split(/[\s|]+/).filter(Boolean)[0]||'':c[2],lines=txt.split('|'),o=c[4],col=o.color||(o.accent===false?IV:CY),fs0=fit(lines,G,o.size||230,960),lh=fs0*.95,y0=(o.y||TY)-(lines.length-1)/2*lh,E=.45,p=cl(dt/E);
- if(c.flick&&dt<.55){const fr=Math.floor(dt*24);if([2,4,5,9,11].includes(fr))return}
+ if(c.flick&&dt<.55){const fr=Math.floor(dt*24);if([9,11].includes(fr))return}
  const ex=c[1]>90?1:cl((c[1]-t)/.08);ctx.save();ctx.globalAlpha*=ex;ctx.translate(0,riseOff(c,dt));ctx.font=fnt(G,fs0);ctx.letterSpacing=(TRK*fs0)+'px';ctx.textAlign='center';ctx.textBaseline='middle';{const w=Math.max(...lines.map(l=>ctx.measureText(l).width))/2;if(!FLAT)scrim([540-w,y0-lh/2,540+w,y0+(lines.length-.5)*lh],col,cl(dt/.2))}ctx.fillStyle=col;
  const line=(l,li,fn)=>{const y=y0+li*lh;ctx.save();fn(y,li);letters(TOUT,fs0,l,0,0);ctx.restore()};
  const e=c.entr;
@@ -373,7 +373,7 @@ function dimDraw(t,layer){if(layer==='panels'||cardAt(t)||cardOn(t)||zoneAt(t)==
   a=Math.max(a,dv*cl((t-c[0])/.18)*(c[1]>90?1:cl((c[1]-t)/.14)))}
  if(a>0){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle=`rgba(0,0,0,${a.toFixed(3)})`;ctx.fillRect(0,0,1080,1920);ctx.restore()}}
 window.__glow=()=>({glow:GLOWV,dim:DIMV});
-function title(c,t,part='all'){const o=c[4];if(o.lockup===false&&!c.ph)return part==='partner'?null:titleSolo(c,t);const dt=t-c[0];if(c.flick&&dt<.55){const fr=Math.floor(dt*24);if([2,4,5,9,11].includes(fr))return}
+function title(c,t,part='all'){const o=c[4];if(o.lockup===false&&!c.ph)return part==='partner'?null:titleSolo(c,t);const dt=t-c[0];if(c.flick&&dt<.55){const fr=Math.floor(dt*24);if([9,11].includes(fr))return}
  if(c.ph)return phrase(c,t,part);
  let ws=c[2].replace(/\|/g,' ').split(/\s+/).filter(Boolean).map(w=>[0,0,w]),oo=o;
  if(!titleFull(c)&&ws.length){ws=[ws[heroOf(ws,o)[0]]];oo={...o,hero:[0]}} // one-word style with no partner line: the key word alone

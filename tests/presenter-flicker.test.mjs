@@ -9,7 +9,7 @@
 import nodeTest from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,6 +59,21 @@ print(json.dumps(out))`;
   assert.deepEqual(Object.fromEntries(Object.entries(got).map(([j, [a]]) => [j, a])), { '-1': person, 0: plate, 1: negative, 2: plate, 3: negative, 4: person, 5: person },
     'the frame before, then gone, negative, gone, negative, then the person again');
   assert.ok(Object.values(got).every(([, b]) => b.join() === grey.join()), 'the room never changes');
+});
+
+nodeTest('a flickering title counts too: two blinks from its first blink, so a title and a presenter flicker in one second are refused (Titus 12-11)', t => {
+  const R = createRequire(import.meta.url)('../kit/rules.cjs');
+  assert.deepEqual(R.TITLE_BLINKS, [9, 11], 'the title hides on frames 9 and 11 of its first half second at 24 a second: two blinks');
+  const overlay = readFileSync(join(ROOT, 'kit', 'overlay.html'), 'utf8'), drawn = [...overlay.matchAll(/c\.flick&&dt<\.55\)\{const fr=Math\.floor\(dt\*24\);if\((\[[\d,]+\])\.includes\(fr\)\)return\}/g)].map(m => JSON.parse(m[1]));
+  assert.deepEqual(drawn, [R.TITLE_BLINKS, R.TITLE_BLINKS], 'the overlay draws the blinks the rule counts (titleSolo and title)');
+  const job = mkdtempSync(join(tmpdir(), 'title-flicker-flash-')); t.after(() => rmSync(job, { recursive: true, force: true }));
+  const build = join(job, 'build'); mkdirSync(build, { recursive: true });
+  writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 9 }] }));
+  writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 1, end: 2.5, mode: R.TITLE_MODE, text: 'If you run a', flicker: true }, { start: 5, end: 6, mode: R.TITLE_MODE, text: 'middle' }, { start: 8, end: 8.9, mode: R.TITLE_MODE, text: 'the end' }] }) + ';\n');
+  const at = start => ({ effects: [{ id: 'presenter-flicker', start, end: start + 0.2 }] });
+  assert.deepEqual(FX.flashes(job, at(1.5)).filter(x => /title/.test(x.what)).map(x => [x.at, x.n]), [[1.38, 2], [8.38, 2]], 'the first and the last title (it flickers by default), each at its first blink (start + 9/24 s), two blinks; the middle one never');
+  assert.throws(() => FX.write(job, at(1.5)), /4 flashes within one second \(the title "If you run a" flicker at 1\.38s \(2\), presenter-flicker at 1\.5s \(2\)\)/);
+  assert.equal(FX.tooManyFlashes(job, at(2.5)), null, 'more than a second after the first blink: two and two');
 });
 
 nodeTest('three flashes a second at most across every effect: the flicker (two), a white or black dip cut, a flash scene (Titus 12-11: the ads are public)', t => {

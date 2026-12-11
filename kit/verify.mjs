@@ -104,8 +104,8 @@ const pts = [];
 const titles = R.resolveTitles(CAP);
 for (const t of titles) {
   const end = Math.min(t.end, TL.total - 0.05);
-  // mid-entrance: the first frame 0.12 s or more in that is not a flicker blackout (frames 2,4,5,9,11 of a flicker title)
-  let fi = Math.ceil((t.start + 0.12) * FPS); while (t.flicker && [2, 4, 5, 9, 11].includes(Math.floor((fi / FPS - t.start) * 24 + 1e-6))) fi++;
+  // mid-entrance: the first frame 0.12 s or more in that is not a flicker blackout (kit/rules.cjs TITLE_BLINKS of a flicker title)
+  let fi = Math.ceil((t.start + 0.12) * FPS); while (t.flicker && R.TITLE_BLINKS.includes(Math.floor((fi / FPS - t.start) * 24 + 1e-6))) fi++;
   pts.push([fi / FPS, `${t.role} title mid ${t.entrance}`]);
   pts.push([Math.min(end - 0.04, t.start + R.TITLE_ENTER + 0.2), `${t.role} title settled`]);
 }

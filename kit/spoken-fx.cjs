@@ -103,6 +103,9 @@ function flashes(jobDir, plan) {
     (cut.inserts || []).forEach((x, i) => { if (!x || x.skip) return; const l = look.inserts[i] || {};
       for (const [c, at] of [[l.cutIn, +x.at], [l.cutOut, +x.at + +x.dur]]) if (c && FLASH_CUTS.includes(c.transition)) out.push({ at: r2(at), n: 1, what: `a ${c.transition} on B-roll at ${r2(at)}s` }); });
     for (const f of caps.flips || []) if (f.mode === 39 && FLASH_SCENE.test(f.scene || '')) out.push({ at: r2(f.start), n: 1, what: `the ${f.scene} scene at ${r2(f.start)}s` });
+    // a title that flickers (kit/rules.cjs resolveTitles decides which): one flash a blink (TITLE_BLINKS, frames at 24 a second from its start),
+    // counted from its first blink
+    for (const t of R.resolveTitles(caps, cut)) if (t.flicker) { const at = r2(t.start + R.TITLE_BLINKS[0] / 24); out.push({ at, n: R.TITLE_BLINKS.length, what: `the title "${t.text}" flicker at ${at}s` }); }
   }
   return out.sort((a, b) => a.at - b.at);
 }
