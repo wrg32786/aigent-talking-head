@@ -60,6 +60,15 @@ def glass_widgets_v2(c, e):"""),
     # pastel-word: the face guard erased half the card (and its Follow button) when the speaker leans in; "card_guard": "off" keeps it whole
     ("""place(c, shadowed(card_, 18, 8, 90), W / 2, cy, sq, 0, al * clamp((c.lt - 0.15) / 0.12), guard=True)""",
      """place(c, shadowed(card_, 18, 8, 90), W / 2, cy, sq, 0, al * clamp((c.lt - 0.15) / 0.12), guard=str(e.o.get('card_guard', 'on')) != 'off')"""),
+    # pause-point: the arrow always ended right of the face, so with the speaker right of centre the label sat over the
+    # head and the arrow pointed at the wall (Will, 2026-12-10). A label left of the face ("label_x" under the face's x)
+    # now mirrors the arrow: it starts on the label's near side and ends at the left of the face.
+    ("""pts = arrow_pts(tx - c.W * 0.05, ty + c.W * 0.06, c.fx + c.fw * 0.75, c.fy - c.fw * 0.35, 0.3)""",
+     """_sd = -1 if tx < c.fx else 1; pts = arrow_pts(tx - _sd * c.W * 0.05, ty + c.W * 0.06, c.fx + _sd * c.fw * 0.75, c.fy - c.fw * 0.35, 0.3 * _sd)"""),
+    # led-sign: the sign took 0.9 s to spell itself whatever its length, so on a 1 s slot the word was whole only while
+    # it faded. "type": 0.4 spells it in 0.4 of that time.
+    ("""sweep = clamp((c.lt - 0.15) / 0.75) * (cols + 4)""",
+     """_ty = float(e.o.get('type', 1)); sweep = clamp((c.lt - 0.15 * _ty) / (0.75 * _ty)) * (cols + 4)"""),
     # rabbit-hole: the person mask faded with the tunnel, so for the first 0.4 s and last 0.3 s the tunnelled copies
     # ghosted across the speaker's face. Keep the speaker fully in front; the tunnel still fades in and out behind.
     ("""m = c.m[..., None] * k  # you stay in front while the room tunnels behind you""",
