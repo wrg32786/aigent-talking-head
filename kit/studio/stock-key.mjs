@@ -16,8 +16,8 @@ export function set(deps = {}) { return IDS.filter(id => has(id, deps)); }
 export function hasStock(deps = {}) { return set(deps).length > 0; }
 
 // what the person and the agent are told when no stock key is set. Never includes a key value.
-export const WARNING = 'No stock footage key is set, so Studio can only use lower-quality public-domain clips, often 720p park-service films. A free Pexels key at https://www.pexels.com/api/ lets it find sharper clips. Add the key in Studio Settings under API keys and providers, then press Test key. It stays on this computer. Do not paste the key in chat.';
-export const SETUP = 'A free Pexels key lets Studio find sharp stock clips. Without it, it can only use lower-quality public-domain videos, often 720p. Open https://www.pexels.com/api/, get a free key, paste it in Studio Settings under API keys and providers on the Pexels row, then press Test key. Do not paste the key in this chat. Pixabay is optional, on the same Settings page.';
+export const WARNING = 'No stock footage key is set, so Studio can only use lower-quality public-domain clips, often 720p park-service films. A free Pexels key at https://www.pexels.com/api/ lets it find sharper clips. Add the key in Studio: press Connectors at the top of the chat page, paste it on the Pexels entry, press Connect, then Test. It stays on this computer. Do not paste the key in chat.';
+export const SETUP = 'A free Pexels key lets Studio find sharp stock clips. Without it, it can only use lower-quality public-domain videos, often 720p. Open https://www.pexels.com/api/, get a free key, press Connectors at the top of the Studio chat page, paste it on the Pexels entry, press Connect, then Test. Do not paste the key in this chat. Pixabay is optional, in the same Connectors list.';
 
 export function warning(deps = {}) { return hasStock(deps) ? null : WARNING; }
 export function setup(deps = {}) { return hasStock(deps) ? null : SETUP; }

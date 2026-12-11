@@ -4,24 +4,26 @@
  * axes: plinth/hanken/teal · posture: restrained · contrast: pass (light theme, measured: text 6.06:1 or more, badges 13.3:1) · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the marks are letters, not the services' logos (none licensed to ship); kept plain on purpose */
 /* Hallmark · waive 26b · every button here is an Astryx Button (Keys.jsx imports @astryxdesign/core/Button), which draws its own pressed and disabled states · the drawer adds no control of its own */
-/* Connectors drawer (Keys.jsx): an entry is mark, name and line, state; then its one button row */
+/* Connectors (Keys.jsx): an entry is mark, name and line, state; then its one button row. Entry rules are not under #keys:
+   the Post step shows the same entries for Buffer, Cloudinary and R2 (Post.jsx) */
 #keys legend { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted-foreground); }
-#keys .conn .kr-h { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: start; gap: 12px; }
-#keys .conn-mark { display: inline-grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: var(--radius-sm); background: var(--card-2); color: var(--foreground); font-weight: 700; font-size: 15px; }
-#keys .conn-mark svg { inline-size: 16px; block-size: 16px; }
-#keys .conn-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: break-word; }
-#keys .conn-t .fine { margin: 0; }
-#keys .conn .kr-st { flex-direction: column; align-items: flex-end; gap: 4px; text-align: end; }
-#keys .conn-from { margin: 0; white-space: nowrap; }
-#keys .conn[data-state="warn"] { border-color: color-mix(in srgb, var(--warning) 45%, var(--border)); }
-#keys .conn .kr-in, #keys .conn .kr-act, #keys .conn > p { margin-inline-start: 44px; }
-#keys .conn code { font-size: 13px; overflow-wrap: anywhere; }
-#keys fieldset { min-inline-size: 0; }   /* a fieldset is min-content wide by default: the Vault folder row pushed the drawer sideways at 320 */
+.conn .kr-h { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+.conn-mark { display: inline-grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: var(--radius-sm); background: var(--card-2); color: var(--foreground); font-weight: 700; font-size: 15px; }
+.conn-mark svg { inline-size: 16px; block-size: 16px; }
+.conn-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: break-word; }
+.conn-t .fine { margin: 0; }
+.conn .kr-st { flex-direction: column; align-items: flex-end; gap: 4px; text-align: end; }
+.conn-from { margin: 0; white-space: nowrap; }
+.conn[data-state="warn"] { border-color: color-mix(in srgb, var(--warning) 45%, var(--border)); }
+.conn .kr-in, .conn .kr-act, .conn > p { margin-inline-start: 44px; }
+.conn code { font-size: 13px; overflow-wrap: anywhere; }
+#keys fieldset { min-inline-size: 0; }
+#broll-sources .src-list li .fine, #keys-where { min-width: 0; overflow-wrap: anywhere; }   /* a folder path is one long string (the Library row: 318 px against 289 at 320; the key file under a moved STUDIO_DIR) */   /* a fieldset is min-content wide by default: the Vault folder row pushed the drawer sideways at 320 */
 @media (max-width: 480px) {
-  #keys .conn :is(.kr-in, .kr-act) > :is(a, button) { min-block-size: 44px; }   /* a finger-sized target on a phone */
-  #keys .conn .kr-act a { display: inline-flex; align-items: center; }
-  #keys .conn .kr-h { grid-template-columns: 32px minmax(0, 1fr); }
-  #keys .conn .kr-st { grid-column: 2; flex-direction: row; align-items: center; flex-wrap: wrap; text-align: start; }
-  #keys .conn .kr-in, #keys .conn .kr-act, #keys .conn > p { margin-inline-start: 0; }
+  .conn :is(.kr-in, .kr-act) > :is(a, button, input) { min-block-size: 44px; }   /* a finger-sized target on a phone */
+  .conn .kr-act a { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 44px; }
+  .conn .kr-h { grid-template-columns: 32px minmax(0, 1fr); }
+  .conn .kr-st { grid-column: 2; flex-direction: row; align-items: center; flex-wrap: wrap; text-align: start; }
+  .conn .kr-in, .conn .kr-act, .conn > p { margin-inline-start: 0; }
 }
-#keys .conn :is(a, button, input):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }   /* instant, the shell's ring (studio.css) */
+.conn :is(a, button, input):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }   /* instant, the shell's ring (studio.css) */

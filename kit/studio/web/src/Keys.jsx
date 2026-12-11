@@ -1,10 +1,11 @@
 // Connectors (More, Connectors; Settings links here): one list of everything Studio can connect, in the shape people
 // know from Claude's and ChatGPT's connectors. Each entry: its mark, its name, one line on what Studio does with it,
-// its state (Connected, Not connected, Needs attention after a failed test) and one button (Connect, then Test).
+// its state (Not connected; Key saved until a Test passes; Connected after one; Needs attention after a failed test) and
+// one button (Connect, then Test).
 // A key is pasted once into a password box and saved on this computer; the page never gets a character of it back.
 // Your agent's own connectors (Higgsfield's MCP server) are set up in the agent, so that entry gives the command.
 // Below: which b-roll sources are on, Allow generating (off by default) with models, and the Vault.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Drawer } from '@astryxdesign/core/Drawer';
 import { Button } from '@astryxdesign/core/Button';
 import { Badge } from '@astryxdesign/core/Badge';
@@ -17,7 +18,7 @@ import './connectors.css';
 // the server takes key changes and tests only with this header, from Studio's own origin (kit/studio/server.mjs)
 const PAGE = { 'x-studio-page': '1' };
 const GROUPS = [['stock', 'Stock footage, free'], ['generate', 'Generate, paid on your account'], ['video', 'Presenter video, paid on your account'], ['text', 'Text'], ['post', 'Posting: your Buffer and video host']];
-const STATE = { on: ['Connected', 'success'], off: ['Not connected', 'neutral'], warn: ['Needs attention', 'warning'] };
+const STATE = { on: ['Connected', 'success'], saved: ['Key saved', 'neutral'], off: ['Not connected', 'neutral'], warn: ['Needs attention', 'warning'] };
 // Higgsfield's own MCP server (higgsfield.ai/mcp, read 2026-12-10): no key, you sign in with your Higgsfield account in your agent
 const HF_MCP = 'claude mcp add --transport http higgsfield https://mcp.higgsfield.ai/mcp';
 
@@ -29,18 +30,19 @@ function Head({ id, mark, name, line, children }) {
 
 export function KeyRow({ k, setKeys }) {
   const [v, setV] = useState(''), [v2, setV2] = useState(''), [busy, setBusy] = useState(''), [res, setRes] = useState(null), [swap, setSwap] = useState(false);
+  const gen = useRef(0);   // bumped by a save or a remove: a Test that finishes after either is about the old key and is dropped
   const env = k.from && k.from.startsWith('env');
   const save = async () => {
-    setBusy('save'); setRes(null);
-    try { const j = await api('/api/keys', { id: k.id, value: k.pair ? { id: v.trim(), secret: v2.trim() } : v.trim() }, undefined, false, PAGE); setKeys(j); setV(''); setV2(''); setSwap(false); toast(`${k.name} connected. The key is saved on this computer`, true); } catch {} setBusy('');
+    setBusy('save'); setRes(null); gen.current++;
+    try { const j = await api('/api/keys', { id: k.id, value: k.pair ? { id: v.trim(), secret: v2.trim() } : v.trim() }, undefined, false, PAGE); setKeys(j); setV(''); setV2(''); setSwap(false); toast(`${k.name} key saved. Press Test to check it.`, true); } catch {} setBusy('');
   };
-  const test = async () => { setBusy('test'); setRes(null); try { const j = await api('/api/keys/test', { id: k.id }, undefined, false, PAGE); setRes(j); setKeys(j); } catch {} setBusy(''); };
-  const remove = async () => { setBusy('rm'); try { setKeys(await api('/api/keys', { id: k.id, remove: true }, undefined, false, PAGE)); setRes(null); setSwap(false); } catch {} setBusy(''); };
+  const test = async () => { const g = gen.current; setBusy('test'); setRes(null); try { const j = await api('/api/keys/test', { id: k.id }, undefined, false, PAGE); if (g === gen.current) { setRes(j); setKeys(j); } } catch {} setBusy(''); };
+  const remove = async () => { setBusy('rm'); gen.current++; try { setKeys(await api('/api/keys', { id: k.id, remove: true }, undefined, false, PAGE)); setRes(null); setSwap(false); } catch {} setBusy(''); };
   const tested = res || (k.tested && { ok: k.tested.ok });
-  const st = !k.set ? 'off' : tested && tested.ok === false ? 'warn' : 'on', field = !env && (!k.set || swap);
+  const st = !k.set ? 'off' : tested && tested.ok === false ? 'warn' : tested && tested.ok === true ? 'on' : 'saved', field = !env && (!k.set || swap);
   return <li className="key-row conn" data-id={k.id} data-state={st}>
     <Head id={k.id} mark={k.name[0]} name={k.name} line={k.for}>
-      <Badge label={STATE[st][0]} variant={STATE[st][1]} />{tested && tested.ok === true && <Badge label="Works" variant="cyan" />}
+      <Badge label={STATE[st][0]} variant={STATE[st][1]} />
       {k.set && <small className="fine conn-from">{env ? `From ${k.from.slice(4)}` : 'Saved on this computer'}</small>}
     </Head>
     {field && <div className="kr-in">
@@ -72,7 +74,7 @@ function AgentGroup({ V, openConnect, close }) {
       <div className="kr-act"><Button id="conn-agent-open" size="sm" variant={on ? 'secondary' : 'primary'} label={on ? 'Details' : 'Connect'} onClick={() => { close(); openConnect(); }} /></div>
     </li>
     <li className="key-row conn" data-id="higgsfield-mcp" data-state="agent">
-      <Head id="higgsfield-mcp" mark="H" name="Higgsfield in your agent" line="Higgsfield's own MCP server. No key: you sign in with your Higgsfield account in your agent, and generations use its credits">
+      <Head id="higgsfield-mcp" mark="H" name="Higgsfield in your agent" line="Higgsfield's own connection for your agent. No key: you sign in with your Higgsfield account in your agent, and generations use its credits">
         <Badge label="Set up in your agent" variant="neutral" /></Head>
       <div className="kr-act"><Button id="conn-hf-mcp-copy" size="sm" variant="secondary" label="Copy the command" onClick={() => copyText(HF_MCP, 'Copied. Run it in your terminal, then sign in from /mcp')} />
         <a href="https://higgsfield.ai/mcp" target="_blank" rel="noreferrer" className="fine">Docs</a></div>

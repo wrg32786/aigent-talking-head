@@ -14,13 +14,14 @@ const SU = await import('../kit/setup.mjs');
 
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok ' + name); };
 
-t('with no key, warning and setup are set and name Pexels, 720p, Settings and Test key', () => {
+t('with no key, warning and setup are set and name Pexels, 720p, Connectors, Connect and Test', () => {
   const ntc = SK.notice({ keyOf: () => null });
   assert.deepStrictEqual(ntc.set, []);
   assert.match(ntc.warning, /720p/);
   assert.match(ntc.warning, /pexels\.com\/api/);
-  assert.match(ntc.warning, /Settings/);
-  assert.match(ntc.warning, /Test key/);
+  assert.match(ntc.warning, /Connectors at the top of the chat page/);
+  assert.match(ntc.warning, /press Connect, then Test/);
+  assert.doesNotMatch(ntc.warning + ntc.setup, /API keys and providers|Test key|Settings/);
   assert.match(ntc.warning, /Do not paste the key in chat/);
   assert.match(ntc.setup, /Pixabay is optional/);
   assert.ok(!SK.hasStock({ keyOf: () => null }));

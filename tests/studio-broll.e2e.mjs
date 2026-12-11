@@ -3,7 +3,9 @@ import {approveBoard} from './fixtures/approve-board.mjs';
 // (no real keys, no network):
 // - the lane: beats from a draft (tests/fixtures/fake-reel.mjs), upload onto a beat, full cutaway, split top panel and
 //   picture in picture, timing, clear
-// - Connectors: connect a key (the page never shows it again), Test key, sources turn on, Allow generating
+// - Connectors: connect a key (the page never shows it again): Key saved until Test passes, then Connected; sources turn on,
+//   Allow generating; the chat page's Connectors button opens it; at 320 and 390 px every field and link is 44 px and nothing
+//   scrolls sideways; an entry outside the drawer (the Post step shows them) keeps its layout
 // - stock: search the mock Pexels, credit and link shown, Use puts it on the beat
 // - Make: a counter card rendered with headless Chrome
 // - ideas: the agent's idea waits for Approve
@@ -133,9 +135,10 @@ try {
     await pg.waitForSelector('#keys .key-row[data-id="pexels"]');
     assert.ok(/Not connected/.test(await pg.textContent('#key-status-pexels')));
     await pg.fill('#key-in-pexels', PEX); await pg.click('#key-save-pexels');
-    await pg.waitForFunction(() => /Connected.*Saved on this computer/s.test(document.querySelector('#key-status-pexels').textContent));
+    await pg.waitForFunction(() => /Key saved.*Saved on this computer/s.test(document.querySelector('#key-status-pexels').textContent));
+    assert.ok(!/Connected/.test(await pg.textContent('#key-status-pexels')), 'a key nobody has tested is not Connected');
     assert.strictEqual(await pg.locator('#key-in-pexels').count(), 0, 'the key field closes once connected'); assert.ok(!(await pg.content()).includes(PEX), 'the key is not in the page');
-    await pg.click('#key-test-pexels'); await pg.waitForFunction(() => /Works/.test(document.querySelector('#key-status-pexels').textContent));
+    await pg.click('#key-test-pexels'); await pg.waitForFunction(() => /Connected/.test(document.querySelector('#key-status-pexels').textContent));
     assert.ok(/accepted the key/.test(await pg.textContent('#key-res-pexels')));
     assert.ok(await pg.$('#broll-sources li[data-id="pexels"].on'));
     await shot(pg, '#keys .sheet-b', 'broll-keys.png');
@@ -221,6 +224,23 @@ try {
     // the step itself fits (the top bar's own pills depend on what this computer has installed)
     const over = await pg.evaluate(() => [...document.querySelectorAll('#s-broll *')].filter(e => !e.closest('#broll-lane')).map(e => e.getBoundingClientRect().right).reduce((a, b) => Math.max(a, b), 0) - innerWidth); assert.ok(over <= 1, 'no sideways scroll: ' + over);
     await shot(pg, '#s-broll', 'broll-phone.png');
+  });
+  await t('Connectors: one press from the chat page; 44 px targets and no sideways scroll at 320 and 390; an entry outside the drawer keeps its layout', async () => {
+    await pg.setViewportSize({ width: 1280, height: 860 }); await pg.goto(url + '/', { waitUntil: 'domcontentloaded' });
+    await pg.click('#open-connectors'); await pg.waitForSelector('#keys .key-row[data-id="pixabay"]');
+    assert.ok(!/MCP server/.test(await pg.textContent('#keys')), 'a developer word in the Higgsfield entry');
+    for (const width of [320, 390]) {
+      await pg.setViewportSize({ width, height: 844 }); await open(pg, '#keys'); await pg.waitForSelector('#keys .key-row[data-id="pixabay"] input'); await pg.waitForSelector('#broll-sources');
+      await pg.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished)));   // the drawer slides in: measure where it stops
+      const m = await pg.evaluate(() => ({ small: [...document.querySelectorAll('#keys .conn :is(.kr-in, .kr-act) > :is(a, button, input)')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.id || e.textContent.trim(), Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => w < 44 || h < 44),
+        over: [...document.querySelectorAll('#keys *')].map(e => e.getBoundingClientRect().right).reduce((a, b) => Math.max(a, b), 0) - innerWidth,
+        wide: [...document.querySelectorAll('#keys *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && ![...e.children].some(c => c.getBoundingClientRect().right > innerWidth + 1)).slice(0, 4).map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : '') + ' ' + Math.round(e.getBoundingClientRect().right) + ': ' + e.textContent.slice(0, 40)) }));
+      assert.deepStrictEqual(m.small, [], width + ' px: under 44 px'); assert.ok(m.over <= 1, width + ' px: sideways scroll of ' + Math.round(m.over) + ' px from ' + m.wide.join(' | '));
+    }
+    // the Post step shows the same entries outside the drawer: a copy of one in the page body keeps its grid
+    const grid = await pg.evaluate(() => { const ul = document.createElement('ul'); ul.className = 'key-list'; ul.append(document.querySelector('#keys .key-row[data-id="pixabay"]').cloneNode(true)); document.body.append(ul); const d = getComputedStyle(ul.querySelector('.kr-h')).display; ul.remove(); return d; });
+    assert.strictEqual(grid, 'grid', 'an entry outside #keys lost its layout');
+    await pg.setViewportSize({ width: 1280, height: 860 });
   });
   await t('assemble: full, top, pip and frame inserts land where they should (synthetic colours)', async () => {
     const b = join(STATE, 'asm', 'build'); mkdirSync(b, { recursive: true });

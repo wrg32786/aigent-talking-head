@@ -6,7 +6,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;height:100vh;display:flex;flex-direction:column}
 header{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
 header b{font-size:15px}.pill{padding:2px 9px;border-radius:99px;background:var(--line);color:var(--dim);font-size:12px}.pill.on{background:#123d36;color:var(--acc)}.pill.warn{background:#3d3212;color:var(--warn)}
-header .sp{flex:1}button{background:var(--line);color:var(--text);border:0;border-radius:8px;padding:6px 11px;cursor:pointer;font:inherit}button:hover{background:#323949}button.acc{background:var(--acc);color:#062b26}
+header .sp{flex:1}header a#open-connectors{background:var(--line);color:var(--text);border-radius:8px;padding:6px 11px;text-decoration:none}header a#open-connectors:hover{background:#323949}button{background:var(--line);color:var(--text);border:0;border-radius:8px;padding:6px 11px;cursor:pointer;font:inherit}button:hover{background:#323949}button.acc{background:var(--acc);color:#062b26}
 main{flex:1;display:grid;grid-template-columns:minmax(340px,1fr) minmax(420px,1.25fr);min-height:0}
 #chatcol{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
 /* the bar between the chat and the storyboard (src/panels.js sets --chat-w, the width of the chat). A wide window only: a narrow one keeps the two columns above. The tabs and the file question wrap, so both sides still work at their narrowest. The bar lies over the storyboard side's padding, clear of the chat's scrollbar; a finger's wider bar is centred instead, since touch scrolls by swiping. In high contrast the see-through outline is the focus mark and the grip takes system colours */
@@ -74,7 +74,7 @@ input[type=search]{width:100%;background:var(--panel);border:1px solid var(--lin
 </head><body>
 <header><b>Studio</b><span id="job" class="pill">no video yet</span><span id="agent" class="pill">agent: not connected</span><span class="sp"></span>
 <label class="pill" title="Quick: a rough cutout and a light look at references, to try things out. Normal: what most videos need. Best: the finest cutout and a close read, much slower, for the final render.">Effort <select id="effort"><option value="quick">quick</option><option value="normal">normal</option><option value="best">best</option></select></label>
-<button id="newv" title="Start a new video (the old one is saved)">New video</button></header>
+<a id="open-connectors" href="/classic#keys" title="Your keys and accounts: stock footage, HeyGen, Higgsfield, posting">Connectors</a><button id="newv" title="Start a new video (the old one is saved)">New video</button></header>
 <main>
 <section id="chatcol">
  <div id="thread"></div>

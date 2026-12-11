@@ -1,4 +1,4 @@
-// API keys and providers (More, Connectors; Settings links there). Keys stay on this computer: an environment
+// Connectors: the keys Studio uses (More, Connectors; Settings links there). Keys stay on this computer: an environment
 // variable wins, else jobs/.studio/keys.json (or STUDIO_DIR), which git ignores and is written owner-only (chmod 600).
 // A key is never logged, never sent to the page (the page sees set / not set and where it came from) and never given
 // to the agent (the MCP tool broll_providers says only whether each one is set).
@@ -34,7 +34,7 @@ export const PROVIDERS = [
     test: null }, // fal documents no key-check endpoint, so Test key says so instead of spending a request
   // HeyGen (developers.heygen.com, read 2026-12-10): X-Api-Key auth; GET /v3/users/me is the account read, no generate
   { id: 'heygen', name: 'HeyGen', group: 'video', for: 'Your HeyGen avatars and presenter videos (paid, your account)', env: ['HEYGEN_API_KEY'], base: 'https://api.heygen.com', get: 'https://platform.heygen.com/api-keys', docs: 'https://developers.heygen.com/docs/api-key',
-    test: { method: 'GET', path: '/v3/users/me', auth: k => ({ 'x-api-key': k }) } },
+    test: { method: 'GET', path: '/v3/users/me', auth: k => ({ 'x-api-key': k }), shape: j => !!(j && j.data && typeof j.data === 'object') } },   // a 2xx that is not the account read (an HTML page, a proxy) is no proof
   // Posting (the Post step, kit/studio/post.mjs): your own Buffer key, and where the video is hosted so Buffer can fetch it
   { id: 'buffer', name: 'Buffer', group: 'post', for: 'Send reels to Buffer as drafts. Nothing is published until you say so (your account, every plan)', env: ['BUFFER_API_KEY'], base: 'https://api.buffer.com', get: 'https://publish.buffer.com/settings/api', docs: 'https://developers.buffer.com/guides/getting-started.html', free: true,
     test: { run: async (key, o) => (await import('./post.mjs')).testBuffer(key, o) } },
@@ -94,11 +94,15 @@ export async function test(id, { env = process.env, fetchImpl = fetch, value } =
   else try {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
     res = await fetchImpl(baseOf(p, env) + path, { method: t.method, headers: { ...t.auth(key), ...(t.body ? { 'content-type': 'application/json' } : {}) }, body: t.body ? JSON.stringify(t.body) : undefined, signal: ctl.signal });
+    // shape: the answer must look like the account read; the body is read before the timer stops, so a stalled body times out too
+    const shaped = !(res.ok && t.shape) || await res.json().then(j => t.shape(j), e => { if (ctl.signal.aborted) throw e; return false; });   // a stalled body is a timeout, not a wrong answer
     clearTimeout(timer);
-    r = res.ok ? { ok: true, note: `${p.name} accepted the key.` }
+    r = res.ok && shaped ? { ok: true, note: `${p.name} accepted the key.` }
+      : res.ok ? { ok: false, error: `${p.name} answered, but not with your account. Check the key and try again.` }
       : { ok: false, status: res.status, error: res.status === 401 || res.status === 403 ? `${p.name} says the key is not valid (${res.status}).` : res.status === 429 ? `${p.name} says too many requests (429). Try again in a minute.` : `${p.name} answered ${res.status}.` };   // the provider's own text never reaches the page
   } catch (e) { r = { ok: false, error: `Could not reach ${p.name} (${netWhy(e)}).` }; }
-  if (!value) { const j = readFile(); j._tests = { ...(j._tests || {}), [id]: { ok: r.ok, at: new Date().toISOString() } }; if (j[id] || fromOf(p, env)) writeFile(j); }
+  // a key replaced or removed while the Test ran: the result is about the old key, so it is not stored against the new one
+  if (!value && get(id, env) === key) { const j = readFile(); j._tests = { ...(j._tests || {}), [id]: { ok: r.ok, at: new Date().toISOString() } }; if (j[id] || fromOf(p, env)) writeFile(j); }
   return r;
 }
 // the environment plus saved keys, for the chat's model calls (an env value wins)
