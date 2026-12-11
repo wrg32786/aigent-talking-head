@@ -115,6 +115,10 @@ function flashes(jobDir, plan) {
       if (seen.has(key) || +e.end - +e.start < rise + 1 / 24) continue;
       seen.add(key); out.push({ at, n: 3, what: `the ${e.text} backdrop-word flicker at ${at}s` });
     }
+    // a title that flickers: one flash a blink (TITLE_BLINKS, frames at 24 a second from its start), counted from its first blink. Which ones
+    // flicker is the look's own decision (look.words.titles, from the full captions.js, as the renderer gets it), one per title in order of start
+    const ts = (caps.flips || []).filter(f => f.mode === R.TITLE_MODE).sort((a, b) => a.start - b.start);
+    look.words.titles.forEach((t, i) => { if (!t.flicker || !ts[i]) return; const at = r2(ts[i].start + R.TITLE_BLINKS[0] / 24); out.push({ at, n: R.TITLE_BLINKS.length, what: `the title "${ts[i].text}" flicker at ${at}s` }); });
   }
   return out.sort((a, b) => a.at - b.at);
 }
