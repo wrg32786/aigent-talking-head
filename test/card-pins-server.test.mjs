@@ -24,7 +24,7 @@ test('server + MCP: page-only locks, refusals with a reason, state in get_storyb
   writeFileSync(join(BUILD, 'cut.json'), JSON.stringify({ segs: [{ file: 'x.mp4', in: 0, out: 6 }], titles: 'ovlt/%04d.png' }));
   writeFileSync(join(BUILD, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'kinetic', flips: [{ start: 0.2, end: 1.5, text: 'hello there', mode: 0 }, { start: 2, end: 3, text: 'HEY', mode: 7 }] }) + ';\n');
   writeFileSync(join(JD, 'choices.json'), JSON.stringify({ titles: [{ text: 'HEY', start: 2, end: 3 }] }));
-  // a draft picture older than the edits: the card must say so (cut.json and captions.js are both newer; which name
+  // a draft picture older than the edits: the storyboard must say so (cut.json and captions.js are both newer; which name
   // is shown depends on which file is a millisecond newer, so the test accepts either)
   const recent = new Date(); for (const f of [join(BUILD, 'cut.json'), join(BUILD, 'captions.js'), join(JD, 'choices.json')]) utimesSync(f, recent, recent);
   writeFileSync(join(JD, 'reel-v1.mp4'), 'x'); const old = new Date(Date.now() - 600000); utimesSync(join(JD, 'reel-v1.mp4'), old, old);
@@ -115,12 +115,12 @@ test('server + MCP: page-only locks, refusals with a reason, state in get_storyb
   } finally { try { if (client) await client.close(); } catch {} try { srv.kill('SIGKILL'); } catch {} rmSync(STATE, { recursive: true, force: true }); rmSync(JD, { recursive: true, force: true }); }
 });
 
-test('the page: hover and click play a card inside the draft, a stale draft is said, the redraw guard stays', async () => {
+test('the page: hover and click play a card inside the draft, a stale draft is said once in the banner with what changed, the redraw guard stays', async () => {
   const { readFileSync } = await import('node:fs');
   for (const f of ['kit/studio/web/static/chat.html', 'kit/studio/public/chat.html']) {
     const h = readFileSync(join(ROOT, f), 'utf8');
     assert.match(h, /class="thumbbox"[^>]*data-start="\$\{c\.start\}" data-end="\$\{c\.end\}"/);
-    assert.match(h, /older draft/); assert.match(h, /v\.currentTime>=z-0\.03/); assert.match(h, /x-studio-page/);
+    assert.match(h, /from an older draft\$\{b\.preview\.olderThan\?' \('\+esc\(b\.preview\.olderThan\)\+' changed since\)'/); assert.match(h, /v\.currentTime>=z-0\.03/); assert.match(h, /x-studio-page/);
     // the PR #148 redraw guard: no redraw while a clip plays or a note has text; editing by hand holds it too
     assert.match(h, /input\[data-note\],textarea/); assert.match(h, /!m\.paused&&!m\.ended/); assert.match(h, /details\.cardedit\[open\]/);
     assert.match(h, /\.\.\.\(pa&&Date\.now\(\)-pa\.ts<120000\?\{at:pa\.t\}:\{\}\)/);

@@ -4,7 +4,7 @@ import {asCurrentDraft} from './fixtures/current-draft.mjs';
 //  - hovering a card plays just that line of the draft (looping, silent); Play plays it with sound until clicked again
 //  - a click on the picture itself is pointing: a box that says what is there, for what should change
 //  - a clip that plays is not wiped by a board redraw (the PR #148 guard), and neither is a card being edited by hand
-//  - a draft older than the edits says so on the card
+//  - a draft older than the edits says so once, in the banner, and no card plays it
 //  - a note sent from a playing card carries the card, its times and the moment being watched
 //  - lock a card: it shows, the agent's state says so; tweak a title: it shows as yours and a fresh draft puts it back
 //  - the bar between the chat and the storyboard (web/src/panels.js): arrow keys, a reload, a double click, none when narrow
@@ -82,7 +82,7 @@ try {
   await t('the board has a card per line and says which draft the clips come from', async () => {
     assert.strictEqual(b0.cards.length, 3, JSON.stringify(b0.cards.map(c => [c.start, c.end])));
     assert.strictEqual(b0.preview.current, true);
-    assert.strictEqual(await pg.locator('.stale').count(), 0, 'a current draft says nothing about age');
+    assert.strictEqual(await pg.locator('.pvold').count(), 0, 'a current draft says nothing about age');
   });
   const c2 = b0.cards[1];
   await t('hover plays only that card\'s time range, looping and silent', async () => {
@@ -126,12 +126,13 @@ try {
     assert.ok(at, m.text);
     const w = +at[5]; assert.ok(w >= c2.start - 0.3 && w <= c2.end, `the moment is inside the card: ${m.text}`);
   });
-  await t('a draft older than the edits says so on the card', async () => {
+  await t('a draft older than the edits says so once, in the banner, with what changed, and no card plays it', async () => {
     const past = new Date(Date.now() - 3600000); utimesSync(join(JD, 'reel-v1.mp4'), past, past);
-    await pg.evaluate(() => loadBoard()); await pg.waitForSelector('.stale', { timeout: 8000 });
-    const txt = await pg.locator('.stale').first().innerText();
-    assert.match(txt, /older draft \(.* changed since\)/);
-    assert.strictEqual(await pg.locator('.stale').count(), 3, 'on every card');
+    await pg.evaluate(() => loadBoard()); await pg.waitForSelector('.pvold', { timeout: 8000 });
+    const txt = await pg.locator('.pvold').innerText();
+    assert.match(txt, /from an older draft \(.* changed since\)/);
+    assert.strictEqual(await pg.locator('.pvold').count(), 1, 'said once');
+    assert.strictEqual(await pg.locator('.thumbbox').count(), 0, 'no card has a play box for the older draft');
     await shot('card-preview-older-draft.png', '#pane');
     utimesSync(join(JD, 'reel-v1.mp4'), later, later);
   });

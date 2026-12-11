@@ -27,7 +27,7 @@ export function Settings({ V, apply, open, setOpen, theme, setTheme, glass, setG
   const set = (k, v) => setF(x => ({ ...x, [k]: v }));
   const findModels = async () => {
     const base = f.baseUrl.trim() || e.localPresets[0].url; setLocalMsg('Asking ' + base + '...');
-    try { const r = await fetch('/api/llm/models?base=' + encodeURIComponent(base)); const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    try { const r = await fetch('/api/llm/models?base=' + encodeURIComponent(base), { headers: { 'x-studio-page': '1' } }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
       setModels(j.models); set('model', j.models.includes(f.model) ? f.model : j.models[0] || '');
       setLocalMsg(j.models.length ? `${j.models.length} model${j.models.length > 1 ? 's' : ''} found.` : 'The server answered but lists no models. Pull one first (for example: ollama pull llama3.2).');
     } catch (err) { setLocalMsg(err.message); }

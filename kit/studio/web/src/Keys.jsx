@@ -14,6 +14,8 @@ import { FolderField } from './Folders.jsx';
 import { copyText } from './Connect.jsx';
 import './connectors.css';
 
+// the server takes key changes and tests only with this header, from Studio's own origin (kit/studio/server.mjs)
+const PAGE = { 'x-studio-page': '1' };
 const GROUPS = [['stock', 'Stock footage, free'], ['generate', 'Generate, paid on your account'], ['video', 'Presenter video, paid on your account'], ['text', 'Text'], ['post', 'Posting: your Buffer and video host']];
 const STATE = { on: ['Connected', 'success'], off: ['Not connected', 'neutral'], warn: ['Needs attention', 'warning'] };
 // Higgsfield's own MCP server (higgsfield.ai/mcp, read 2026-12-10): no key, you sign in with your Higgsfield account in your agent
@@ -30,10 +32,10 @@ export function KeyRow({ k, setKeys }) {
   const env = k.from && k.from.startsWith('env');
   const save = async () => {
     setBusy('save'); setRes(null);
-    try { const j = await api('/api/keys', { id: k.id, value: k.pair ? { id: v.trim(), secret: v2.trim() } : v.trim() }); setKeys(j); setV(''); setV2(''); setSwap(false); toast(`${k.name} connected. The key is saved on this computer`, true); } catch {} setBusy('');
+    try { const j = await api('/api/keys', { id: k.id, value: k.pair ? { id: v.trim(), secret: v2.trim() } : v.trim() }, undefined, false, PAGE); setKeys(j); setV(''); setV2(''); setSwap(false); toast(`${k.name} connected. The key is saved on this computer`, true); } catch {} setBusy('');
   };
-  const test = async () => { setBusy('test'); setRes(null); try { const j = await api('/api/keys/test', { id: k.id }); setRes(j); setKeys(j); } catch {} setBusy(''); };
-  const remove = async () => { setBusy('rm'); try { setKeys(await api('/api/keys', { id: k.id, remove: true })); setRes(null); setSwap(false); } catch {} setBusy(''); };
+  const test = async () => { setBusy('test'); setRes(null); try { const j = await api('/api/keys/test', { id: k.id }, undefined, false, PAGE); setRes(j); setKeys(j); } catch {} setBusy(''); };
+  const remove = async () => { setBusy('rm'); try { setKeys(await api('/api/keys', { id: k.id, remove: true }, undefined, false, PAGE)); setRes(null); setSwap(false); } catch {} setBusy(''); };
   const tested = res || (k.tested && { ok: k.tested.ok });
   const st = !k.set ? 'off' : tested && tested.ok === false ? 'warn' : 'on', field = !env && (!k.set || swap);
   return <li className="key-row conn" data-id={k.id} data-state={st}>
