@@ -19,6 +19,7 @@ import { linesOf } from './storyboard.mjs';
 import { momentsOf, refsOf } from './beat-plan.mjs';
 import { PY } from '../logo-fetch.mjs';
 import * as JUDGE from './judge.mjs';
+import * as CU from './frame-closeups.mjs';
 import { assessRender, predictionFor } from '../book-gates/render-assessment.mjs';
 
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), SP = require('../spoken.cjs');
@@ -209,15 +210,30 @@ const done = s => f => !!f && !!mtime(f) && !writing(s, f);
 // the newest finished thing the person can watch: the newest render, or the quick render when that is newer
 export function outputOf(s) { if (!s || !s.job) return null; const l = [newest(s, done(s)), `jobs/${s.job}/build/quick/quick.mp4`].filter(done(s)); return l.sort((a, b) => mtime(b) - mtime(a))[0] || null; }
 const leftOf = d => { const left = []; let at = 0; for (const [a, b] of [...d.read].sort((x, y) => x[0] - y[0])) { if (a > at) left.push([at, a - 1]); at = Math.max(at, b + 1); } if (at < d.frames) left.push([at, d.frames - 1]); return left; };
-// how far the reading of an output is (the newest one when none is named): { output, frames, fps, read, notes, open, left, file }, or null
+// ---------- then the close-ups (kit/studio/frame-closeups.mjs) ----------
+// on a render, and on a quick render the person asked for (the Quick render button: server.mjs writes build/quick/asked.json with its mtime).
+// A quick render the agent makes for itself is a draft: the sheets only (Titus, 12-11: the close-ups cost about 7 times the sheets). An ask
+// holds until a quick render made at or after it has had every close-up looked at (its mtime goes in review/frames/asks-met.json), so a
+// quick render the agent makes over the person's inherits the ask: it only ever turns close-ups on, never off
+const askOf = out => read(join(C.ROOT, dirname(out), 'asked.json')), metFile = s => join(C.ROOT, 'jobs', s.job, 'review', 'frames', 'asks-met.json');
+const asked = (s, out) => { if (basename(out) !== 'quick.mp4') return true; const a = askOf(out); return !!(a && Number.isFinite(a.mtimeMs) && a.mtimeMs <= mtime(out) && !(read(metFile(s)) || []).includes(a.mtimeMs)); };
+// the close-ups could not be made (a part B failure): kept on their own field, saved, and logged once (a saved failure is not tried again for
+// that output). The sheets and their gate are untouched; once every sheet is read the gate opens with Studio's line saying so
+function closeCannot(s, d, file, err) { d.fullCannot = String((err && (err.stderr || err.message)) || err).trim().split('\n').pop().slice(0, 200) || 'unknown error'; delete d.full; d.fullOpen = null; try { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(d, null, 1)); } catch {} NOTES.log(s.job, { kind: 'render', text: `The close-ups of ${basename(d.output)} could not be made: ${d.fullCannot}` }); }
+const sizeOf = abs => { const st = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'json', abs], { encoding: 'utf8', stdio: 'pipe' })).streams[0]; return { w: +st.width, h: +st.height }; };
+const closeLeft = d => (d.full ? d.full.pictures.map((_, i) => i).filter(i => !d.fullRead.includes(i)) : []);
+const inChunk = (d, k) => d.full.pictures.map((p, i) => (p.chunk === k ? i : -1)).filter(i => i >= 0);
+// how far the reading of an output is (the newest one when none is named): { output, frames, fps, w, h, read, notes, open, full (the close-ups:
+// frame-closeups.mjs plan), fullRead, fullNotes, fullOpen, left, fullLeft, file }, or null
 export function frameReading(s, out = outputOf(s)) {
   if (!out) return null;
   const abs = join(C.ROOT, out), m = mtime(out), file = join(C.ROOT, 'jobs', s.job, 'review', 'frames', basename(out).replace(/\.mp4$/, '.json')), have = read(file);
-  let d = have && have.mtime === m ? have : null;
-  if (!d) { d = { output: out, mtime: m, frames: 0, fps: 0, read: [], notes: [], open: null };
-    try { const st = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets,r_frame_rate', '-of', 'json', abs], { encoding: 'utf8', stdio: 'pipe' })).streams[0], [p, q] = String(st.r_frame_rate).split('/'); Object.assign(d, { frames: +st.nb_read_packets, fps: +p / (+q || 1) }); if (!(d.frames > 0)) throw new Error('no frames in it'); }
+  let d = have && have.mtime === m ? { fullRead: [], fullNotes: [], fullOpen: null, ...have } : null;
+  if (!d) { d = { output: out, mtime: m, frames: 0, fps: 0, read: [], notes: [], open: null, fullRead: [], fullNotes: [], fullOpen: null };
+    try { const st = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets,r_frame_rate,width,height', '-of', 'json', abs], { encoding: 'utf8', stdio: 'pipe' })).streams[0], [p, q] = String(st.r_frame_rate).split('/'); Object.assign(d, { frames: +st.nb_read_packets, fps: +p / (+q || 1), w: +st.width, h: +st.height }); if (!(d.frames > 0)) throw new Error('no frames in it'); }
     catch (err) { cannot(s, d, file, err); } }
-  return { ...d, left: leftOf(d), file };
+  if (!d.cannot && !d.full && !d.fullCannot && asked(s, out)) try { if (!d.w) Object.assign(d, sizeOf(abs)); d.full = CU.plan(CU.list(s, out, d.fps, d.frames, d.w, d.h), d.w, d.h); } catch (err) { closeCannot(s, d, file, err); }
+  return { ...d, left: leftOf(d), fullLeft: closeLeft(d), file };
 }
 // the review could not run (no ffprobe or ffmpeg, a broken file, a full disk): kept with why, and logged in the job's notes. The gate opens with Studio's line
 function cannot(s, d, file, err) { d.cannot = String((err && (err.stderr || err.message)) || err).trim().split('\n').pop().slice(0, 200) || 'unknown error'; try { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(d, null, 1)); } catch {} NOTES.log(s.job, { kind: 'render', text: `The frame by frame review of ${basename(d.output)} could not run: ${d.cannot}` }); }
@@ -232,20 +248,37 @@ export async function readFrames(s, { saw, chunk, output } = {}) {
   if (output != null && !out) throw bad(`output: ${output} is not the newest render or quick render (${[outputOf(s), reel].filter(Boolean).map(f => basename(f)).join(' or ') || 'there is none'}).`, 409);
   const d = frameReading(s, out); if (!d) throw bad('There is no render to read yet: make one first (Quick render or Render).', 409);
   if (d.cannot) return couldNot(d);
-  let refused = null;
+  let refused = null; const B = !d.open && !d.left.length, open = B ? d.fullOpen : d.open; // B: every sheet is read, a saw answers close-ups
+  // a chunk of close-ups is numbered after the last frame (frames + its index), so an answer for a sheet is never taken for one of them
+  const num = open == null ? null : B ? d.frames + open : open[0];
   if (saw != null && output !== basename(d.output)) refused = `saw named ${output == null ? 'no output' : `output ${output}`}: nothing was marked read.`;
-  else if (saw != null && (!d.open || Number(chunk) !== d.open[0])) refused = `${chunk == null ? 'saw named no chunk' : `chunk ${chunk} is not open`}: nothing was marked read.`; // the open chunk's number goes in next, below
-  else if (saw != null) {
+  else if (saw != null && (num == null || Number(chunk) !== num)) refused = `${chunk == null ? 'saw named no chunk' : `chunk ${chunk} is not open`}: nothing was marked read.`; // the open chunk's number goes in next, below
+  else if (saw != null && B) {
+    const ids = inChunk(d, open), list = Array.isArray(saw) ? saw.map(x => String(x || '').trim()) : [String(saw).trim()];
+    if (list.length !== ids.length) throw bad(`saw: one entry for each picture you were given (${ids.length}), what that picture showed.`);
+    const i = list.findIndex(x => x.length < 15); if (i >= 0) throw bad(`saw for the picture of frames ${d.full.pictures[ids[i]].frames.join(', ')}: say what it showed: each word and where it sits, the box or pill round it, the person and the picture, and anything wrong, with frame numbers.`);
+    d.fullRead.push(...ids); ids.forEach((p, k) => d.fullNotes.push({ frames: d.full.pictures[p].frames, saw: list[k].slice(0, 800) })); d.fullOpen = null;
+  } else if (saw != null) {
     const per = sheetsOf(d.open), list = Array.isArray(saw) ? saw.map(x => String(x || '').trim()) : [String(saw).trim()];
     if (list.length !== per.length) throw bad(`saw: one entry for each sheet you were given (${per.length}), what that sheet showed.`);
     const short = per.find((_, i) => list[i].length < 15); if (short) throw bad(`saw for frames ${short[0]} to ${short[1]}: say what that sheet showed: each caption and title, how it came on and went, the cuts, any effect, and anything wrong.`);
     d.read.push(d.open); per.forEach((x, i) => d.notes.push({ frames: x, saw: list[i].slice(0, 800) })); d.open = null;
   }
-  const left = leftOf(d), next = d.open || (left.length ? [left[0][0], Math.min(left[0][1], left[0][0] + CHUNK - 1)] : null), { file, left: _l, ...keep } = d;
+  const left = leftOf(d), next = d.open || (left.length ? [left[0][0], Math.min(left[0][1], left[0][0] + CHUNK - 1)] : null), { file, left: _l, fullLeft: _f, ...keep } = d;
   const save = () => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(keep, null, 1)); }, total = d.read.reduce((n, [a, b]) => n + b - a + 1, 0);
-  if (!next) { save(); return { output: d.output, done: true, frames: d.frames, read: total, notes: d.notes, ...(refused ? { refused } : {}) }; }
+  const abs = join(C.ROOT, d.output), stem = basename(d.output).replace(/\.mp4$/, ''), counts = d.full && d.full.pictures.length ? { closeups: d.full.pictures.length, looked: d.fullRead.length } : {};
+  if (!next) { // every sheet is read: the close-ups, a chunk a call
+    const rest = closeLeft(d), k = d.fullOpen ?? (rest.length ? d.full.pictures[rest[0]].chunk : null);
+    if (k == null && d.full && d.full.pictures.length && basename(d.output) === 'quick.mp4') { const a = askOf(d.output), met = read(metFile(s)) || []; if (a && a.mtimeMs <= d.mtime && !met.includes(a.mtimeMs)) { mkdirSync(dirname(metFile(s)), { recursive: true }); writeFileSync(metFile(s), JSON.stringify([...met, a.mtimeMs])); } }
+    if (k == null) { save(); return { output: d.output, done: true, frames: d.frames, read: total, notes: d.notes, ...counts, ...(d.fullNotes.length ? { closeupNotes: d.fullNotes } : {}), ...(d.fullCannot ? { closeupsCannot: d.fullCannot, next: 'The close-ups could not be made. Tell the person that, in plain words, with why.' } : {}), ...(refused ? { refused } : {}) }; }
+    keep.fullOpen = k; save();
+    const ids = inChunk(d, k), files = ids.map(i => join(dirname(file), `${stem}-${d.mtime}-close-${String(i).padStart(4, '0')}.jpg`));
+    try { await CU.make(abs, ids.map(i => d.full.pictures[i]), files); } catch (err) { closeCannot(s, keep, file, err); return { output: d.output, done: true, frames: d.frames, read: total, notes: d.notes, closeupsCannot: keep.fullCannot, next: 'The close-ups could not be made. Tell the person that, in plain words, with why.' }; }
+    return { output: d.output, frames: d.frames, fps: d.fps, read: total, ...counts, closeup: true, chunk: d.frames + k, sheets: ids.map((i, j) => { const p = d.full.pictures[i]; return { file: files[j], kind: p.kind, frames: p.frames, why: Object.fromEntries(p.frames.map(f => [f, d.full.why[f]])) }; }), ...(refused ? { refused } : {}),
+      next: `${refused ? refused + ' ' : ''}Every frame is read. Now the close-ups, where a fault hides between two tiles: a crop is a word's box at full size on the frames where it comes on and goes; a whole frame is a cut, a camera move or its edges, an effect, or a word behind the person during a move. why says what happens on each frame. Read each picture, then call again with output: "${basename(d.output)}", chunk: ${d.frames + k} and saw: what each picture showed and anything wrong, with frame numbers, one entry per picture.` };
+  }
   keep.open = next; save();
-  const sheets = [], abs = join(C.ROOT, d.output), stem = basename(d.output).replace(/\.mp4$/, '');
+  const sheets = [];
   for (const [a, b] of sheetsOf(next)) {
     const jpgFile = join(dirname(file), `${stem}-${d.mtime}-frames-${String(a).padStart(5, '0')}-${b}.jpg`);
     // the font by its bare name from kit/fonts, so no path (an apostrophe, a colon) is ever quoted into the filter
@@ -259,15 +292,28 @@ export async function readFrames(s, { saw, chunk, output } = {}) {
 // message the person sent after that output: it goes, with Studio's own line under it. The judge waits on every frame of the reel it judges
 // (output). A review that could not run opens the gate, with a line that says so. Returns null (open), or { line } for the words to carry;
 // throws 409 when refused. kit/mcp.mjs runs it on every reply of the agent (core.mjs checkWords)
-export function frameGate(s, { replyTo, judge = false, output } = {}) {
-  const out = s && s.job && (output || outputOf(s)); if (!out || Date.now() - mtime(out) > 12 * 3600e3) return null;
+export function frameGate(s, o = {}) {
+  const out = s && s.job && (o.output || outputOf(s)), r = gateOn(s, out, o);
+  // a quick render the person did not ask for (a draft the agent made for itself) never lifts the gate of the newest render of the last 12 h
+  // while that render's close-ups are unread. A render the person has moved past is not held: they asked for a quick render after it, made
+  // no later than this one, and its close-ups were all looked at (a met ask)
+  const reel = !o.output && out && basename(out) === 'quick.mp4' && !asked(s, out) && newest(s, done(s)), a = reel && askOf(out);
+  const past = !!(a && a.mtimeMs >= mtime(reel) && a.mtimeMs <= mtime(out) && (read(metFile(s)) || []).includes(a.mtimeMs));
+  if (reel && !past && Date.now() - mtime(reel) <= 12 * 3600e3) { const d = frameReading(s, reel); if (!d.cannot && d.full && d.full.pictures.length && (d.left.length || d.fullLeft.length)) return gateOn(s, reel, o); }
+  return r;
+}
+function gateOn(s, out, { replyTo, judge = false } = {}) {
+  if (!out || Date.now() - mtime(out) > 12 * 3600e3) return null;
   const name = basename(out); if (writing(s, out)) throw bad(`${name} is still being made: wait until it is done, then read every frame of it.`, 409);
   const d = frameReading(s, out);
   if (d.cannot) return { line: `Studio: the frame by frame review of ${name} could not run (${d.cannot}).` };
-  const total = d.read.reduce((n, [a, b]) => n + b - a + 1, 0); if (!d.left.length) return null;
+  const total = d.read.reduce((n, [a, b]) => n + b - a + 1, 0), sheets = d.left.length > 0;
+  if (!sheets && d.fullCannot) return { line: `Studio: the close-ups of ${name} could not be made (${d.fullCannot}).` };
+  if (!sheets && !d.fullLeft.length) return null;
+  const n = d.full ? d.full.pictures.length : 0, looked = sheets ? `${total} of ${d.frames} frames read` : `every frame read, ${n - d.fullLeft.length} of ${n} close-ups looked at`;
   const ids = [].concat(replyTo ?? []).map(Number), after = !judge && (s.chat || []).some(m => m.role === 'user' && (m.from || 'ui') === 'ui' && ids.includes(m.id) && Date.parse(m.at) > d.mtime);
-  if (after) return { line: `Studio: ${name}, ${total} of ${d.frames} frames read; not checked yet.` };
-  throw bad(`Read every frame of ${name} first: studio_render_frames with output: "${name}" (${total} of ${d.frames} frames read). ${judge ? 'The judge' : 'A reply'} waits until then${judge ? '' : ', except an answer to a message the person sent after it (studio_reply with replyTo)'}.`, 409);
+  if (after) return { line: `Studio: ${name}, ${looked}; not checked yet.` };
+  throw bad(`${sheets ? `Read every frame of ${name} first` : `Look at the close-ups of ${name} first`}: studio_render_frames with output: "${name}" (${looked}). ${judge ? 'The judge' : 'A reply'} waits until then${judge ? '' : ', except an answer to a message the person sent after it (studio_reply with replyTo)'}.`, 409);
 }
 // a newer render than the last judged one, for a reminder
 export const notJudged = s => { const reel = s.job && newest(s); if (!reel || Date.now() - statSync(join(C.ROOT, reel)).mtimeMs > 12 * 3600e3) return null; const v = reviewOf(s, reel); return v && v.judge ? null : basename(reel); };
