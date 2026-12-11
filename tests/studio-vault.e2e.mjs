@@ -206,5 +206,5 @@ try {
     assert.deepStrictEqual(errs, []);
   });
   console.log(`\n${n} studio vault e2e tests passed\nPASS`);
-} catch (e) { failed = true; console.error(e); } finally { await browser.close().catch(() => {}); srv.kill(); rmSync(STATE, { recursive: true, force: true }); rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true }); }
+} catch (e) { failed = true; console.error(e); } finally { await browser.close().catch(() => {}); srv.kill(); rmSync(STATE, { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true, maxRetries: 5 }); }
 if (failed) process.exit(1);

@@ -47,4 +47,4 @@ try {
     cut.segs.forEach((x, i) => { if (i) assert.ok(Math.abs(x.in - cut.segs[i - 1].out) < 1e-6, 'segments join with nothing left out'); });
   });
   console.log(`default-path: ${n} ok`);
-} finally { rmSync(TMP, { recursive: true, force: true }); }
+} finally { rmSync(TMP, { recursive: true, force: true, maxRetries: 5 }); }

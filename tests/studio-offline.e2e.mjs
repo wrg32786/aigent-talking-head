@@ -50,8 +50,8 @@ try {
   });
 } finally {
   await browser.close(); await stop(srv);
-  rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true });
-  rmSync(STATE, { recursive: true, force: true });
+  rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true, maxRetries: 5 });
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`\n${n} studio offline e2e tests passed`);
 process.exit(0);

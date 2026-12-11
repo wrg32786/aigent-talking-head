@@ -54,7 +54,7 @@ const upload = async (kind, f, name) => (await fetch(`${url}/api/upload?kind=${k
 const until = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('timed out'); await wait(150); } };
 // a fresh load of a link: via about:blank, because a new hash alone does not reload the page
 const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#stepper'); };
-const cleanJobs = () => { rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true }); rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true }); };
+const cleanJobs = () => { rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 }); };
 const shot = async (pg, name) => { if (!shots) return; await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(400); await pg.screenshot({ path: join(shots, name) }); };
 
 const LAYERS = [['raw', 'Raw take', /take in full/], ['lines', 'Best lines', /sorted by what it does/], ['clips', 'Clips', /stitched into clips/]];
@@ -310,7 +310,7 @@ try {
   await pg.close();
 } finally {
   await browser.close(); srv.kill(); cleanJobs();
-  rmSync(STATE, { recursive: true, force: true });
+  rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`\n${n} studio cut layers e2e tests passed`);
 process.exit(0);

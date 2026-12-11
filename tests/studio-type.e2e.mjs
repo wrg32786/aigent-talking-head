@@ -96,4 +96,4 @@ try {
 
   assert.deepStrictEqual(errs, [], 'no page errors');
   console.log(`\n${n} checks passed`);
-} finally { await browser.close(); srv.kill(); rmSync(STATE, { recursive: true, force: true }); rmSync(INBOX, { recursive: true, force: true }); }
+} finally { await browser.close(); srv.kill(); rmSync(STATE, { recursive: true, force: true, maxRetries: 5 }); rmSync(INBOX, { recursive: true, force: true, maxRetries: 5 }); }
