@@ -207,15 +207,16 @@ function boardOf(root, s, catalog) {
   // over, not only the one it starts in. A file counts by name and size (a redraft that writes it again must not reopen every card). The look and
   // sound of the whole video (draft style, theme, caption style, the music bed) are no part of it
   const bytes = f => { try { return statSync(resolve(build, f)).size; } catch { return null; } }, spans = [], pieces = [], over = c => ([a, b]) => a < c.end && (b > c.start || a >= c.start);
-  // a cut piece by the part of the take it plays in the card: one piece can cover the whole video, and a trim on a later card leaves this one as it was
+  // a cut piece by its file and the part of the take it plays in the card: one piece can cover the whole video, and a trim on a later card leaves this
+  // one as it was. Its framing and a transition's settings are written on segments, not seconds: the framing is the look (no card), a transition has its own span
   { let off = 0; for (const x of cut.segs) { const len = (+x.out - (+x.in || 0)) + (+x.pad || 0); pieces.push([off, off + len, x]); off += len; } }
   for (const f of capFlips) spans.push([+f.start, +f.end, f]);
   for (const x of inserts) spans.push([+x.at, +x.at + (+x.dur || 0), x.motion ? x : { ...x, bytes: bytes(x.file) }]); // the motion panel is drawn again each draft: its scenes count
   for (const x of [...fxPlan, ...spoken, ...onWord]) spans.push([+x.start, +x.end, x]);
   for (const x of allCuts) spans.push([+x.at - (x.lead || 0), +x.at - (x.lead || 0) + (+x.dur || 0), x]);
-  for (const e of events.filter(e => e.kind === 'SFX')) spans.push([e.start, e.end, [e, ...arr(cut.sfxHits).filter(h => h.id === e.id && h.t === e.at), ...R.sfxHits((cut.sfx || {})[e.id]).filter(h => h.t === e.at)]]);
+  for (const e of events.filter(e => e.kind === 'SFX')) spans.push([e.start, e.end, [e, { ...R.SFX, ...(cut.sounds || {}) }[e.id] || null, ...arr(cut.sfxHits).filter(h => h.id === e.id && h.t === e.at), ...R.sfxHits((cut.sfx || {})[e.id]).filter(h => h.t === e.at)]]);
   spans.push(...sceneSpans);
-  for (const c of cards) c.own = createHash('sha1').update(JSON.stringify([pieces.filter(over(c)).map(([a, b, { in: i, out, ...x }]) => ({ ...x, bytes: bytes(x.file), from: r2((+i || 0) + Math.max(0, c.start - a)), to: r2((+i || 0) + Math.min(b, c.end) - a) })),
+  for (const c of cards) c.own = createHash('sha1').update(JSON.stringify([pieces.filter(over(c)).map(([a, b, x]) => ({ file: x.file, bytes: bytes(x.file), from: r2((+x.in || 0) + Math.max(0, c.start - a)), to: r2((+x.in || 0) + Math.min(b, c.end) - a), pad: +x.pad || 0 })),
     spans.filter(over(c)).map(x => x[2])])).digest('hex').slice(0, 12);
   return { ready: true, signature: sig, events, changedAt: cutM, job: s.job, seconds, words: words.length, pace, cards, music, preview, motion, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length + onWord.filter(x => !fxPlan.some(q => q.fx === x.id && Math.abs(q.start - x.start) < 0.1)).length, seams, thumbsPending: stillsPending() };
 }

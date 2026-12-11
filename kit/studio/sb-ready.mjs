@@ -24,11 +24,15 @@ export function read(root, job) { try { const d = JSON.parse(readFileSync(fileOf
 function save(root, job, d) { const f = fileOf(root, job); mkdirSync(dirname(f), { recursive: true }); const t = f + '.tmp'; writeFileSync(t, JSON.stringify(d, null, 1)); renameSync(t, f); return d; }
 
 // what the person looks at on a card, nothing else (not thumbnails, not wps): a change here changes the card.
-// A sign-off says "this card's own content is right" (Titus, PR 192 round 2). What the card prints from its beat (plan, skill, source, why,
+// A sign-off says "this card's own content is right". What the card prints from its beat (plan, skill, source, why,
 // sense, a placement with no matching draft event) and what plays in its seconds (own, kit/studio/storyboard.mjs) reopen it. The look and
 // sound of the whole video (draft style, the music bed, its file, volume or beat sync; pace only through the cut it changes) and times or
 // lists that show nothing (the plan's time, the board revision, the draft's finish time, the plan's look and skill lists, the references)
-// reopen no card: a plan resubmit that changes 2 cards reopens those 2 (Will 12-10: all 19 sign-offs reopened)
+// reopen no card: a plan resubmit that changes 2 cards reopens those 2, not all 19.
+// Known limits: a one-word caption the renderer holds up to 0.25 s past its end into the next card does not reopen that card. A file replaced by
+// another with the same name and byte size is not seen. After a redraft that rewrites the same media, a card with a title behind the head can read
+// "changed since you checked it" until its stills are rebuilt. A sign-off carried over from the old formula (oldFp) carries with it a change that
+// formula could not see, such as a motion scene's times. With a pad, a cut piece's from and to are labels for the fingerprint, not the frames shown.
 const hashOf = o => createHash('sha1').update(JSON.stringify(o)).digest('hex').slice(0, 12);
 const shown = c => ({
   n: c.n, start: r2(c.start), end: r2(c.end), said: c.said || '', cutIn: c.cutIn || null,

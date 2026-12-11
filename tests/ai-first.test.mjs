@@ -153,6 +153,12 @@ test('sign-off row 2: a timed event reopens every card it plays over (an effect 
   assert.deepEqual(b.ready(),[false,false],'the effect plays over both cards');
   b.sign(); b.cutIs({sfx:{whoosh:[1.2]}}); // now 0.51 to 2.26 s: its tail plays over card 2
   assert.deepEqual(b.ready(),[false,false],'the sound starts on card 1 and now ends on card 2');
+  const pop = vol => b.cutIs({sounds:{pop:{file:'sfx/whoosh.wav',vol,peak:0.69,duration:1.752}},sfx:{pop:[1.2]}});
+  pop(0.5); b.sign(); pop(0.9);
+  assert.deepEqual(b.ready(),[false,false],'a sound of its own, louder: its hits have no gain of their own');
+  const tx = transitionDur => b.cutIs({segs:[{file:'take.mp4',in:0,out:1.02},{file:'take.mp4',in:1.02,out:4,transition:'whip-pan',transitionDur}]});
+  tx(0.3); b.sign(); tx(0.6);
+  assert.deepEqual(b.ready(),[false,true],'a longer transition at 1.02 s: card 2, later in the same cut piece, stays signed');
 });
 
 test('sign-off row 3: a caption reopens every card it shows over (its word timing, its animation)', t => {
@@ -177,10 +183,11 @@ test('sign-off row 4: the picture source reopens the cards it covers (a B-roll i
 });
 
 test('sign-off row 5: the whole video\'s look and music reopen no card', t => {
-  const b = twoCards(t,{bed:'calm',bedVol:0.3}); b.sign();
-  b.cutIs({bed:'drive',bedVol:0.6,beatSync:true}); b.caps([],{captionStyle:'bold'}); b.put('build/theme.js','window.THEME={"font":"Inter"};\n');
+  const segs = frame => [{file:'take.mp4',in:0,out:2,...frame},{file:'take.mp4',in:2,out:4,...frame}];
+  const b = twoCards(t,{bed:'calm',bedVol:0.3,segs:segs({})}); b.sign();
+  b.cutIs({bed:'drive',bedVol:0.6,beatSync:true,segs:segs({zoom:1.2,punchX:0.1,punchY:-0.05,head:0.3})}); b.caps([],{captionStyle:'bold'}); b.put('build/theme.js','window.THEME={"font":"Inter"};\n');
   Object.assign(b.s,{grade:'warm',fontPair:'serif',pace:'fast'});
-  assert.deepEqual(b.ready(),[true,true]);
+  assert.deepEqual(b.ready(),[true,true],'framing on every segment, the bed, caption style, theme and draft style');
 });
 
 test('a sign-off stored with the fingerprint before PR 192 stays signed while its card is as it was, and is stored again', t => {
@@ -195,9 +202,7 @@ test('a sign-off stored with the fingerprint before PR 192 stays signed while it
 });
 
 test('a failing set of book scores remains available to the editor', t => {
-  mkdirSync(join(C.ROOT,'jobs'),{recursive:true});
-  const dir = mkdtempSync(join(C.ROOT,'jobs','ai-first-score-'));
-  t.after(() => rmSync(dir,{recursive:true,force:true}));
+  const {dir} = jobOf(t,'ai-first-score-');
   const scores = requireBooks(dir.split('/').pop());
   assert.equal(scores.card.pass,false);
   assert.ok(scores.flags.length);
