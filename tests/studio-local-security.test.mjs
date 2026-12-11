@@ -121,7 +121,22 @@ test('4. a provider\'s error text never reaches the page, the chat or a Buffer r
   for (const s of [t1.error, t2.error, chat.reply, JSON.stringify(chat), models.error, pub.error, saved]) assert.ok(!String(s).includes(PROVIDER_TEXT), 'provider text reached us: ' + String(s).slice(0, 200));
 });
 
-test('5. /files/ serves every file sandboxed: a page written under jobs/ runs no script with Studio\'s origin', async () => {
+test('6. /files/ serves video and audio unsandboxed (Chrome plays nothing under sandbox) and unsniffed; a page or SVG stays sandboxed', async () => {
+  const files = { mp4: 'video', webm: 'video', mp3: 'audio', svg: 'page', html: 'page' };
+  for (const x of Object.keys(files)) writeFileSync(join(ROOT, 'jobs', `${TAG}-m.${x}`), '<script>fetch("/api/state")</script>');
+  try {
+    for (const [x, kind] of Object.entries(files)) for (const h of [{}, { range: 'bytes=0-7' }]) {
+      const r = await get(`/files/jobs/${TAG}-m.${x}`, h), at = `${x} ${JSON.stringify(h)}`;
+      assert.ok([200, 206].includes(r.status), at + ' ' + r.status);
+      if (kind === 'page') { assert.equal(r.headers.get('content-security-policy'), 'sandbox', at); continue; }
+      assert.equal(r.headers.get('content-security-policy'), null, at);
+      assert.equal(r.headers.get('x-content-type-options'), 'nosniff', at);
+      assert.match(r.headers.get('content-type'), new RegExp('^' + kind + '/'), at);
+    }
+  } finally { for (const x of Object.keys(files)) rmSync(join(ROOT, 'jobs', `${TAG}-m.${x}`), { force: true }); }
+});
+
+test('5. /files/ serves every page sandboxed: a page written under jobs/ runs no script with Studio\'s origin', async () => {
   const f = join(ROOT, 'jobs', TAG + '-page.html');
   writeFileSync(f, '<script>fetch("/api/state")</script>');
   try {
