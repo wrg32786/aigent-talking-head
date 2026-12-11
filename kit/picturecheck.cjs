@@ -124,14 +124,16 @@ function flashCount(series, clock) {
   const times = series.map((_, i) => Math.round(1e6 * (typeof clock === 'number' ? i / clock : clock[i])));
   return { luminance: flashChannel(series, times, 'y'), red: flashChannel(series, times, 'r') };
 }
+// The frames the flash count reads: ffmpeg args for raw 90 x 160 RGB, 43,200 bytes a frame (about 6 minutes at 30 fps in 512 MB).
+// kit/studio/render-review.mjs reads them the same way after every render.
+const FLASH_BYTES = 90 * 160 * 3;
+const flashArgs = file => ['-v', 'error', '-i', file, '-an', '-vf', 'scale=90:160:flags=area', '-vsync', '0', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'];
+const flashOfRaw = (raw, clock) => flashCount(Array.from({ length: raw.length / FLASH_BYTES }, (_, i) => flashCells(raw.subarray(i * FLASH_BYTES, (i + 1) * FLASH_BYTES))), clock);
 function readFlashes(file, stats) {
-  const bytes = 90 * 160 * 3;
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-an', '-vf', 'scale=90:160:flags=area', '-vsync', '0',
-    '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'], { maxBuffer: 512 << 20 }); // 43,200 bytes a frame: about 6 minutes at 30 fps
+  const r = spawnSync('ffmpeg', flashArgs(file), { maxBuffer: 512 << 20 });
   if (r.status !== 0 || r.error) return { error: r.error?.message || String(r.stderr).trim().split('\n')[0] || 'ffmpeg stopped' };
-  if (!stats.length || r.stdout.length !== stats.length * bytes) return { error: 'RGB frames and frame times did not match' };
-  const series = stats.map((_, i) => flashCells(r.stdout.subarray(i * bytes, (i + 1) * bytes)));
-  return flashCount(series, stats.map(f => f.t));
+  if (!stats.length || r.stdout.length !== stats.length * FLASH_BYTES) return { error: 'RGB frames and frame times did not match' };
+  return flashOfRaw(r.stdout, stats.map(f => f.t));
 }
 
 // Read the finished picture and keep the start time of each channel's worst second.
@@ -206,4 +208,4 @@ function judge(M, X, { fxPass = false } = {}) {
   return { fails, oks, notes };
 }
 
-module.exports = { T, frames, spans, flashCells, flashCount, measure, exempt, uncovered, judge };
+module.exports = { T, frames, spans, flashCells, flashCount, FLASH_BYTES, flashArgs, flashOfRaw, measure, exempt, uncovered, judge };
