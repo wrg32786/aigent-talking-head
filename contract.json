@@ -836,7 +836,7 @@
     {
       "name": "effects:skills",
       "script": "kit/effect-skills.mjs",
-      "summary": "Write one small skill file for each of the 51 effects and the 20 spoken ones, and the skill index the Studio chat agent reads, from the catalogs and their use blocks.",
+      "summary": "Write one small skill file for each of the 51 effects and the 21 spoken ones, and the skill index the Studio chat agent reads, from the catalogs and their use blocks.",
       "positional": [],
       "flags": [
         { "name": "check", "type": "boolean", "default": false, "description": "only say what is out of date" }
