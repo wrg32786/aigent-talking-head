@@ -6,7 +6,7 @@
 // wrong on them, so the agent fixes it before the person sees the storyboard. Saved in jobs/<job>/review/draft.json.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
 import { execFileSync } from 'child_process';
-import { basename, join } from 'path';
+import { basename, dirname, join } from 'path';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'module';
 import * as C from './core.mjs';
@@ -177,7 +177,7 @@ export async function review(s, { measured, scoreCard, historyDir, automatic = f
 export const AREAS = { hook: 'the first 2 seconds', text: 'titles and captions', pace: 'cuts and pauses', effects: 'what fires and whether it fits', cuts: 'how one shot goes into the next', ending: 'the closing line and how long it holds' };
 // a: { scores: [{ area, score, at, saw, reference }], gaps: [{ what, next, tags }] }
 export function judge(s, a = {}) {
-  const reel = s.job && newest(s), v = reviewOf(s); if (!v || v.automatic) throw bad(reel ? `run studio_review_render on ${basename(reel)} first, and read its sheets` : 'there is no render to judge yet', 409);
+  const reel = s.job && newest(s), v = reviewOf(s); if (!v || v.automatic) throw bad(reel ? `run studio_review_render on ${basename(reel)} first, and read its sheets` : 'there is no render to judge yet', 409); frameGate(s, { judge: true });
   const errs = [], by = Object.fromEntries((a.scores || []).map(x => [x.area, x])), refs = (v.sheets || []).filter(x => x.reference);
   for (const [k, what] of Object.entries(AREAS)) { const x = by[k]; if (!x) { errs.push(`${k}: score it (${what})`); continue; }
     if (!(x.score >= 1 && x.score <= 10)) errs.push(`${k}: a score from 1 to 10`); if (!(x.at >= 0 && x.at <= v.seconds + 3)) errs.push(`${k}: at, the second of our reel you saw it`); if (String(x.saw || '').trim().length < 20) errs.push(`${k}: saw, what the frames show, in a sentence`);
@@ -195,4 +195,62 @@ export function judge(s, a = {}) {
   return { reel: v.reel, verdict, score, mustFix: must, lessons, next: verdict === 'ready' ? 'Tell the person it is done, with what still differs from their references.' : 'Fix what is off, or tell the person plainly what is not right yet. Do not call it done.' };
 }
 // a newer render than the last judged one, for a reminder
+// ---------- every frame of the newest output ----------
+// After a render or a quick render the agent reads every frame of it, 50 to a sheet with each frame's number on it, before it judges the
+// render or tells the person it is up: a fault that sits between two sampled frames is seen by nobody else. A chunk is three sheets; it
+// counts as read once the agent says what it showed (saw). Kept in jobs/<job>/review/frames/<output>.json (beside the review files, not among them) with the output's mtime, so a
+// new render starts the reading over.
+const PER = 50, CHUNK = PER * 3, MONO = join(C.ROOT, 'kit', 'fonts', 'JetBrainsMono-VF.ttf'), escF = p => String(p).replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
+const mtime = f => { try { return statSync(join(C.ROOT, f)).mtimeMs; } catch { return 0; } };
+// the newest thing the person can watch: the newest render, or the quick render when that is newer
+export function outputOf(s) { if (!s || !s.job) return null; const l = [newest(s), `jobs/${s.job}/build/quick/quick.mp4`].filter(f => f && mtime(f)); return l.sort((a, b) => mtime(b) - mtime(a))[0] || null; }
+const leftOf = d => { const left = []; let at = 0; for (const [a, b] of [...d.read].sort((x, y) => x[0] - y[0])) { if (a > at) left.push([at, a - 1]); at = Math.max(at, b + 1); } if (at < d.frames) left.push([at, d.frames - 1]); return left; };
+// how far the reading of the newest output is: { output, frames, fps, read, notes, open, left, file }, or null with no output
+export function frameReading(s) {
+  const out = outputOf(s); if (!out) return null;
+  const abs = join(C.ROOT, out), m = mtime(out), file = join(C.ROOT, 'jobs', s.job, 'review', 'frames', basename(out).replace(/\.mp4$/, '.json')), have = read(file);
+  let d = have && have.mtime === m ? have : null;
+  if (!d) { d = { output: out, mtime: m, frames: 0, fps: 0, read: [], notes: [], open: null };
+    try { const st = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets,r_frame_rate', '-of', 'json', abs], { encoding: 'utf8', stdio: 'pipe' })).streams[0], [p, q] = String(st.r_frame_rate).split('/'); Object.assign(d, { frames: +st.nb_read_packets, fps: +p / (+q || 1) }); if (!(d.frames > 0)) throw new Error('no frames in it'); }
+    catch (err) { cannot(s, d, file, err); } }
+  return { ...d, left: leftOf(d), file };
+}
+// the review could not run (no ffprobe or ffmpeg, a broken file, a full disk): kept with why, and logged. The gate opens with Studio's line
+function cannot(s, d, file, err) { d.cannot = String((err && (err.stderr || err.message)) || err).trim().split('\n').pop().slice(0, 200) || 'unknown error'; try { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(d, null, 1)); } catch {} NOTES.log(s.job, { kind: 'frame-review', text: `The frame by frame review of ${basename(d.output)} could not run: ${d.cannot}` }); }
+const sheetsOf = ([a, b]) => { const l = []; for (let x = a; x <= b; x += PER) l.push([x, Math.min(b, x + PER - 1)]); return l; };
+// the next three sheets of frames nobody has read. saw: what each sheet of the last call showed, one entry per sheet, in the agent's own words
+export function readFrames(s, { saw } = {}) {
+  const d = frameReading(s); if (!d) throw bad('There is no render to read yet: make one first (Quick render or Render).', 409);
+  if (d.cannot) return { output: d.output, cannot: d.cannot, next: 'The frame review could not run. Tell the person that, in plain words, with why.' };
+  if (d.open && saw) {
+    const per = sheetsOf(d.open), list = Array.isArray(saw) ? saw.map(x => String(x || '').trim()) : [String(saw).trim()];
+    if (list.length !== per.length) throw bad(`saw: one entry for each sheet you were given (${per.length}), what that sheet showed.`);
+    const short = per.find((_, i) => list[i].length < 15); if (short) throw bad(`saw for frames ${short[0]} to ${short[1]}: say what that sheet showed: each caption and title, how it came on and went, the cuts, any effect, and anything wrong.`);
+    d.read.push(d.open); per.forEach((x, i) => d.notes.push({ frames: x, saw: list[i].slice(0, 800) })); d.open = null;
+  }
+  const left = leftOf(d), next = d.open || (left.length ? [left[0][0], Math.min(left[0][1], left[0][0] + CHUNK - 1)] : null), { file, left: _l, ...keep } = d;
+  const save = () => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(keep, null, 1)); }, total = d.read.reduce((n, [a, b]) => n + b - a + 1, 0);
+  if (!next) { save(); return { output: d.output, done: true, frames: d.frames, read: total, notes: d.notes }; }
+  keep.open = next; save();
+  const sheets = [], abs = join(C.ROOT, d.output), stem = basename(d.output).replace(/\.mp4$/, '');
+  for (let a = next[0]; a <= next[1]; a += PER) {
+    const b = Math.min(next[1], a + PER - 1), jpgFile = join(dirname(file), `${stem}-${d.mtime}-frames-${String(a).padStart(5, '0')}-${b}.jpg`);
+    if (!existsSync(jpgFile)) try { execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', abs, '-vf', `scale=216:-2,drawtext=fontfile='${escF(MONO)}':text='%{n}':x=4:y=4:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.7,select='between(n,${a},${b})',tile=10x5`, '-frames:v', '1', '-q:v', '3', jpgFile], { stdio: 'pipe' }); if (!existsSync(jpgFile)) throw new Error('ffmpeg made no sheet'); }
+      catch (err) { const { open: _o, ...was } = keep; cannot(s, { ...was, open: null }, file, err); return { output: d.output, cannot: read(file).cannot, next: 'The frame review could not run. Tell the person that, in plain words, with why.' }; }
+    sheets.push({ file: jpgFile, frames: [a, b], from: r2(a / d.fps), to: r2(b / d.fps) });
+  }
+  return { output: d.output, frames: d.frames, fps: d.fps, read: total, sheets, next: 'Read every sheet, frame by frame, then call again with saw: what they showed and anything wrong, with frame numbers.' };
+}
+// The gate: until every frame of the newest output (made in the last 12 h) is read, the judge waits and so does every reply, except one that
+// answers a message the person sent after that output: it goes, with Studio's own line under it. A review that could not run opens the gate,
+// with a line that says so. Returns null (open), or { line } for a reply to carry; throws 409 when refused
+export function frameGate(s, { replyTo, judge = false } = {}) {
+  const out = s && s.job && outputOf(s); if (!out || Date.now() - mtime(out) > 12 * 3600e3) return null;
+  const d = frameReading(s), name = basename(out);
+  if (d.cannot) return { line: `Studio: the frame by frame review of ${name} could not run (${d.cannot}).` };
+  const total = d.read.reduce((n, [a, b]) => n + b - a + 1, 0); if (!d.left.length) return null;
+  const ids = [].concat(replyTo ?? []).map(Number), after = !judge && (s.chat || []).some(m => m.role === 'user' && ids.includes(m.id) && Date.parse(m.at) > d.mtime);
+  if (after) return { line: `Studio: ${name}, ${total} of ${d.frames} frames read; not checked yet.` };
+  throw bad(`Read every frame of ${name} first: studio_render_frames (${total} of ${d.frames} frames read). ${judge ? 'The judge' : 'A reply'} waits until then${judge ? '' : ', except an answer to a message the person sent after it (replyTo)'}.`, 409);
+}
 export const notJudged = s => { const reel = s.job && newest(s); if (!reel || Date.now() - statSync(join(C.ROOT, reel)).mtimeMs > 12 * 3600e3) return null; const v = reviewOf(s, reel); return v && v.judge ? null : basename(reel); };

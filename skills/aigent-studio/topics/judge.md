@@ -5,6 +5,8 @@
 
 Read this when a draft is ready, when a video has flags, or when they say something looks off.
 
+**After every render or quick render, read every frame first.** `studio_render_frames` gives the newest one 50 frames to a sheet, each with its frame number, 3 sheets a call. Read each sheet frame by frame, then call again with `saw`: one entry per sheet, what it showed (every caption and title, how each came on and went, the cuts, any effect) and anything wrong, with frame numbers. A sample of frames misses what sits between them. Until every frame is read, `studio_judge_render` and `studio_reply` wait, except an answer to a message the person sent after the render: that one goes, and Studio adds a line under it saying how many frames are read.
+
 `studio_judge` is measured, not felt. It looks at every frame of your video and of each reference, and says pass or fail with numbers and times. Nothing from memory, nothing from how it should look.
 
 Read the camera strips from `get_storyboard_previews` before showing a draft. Inspect the subject and labels through each move. A near-black interior between visible samples has a timed finding under visual-design/attention. On a revision, `studio_plan_video` returns the previous draft’s strips to inspect before the next draft.
