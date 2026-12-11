@@ -85,7 +85,7 @@ export async function complete(system, user, env = process.env, chatSettings = n
       const r = await fetch(p.base + '/v1/messages', { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-api-key': p.key, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({ model: p.model, max_tokens: maxTokens, system, messages: [...history, { role: 'user', content: images.length ? [...images.map(im => ({ type: 'image', source: { type: 'base64', media_type: im.type, data: im.data } })), { type: 'text', text: user }] : user }] }) });
       if (!r.ok) throw said(`anthropic answered ${r.status}`);   // the provider's own text never reaches the chat
-      const j = await r.json().catch(() => ({}));
+      const j = await r.json().catch(() => { throw said(`anthropic answered ${r.status} with no reply`); });   // so chat falls back to keywords
       return { text: (j.content || []).map(c => c.text || '').join(''), provider: p.name, model: p.model };
     }
     let model = p.model;

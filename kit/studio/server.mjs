@@ -2265,7 +2265,7 @@ const server = http.createServer(async (req, res) => {
     const host = String(req.headers.host || '').replace(/:\d+$/, '');
     if (!['127.0.0.1', 'localhost', '[::1]'].includes(host)) return json(res, 403, { error: 'Studio only answers on localhost' });
     const pt = server.address().port, ORIGIN = `http://${HOST}${pt === 80 ? '' : ':' + pt}`, own = o => o === ORIGIN;   // Studio's page: the address it listens on, this port (none at 80); [::1], "localhost" or another port is another site
-    if (host === 'localhost' && (req.method === 'GET' || req.method === 'HEAD')) { res.writeHead(302, { location: ORIGIN + req.url }); return res.end(); }   // the page lives at 127.0.0.1, so its posts carry that Origin
+    if (host === 'localhost' && (req.method === 'GET' || req.method === 'HEAD') && req.url.startsWith('/')) { res.writeHead(302, { location: ORIGIN + req.url }); return res.end(); }   // the page lives at 127.0.0.1, so its posts carry that Origin
     if (req.method !== 'GET' && req.headers.origin && !own(req.headers.origin)) return json(res, 403, { error: 'cross-site request refused' });
     // keys are saved, removed and tested from the Studio page only: its origin and its own header, which another site cannot send
     if (req.method !== 'GET' && /^\/api\/keys(\/test)?\/?$/.test(new URL(req.url, 'http://x').pathname) && (req.headers['x-studio-page'] !== '1' || !own(req.headers.origin))) return json(res, 403, { error: 'Keys are saved and tested on the Studio page only.' });

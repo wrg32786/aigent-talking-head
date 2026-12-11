@@ -183,7 +183,7 @@ try {
     const by = Object.fromEntries(x.results.map(z => [z.channelId, z]));
     assert.ok(by['ch-ig'].ok && by['ch-ig'].status === 'draft');
     if (FF) { assert.ok(by['ch-fb'].skipped, 'a 100 s reel is too long for Facebook Reels'); assert.match(by['ch-fb'].error, /1 min 30 s/); }
-    assert.ok(by['ch-yt'].ok); assert.strictEqual(by['ch-li'].ok, false); assert.match(by['ch-li'].error, /disconnected/);
+    assert.ok(by['ch-yt'].ok); assert.strictEqual(by['ch-li'].ok, false); assert.strictEqual(by['ch-li'].error, 'Buffer did not create the post.'); assert.doesNotMatch(JSON.stringify(x), /disconnected/, 'no word Buffer chose reaches the result or posts.json');
     const ig = posts.find(p => p.channelId === 'ch-ig'); assert.deepStrictEqual([ig.saveToDraft, ig.mode, ig.assets[0].video.url, ig.metadata.instagram.type], [true, 'addToQueue', x.url, 'reel']);
     assert.deepStrictEqual(posts.find(p => p.channelId === 'ch-yt').metadata.youtube, { title: 'Editing ate my weekends', categoryId: '22' });
     assert.ok(!posts.some(p => p.channelId === 'ch-fb') || !FF);
@@ -202,7 +202,7 @@ try {
   await t('your own link: Dropbox refused, a page refused, a direct link sent without any upload', async () => {
     await req('/api/post/host', { host: 'url' });
     let r = await sendAndWait({ channels: ['ch-ig'], url: 'https://www.dropbox.com/s/x/reel.mp4?dl=0' }); assert.strictEqual(r.j.status, 'failed'); assert.match(r.j.error, /Dropbox/);
-    r = await sendAndWait({ channels: ['ch-ig'], url: 'https://cdn.example.com/page' }); assert.strictEqual(r.j.status, 'failed'); assert.match(r.j.error, /not a video/);
+    r = await sendAndWait({ channels: ['ch-ig'], url: 'https://cdn.example.com/page' }); assert.strictEqual(r.j.status, 'failed'); assert.strictEqual(r.j.error, 'The link does not open a video file. Buffer needs a direct link to the file.'); assert.doesNotMatch(r.j.error, /text\/html/, 'the host' + 's Content-Type stays off the page');
     r = await sendAndWait({ channels: ['ch-ig'], url: 'https://private.example.com/r.mp4' }); assert.strictEqual(r.j.status, 'failed'); assert.match(r.j.error, /sign-in/);
     r = await sendAndWait({ channels: ['ch-ig'], url: 'https://cdn.example.com/reel.mp4', caption: 'own link' }); assert.strictEqual(r.j.status, 'done', JSON.stringify(r.j));
     assert.strictEqual(posts.at(-1).assets[0].video.url, 'https://cdn.example.com/reel.mp4'); assert.strictEqual(objects.size, 1);
