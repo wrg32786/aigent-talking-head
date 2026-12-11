@@ -6,7 +6,7 @@ After Studio is installed and open, walk a new user through a free Pexels key be
 
 **Say to the person:** Studio can find sharp stock clips if you add a free Pexels key. Without it, it can only use lower-quality public-domain videos, often 720p.
 
-1. Ask them to open https://www.pexels.com/api/, get a free key, and paste it in Studio Settings under API keys and providers, on the Pexels row.
+1. Ask them to open https://www.pexels.com/api/, get a free key, and paste it in Studio under More, Connectors, on the Pexels entry, then press Connect.
 2. Ask them to press **Save** and **Test key**.
 3. When they say they are done, call `broll_providers` again. If it is set, tell them Studio can search Pexels now. If not, walk them through Settings again.
 4. Mention Pixabay only as optional, on the same Settings page.

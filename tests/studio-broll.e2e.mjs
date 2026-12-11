@@ -131,7 +131,7 @@ try {
     await pg.click('#broll-lane .beat[data-beat="3"]'); await tab(pg, '#btab-stock');
     await pg.waitForSelector('#stock-keys'); await pg.click('#stock-keys');
     await pg.waitForSelector('#keys .key-row[data-id="pexels"]');
-    assert.ok(/Not set/.test(await pg.textContent('#key-status-pexels')));
+    assert.ok(/Not connected/.test(await pg.textContent('#key-status-pexels')));
     await pg.fill('#key-in-pexels', PEX); await pg.click('#key-save-pexels');
     await pg.waitForFunction(() => /Saved on this computer/.test(document.querySelector('#key-status-pexels').textContent));
     assert.strictEqual(await pg.inputValue('#key-in-pexels'), ''); assert.ok(!(await pg.content()).includes(PEX), 'the key is not in the page');

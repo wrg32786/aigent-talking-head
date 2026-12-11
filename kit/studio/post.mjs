@@ -124,7 +124,7 @@ const ytTitle = (title, text) => String(title || String(text || '').split(/\r?\n
 // ---------- Buffer ----------
 const bufferBase = (env = process.env) => KEYS.baseOf(KEYS.byId('buffer'), env);
 export async function gql(query, variables, { env = process.env, fetchImpl = fetch, key, tries = 3 } = {}) {
-  key = key || KEYS.get('buffer', env); if (!key) throw bad('Add your Buffer API key first (Settings, API keys, Posting).', 400, { setup: 'buffer' });
+  key = key || KEYS.get('buffer', env); if (!key) throw bad('Add your Buffer API key first (More, Connectors, Posting).', 400, { setup: 'buffer' });
   for (let i = 0; ; i++) {
     let res;
     try { res = await fetchImpl(bufferBase(env), { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify({ query, variables }), signal: AbortSignal.timeout(30000) }); }
@@ -308,7 +308,7 @@ export function preflight(o, env = process.env, st = S.load()) {
   if (mode === 'now' && o.confirmNow !== true) throw bad('Post now publishes right away. Pick it on purpose: send confirmNow: true, or save drafts instead.');
   let dueAt = null;
   if (mode === 'schedule') { const d = new Date(o.dueAt || ''); if (isNaN(d)) throw bad('Schedule needs a date and time.'); if (d.getTime() < Date.now() + 60e3) throw bad('Pick a time at least a minute from now.'); dueAt = d.toISOString(); }
-  if (!KEYS.isSet('buffer', env)) throw bad('Add your Buffer API key first (Settings, API keys, Posting).', 400, { setup: 'buffer' });
+  if (!KEYS.isSet('buffer', env)) throw bad('Add your Buffer API key first (More, Connectors, Posting).', 400, { setup: 'buffer' });
   const want = [].concat(o.channels || []).map(String).filter(Boolean); if (!want.length) throw bad('Pick at least one channel.');
   const host = o.url ? 'url' : (o.host || hostConfig(st).host || null);
   if (!host || !HOSTS.includes(host)) throw bad('Pick where the video is hosted: R2, Cloudinary, or your own link.', 400, { setup: 'host' });

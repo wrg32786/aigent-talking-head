@@ -1,7 +1,9 @@
-// Settings, API keys and providers: one row per provider with set or not and where from (never a character of the
-// key), a password box to save one on this computer, Test key, Remove, and links to get a key and to the docs.
-// Below: which b-roll sources are on, Allow generating (off by default) with models, and the Vault: its folder and
-// whether your agent may see its pictures (off by default: words only).
+// Connectors (More, Connectors; Settings links here): one list of everything Studio can connect, in the shape people
+// know from Claude's and ChatGPT's connectors. Each entry: its mark, its name, one line on what Studio does with it,
+// its state (Connected, Not connected, Needs attention after a failed test) and one button (Connect, then Test).
+// A key is pasted once into a password box and saved on this computer; the page never gets a character of it back.
+// Your agent's own connectors (Higgsfield's MCP server) are set up in the agent, so that entry gives the command.
+// Below: which b-roll sources are on, Allow generating (off by default) with models, and the Vault.
 import { useEffect, useState } from 'react';
 import { Drawer } from '@astryxdesign/core/Drawer';
 import { Button } from '@astryxdesign/core/Button';
@@ -9,33 +11,47 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Switch } from '@astryxdesign/core/Switch';
 import { api, toast, Icon, IconBtn } from './lib.jsx';
 import { FolderField } from './Folders.jsx';
+import { copyText } from './Connect.jsx';
+import './connectors.css';
 
-const GROUPS = [['stock', 'Stock footage (free)'], ['generate', 'Generate (paid, your account)'], ['text', 'Text'], ['post', 'Posting (your Buffer and video host)']];
+const GROUPS = [['stock', 'Stock footage, free'], ['generate', 'Generate, paid on your account'], ['video', 'Presenter video, paid on your account'], ['text', 'Text'], ['post', 'Posting: your Buffer and video host']];
+const STATE = { on: ['Connected', 'success'], off: ['Not connected', 'neutral'], warn: ['Needs attention', 'warning'] };
+// Higgsfield's own MCP server (higgsfield.ai/mcp, read 2026-12-10): no key, you sign in with your Higgsfield account in your agent
+const HF_MCP = 'claude mcp add --transport http higgsfield https://mcp.higgsfield.ai/mcp';
+
+function Head({ id, mark, name, line, children }) {
+  return <div className="kr-h"><span className="conn-mark" aria-hidden="true">{mark}</span>
+    <span className="conn-t"><b>{name}</b><small className="fine">{line}</small></span>
+    <span className="kr-st" id={'key-status-' + id}>{children}</span></div>;
+}
 
 export function KeyRow({ k, setKeys }) {
-  const [v, setV] = useState(''), [v2, setV2] = useState(''), [busy, setBusy] = useState(''), [res, setRes] = useState(null);
+  const [v, setV] = useState(''), [v2, setV2] = useState(''), [busy, setBusy] = useState(''), [res, setRes] = useState(null), [swap, setSwap] = useState(false);
   const env = k.from && k.from.startsWith('env');
   const save = async () => {
     setBusy('save'); setRes(null);
-    try { const j = await api('/api/keys', { id: k.id, value: k.pair ? { id: v.trim(), secret: v2.trim() } : v.trim() }); setKeys(j); setV(''); setV2(''); toast(`${k.name} key saved on this computer`, true); } catch {} setBusy('');
+    try { const j = await api('/api/keys', { id: k.id, value: k.pair ? { id: v.trim(), secret: v2.trim() } : v.trim() }); setKeys(j); setV(''); setV2(''); setSwap(false); toast(`${k.name} connected. The key is saved on this computer`, true); } catch {} setBusy('');
   };
   const test = async () => { setBusy('test'); setRes(null); try { const j = await api('/api/keys/test', { id: k.id }); setRes(j); setKeys(j); } catch {} setBusy(''); };
-  const remove = async () => { setBusy('rm'); try { setKeys(await api('/api/keys', { id: k.id, remove: true })); setRes(null); } catch {} setBusy(''); };
+  const remove = async () => { setBusy('rm'); try { setKeys(await api('/api/keys', { id: k.id, remove: true })); setRes(null); setSwap(false); } catch {} setBusy(''); };
   const tested = res || (k.tested && { ok: k.tested.ok });
-  return <li className="key-row" data-id={k.id}>
-    <div className="kr-h"><b>{k.name}</b>
-      <span className="kr-st" id={'key-status-' + k.id}>{k.set ? <Badge label={env ? `Set from ${k.from.slice(4)}` : 'Saved on this computer'} variant="success" /> : <Badge label="Not set" variant="neutral" />}
-        {tested && tested.ok === true && <Badge label="Works" variant="cyan" />}{tested && tested.ok === false && <Badge label="Failed" variant="error" />}</span></div>
-    <small className="fine">{k.for}</small>
-    {!env && <div className="kr-in">
+  const st = !k.set ? 'off' : tested && tested.ok === false ? 'warn' : 'on', field = !env && (!k.set || swap);
+  return <li className="key-row conn" data-id={k.id} data-state={st}>
+    <Head id={k.id} mark={k.name[0]} name={k.name} line={k.for}>
+      <Badge label={STATE[st][0]} variant={STATE[st][1]} />{tested && tested.ok === true && <Badge label="Works" variant="cyan" />}
+      {k.set && <small className="fine conn-from">{env ? `From ${k.from.slice(4)}` : 'Saved on this computer'}</small>}
+    </Head>
+    {field && <div className="kr-in">
       {k.pair ? <>
-        <input type="password" id={'key-in-' + k.id} aria-label={`${k.name} ${k.pair[0]}`} placeholder={k.set ? `${k.pair[0]}: saved, type to replace` : k.pair[0]} autoComplete="off" spellCheck="false" value={v} onChange={e => setV(e.target.value)} />
+        <input type="password" id={'key-in-' + k.id} aria-label={`${k.name} ${k.pair[0]}`} placeholder={k.pair[0]} autoComplete="off" spellCheck="false" value={v} onChange={e => setV(e.target.value)} />
         <input type="password" id={'key-in2-' + k.id} aria-label={`${k.name} ${k.pair[1]}`} placeholder={k.pair[1]} autoComplete="off" spellCheck="false" value={v2} onChange={e => setV2(e.target.value)} /></>
-        : <input type="password" id={'key-in-' + k.id} aria-label={`${k.name} key`} placeholder={k.set ? 'Saved. Type to replace' : 'Paste your key'} autoComplete="off" spellCheck="false" value={v} onChange={e => setV(e.target.value)} />}
-      <Button id={'key-save-' + k.id} size="sm" variant="secondary" label="Save" isDisabled={!v.trim() || (k.pair && !v2.trim())} isLoading={busy === 'save'} onClick={save} />
+        : <input type="password" id={'key-in-' + k.id} aria-label={`${k.name} key`} placeholder={k.set ? 'Paste the new key' : 'Paste your key'} autoComplete="off" spellCheck="false" value={v} onChange={e => setV(e.target.value)} />}
+      <Button id={'key-save-' + k.id} size="sm" variant={k.set ? 'secondary' : 'primary'} label={k.set ? 'Save' : 'Connect'} isDisabled={!v.trim() || (k.pair && !v2.trim())} isLoading={busy === 'save'} onClick={save} />
+      {swap && <Button size="sm" variant="ghost" label="Cancel" onClick={() => { setSwap(false); setV(''); setV2(''); }} />}
     </div>}
     <div className="kr-act">
-      {k.set && <Button id={'key-test-' + k.id} size="sm" variant="ghost" label="Test key" isLoading={busy === 'test'} onClick={test} />}
+      {k.set && <Button id={'key-test-' + k.id} size="sm" variant="secondary" label="Test" isLoading={busy === 'test'} onClick={test} />}
+      {k.set && !env && !swap && <Button id={'key-swap-' + k.id} size="sm" variant="ghost" label="Replace key" onClick={() => setSwap(true)} />}
       {k.set && !env && <Button id={'key-rm-' + k.id} size="sm" variant="ghost" label="Remove" isLoading={busy === 'rm'} onClick={remove} />}
       <a href={k.get} target="_blank" rel="noreferrer" className="fine">Get a key</a><a href={k.docs} target="_blank" rel="noreferrer" className="fine">Docs</a>
     </div>
@@ -44,7 +60,26 @@ export function KeyRow({ k, setKeys }) {
   </li>;
 }
 
-export function Keys({ V, apply, open, setOpen }) {
+// your agent: the connection Studio sees, and the connectors that live in the agent itself
+function AgentGroup({ V, openConnect, close }) {
+  const env = V.env || {}, a = env.agent || {}, on = env.backend === 'agent' && (a.listening || a.connected);
+  return <fieldset id="conn-agent"><legend>Your agent</legend><ul className="key-list">
+    <li className="key-row conn" data-id="agent" data-state={on ? 'on' : 'off'}>
+      <Head id="agent" mark={<Icon n="plug" />} name={on ? a.name || 'Your agent' : 'Your agent'} line="The terminal agent that drafts and edits with you: Claude Code, Codex or another">
+        <Badge label={on ? 'Connected' : 'Not connected'} variant={on ? 'success' : 'neutral'} /></Head>
+      <div className="kr-act"><Button id="conn-agent-open" size="sm" variant={on ? 'secondary' : 'primary'} label={on ? 'Details' : 'Connect'} onClick={() => { close(); openConnect(); }} /></div>
+    </li>
+    <li className="key-row conn" data-id="higgsfield-mcp" data-state="agent">
+      <Head id="higgsfield-mcp" mark="H" name="Higgsfield in your agent" line="Higgsfield's own MCP server. No key: you sign in with your Higgsfield account in your agent, and generations use its credits">
+        <Badge label="Set up in your agent" variant="neutral" /></Head>
+      <div className="kr-act"><Button id="conn-hf-mcp-copy" size="sm" variant="secondary" label="Copy the command" onClick={() => copyText(HF_MCP, 'Copied. Run it in your terminal, then sign in from /mcp')} />
+        <a href="https://higgsfield.ai/mcp" target="_blank" rel="noreferrer" className="fine">Docs</a></div>
+      <p className="fine">For Claude Code. In Claude or ChatGPT, add <code>https://mcp.higgsfield.ai/mcp</code> as a custom connector.</p>
+    </li>
+  </ul></fieldset>;
+}
+
+export function Keys({ V, apply, open, setOpen, openConnect }) {
   const [keys, setKeys] = useState(null), [f, setF] = useState(null), [msg, setMsg] = useState('');
   useEffect(() => { if (!open) return; api('/api/keys').then(j => { setKeys(j); const b = V.env.broll || {}; setF({ generate: !!b.generate, library: b.library || '', vaultPictures: !!b.vaultPictures, models: { ...(b.models || {}) } }); }).catch(() => {}); setMsg(''); }, [open]);
   // a key change turns sources on or off: refresh the page's view too (keys are not in the session, so no live push)
@@ -54,10 +89,11 @@ export function Keys({ V, apply, open, setOpen }) {
     const j = await r.json(); if (!r.ok) { setMsg(j.error); return; } apply(j); toast('B-roll settings saved', true); merge(await api('/api/keys'));
   };
   const gens = keys ? keys.generate.providers.filter(p => !p.stub) : [];
-  return <Drawer id="keys" className="settings-sheet" isOpen={open} onOpenChange={setOpen} side="end" width={520} label="API keys and providers" padding={0} experimental={{ isFullWidthOnMobile: true }}>
-    <header className="sheet-h"><h2 id="h-keys">API keys and providers</h2><IconBtn n="x" label="Close" onClick={() => setOpen(false)} /></header>
+  return <Drawer id="keys" className="settings-sheet" isOpen={open} onOpenChange={setOpen} side="end" width={520} label="Connectors" padding={0} experimental={{ isFullWidthOnMobile: true }}>
+    <header className="sheet-h"><h2 id="h-keys">Connectors</h2><IconBtn n="x" label="Close" onClick={() => setOpen(false)} /></header>
     <div className="sheet-b">
       <p className="fine" id="keys-where">Keys stay on this computer, in a file only you can read ({keys ? keys.file.replace(/^.*?(jobs\/\.studio\/)/, '$1') : 'jobs/.studio/keys.json'}){keys && /jobs\/\.studio\//.test(keys.file) ? ', which git ignores' : ''}. Studio never shows a key again and your agent only sees whether one is set. A key set in the environment wins.</p>
+      {openConnect && <AgentGroup V={V} openConnect={openConnect} close={() => setOpen(false)} />}
       {keys && GROUPS.map(([g, label]) => <fieldset key={g}><legend>{label}</legend>
         <ul className="key-list">{keys.keys.filter(k => k.group === g).map(k => <KeyRow key={k.id} k={k} setKeys={merge} />)}</ul></fieldset>)}
       {keys && <fieldset id="broll-sources"><legend>B-roll sources</legend>

@@ -1,4 +1,4 @@
-// API keys and providers for b-roll (Settings, "API keys and providers"). Keys stay on this computer: an environment
+// API keys and providers (More, Connectors; Settings links there). Keys stay on this computer: an environment
 // variable wins, else jobs/.studio/keys.json (or STUDIO_DIR), which git ignores and is written owner-only (chmod 600).
 // A key is never logged, never sent to the page (the page sees set / not set and where it came from) and never given
 // to the agent (the MCP tool broll_providers says only whether each one is set).
@@ -32,6 +32,9 @@ export const PROVIDERS = [
     test: { method: 'GET', path: '/v1/account', auth: k => ({ Authorization: 'Bearer ' + k }) } },
   { id: 'fal', name: 'fal', group: 'generate', for: 'Generate b-roll with a model you pick on fal (paid)', env: ['FAL_KEY'], base: 'https://queue.fal.run', get: 'https://fal.ai/dashboard/keys', docs: 'https://docs.fal.ai/model-apis/model-endpoints/queue',
     test: null }, // fal documents no key-check endpoint, so Test key says so instead of spending a request
+  // HeyGen (developers.heygen.com, read 2026-12-10): X-Api-Key auth; GET /v3/users/me is the account read, no generate
+  { id: 'heygen', name: 'HeyGen', group: 'video', for: 'Your HeyGen avatars and presenter videos (paid, your account)', env: ['HEYGEN_API_KEY'], base: 'https://api.heygen.com', get: 'https://platform.heygen.com/api-keys', docs: 'https://developers.heygen.com/docs/api-key',
+    test: { method: 'GET', path: '/v3/users/me', auth: k => ({ 'x-api-key': k }) } },
   // Posting (the Post step, kit/studio/post.mjs): your own Buffer key, and where the video is hosted so Buffer can fetch it
   { id: 'buffer', name: 'Buffer', group: 'post', for: 'Send reels to Buffer as drafts. Nothing is published until you say so (your account, every plan)', env: ['BUFFER_API_KEY'], base: 'https://api.buffer.com', get: 'https://publish.buffer.com/settings/api', docs: 'https://developers.buffer.com/guides/getting-started.html', free: true,
     test: { run: async (key, o) => (await import('./post.mjs')).testBuffer(key, o) } },
