@@ -41,3 +41,8 @@ test('the effects pass encodes with the BT.709 matrix and tags it (fx_runner pat
   assert.match(enc, /'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p'/, 'the encoder converts with BT.709: ' + enc);
   assert.match(enc, /'-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'/, 'and tags it');
 });
+
+test('the quick render tags its chunks the same way, so the rough and the final read the same colours', () => {
+  const src = readFileSync(join(ROOT, 'kit', 'cloud', 'composite.py'), 'utf8');
+  assert.match(src, /"-color_range","tv","-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709"/, 'kit/cloud/composite.py tags each quick chunk tv / BT.709');
+});
