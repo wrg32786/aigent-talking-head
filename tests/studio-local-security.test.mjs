@@ -121,6 +121,21 @@ test('4. a provider\'s error text never reaches the page, the chat or a Buffer r
   for (const s of [t1.error, t2.error, chat.reply, JSON.stringify(chat), models.error, pub.error, saved]) assert.ok(!String(s).includes(PROVIDER_TEXT), 'provider text reached us: ' + String(s).slice(0, 200));
 });
 
+test('8. serveFile sandboxes by default: a route that names no headers, a 404 and a 416 are sandboxed; Studio\'s own page is not', async () => {
+  const bank = join(PRIV, 'teardowns', TAG); mkdirSync(bank, { recursive: true }); writeFileSync(join(bank, 'frame.png'), 'not really a png');
+  writeFileSync(join(ROOT, 'jobs', TAG + '-r.svg'), '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+  try {
+    const pic = await get(`/api/teardowns/bank/${TAG}/file/frame.png`);
+    assert.equal(pic.status, 200); assert.equal(pic.headers.get('content-security-policy'), 'sandbox', 'a route that names no headers');
+    const missing = await get(`/files/jobs/${TAG}-none.svg`);
+    assert.equal(missing.status, 404); assert.equal(missing.headers.get('content-security-policy'), 'sandbox', '404');
+    const range = await get(`/files/jobs/${TAG}-r.svg`, { range: 'bytes=999999-' });
+    assert.equal(range.status, 416); assert.equal(range.headers.get('content-security-policy'), 'sandbox', '416');
+    const page = await get('/');
+    assert.equal(page.status, 200); assert.equal(page.headers.get('content-security-policy'), null, 'Studio\'s own page runs its scripts');
+  } finally { rmSync(bank, { recursive: true, force: true }); rmSync(join(ROOT, 'jobs', TAG + '-r.svg'), { force: true }); }
+});
+
 test('7. /api/brand serves a brand mark sandboxed: an SVG someone added runs no script with Studio\'s origin', async () => {
   const dir = join(PRIV, 'brands'); mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, TAG + '-mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><script>fetch("/api/state")</script></svg>');
   try {
