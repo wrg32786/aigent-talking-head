@@ -27,6 +27,15 @@ for i in range(N):
     prev=m; masks[i]=(m*255).astype(np.uint8)
     _,f=fd.detect(sm)
     faces.append(None if f is None or not len(f) else (lambda r:(2*(r[0]+r[2]/2),2*(r[1]+r[3]/2),2*r[2]))(max(f,key=lambda r:r[2]*r[3]*r[-1])))
+try:   # the job's own cutout (kit/mask.py, video or best on the cloud GPU) where it can be trusted (matte_src.py); else the selfie matte above
+    sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import json, matte_src
+    B,P=os.environ.get('SPOKEN_FX_BUILD'),os.environ.get('SPOKEN_FX_PLAN')
+    if B and P and os.path.exists(os.path.join(B,'cut.json')):
+        got,notes=matte_src.take(SRC,B,json.load(open(P,encoding='utf-8')),W,H)
+        for k,m in got.items():
+            if k<N: masks[k]=m
+        print(f'spoken fx: the person matte on {len(got)} frames is the cutout'+(' (selfie elsewhere: '+'; '.join(notes)+')' if notes else ''),flush=True)
+except Exception as e: print(f'note: the person matte stays the selfie segmenter ({str(e)[:200]})',flush=True)
 np.save(os.path.join(WORK,'masks.npy'),masks[:N]); del masks; cap.release()
 arr=np.array([f if f is not None else (np.nan,)*3 for f in faces],float)
 for k in range(3):
