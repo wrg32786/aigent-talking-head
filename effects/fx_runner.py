@@ -11,6 +11,10 @@ import json, math, os, re, sys
 VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'claude-video-effects', 'scripts', 'fx.py')
 
 PATCHES = [
+    # the effects picture is encoded with the BT.709 matrix and tagged so: from raw RGB it was converted with the default
+    # (BT.601) matrix and left untagged, and the reel's Modal chunks then joined untagged and tagged pieces (take 2, 12-12)
+    ("""'-i', src, '-map', '0:v', '-map', '1:a:0?', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-pix_fmt', 'yuv420p',""",
+     """'-i', src, '-map', '0:v', '-map', '1:a:0?', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',"""),
     # spotlight: the room goes dark by a colour alpha in the cut-out's soft edge, so the wall there stays dark and the person's own edge
     # stays lit (take 1 row 1ebb251f c: a pale ring round him; light_matte)
     ("""    f = bright * (1 - c.m) + c.m * (1 + 0.04 * k)""",

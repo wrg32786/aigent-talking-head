@@ -669,7 +669,7 @@ def frame(fr,i):
 def render(a,b,outp):
     import subprocess
     cap=cv2.VideoCapture(SRC); cap.set(cv2.CAP_PROP_POS_FRAMES,a)
-    enc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-preset','fast','-crf','17','-pix_fmt','yuv420p',outp],stdin=subprocess.PIPE)
+    enc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','fast','-crf','17','-pix_fmt','yuv420p','-color_range','tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',outp],stdin=subprocess.PIPE)
     for i in range(a,b):
         ok,bg=cap.read()
         if not ok: break
