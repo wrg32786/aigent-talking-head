@@ -82,7 +82,7 @@ print(json.dumps([run([(0, 1.0), (2.0, 2.5)], 80), run([(0, 10)], 30), run([(0, 
     const t = readFileSync(join(CLOUD, f), 'utf8');
     assert.ok(/^\W*In:/m.test(t.slice(0, 4000)) && /^\W*Out:/m.test(t.slice(0, 4000)), f + ' says In: and Out:');
     assert.ok(t.split('\n').length <= 400, f + ' is under 400 lines');
-    if (!['modal_bridge.py', 'modal_app.py', 'modal_client.py', 'modal_stages.py', 'modal_hyperframes.py', 'modal_video_matte.py'].includes(f)) assert.ok(!/^\s*import modal\b/m.test(t), f + ' does not import modal');
+    if (!['modal_bridge.py', 'modal_app.py', 'modal_client.py', 'modal_stages.py', 'modal_hyperframes.py', 'modal_video_matte.py', 'modal_align.py'].includes(f)) assert.ok(!/^\s*import modal\b/m.test(t), f + ' does not import modal');
     assert.ok(!/print\([^)]*token_(id|secret)\b/.test(t), f + ' prints no token');
   }
   const mask = readFileSync(join(ROOT, 'kit', 'mask.py'), 'utf8');
@@ -146,8 +146,56 @@ print(json.dumps([seg(fr), seg(gap), seg(shot, [["a", 0], ["a", 1], ["b", 0], ["
   assert.strictEqual(/MAX_SEG = (\d+)/.exec(v)[1], /MAX_SEG = (\d+)/.exec(cm)[1], 'the track cap is the same on both sides');
   assert.ok(!/min_containers/.test(v) && /scaledown_window=15/.test(v), 'nothing kept warm; containers stop 15 s after the last call');
   assert.ok(!/RobustVideoMatting|PeterL1n|MatAnyone|facebook\/sam3/.test(v), 'no GPL, non-commercial or gated matting');
-  const vfn = bridge.slice(bridge.indexOf('def video_fn'), bridge.indexOf('def run_video_matte'));
-  assert.ok(/VSTATE/.test(vfn) && /V\.app\.deploy\(name=V\.APP_NAME\)/.test(vfn) && !/modal_app|\bdeploy\(\)/.test(vfn), 'the video app deploys on its own record, never aigent-studio-cloud');
+  const vfn = bridge.slice(bridge.indexOf('def own_fn'), bridge.indexOf('def run_video_matte'));
+  assert.ok(/modal-deploy-\{mod\}\.json/.test(vfn) && /V\.app\.deploy\(name=V\.APP_NAME\)/.test(vfn) && !/modal_app|\bdeploy\(\)/.test(vfn), 'an app of its own deploys on its own record, never aigent-studio-cloud');
+  assert.match(bridge, /own_fn\("modal_video_matte", "track_and_matte"\)/);
   assert.match(bridge, /"video_matte": run_video_matte/);
+}
+// word times from the sound (modal_align.py): pieces reach back into the silence before them but never into the piece
+// before; the bridge swaps in aligned times, passes each chunk's t0, and keeps Whisper's times when alignment fails or is off
+{
+  const r = spawnSync(PY, ['-c', `
+import json, os, sys
+sys.path.insert(0, ${JSON.stringify(CLOUD)})
+src = open(${JSON.stringify(join(CLOUD, 'modal_align.py'))}, encoding="utf-8").read()
+ns = {"GAP": 0.6, "PAD": 1.0}; exec(src[src.index("def pieces("):src.index("@app.function")], ns)
+ws = [[0.5, 0.8, "a"], [0.9, 1.2, "b"], [3.0, 3.4, "c"], [3.5, 3.9, "d"], [4.2, 4.6, "e"]]
+p = ns["pieces"](ws, 5.0)
+g = ns["good"]
+bad = [g({"start": float("nan"), "end": 1.0}), g({"start": 2.0, "end": 1.0}), g({"start": 1.0}), g({"start": 1.0, "end": float("inf")})]
+fine = g({"start": 1.0, "end": 1.5})
+import modal_bridge as B
+B.read = lambda d, f: b"WAV"
+class Map:
+    def __init__(s, out): s.out = out
+    def map(s, jobs): return [{"words": [[1.0, 1.5, "hi"]], "t0": j.get("t0")} for j in jobs]
+    def starmap(s, args): s.args = list(args); return [{"words": [[0.7, 1.4, "hi"]], "moved": 1} for _ in s.args]
+m = Map(None)
+B.fn = lambda name: m
+B.own_fn = lambda mod, name: m
+job = {"jobs": [{"file": "c0.wav", "model": "small.en", "kind": "chunk", "t0": 120}]}
+ok = B.run_whisper(job, ".")["results"][0]["words"]
+t0 = m.args[0][2]
+def boom(mod, name): raise RuntimeError("no GPU")
+B.own_fn = boom
+kept = B.run_whisper(job, ".")["results"][0]["words"]
+B.own_fn = lambda mod, name: m; os.environ["TX_ALIGN"] = " OFF"
+off = B.run_whisper(job, ".")["results"][0]["words"]
+print(json.dumps([p, ok, t0, kept, off, bad, fine]))
+`], { encoding: 'utf8', env: { ...process.env, STUDIO_CLOUD: 'off', TX_ALIGN: '' } });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const [p, ok, t0, kept, off, bad, fine] = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepStrictEqual(bad, [null, null, null, null], 'a NaN, an infinity, a missing end or a start after the end is not taken: Whisper\'s time stays');
+  assert.deepStrictEqual(fine, [1.0, 1.5]);
+  assert.deepStrictEqual(p, [[0, 1, 0, 1.5], [2, 4, 2, 4.9]], 'a piece reaches PAD back, never into the piece before, and 0.3 s past its last word');
+  assert.deepStrictEqual(ok, [[0.7, 1.4, 'hi']], 'aligned times replace Whisper\'s');
+  assert.strictEqual(t0, 120, 'a chunk is aligned with its own start in the take');
+  assert.deepStrictEqual(kept, [[1.0, 1.5, 'hi']], 'alignment failing keeps Whisper\'s times');
+  assert.deepStrictEqual(off, [[1.0, 1.5, 'hi']], 'TX_ALIGN=off, in any case, keeps Whisper\'s times');
+  const al = readFileSync(join(CLOUD, 'modal_align.py'), 'utf8');
+  assert.match(al, /APP_NAME = "aigent-studio-align"/); assert.match(al, /modal\.App\(APP_NAME\)/);
+  assert.ok(!/min_containers/.test(al) && /scaledown_window=15/.test(al), 'nothing kept warm; containers stop 15 s after the last call');
+  assert.ok(!/gpu=/.test(al.slice(al.indexOf('@app.function'), al.indexOf('def align('))), 'alignment runs on CPU (same times as a GPU, a quarter of the cost)');
+  assert.match(al, /whisperx==3\.8\.6/, 'WhisperX pinned');
 }
 console.log('cloud tests passed');
