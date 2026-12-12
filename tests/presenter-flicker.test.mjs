@@ -9,7 +9,7 @@
 import nodeTest from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,6 +59,54 @@ print(json.dumps(out))`;
   assert.deepEqual(Object.fromEntries(Object.entries(got).map(([j, [a]]) => [j, a])), { '-1': person, 0: plate, 1: negative, 2: plate, 3: negative, 4: person, 5: person },
     'the frame before, then gone, negative, gone, negative, then the person again');
   assert.ok(Object.values(got).every(([, b]) => b.join() === grey.join()), 'the room never changes');
+});
+
+nodeTest('a flickering title counts too: two blinks from its first blink, so a title and a presenter flicker in one second are refused (Titus 12-11)', t => {
+  const R = createRequire(import.meta.url)('../kit/rules.cjs');
+  assert.deepEqual(R.TITLE_BLINKS, [9, 11], 'the title hides on frames 9 and 11 of its first half second at 24 a second: two blinks');
+  const overlay = readFileSync(join(ROOT, 'kit', 'overlay.html'), 'utf8'), drawn = [...overlay.matchAll(/c\.flick&&dt<\.55\)\{const fr=Math\.floor\(dt\*24\);if\((\[[\d,]+\])\.includes\(fr\)\)return\}/g)].map(m => JSON.parse(m[1]));
+  assert.deepEqual(drawn, [R.TITLE_BLINKS, R.TITLE_BLINKS], 'the overlay draws the blinks the rule counts (titleSolo and title)');
+  const job = mkdtempSync(join(tmpdir(), 'title-flicker-flash-')); t.after(() => rmSync(job, { recursive: true, force: true }));
+  const build = join(job, 'build'); mkdirSync(build, { recursive: true });
+  writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 9 }] }));
+  writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 1, end: 2.5, mode: R.TITLE_MODE, text: 'If you run a', flicker: true }, { start: 5, end: 6, mode: R.TITLE_MODE, text: 'middle' }, { start: 8, end: 8.9, mode: R.TITLE_MODE, text: 'the end' }] }) + ';\n');
+  const at = start => ({ effects: [{ id: 'presenter-flicker', start, end: start + 0.2 }] });
+  assert.deepEqual(FX.flashes(job, at(1.5)).filter(x => /title/.test(x.what)).map(x => [x.at, x.n]), [[1.38, 2], [8.38, 2]], 'the first and the last title (it flickers by default), each at its first blink (start + 9/24 s), two blinks; the middle one never');
+  assert.throws(() => FX.write(job, at(1.5)), /4 flashes within one second \(the title "If you run a" flicker at 1\.38s \(2\), presenter-flicker at 1\.5s \(2\)\)/);
+  assert.equal(FX.tooManyFlashes(job, at(2.5)), null, 'more than a second after the first blink: two and two');
+  // the count reads the renderer's own decision (look.words.titles from the full captions.js): a reference-look draft turns the job's flicker
+  // off (titleFlicker: false), so nothing flickers and nothing counts; a job that turns it on counts its first and last title (Titus, PR 213 F1)
+  const caps = o => writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ ...o, flips: [{ start: 1, end: 2.5, mode: R.TITLE_MODE, text: 'If you run a' }, { start: 5, end: 6, mode: R.TITLE_MODE, text: 'the end' }] }) + ';\n');
+  caps({ titleFlicker: false }); assert.deepEqual(FX.flashes(job, at(1.5)).filter(x => /title/.test(x.what)), [], 'a reference look: no flicker drawn, none counted');
+  assert.equal(FX.tooManyFlashes(job, at(1.5)), null);
+  caps({ authoredPlan: true, titleFlicker: true }); assert.deepEqual(FX.flashes(job, at(1.5)).filter(x => /title/.test(x.what)).map(x => x.at), [1.38, 5.38], 'turned on for the job: both counted');
+});
+
+nodeTest('placed more than once, the flicker plays at every placement, and it is never a row of the panel (Pheme 12-11: take 1 had three, only the last drew)', { skip: (!PY && 'no Python with numpy, OpenCV and Pillow') || (!FF && 'no ffmpeg') }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'presenter-flicker-3-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const starts = [0.5, 1.75, 3];
+  writeFileSync(join(dir, 'plan.json'), JSON.stringify({ effects: starts.map(start => ({ id: 'presenter-flicker', start, end: start + 0.2 })), panel: { title: 'IN THIS VIDEO' } }));
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=black:s=64x64:r=24', '-frames:v', '90', '-pix_fmt', 'yuv420p', join(dir, 'src.mp4')]);
+  const py = `
+import os, sys, json, numpy as np, cv2
+W, H = 1080, 1920
+work = sys.argv[1]
+m = np.zeros((H // 4, W // 4), np.uint8); m[120:400, 80:190] = 255
+np.save(os.path.join(work, 'masks.npy'), np.repeat(m[None], 90, 0)); np.save(os.path.join(work, 'faces.npy'), np.zeros((90, 4), np.float32))
+cv2.imwrite(os.path.join(work, 'plate.png'), np.full((H, W, 3), (90, 160, 40), np.uint8))
+os.environ.update(SPOKEN_FX_WORK=work, SPOKEN_FX_SRC=os.path.join(work, 'src.mp4'), SPOKEN_FX_PLAN=os.path.join(work, 'plan.json'))
+sys.path.insert(0, ${JSON.stringify(join(ROOT, 'kit', 'spoken_fx'))}); import effects as E
+fr = np.full((H, W, 3), 128, np.uint8); fr[480:1600, 320:760] = (200, 60, 30)
+out = []
+for s in ${JSON.stringify(starts)}:
+    i0 = int(round(s * E.FPS)); out.append([E.frame(fr.copy(), i)[1000, 540].tolist() for i in range(i0, i0 + 5)])
+print(json.dumps({'runs': out, 'rows': E.ORDER}))`;
+  writeFileSync(join(dir, 'draw.py'), py);
+  const r = spawnSync(PY, [join(dir, 'draw.py'), dir], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr.slice(-800));
+  const got = JSON.parse(r.stdout.trim().split('\n').pop()), person = [200, 60, 30], plate = [40, 160, 90], negative = person.map(v => 255 - v);
+  got.runs.forEach((run, k) => assert.deepEqual(run, [plate, negative, plate, negative, person], `the placement at ${starts[k]} s: gone, negative, gone, negative, back`));
+  assert.deepEqual(got.rows, [], 'the panel lists the effects whose names are said; the flicker is placed, never said');
 });
 
 nodeTest('three flashes a second at most across every effect: the flicker (two), a white or black dip cut, a flash scene (Titus 12-11: the ads are public)', t => {

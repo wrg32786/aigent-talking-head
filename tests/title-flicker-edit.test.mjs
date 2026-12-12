@@ -28,3 +28,12 @@ test('without it nothing changes: the job\'s setting decides', () => {
   assert.deepEqual(drafted(edits({ say: 'nobody' }, { say: 'anyone' })).map(x => x.flicker), [false, false]);
   assert.deepEqual(drafted(edits({ say: 'nobody', flicker: true }, { say: 'anyone' })).map(x => x.flicker), [true, false], 'one title asked, one not');
 });
+
+// Pheme 12-11, take 1 final: every title was a pile build (an authored plan), and "flicker": true on the first and the last drew nothing.
+// The rule left free builds (cluster, arc, pile, ring, card) out of the flicker; that is the default, and a title asked for wins over it
+test('a title asked to flicker does even as a free build; a free build not asked keeps the default, off', () => {
+  const T = R.TITLE_MODE, flip = (start, text, o = {}) => ({ start, end: start + 1, mode: T, text, build: 'pile', ...o });
+  const caps = { authoredPlan: true, flips: [flip(0.2, 'If you run a', { flicker: true }), flip(3, 'side of AI'), flip(26.75, 'never knew existed', { flicker: true })] };
+  assert.deepEqual(R.resolveTitles(caps, { segs: [] }).map(x => x.flicker), [true, false, true]);
+  assert.deepEqual(R.resolveTitles({ ...caps, flips: caps.flips.map(({ flicker, ...f }) => f), authoredPlan: false }, { segs: [] }).map(x => x.flicker), [false, false, false], 'free builds by default: no flicker');
+});

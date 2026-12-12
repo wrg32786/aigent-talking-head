@@ -115,6 +115,7 @@ function validate(x) {
       out[kind].push(e);
     });
   }
+  const ends = out.graphics.filter(isEnd); if (ends.length > 1) errs.push(`graphics: a reel has one end card, and ${ends.map(e => `${e.graphic} on "${e.say}"`).join(', ')} are all end cards: keep one`);
   return { errs, edits: out };
 }
 function read(jobDir) {
@@ -133,8 +134,12 @@ function write(jobDir, x) {
 }
 
 // where a phrase is said: { i, n, start, end } on the reel's clock, or null. words: [{ start, end, word }]
+// one end card a reel (kit/end-card.cjs): a card you made (studio_make_scene end: true) wins over the drawn one, then the first one said;
+// the others are left out. Two cards over each other drew both, and only the first held the last frame and took over from the ask
+const isEnd = e => { const sc = !GFX.find(x => x.id === e.graphic) && SCN.get(e.graphic); return !!(sc && sc.endCard); };
+function endCardEdit(edits, words) { const ends = (edits.graphics || []).filter(e => isEnd(e) && find(words, e.say, e.nth || 1)); return ends.find(e => !SCN.get(e.graphic).draw) || ends[0] || null; }
 function find(words, say, nth = 1) {
-  const want = norm(say), toks = words.flatMap((w, i) => norm(w.word).map(t => [t, i])); let seen = 0;
+  const want = norm(say), toks = words.flatMap((w, i) => norm(w.word).map(t => [t, i])); let seen = 0; if (!want.length) return null; // no words (a sound placed by its at alone) are said nowhere
   for (let a = 0; a + want.length <= toks.length; a++) if (want.every((t, k) => toks[a + k][0] === t) && ++seen === nth) {
     const i = toks[a][1], j = toks[a + want.length - 1][1]; return { i, n: j - i + 1, start: words[i].start, end: words[j].end };
   }
@@ -198,12 +203,14 @@ function applyCaptions(caps, edits, words, log = [], authored = false) {
       ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'size', 'place', 'y', 'asked', 'asWritten', 'flicker'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
+  const endKeep = endCardEdit(edits, words);
   for (const e of edits.graphics) {
     const w = at(e, e.graphic), g = GFX.find(x => x.id === e.graphic), sc = g ? null : SCN.get(e.graphic); if (!w) continue;
+    if (sc && sc.endCard && e !== endKeep) { log.push(`WARNING: the end card ${sc.name} on "${e.say}" left out: a reel has one end card, ${SCN.get(endKeep.graphic).name} on "${endKeep.say}"`); continue; }
     if (!g) { // a scene you built: its own look, with the words said there
       if (!sc) { log.push(`WARNING: the scene ${e.graphic} on "${e.say}" left out: it is not in the library any more`); continue; }
       const said = words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' ');
-      if (sc.endCard) { const F = e.fields || {}, A = EC.split(said), on = r3(words[w.i + w.n - 1].end + EC.LAND), text = String(F.text || A.text); flips.push({ start: on, end: r3(on + (e.seconds || sc.seconds)), ...SCN.asFlip(sc, text), text, button: String(F.button || A.button), at: r3(on + EC.PRESS_AT), ...(F.brand ? { brand: F.brand } : {}), wordEdit: true }); log.push(`word edit: the end card after "${said}": "${text}" over the ${F.button || A.button} button`); continue; } // the ask once, as the last card, after its last word (kit/end-card.cjs)
+      if (sc.endCard) { const F = e.fields || {}, A = EC.split(said), on = r3(words[w.i + w.n - 1].end + EC.LAND), text = String(F.text || A.text); flips.push({ start: on, end: r3(on + (e.seconds || sc.seconds)), ...SCN.asFlip(sc, text), ...(sc.draw ? {} : { endCard: true }), text, button: String(F.button || A.button), at: r3(on + EC.PRESS_AT), ...(F.brand ? { brand: F.brand } : {}), wordEdit: true }); log.push(`word edit: the end card after "${said}": "${text}" over the ${F.button || A.button} button`); continue; } // the ask once, as the last card, after its last word (kit/end-card.cjs)
       const typed = sc.typed ? words.slice(w.i, w.i + w.n).map(x => r3(x.start)) : null; // a typed line types word by word as they are said, and ends on the last (kit/line-graphics/typed-chat.cjs)
       flips.push({ start: r3(Math.max(0, w.start - (sc.lead || 0))), end: r3(typed ? typed[typed.length - 1] + 0.9 : w.start + (e.seconds || (SCN.isSoft(sc) ? Math.max(4, sc.seconds) : sc.seconds + 0.2))), ...SCN.asFlip(sc, (e.fields || {}).text || said, { layer: e.layer || (e.fields || {}).layer, color: (e.fields || {}).color, start: Math.max(0, w.start - (sc.lead || 0)) }), ...(e.hold != null ? { hold: !!e.hold } : {}), ...(sc.lead ? { at: r3(w.start) } : {}), ...(typed ? { typed } : {}), wordEdit: true });
       log.push(`word edit: ${sc.name} at ${r3(w.start)}s`); continue;
@@ -265,7 +272,8 @@ function applyCut(cut, edits, words, log = []) {
   if (cut.wordHits) { cut.hits = (cut.hits || []).filter(h => !cut.wordHits.added.some(a => a[0] === h[0])).concat(cut.wordHits.held); delete cut.wordHits; }
   // an end card runs past the voice: the cut's tail is as long as it needs, and goes back to what it was when the card goes (kit/end-card.cjs)
   if ('tailWas' in cut) { cut.tail = cut.tailWas; delete cut.tailWas; }
-  for (const e of edits.graphics) { const sc = SCN.get(e.graphic); if (!sc || !sc.endCard) continue; const w = find(words, e.say, e.nth || 1); if (!w) continue; const spoken = cut.segs.reduce((a, s) => a + (+s.out - +s.in) + (+s.pad || 0), 0); cut.tailWas = cut.tail ?? null; cut.tail = EC.tail(spoken, w.end + EC.LAND + (e.seconds || sc.seconds), cut.tail); log.push(`the end card: the reel runs ${cut.tail} s after the voice`); }
+  const endKeep = endCardEdit(edits, words);
+  for (const e of edits.graphics) { const sc = SCN.get(e.graphic); if (!sc || !sc.endCard || e !== endKeep) continue; const w = find(words, e.say, e.nth || 1); if (!w) continue; const spoken = cut.segs.reduce((a, s) => a + (+s.out - +s.in) + (+s.pad || 0), 0); cut.tailWas = cut.tail ?? null; cut.tail = EC.tail(spoken, w.end + EC.LAND + (e.seconds || sc.seconds), cut.tail); log.push(`the end card: the reel runs ${cut.tail} s after the voice`); }
   const WH = { added: [], held: [] }, seamSounds = [];
   for (const e of edits.cuts) {
     const w = find(words, e.say, e.nth || 1); if (!w) { log.push(`WARNING: the ${e.transition || 'framed'} cut on "${e.say}" left out: those words are not said in this cut`); continue; }

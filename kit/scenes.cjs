@@ -43,12 +43,12 @@ function normal(sc) {
   s.seconds = r3(cl(+s.seconds || 2, 0.4, 8));
   const b = s.box || {}; s.box = { x: r3(+b.x || 0), y: r3(+b.y || 0), w: r3(b.w == null ? 1 : +b.w), h: r3(b.h == null ? 1 : +b.h) };
   if (!s.id) s.id = 'ref-' + (slug(s.name) || 'scene') + '-' + hash(s).slice(0, 6);
-  if (s.text != null) s.text = String(s.text).slice(0, 80); if (s.soft != null) s.soft = !!s.soft; if (s.hold != null) s.hold = !!s.hold;
+  if (s.text != null) s.text = String(s.text).slice(0, 80); if (s.soft != null) s.soft = !!s.soft; if (s.hold != null) s.hold = !!s.hold; if (s.endCard != null) s.endCard = !!s.endCard;
   s.made = s.made || new Date().toISOString(); s.by = s.by || 'reference';
   return s;
 }
 // the same look is the same scene: where it sat (its box) does not make a new one
-const hash = s => crypto.createHash('sha1').update(JSON.stringify([s.kind, s.html || '', s.css || '', +s.seconds || 0])).digest('hex');
+const hash = s => crypto.createHash('sha1').update(JSON.stringify([s.kind, s.html || '', s.css || '', +s.seconds || 0, ...(s.endCard ? ['end card'] : [])])).digest('hex');
 
 // the page: the scene alone on a clear frame of the box's size, its text slot filled
 function page(sc, text, look) {

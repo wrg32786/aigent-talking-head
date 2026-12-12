@@ -46,7 +46,7 @@ const SHORT = 0.35;
 // last frame stands under the card (never seen) or as they asked (lap3c: the take ended right after the ask and the ask could not stand its two seconds)
 function into(build, cut, caps = null) {
   const s = (cut.segs || [])[(cut.segs || []).length - 1], need = cut.tail ?? 0.3; if (!s || !s.file || need <= SHORT) return null;
-  const card = ((caps && caps.flips) || []).some(f => f.mode === 39 && f.scene === 'end-card'), hold = card || !!cut.holdLast;
+  const card = ((caps && caps.flips) || []).some(f => f.mode === 39 && (f.scene === 'end-card' || f.endCard === true)), hold = card || !!cut.holdLast;
   const file = path.resolve(build, s.file), has = () => { const g = good(file); return g ? g.end - s.out : null; }; let room = has(); if (room == null) return null;
   if (room < need - 0.04) { longer(build, s, need); room = has() ?? room; }
   s.more = r3(Math.max(0, Math.min(need, room))); if (s.more >= need - 0.05) { delete cut.ended; return `the end: ${s.more.toFixed(1)} s of your own picture after the last word, nothing stands still`; }

@@ -45,6 +45,9 @@ const TITLE_EXITS = tableIds('exit');
 const TITLE_BUILDS = ['word', 'letter', 'line', 'built-list', 'cluster', 'arc', 'pile', 'ring', 'card'];
 const FREE_BUILDS = ['cluster', 'arc', 'pile', 'ring', 'card']; // their words find their own spots round the person
 const TITLE_MODE = 7;
+// a flicker title hides on these frames of its first half second, counted at 24 a second (kit/overlay.html title and titleSolo, kit/verify.mjs):
+// two blinks, so a flicker title counts two flashes (kit/spoken-fx.cjs). Titus 12-11: was 2, 4, 5, 9, 11, four blinks in half a second
+const TITLE_BLINKS = [9, 11];
 // front (default): the whole title sits in front of the person.
 // behind: the hero word goes behind the head (partner words stay in front).
 // auto: at most two punch titles (hook and payoff when they are not neighbours) go behind; never consecutive.
@@ -133,9 +136,11 @@ function resolveTitles(CAP, cut) {
   const free = ENTRANCES.filter(e => !used.has(e));
   // An effect ("effect", else "swap" or "count", else the job's titleEffect) is the title's entrance: it is reported as
   // the entrance, takes none from the pool and has no flicker. "exit": false on a title leaves the job's titleExit out.
+  // Only the first and the last title flicker. "flicker": true on one of them wins over the defaults that leave it out (an effect, a free
+  // build, a typewriter); Pheme 12-11: take 1's titles were all pile builds, and the flicker asked for drew nothing
   const plain = plainCuts(cut), moves = x => cut?.locks?.noTitleExits?.includes(x) || plain && x && (titleRow(x).needs || []).includes('cut') ? null : x; // plain cuts: an exit that moves the picture at the cut is none
   const out = ts.map((t, i) => { const effect = TITLE_EFFECTS.includes(t.effect) ? t.effect : t.swap ? 'slot-roll' : t.count ? 'count-up' : t.effect == null && TITLE_EFFECTS.includes(CAP.titleEffect) ? CAP.titleEffect : null, exit = moves(TITLE_EXITS.includes(t.exit) ? t.exit : t.exit == null && TITLE_EXITS.includes(CAP.titleExit) ? CAP.titleExit : null);
-    const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) || CAP.titleEntrance === 'none' ? CAP.titleEntrance : null) || (CAP.authoredPlan ? 'none' : free.shift() || ENTRANCES[i % ENTRANCES.length]); return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && !FREE_BUILDS.includes(t.build) && entrance !== 'typewriter' ? (t.flicker ?? CAP.titleFlicker ?? !CAP.authoredPlan) !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
+    const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) || CAP.titleEntrance === 'none' ? CAP.titleEntrance : null) || (CAP.authoredPlan ? 'none' : free.shift() || ENTRANCES[i % ENTRANCES.length]); return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && (t.flicker === true || (!effect && !FREE_BUILDS.includes(t.build) && entrance !== 'typewriter' && (t.flicker ?? CAP.titleFlicker ?? !CAP.authoredPlan) !== false)), role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
   const job = normalizeLayer((CAP && CAP.titleLayer) != null ? CAP.titleLayer : (cut && cut.titleLayer), 'front') || 'front';
   // no person mask: nothing sits behind you. A card is always in front. A ring is half behind you, and a title placed at your face is behind your head, whatever its layer says
   const raw = out.map(t => (CAP.personMask === false || t.build === 'card' ? 'front' : t.place === 'face' || t.build === 'ring' ? 'behind' : normalizeLayer(t.layer, job) || job));
@@ -251,7 +256,7 @@ function heroCta(CAP, words) {
 const CTA_HOLD = 2;
 function holdAsk(CAP, cut, f, spoken) {
   // an end card after the ask takes over: the ask word is on the card, once (lap3d: SUCCESS on the held title and on the card)
-  const card = (CAP.flips || []).find(q => q.mode === 39 && q.scene === 'end-card' && q.start > f.start); if (card) { const e0 = f.end; f.end = +card.start.toFixed(3); return { changed: e0 !== f.end, wait: [] }; }
+  const card = (CAP.flips || []).find(q => q.mode === 39 && (q.scene === 'end-card' || q.endCard === true) && q.start > f.start); if (card) { const e0 = f.end; f.end = +card.start.toFixed(3); return { changed: e0 !== f.end, wait: [] }; }
   const want = +(Math.max(f.start, f.ask) + TITLE_ENTER + CTA_HOLD).toFixed(3), was = JSON.stringify([f.end, cut.tail, CAP.flips.length]), wait = [];
   if (want > spoken + (cut.tail ?? 0.3)) cut.tail = +(want - spoken).toFixed(3);
   if (f.end < want) f.end = want >= spoken ? 99 : want;
@@ -410,4 +415,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { plainCuts, scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, transitionNames, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { TITLE_BLINKS, plainCuts, scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, transitionNames, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
