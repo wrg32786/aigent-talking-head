@@ -193,6 +193,7 @@ Teardown (`npm run teardown`, optional; licences checked Nov 12, 2026 from each 
 | wav2vec 2.0 English model (`WAV2VEC2_ASR_BASE_960H`, loaded by WhisperX through torchaudio) | [facebookresearch/fairseq wav2vec 2.0](https://github.com/facebookresearch/fairseq/tree/main/examples/wav2vec) | MIT |
 
 | Depth Anything 3 (`cut.json "maskNear"`, in the cloud app `aigent-studio-depth` only) | [ByteDance-Seed/Depth-Anything-3](https://github.com/ByteDance-Seed/Depth-Anything-3) at commit `3d835ec1`; weights from the `depth-anything` organization at pinned commits: [DA3MONO-LARGE](https://huggingface.co/depth-anything/DA3MONO-LARGE) `f465978e61` (the default), [DA3-BASE](https://huggingface.co/depth-anything/DA3-BASE) `f4a6c9b3c9`, [DA3-SMALL](https://huggingface.co/depth-anything/DA3-SMALL) `e08cab65ca` | Apache-2.0 (code and these three weights). DA3-LARGE, DA3-GIANT and DA3NESTED-GIANT-LARGE are CC-BY-NC-4.0 and are never used |
+| Wan2.2-TI2V-5B (b-roll generate, provider `studio`, in the cloud app `aigent-studio-wan` only, `kit/cloud/modal_wan.py`) | [Wan-AI/Wan2.2-TI2V-5B-Diffusers](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) at revision `b8fff731` (2025-08-09), from huggingface.co only; every safetensors and tokenizer file pinned by sha256 and checked on a CPU before any GPU run; [Wan-Video/Wan2.2](https://github.com/Wan-Video/Wan2.2) | Apache-2.0 (model card and repository). Each generated clip is credited "Wan 2.2 (Apache-2.0)" in credits.txt |
 
 No GPL or commercial-only package is on the default teardown path.
 
