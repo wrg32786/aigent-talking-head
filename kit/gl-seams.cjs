@@ -112,8 +112,8 @@ async function main([a, b, name, nArg, out]) {
   const enc = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', '24', '-i', '-', '-vf', 'vflip,format=yuv420p',
     '-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', out], { stdio: ['pipe', 'ignore', 'inherit'] });
   const ended = new Promise(r => enc.on('close', r)), na = frames(a, W, H), nb = frames(b, W, H);
-  // the frames travel as bytes over a server on this machine that lives for this run only (text over the DevTools
-  // protocol took about 5 s a frame): GET /in gives the next pair, POST /out takes the drawn frame
+  // the frames travel as bytes over a server on this machine that lives for this run only (base64 text over the DevTools
+  // protocol cost about 1.4 s a 1080x1920 frame): GET /in gives the next pair, POST /out takes the drawn frame
   const server = require('node:http').createServer(async (req, res) => {
     try {
       if (req.url === '/') { res.setHeader('Content-Type', 'text/html'); return res.end(`<canvas id="c" width="${W}" height="${H}"></canvas>`); }
