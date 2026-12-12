@@ -1,5 +1,6 @@
 import { typeOf, fileHeaders } from './file-headers.mjs';
 import { renderEffects } from './render-effects.mjs';
+import { renderReply } from './render-reply.mjs';
 import { draftStyle, prepareBoard, drawingStatus } from './storyboard-export.mjs';
 import { referenceSpots } from './ref-spots.mjs';
 import { renderPreflight } from './render-preflight.mjs';
@@ -1823,14 +1824,12 @@ async function api(req, res, u) {
     const s = s0; neededErr(s);
     const r = renderSteps(s, b.memory), xs = exportSteps(s, combo, fin);
     // a render with a worse cutout than the full one is told to the person first (in the chat, by Studio) and kept in the task log
-    const notes = (() => { try {
-      const sp = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')), cat = JSON.parse(readFileSync(join(ROOT, 'kit', 'spoken-fx.json'), 'utf8')).effects;
-      const cut = (sp.effects || []).map(e => cat.find(c => c.id === e.id)).filter(c => c && (c.uses || []).includes('cut-out')).map(c => c.name);
-      return RN.maskNotes({ mem: MC.preflight(), choice: b.memory, cutoutFx: cut, hasMaskTitles: mem.needed, installed: RN.fullMaskInstalled() }); } catch { return RN.maskNotes({ mem: MC.preflight(), choice: b.memory, hasMaskTitles: mem.needed, installed: RN.fullMaskInstalled() }); } })();
+    const notes = RN.jobNotes(ROOT, s.job, { mem: MC.preflight(), choice: b.memory, hasMaskTitles: mem.needed, installed: RN.fullMaskInstalled() });
     if (notes.length) update(st => { C.applyPatch(st, { reply: notes.join(' '), from: 'assistant', kind: 'action' }); });
+    const reply = renderReply({ exports: fin, plan: xs.plan, notes, fx: r.fx, effects: r.effects }); // before the render starts: a throw here starts nothing
     const est = estimateNow(s), began = Date.now();
     runTask('render', () => [...r.steps, ...xs.steps], out => { if (est && !xs.steps.length) EST.learn(est.planned, (Date.now() - began) / 1000); const st = C.load(), outputs = C.outputsOf(st), effectsCutout = RN.cutoutNote(out); if (effectsCutout) update(x => { C.applyPatch(x, { reply: effectsCutout, from: 'studio', kind: 'action' }); }); saveSettings(st); NOTES.log(st.job, { kind: 'render', text: `Rendered ${basename(outputs[0] || '')}. ${JUDGE.inWords(JUDGE.labelOf(st, outputs[0] || 'x')).replace(/^./, c => c.toUpperCase())}.` }); judgedNote(st, outputs[0]); const cuts = xs.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })); return { outputs, cuts, plain: xs.plain || [], copiedTo: copyRenders([...outputs, ...cuts.flatMap(y => y.outputs.slice(0, 1))]), fx: r.fx, effects: r.effects, effectsCutout }; }, { notes });
-    return json(res, 202, { ...view(C.load()), exports: fin, plan: xs.plan, notes, fx: r.fx, effectsUnplaced: r.fx && r.fx.unplaced.length ? `Not placed, there was no room in the part of the video you chose: ${r.fx.unplaced.map(x => x.replace(/-/g, ' ')).join(', ')}.` : null, effectsSkipped: r.effects.length && !r.fx ? 'Effects are not set up on this computer, so this reel renders without them.' : null, ...(r.effects.length && !r.fx ? { fix: ['effects'] } : {}) });
+    return json(res, 202, { ...view(C.load()), ...reply }); // after the start, so the view shows the render running
   }
   // The optional low-resolution video follows the same approval as other video exports.
   if (p === '/api/quick' && M === 'POST') {
