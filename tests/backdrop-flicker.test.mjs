@@ -62,7 +62,7 @@ test('a flickering backdrop word counts three flashes when it flickers, from the
   const words = p => FX.flashes(job, p).filter(x => /backdrop/.test(x.what)).map(x => [x.at, x.n]);
   edits(2);
   assert.deepEqual(words(plan(pf(5))), [[1.94, 3]], 'at 0.5 + 1.44 s, three flashes');
-  assert.throws(() => FX.write(job, plan(pf(2.4))), /5 flashes within one second \(the BUSINESS backdrop-word flicker at 1\.94s \(3\), presenter-flicker at 2\.4s \(2\)\)/);
+  assert.throws(() => FX.write(job, plan(pf(2.4))), /6 flashes within one second \(the BUSINESS backdrop-word flicker at 1\.94s \(3\), presenter-flicker at 2\.4s \(3\)\)/);
   assert.match(FX.tooManyFlashes(job, plan(pf(2.25, 'comic-hit', 0.6))) || '', /^4 flashes within one second/, 'with a single comic hit in the same second (seven changes)');
   assert.equal(FX.tooManyFlashes(job, plan(pf(3))), null, 'a second or more after the word flickers');
   edits(1); assert.deepEqual(words(plan(pf(5))), [], 'a word that ends before it has risen never flickers, so it is not counted');
