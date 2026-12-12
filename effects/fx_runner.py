@@ -11,6 +11,11 @@ import json, math, os, re, sys
 VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'claude-video-effects', 'scripts', 'fx.py')
 
 PATCHES = [
+    # spotlight: the room goes dark by a colour alpha in the cut-out's soft edge, so the wall there stays dark and the person's own edge
+    # stays lit (take 1 row 1ebb251f c: a pale ring round him; light_matte)
+    ("""    f = bright * (1 - c.m) + c.m * (1 + 0.04 * k)""",
+     """    m = _light_matte(c) if k > 0 else c.m
+    f = bright * (1 - m) + m * (1 + 0.04 * k)"""),
     # the cloud cut-out mattes every frame the tracking pass will use in one parallel batch first (Tracker.prefetch, matte_tracker)
     ("""trk = Tracker(aw, ah); masks, faces, thumbs = {}, [], []""",
      """trk = Tracker(aw, ah); getattr(trk, 'prefetch', lambda *a: None)(src, aw, ah, fr, fps, inwin, max((f.end for f in fxs), default=0) + 0.5); masks, faces, thumbs = {}, [], []"""),
@@ -342,6 +347,7 @@ def load(plan=None):
                 except ImportError: sys.exit('The birefnet cut-out is not installed. Run: npm run effects:setup -- --birefnet')
         g['Tracker'] = tracker
     g['_name_list_load'], g['_name_list_draw'] = name_list(g)
+    g['_light_matte'] = light_matte(g)
     g['EFFECTS']['backdrop-word'] = (backdrop_letters(g), 'a giant word in tall type rises in behind you, letter by letter')
     return g
 
@@ -433,6 +439,30 @@ def name_list(g):
         part = lay[ay - y0:by - y0, ax - x0:bx - x0]; a = part[..., 3:4] * k
         c.img[ay:by, ax:bx] = c.img[ay:by, ax:bx] * (1 - a) + part[..., :3] * a
     return load, draw
+
+
+def light_matte(g):
+    """The matte the spotlight lights by (row 1ebb251f c). BiRefNet's soft edge ramps over about 12 px where the real edge is about 3, so
+    the spotlight lit the wall inside the ramp as half person (a pale ring round them once the room went dark) and dimmed the person's
+    own edge as half wall. In the soft band each pixel is placed on the line from the wall colour next to it to the person colour next
+    to it (each spread from the solid parts, as kit/mask_refine.py decontaminate spreads the person), and that is its alpha where
+    the two colours differ; where they look alike, or nothing solid is near, the cut-out's own edge stays.
+    In: the frame context (c.img, c.m floats 0..1). Out: a matte; c.m is left for the effects after this one."""
+    cv2, np = g['cv2'], g['np']
+
+    def spread(img, w):   # the mean colour of the w pixels round each pixel, and how much of w is near
+        den = cv2.GaussianBlur(w, (0, 0), 8)
+        return cv2.GaussianBlur(img * w[..., None], (0, 0), 8) / np.maximum(den, 1e-4)[..., None], den
+
+    def run(c):
+        m = c.m; band = (m > 0.02) & (m < 0.98)
+        if not band.any(): return m
+        F, nf = spread(c.img, (m >= 0.98).astype(np.float32)); B, nb = spread(c.img, (m <= 0.02).astype(np.float32))
+        d = F - B; dd = (d * d).sum(2)
+        a = np.clip(((c.img - B) * d).sum(2) / np.maximum(dd, 1e-6), 0, 1)
+        w = np.clip((np.sqrt(dd) - 0.06) / 0.1, 0, 1) * (np.minimum(nf, nb) > 1e-3)
+        return np.where(band, w * a + (1 - w) * m, m).astype(np.float32)
+    return run
 
 
 def backdrop_letters(g):
