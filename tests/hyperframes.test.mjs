@@ -182,6 +182,29 @@ test('a GSAP plugin the engine does not hold is copied into the project with its
   assert.ok(!existsSync(join(root, 'nosuch')), 'nothing is written when a plugin is missing');
 });
 
+test('the dotLottie player is copied into the project with its licence and notice; a scene that loads it names its wasm; a Lottie file says its licence', t => {
+  const root = folder(t), pkg = folder(t), dist = join(pkg, 'dist'), media = folder(t), url = 'https://cdn.jsdelivr.net/npm/@lottiefiles/dotlottie-web@0.83.2/dist/';
+  mkdirSync(dist); writeFileSync(join(dist, 'index.js'), '/* player */'); writeFileSync(join(dist, 'dotlottie-player.wasm'), 'wasm');
+  writeFileSync(join(pkg, 'LICENSE'), 'MIT License\n\nCopyright (c) 2023 LottieFiles.com\n\nPermission is hereby granted, free of charge');
+  const player = (wasm = true) => page('<canvas id="a"></canvas><script type="module">import { DotLottie } from "' + url + 'index.js";' + (wasm ? 'DotLottie.setWasmUrl("' + url + 'dotlottie-player.wasm");' : '') + 'window.__hfLottie = [new DotLottie({ canvas: document.getElementById("a"), src: "assets/spin.lottie", autoplay: false, loop: false })];</script>');
+  writeFileSync(join(media, 'spin.lottie'), 'zip'); writeFileSync(join(media, 'spin.json'), JSON.stringify({v: '5.7.4', fr: 24, ip: 0, op: 48, w: 100, h: 100, layers: []})); writeFileSync(join(media, 'data.json'), '{"words": []}');
+  const r = compose(root, {name: 'sticker', html: player(), assets: [{from: join(media, 'spin.lottie'), to: 'assets/spin.lottie', licence: 'made by us'}]}, {media: [media], lottieDist: dist});
+  const html = readFileSync(join(r.dir, 'index.html'), 'utf8');
+  assert.match(html, /from "\.\/assets\/dotlottie-web\/index\.js"/, 'the scene imports its own copy');
+  assert.match(html, /setWasmUrl\("\.\/assets\/dotlottie-web\/dotlottie-player\.wasm"\)/, 'and loads its own wasm');
+  assert.ok(!html.includes('dotlottie-web@'), 'no player address left');
+  for (const f of ['index.js', 'dotlottie-player.wasm', 'LICENSE', 'NOTICE.txt']) assert.ok(r.written.includes('assets/dotlottie-web/' + f) && existsSync(join(r.dir, 'assets', 'dotlottie-web', f)), f);
+  assert.match(readFileSync(join(r.dir, 'assets', 'dotlottie-web', 'NOTICE.txt'), 'utf8'), /ThorVG \(Copyright \(c\) 2020 - 2026 ThorVG Project\)/);
+  assert.deepEqual(JSON.parse(readFileSync(join(r.dir, 'blocks.json'), 'utf8')).animations, {'assets/spin.lottie': 'made by us'}, 'the licence is recorded beside the files');
+  assert.throws(() => compose(root, {name: 'nowasm', html: player(false)}, {lottieDist: dist}), /fetches its wasm from the internet unless the scene sets it.*DotLottie\.setWasmUrl/);
+  assert.throws(() => compose(root, {name: 'old', html: player().replaceAll('dotlottie-web@0.83.2', 'dotlottie-web@0.80.0')}, {lottieDist: dist}), /dotlottie-web@0\.80\.0.*is on the internet/, 'another version is not Studio\'s');
+  assert.throws(() => compose(root, {name: 'worker', html: player().replace('index.js', 'dotlottie.worker.js')}, {lottieDist: dist}), /dotLottie dotlottie\.worker\.js: @lottiefiles\/dotlottie-web@0\.83\.2 has no such file/);
+  for (const n of ['nowasm', 'old', 'worker']) assert.ok(!existsSync(join(root, n)), n + ': nothing written');
+  for (const f of ['spin.lottie', 'spin.json']) assert.throws(() => compose(root, {name: 'nolic', html: page(), assets: [{from: join(media, f), to: 'assets/' + f}]}, {media: [media]}), /is a Lottie animation; give its licence/, f);
+  assert.doesNotThrow(() => compose(root, {name: 'data', html: page(), assets: [{from: join(media, 'data.json'), to: 'assets/data.json'}]}, {media: [media]}), 'a .json that is not a Lottie needs no licence line');
+  assert.ok(CONTRACT.some(l => /DotLottie\.setWasmUrl/.test(l)));
+});
+
 test('hyperframes_add takes a registry block only when it loads nothing from the internet and every licence it brings is permissive', async t => {
   const root = folder(t), dist = folder(t), {bin, calls} = fakeCli(root), url = 'https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/';
   writeFileSync(join(dist, 'SplitText.min.js'), '/* SplitText */');

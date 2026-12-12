@@ -24,7 +24,11 @@ const MAX = 512 * 1024;
 export const LIMITS = { files: 40, assets: 40, asset: 200 << 20, allAssets: 500 << 20, seconds: 120, side: 3840, archive: 512 << 20, output: 1 << 30 };
 // a scene loads nothing from the internet: GSAP at the skeleton's address is answered by the engine from its own copy, and the SVG
 // namespace is a name, never fetched. Anything else goes in assets/ (Modal renders with the network closed)
-const REMOTE = /(?:\bhttps?:|\b(?:src|href)\s*=\s*["']?|\burl\(\s*["']?|@import\s+["']?)\/\/[^\s"'`)<>]*/gi, LOCAL = ['https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/'];
+// the dotLottie player (@lottiefiles/dotlottie-web 0.83.2, MIT; its dotlottie-player.wasm holds dotlottie-rs and ThorVG, both MIT) plays
+// .lottie and Lottie .json files. Named at this address it is copied from the runtime (kit/hyperframes/lock) into assets/dotlottie-web/,
+// like a GSAP plugin; a registry block that names it is still refused (blockRemote)
+const LOTTIE = 'https://cdn.jsdelivr.net/npm/@lottiefiles/dotlottie-web@0.83.2/dist/';
+const REMOTE = /(?:\bhttps?:|\b(?:src|href)\s*=\s*["']?|\burl\(\s*["']?|@import\s+["']?)\/\/[^\s"'`)<>]*/gi, LOCAL = ['https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/', LOTTIE];
 // GSAP plugins the engine does not hold (it answers only these three from its own copy, hyperframes gsapVendor.ts) are copied
 // from the runtime's gsap (kit/hyperframes/lock) into the project's assets/gsap/ with GSAP's notice, and the scene is pointed
 // at the copy, so a render needs no network: SplitText, MorphSVGPlugin, DrawSVGPlugin and the rest of gsap@3.15.0's dist
@@ -43,6 +47,25 @@ function putGsap(dir, plugins, gsapDist, written) {
   writeFileSync(join(dir, 'assets', 'gsap', 'GSAP-NOTICE.txt'), GSAP_NOTICE); written.push('assets/gsap/GSAP-NOTICE.txt');
   for (const n of plugins) { copyFileSync(join(gsapDist, n), join(dir, 'assets', 'gsap', n)); written.push('assets/gsap/' + n); }
 }
+// the dotLottie player's files a scene names, each checked to be in lottieDist. The player fetches its wasm from the internet unless the
+// scene sets it, and Modal renders offline, so a scene that loads the player must name the wasm too (DotLottie.setWasmUrl)
+function lottieLocal(texts, lottieDist) {
+  const names = [...new Set(texts.flatMap(t => [...String(t ?? '').matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/@lottiefiles\/dotlottie-web@0\.83\.2\/dist\/([A-Za-z0-9._-]+)/g)].map(m => m[1])))].sort();
+  if (names.length && !names.includes('dotlottie-player.wasm')) throw new Error('dotLottie: the player fetches its wasm from the internet unless the scene sets it, and renders run offline. Call DotLottie.setWasmUrl("' + LOTTIE + 'dotlottie-player.wasm") before new DotLottie(...); Studio points both at its own copies.');
+  for (const n of names) if (!existsSync(join(lottieDist, n))) throw new Error('dotLottie ' + n + ': @lottiefiles/dotlottie-web@0.83.2 has no such file here' + (existsSync(lottieDist) ? '' : '; npm run hyperframes:setup installs it'));
+  return { names, local: t => names.length ? String(t).split(LOTTIE).join('./assets/dotlottie-web/') : t };
+}
+function putLottie(dir, names, lottieDist, written) {
+  if (!names.length) return;
+  mkdirSync(join(dir, 'assets', 'dotlottie-web'), { recursive: true });
+  copyFileSync(join(lottieDist, '..', 'LICENSE'), join(dir, 'assets', 'dotlottie-web', 'LICENSE')); written.push('assets/dotlottie-web/LICENSE');
+  writeFileSync(join(dir, 'assets', 'dotlottie-web', 'NOTICE.txt'), '@lottiefiles/dotlottie-web 0.83.2, Copyright (c) 2023 LottieFiles.com.\ndotlottie-player.wasm is built from dotlottie-rs (Copyright (c) 2024 LottieFiles.com) and ThorVG (Copyright (c) 2020 - 2026 ThorVG Project).\nAll three are under the MIT License, whose text is in LICENSE beside this file.\n');
+  written.push('assets/dotlottie-web/NOTICE.txt');
+  for (const n of names) { copyFileSync(join(lottieDist, n), join(dir, 'assets', 'dotlottie-web', n)); written.push('assets/dotlottie-web/' + n); }
+}
+// a Lottie animation copied in (a .lottie, or a .json with layers and a frame rate) must say where it came from and its licence; the
+// line goes into the composition's blocks.json, which travels with its files
+const isLottie = (to, from) => /\.lottie$/i.test(to) || (/\.json$/i.test(to) && (() => { try { const j = JSON.parse(readFileSync(from, 'utf8')); return Array.isArray(j?.layers) && typeof j.fr === 'number'; } catch { return false; } })());
 const remote = text => (String(text).match(REMOTE) || []).map(u => u.replace(/^(?:src|href)\s*=\s*["']?|^url\(\s*["']?|^@import\s+["']?/i, '')).find(u => !LOCAL.some(l => u.startsWith(l)) && !NS.has(u));
 // the root element's length in seconds and its size, read off the HTML
 const rootNumber = (html, attr) => { const m = new RegExp('\\b' + attr + '\\s*=\\s*["\']?([0-9.]+)').exec(html); return m ? +m[1] : 0; };
@@ -62,7 +85,7 @@ const fold = p => (['win32', 'darwin'].includes(process.platform) ? p.toLowerCas
 const within = (file, media) => { const f = real(file); return !!f && media.some(m => { const r = real(m); return !!r && (fold(f) === fold(r) || fold(f).startsWith(fold(r).replace(/[\\/]+$/, '') + sep)); }); };
 
 // write one composition: index.html plus any sub-compositions and text files, and copies of local media into assets/
-export function compose(root, { name, html, files = [], assets = [] }, { media = [], gsapDist = join(H.RUNTIME, 'node_modules', 'gsap', 'dist') } = {}) {
+export function compose(root, { name, html, files = [], assets = [] }, { media = [], gsapDist = join(H.RUNTIME, 'node_modules', 'gsap', 'dist'), lottieDist = join(H.RUNTIME, 'node_modules', '@lottiefiles', 'dotlottie-web', 'dist') } = {}) {
   const dir = projectDir(root, name);
   if (typeof html !== 'string' || !html.trim()) throw new Error('html: the root composition (index.html) as text');
   if (Buffer.byteLength(html) > MAX) throw new Error('html: 512 KB at most; put media in assets');
@@ -78,15 +101,19 @@ export function compose(root, { name, html, files = [], assets = [] }, { media =
     if (!a.from || !existsSync(from) || !statSync(from).isFile()) throw new Error('assets: no such file ' + a.from);
     if (!within(from, media)) throw new Error('assets: ' + a.from + ' is not this video\'s media. Copy only from its footage, its job folder, the Vault, brand logos or the kit\'s fonts, music and sounds.');
     if (statSync(from).size > LIMITS.asset) throw new Error('assets: ' + a.from + ' is over ' + (LIMITS.asset >> 20) + ' MB');
+    if (isLottie(a.to, from) && !(typeof a.licence === 'string' && a.licence.trim() && a.licence.length <= 300)) throw new Error('assets: ' + a.to + ' is a Lottie animation; give its licence: where it came from and under what terms (such as "LottieFiles, Lottie Simple License, by <creator>, <link>" or "made by us"), 300 characters at most');
   }
   if (assets.reduce((n, a) => n + statSync(resolve(String(a.from))).size, 0) > LIMITS.allAssets) throw new Error('assets: ' + (LIMITS.allAssets >> 20) + ' MB in all at most');
-  const { plugins, local } = gsapLocal([html, ...files.map(f => f.text)], gsapDist);
+  const texts = [html, ...files.map(f => f.text)], { plugins, local: gsapAt } = gsapLocal(texts, gsapDist), lottie = lottieLocal(texts, lottieDist), local = t => lottie.local(gsapAt(t));
   mkdirSync(dir, { recursive: true });
   const written = ['index.html'];
   writeFileSync(join(dir, 'index.html'), local(html));
   for (const f of files) { mkdirSync(dirname(join(dir, f.path)), { recursive: true }); writeFileSync(join(dir, f.path), local(f.text)); written.push(f.path); }
   putGsap(dir, plugins, gsapDist, written);
+  putLottie(dir, lottie.names, lottieDist, written);
   for (const a of assets) { mkdirSync(dirname(join(dir, a.to)), { recursive: true }); copyFileSync(resolve(a.from), join(dir, a.to)); written.push(a.to); }
+  const animations = Object.fromEntries(assets.filter(a => typeof a.licence === 'string' && a.licence.trim()).map(a => [a.to, a.licence.trim()]));
+  if (Object.keys(animations).length) { const record = join(dir, 'blocks.json'), all = existsSync(record) ? JSON.parse(readFileSync(record, 'utf8')) : {}; all.animations = { ...all.animations, ...animations }; writeFileSync(record, JSON.stringify(all, null, 1) + '\n'); written.push('blocks.json'); }
   return { name, dir, written, notes: H.contractNotes(html), credit: H.credit(name), source: 'hyperframes:' + name };
 }
 

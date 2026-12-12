@@ -28,6 +28,7 @@ The effect library lists the same options as `hyperframes-engine:scene`, `hyperf
 - Nothing random or clocked: no `Date.now()`, unseeded `Math.random()`, timers, fetches or `repeat: -1`.
 - Media and fonts in `assets/`. A see-through overlay leaves `html` and `body` without a background.
 - GSAP plugins (SplitText, MorphSVGPlugin, DrawSVGPlugin and the rest of gsap 3.15.0) are named at the same `gsap@3.15.0/dist/` address as GSAP itself; Studio copies them into `assets/gsap/` with GSAP's notice, so a render needs no network.
+- A Lottie animation (`.lottie`, or a Lottie `.json`) goes in `assets/` with a `licence` line (where it came from and its terms), which Studio records in the composition's `blocks.json`. It plays in the dotLottie player named at `@lottiefiles/dotlottie-web@0.83.2/dist/`: import `index.js`, call `DotLottie.setWasmUrl` with `dotlottie-player.wasm` at the same address first (a scene that does not is refused: the player would fetch it from the internet), set `autoplay: false`, and push the player to `window.__hfLottie`. Studio copies both files into `assets/dotlottie-web/` with their licence. Studio ships no Lottie files of its own.
 
 The official skills hold the craft and the full contract: [heygen-com/hyperframes/skills](https://github.com/heygen-com/hyperframes/tree/main/skills) (`hyperframes` first, `hyperframes-registry` for ready-made blocks). The docs index is [hyperframes.heygen.com/llms.txt](https://hyperframes.heygen.com/llms.txt).
 
