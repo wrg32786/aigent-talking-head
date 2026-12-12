@@ -30,7 +30,7 @@ image = (
     .apt_install("ffmpeg", "git", "libgl1", "libglib2.0-0")
     .pip_install("torch==2.10.0", "torchvision==0.25.0", "xformers==0.0.34")
     .env({"HF_HOME": W + "/hf"})
-    .pip_install(f"git+https://github.com/ByteDance-Seed/Depth-Anything-3.git@{DA3_SHA}")
+    .pip_install(f"git+https://github.com/ByteDance-Seed/Depth-Anything-3.git@{DA3_SHA}", "addict")   # its model imports addict, undeclared
 )
 app = modal.App(APP_NAME)
 BOOT = time.time()
