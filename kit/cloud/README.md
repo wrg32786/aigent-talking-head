@@ -88,6 +88,14 @@ scale-down, and $0.04/GiB to send the alphas back. birefnet-portrait on every fr
 about $0.10 in GPU time for the same take. The source goes to the `aigent-studio-video` Volume once, named by its hash
 (51 MB took 46 s up from this box). Licenses: SAM 2.1 Apache-2.0, ViTMatte code MIT and weights Apache-2.0.
 
+Word times from the sound (kit/cloud/modal_align.py, its own app `aigent-studio-align`). After Whisper on the cloud, the
+bridge aligns its words to the audio with WhisperX's forced alignment (wav2vec2, English), on 4 CPU cores; `TX_ALIGN=off`
+skips it, and a failure keeps Whisper's times. Measured 12-12 against true word starts (36 s of synthesized speech with
+pauses of 1.2 to 3 s, 74 words): Whisper small.en scatters 0.060 s around its mean, 6 words over 0.1 s and one 0.28 s
+early into a pause; aligned starts scatter 0.023 s around a constant +0.06 s, none over 0.1 s. A 30 s take (100 words):
+22 s cold and 4.8 s warm on CPU, about $0.002 and $0.001 with the 15 s scale-down; the same times on an L4 cost about
+$0.008 cold. Licenses: WhisperX BSD-2-Clause; the wav2vec2 weights (torchaudio WAV2VEC2_ASR_BASE_960H, fairseq) MIT.
+
 ## Final render (kit/cloud/render-chunks.mjs)
 
 **What was long.** A synthetic 60 s reel (12 clips, kinetic captions and titles, shake hits, no mask) on this 8-core

@@ -187,5 +187,10 @@ print(json.dumps([p, ok, t0, kept, off]))
   assert.strictEqual(t0, 120, 'a chunk is aligned with its own start in the take');
   assert.deepStrictEqual(kept, [[1.0, 1.5, 'hi']], 'alignment failing keeps Whisper\'s times');
   assert.deepStrictEqual(off, [[1.0, 1.5, 'hi']], 'TX_ALIGN=off keeps Whisper\'s times');
+  const al = readFileSync(join(CLOUD, 'modal_align.py'), 'utf8');
+  assert.match(al, /APP_NAME = "aigent-studio-align"/); assert.match(al, /modal\.App\(APP_NAME\)/);
+  assert.ok(!/min_containers/.test(al) && /scaledown_window=15/.test(al), 'nothing kept warm; containers stop 15 s after the last call');
+  assert.ok(!/gpu=/.test(al.slice(al.indexOf('@app.function'), al.indexOf('def align('))), 'alignment runs on CPU (same times as a GPU, a quarter of the cost)');
+  assert.match(al, /whisperx==3\.8\.6/, 'WhisperX pinned');
 }
 console.log('cloud tests passed');
