@@ -3,6 +3,7 @@
   "modules": {
     "kit/retime.cjs": "cut.json speed made real: each retimed piece its own clip (kit/retime.py) with its words, and the rebuild stop when captions were drafted with other speeds",
     "kit/retime.py": "One piece of a take at another speed (cut.json speed): RIFE slow motion on the cloud GPU, blended here without it, the sound kept in step",
+    "kit/denoise.py": "A take with cleaner sound (DeepFilterNet3 on a cloud CPU, through the bridge), picture copied and sound sample-exact; the take is never written to",
     "kit/gl-seams.cjs": "Draw a gl-transitions shader at a cut on this machine's GPU, licence fenced, with the stock fade where it cannot (cut.json \"transition\": \"gl:<Name>\")",
     "kit/studio/head-region.mjs": "Read tracked head and shoulder boxes or measure the chosen frames locally or on Modal",
     "kit/head_regions.py": "Measure mask geometry on requested video frames",
