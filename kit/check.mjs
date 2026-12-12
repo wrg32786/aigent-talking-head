@@ -12,7 +12,7 @@ import { coverage, loadMenu, showcaseHas, sourceCatalogIds } from './menu.mjs';
 import { checkContract } from './contract.mjs';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { createRequire } from 'module';
+import { createRequire } from 'module'; if (process.env.STUDIO_TEST_CLOUD !== '1') process.env.STUDIO_TEST = '1'; // a test run never reaches Modal: kit/cloud/modal_bridge.py and modal_client.py refuse it (STUDIO_TEST_CLOUD=1 lets one)
 const R = createRequire(import.meta.url)('./rules.cjs');
 const SFXPLAN = createRequire(import.meta.url)('./sfx-plan.cjs');
 const B = createRequire(import.meta.url)('./beats.cjs');
