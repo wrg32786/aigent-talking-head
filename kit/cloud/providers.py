@@ -1,6 +1,6 @@
 # Cloud backends behind one small interface, so Modal is one plug and another (RunPod, a home GPU box) can be added
 # next to it without touching the steps that use the cloud.
-# In:  a task name (ping, matte, whisper, shards, render) and a job folder holding job.json plus its input files
+# In:  a task name (ping, matte, video_matte, whisper, shards, render) and a job folder holding job.json plus its input files
 # Out: Provider.run() -> the parsed result.json the backend wrote into the job folder; raises CloudError on any failure,
 #      and the caller runs the step on this machine instead
 import json, os, subprocess, sys, time

@@ -4,7 +4,7 @@
 // Run: node tests/cloud.test.mjs   (npm run check runs it too)
 import assert from 'assert';
 import { spawnSync } from 'child_process';
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -82,7 +82,7 @@ print(json.dumps([run([(0, 1.0), (2.0, 2.5)], 80), run([(0, 10)], 30), run([(0, 
     const t = readFileSync(join(CLOUD, f), 'utf8');
     assert.ok(/^\W*In:/m.test(t.slice(0, 4000)) && /^\W*Out:/m.test(t.slice(0, 4000)), f + ' says In: and Out:');
     assert.ok(t.split('\n').length <= 400, f + ' is under 400 lines');
-    if (!['modal_bridge.py', 'modal_app.py', 'modal_client.py', 'modal_stages.py', 'modal_hyperframes.py'].includes(f)) assert.ok(!/^\s*import modal\b/m.test(t), f + ' does not import modal');
+    if (!['modal_bridge.py', 'modal_app.py', 'modal_client.py', 'modal_stages.py', 'modal_hyperframes.py', 'modal_video_matte.py', 'modal_align.py'].includes(f)) assert.ok(!/^\s*import modal\b/m.test(t), f + ' does not import modal');
     assert.ok(!/print\([^)]*token_(id|secret)\b/.test(t), f + ' prints no token');
   }
   const mask = readFileSync(join(ROOT, 'kit', 'mask.py'), 'utf8');
@@ -118,5 +118,98 @@ print(json.dumps([off, ns["default_quality"](), ns["default_quality"](True), ns[
   assert.ok(/portrait/.test(app) && /birefnet-portrait/.test(app), 'the portrait weights have a URL');
   const matteFn = app.slice(app.indexOf('def matte('), app.indexOf('@app.function', app.indexOf('def matte(')));
   assert.ok(/R\.matte_weights = lambda m: weights_file/.test(matteFn), 'the GPU function reads the weights from the Volume, not from the net, each time');
+}
+// a test run never reaches Modal: with STUDIO_TEST set (kit/check.mjs and kit/smoke.mjs set it, tests/test_fast_mask.py too) the bridge
+// and the stage client refuse before they import modal, and nothing is deployed; STUDIO_TEST_CLOUD=1 is the only way past
+{
+  const job = mkdtempSync(join(tmpdir(), 'bridge-guard-')), home = mkdtempSync(join(tmpdir(), 'bridge-home-'));
+  const env = { ...base, HOME: home, USERPROFILE: home, STUDIO_CLOUD: 'modal', STUDIO_TEST: '1' };
+  const r = spawnSync(PY, [join(CLOUD, 'modal_bridge.py'), 'ping', job], { encoding: 'utf8', env });
+  assert.strictEqual(r.status, 1, r.stderr);
+  assert.match(JSON.parse(readFileSync(join(job, 'result.json'), 'utf8')).error, /a test run never deploys to or calls Modal/);
+  assert.ok(!existsSync(join(home, '.cache', 'aigent-studio')), 'no deploy record is written');
+  const c = spawnSync(PY, [join(CLOUD, 'modal_client.py'), 'aigent-studio-stages', 'frames', 'in', 'out', '{}'], { encoding: 'utf8', env });
+  assert.notStrictEqual(c.status, 0); assert.match(c.stderr, /a test run never calls Modal/);
+  for (const f of ['kit/check.mjs', 'kit/smoke.mjs']) assert.match(readFileSync(join(ROOT, f), 'utf8'), /if \(process\.env\.STUDIO_TEST_CLOUD !== '1'\) process\.env\.STUDIO_TEST = '1'/, f + ' marks its run');
+  assert.match(readFileSync(join(ROOT, 'tests', 'test_fast_mask.py'), 'utf8'), /os\.environ\["STUDIO_TEST"\] = "1"/, 'the mask tests mark their run when run by hand');
+}
+// the video quality (SAM 2.1 + ViTMatte): one track per run of window frames in one shot, at most MAX_SEG long, and a
+// track already in the cache is not sent; its own Modal app on its own deploy record, so aigent-studio-cloud is never redeployed for it
+{
+  const r = spawnSync(PY, ['-c', `
+import json
+src = open(${JSON.stringify(join(CLOUD, 'cloud_matte.py'))}, encoding="utf-8").read()
+ns = {"MAX_SEG": 720}; exec(src[src.index("def breaks("):src.index("class CloudMatter")], ns)
+seg = lambda fr, ids=None, m=720: [[f[0] for f in r] for r in ns["segments"](fr, (lambda k: ids[k]) if ids else (lambda k: None), m)]
+fr = [(k, 0, "n", False) for k in range(5)] + [(k, 1, "n", False) for k in range(8, 11)]
+gap = [(k, 0, "n", False) for k in (0, 1, 3)]
+shot = [(k, 0, "n", False) for k in range(4)]
+cached = [(k, 0, "n", True) for k in range(3)] + [(k, 1, "n", k == 5) for k in range(5, 7)]
+print(json.dumps([seg(fr), seg(gap), seg(shot, [["a", 0], ["a", 1], ["b", 0], ["b", 1]]), seg(fr, m=2), seg(cached)]))
+`], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const [two, gap, shot, capped, cached] = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepStrictEqual(two, [[0, 1, 2, 3, 4], [8, 9, 10]], 'one track per title window');
+  assert.deepStrictEqual(gap, [[0, 1], [3]], 'a gap starts a new track');
+  assert.deepStrictEqual(shot, [[0, 1], [2, 3]], 'a cut to another shot starts a new track');
+  assert.deepStrictEqual(capped, [[0, 1], [2, 3], [4], [8, 9], [10]], 'a track holds at most MAX_SEG frames');
+  assert.deepStrictEqual(cached, [[5, 6]], 'a track all in the cache is not sent; one with a frame missing is sent whole');
+  const v = readFileSync(join(CLOUD, 'modal_video_matte.py'), 'utf8'), cm = readFileSync(join(CLOUD, 'cloud_matte.py'), 'utf8');
+  const bridge = readFileSync(join(CLOUD, 'modal_bridge.py'), 'utf8');
+  assert.match(v, /APP_NAME = "aigent-studio-video-matte"/); assert.match(v, /modal\.App\(APP_NAME\)/);
+  assert.strictEqual(/MAX_SEG = (\d+)/.exec(v)[1], /MAX_SEG = (\d+)/.exec(cm)[1], 'the track cap is the same on both sides');
+  assert.ok(!/min_containers/.test(v) && /scaledown_window=15/.test(v), 'nothing kept warm; containers stop 15 s after the last call');
+  assert.ok(!/RobustVideoMatting|PeterL1n|MatAnyone|facebook\/sam3/.test(v), 'no GPL, non-commercial or gated matting');
+  const vfn = bridge.slice(bridge.indexOf('def own_fn'), bridge.indexOf('def run_video_matte'));
+  assert.ok(/modal-deploy-\{mod\}\.json/.test(vfn) && /V\.app\.deploy\(name=V\.APP_NAME\)/.test(vfn) && !/modal_app|\bdeploy\(\)/.test(vfn), 'an app of its own deploys on its own record, never aigent-studio-cloud');
+  assert.match(bridge, /own_fn\("modal_video_matte", "track_and_matte"\)/);
+  assert.match(bridge, /"video_matte": run_video_matte/);
+}
+// word times from the sound (modal_align.py): pieces reach back into the silence before them but never into the piece
+// before; the bridge swaps in aligned times, passes each chunk's t0, and keeps Whisper's times when alignment fails or is off
+{
+  const r = spawnSync(PY, ['-c', `
+import json, os, sys
+sys.path.insert(0, ${JSON.stringify(CLOUD)})
+src = open(${JSON.stringify(join(CLOUD, 'modal_align.py'))}, encoding="utf-8").read()
+ns = {"GAP": 0.6, "PAD": 1.0}; exec(src[src.index("def pieces("):src.index("@app.function")], ns)
+ws = [[0.5, 0.8, "a"], [0.9, 1.2, "b"], [3.0, 3.4, "c"], [3.5, 3.9, "d"], [4.2, 4.6, "e"]]
+p = ns["pieces"](ws, 5.0)
+g = ns["good"]
+bad = [g({"start": float("nan"), "end": 1.0}), g({"start": 2.0, "end": 1.0}), g({"start": 1.0}), g({"start": 1.0, "end": float("inf")})]
+fine = g({"start": 1.0, "end": 1.5})
+import modal_bridge as B
+B.read = lambda d, f: b"WAV"
+class Map:
+    def __init__(s, out): s.out = out
+    def map(s, jobs): return [{"words": [[1.0, 1.5, "hi"]], "t0": j.get("t0")} for j in jobs]
+    def starmap(s, args): s.args = list(args); return [{"words": [[0.7, 1.4, "hi"]], "moved": 1} for _ in s.args]
+m = Map(None)
+B.fn = lambda name: m
+B.own_fn = lambda mod, name: m
+job = {"jobs": [{"file": "c0.wav", "model": "small.en", "kind": "chunk", "t0": 120}]}
+ok = B.run_whisper(job, ".")["results"][0]["words"]
+t0 = m.args[0][2]
+def boom(mod, name): raise RuntimeError("no GPU")
+B.own_fn = boom
+kept = B.run_whisper(job, ".")["results"][0]["words"]
+B.own_fn = lambda mod, name: m; os.environ["TX_ALIGN"] = " OFF"
+off = B.run_whisper(job, ".")["results"][0]["words"]
+print(json.dumps([p, ok, t0, kept, off, bad, fine]))
+`], { encoding: 'utf8', env: { ...process.env, STUDIO_CLOUD: 'off', TX_ALIGN: '' } });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const [p, ok, t0, kept, off, bad, fine] = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepStrictEqual(bad, [null, null, null, null], 'a NaN, an infinity, a missing end or a start after the end is not taken: Whisper\'s time stays');
+  assert.deepStrictEqual(fine, [1.0, 1.5]);
+  assert.deepStrictEqual(p, [[0, 1, 0, 1.5], [2, 4, 2, 4.9]], 'a piece reaches PAD back, never into the piece before, and 0.3 s past its last word');
+  assert.deepStrictEqual(ok, [[0.7, 1.4, 'hi']], 'aligned times replace Whisper\'s');
+  assert.strictEqual(t0, 120, 'a chunk is aligned with its own start in the take');
+  assert.deepStrictEqual(kept, [[1.0, 1.5, 'hi']], 'alignment failing keeps Whisper\'s times');
+  assert.deepStrictEqual(off, [[1.0, 1.5, 'hi']], 'TX_ALIGN=off, in any case, keeps Whisper\'s times');
+  const al = readFileSync(join(CLOUD, 'modal_align.py'), 'utf8');
+  assert.match(al, /APP_NAME = "aigent-studio-align"/); assert.match(al, /modal\.App\(APP_NAME\)/);
+  assert.ok(!/min_containers/.test(al) && /scaledown_window=15/.test(al), 'nothing kept warm; containers stop 15 s after the last call');
+  assert.ok(!/gpu=/.test(al.slice(al.indexOf('@app.function'), al.indexOf('def align('))), 'alignment runs on CPU (same times as a GPU, a quarter of the cost)');
+  assert.match(al, /whisperx==3\.8\.6/, 'WhisperX pinned');
 }
 console.log('cloud tests passed');

@@ -9,6 +9,9 @@ import re
 from pathlib import Path
 import sys
 import uuid
+import os
+if os.environ.get("STUDIO_TEST") and os.environ.get("STUDIO_TEST_CLOUD") != "1":  # kit/check.mjs, kit/smoke.mjs, tests/
+    sys.exit("a test run never calls Modal (STUDIO_TEST is set); STUDIO_TEST_CLOUD=1 lets one")
 import modal
 
 def main(app, stage, src, dst, options):
