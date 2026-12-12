@@ -1,6 +1,6 @@
 {
   "package": "hyperframes",
-  "version": "0.10.33",
+  "version": "0.10.36",
   "node": "22.19.0",
   "note": "The HyperFrames CLI version Studio installs (npm run hyperframes:setup) and bakes into the Modal hyperframes stage. Raise it here and re-run both."
 }

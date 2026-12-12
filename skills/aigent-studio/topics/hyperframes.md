@@ -10,6 +10,7 @@ Read this when a beat wants something you would rather design than pick: a kinet
 | --- | --- |
 | `hyperframes_guide` | The render contract, a blank 1080 x 1920 skeleton, whether the engine is installed here, where renders run, the official skills and docs, your compositions so far. `topic` reads a page of the CLI's own docs (`gsap`, `data-attributes`, `compositions`, `rendering`, `examples`, `troubleshooting`). |
 | `hyperframes_compose` | Writes or replaces one composition for the open video: `name`, the root `html`, optional `files` (sub-compositions under `compositions/`, css or js under `assets/`) and `assets` (copies of local pictures, footage or fonts into `assets/`). Returns homework notes from the contract. They are hints, never a block. |
+| `hyperframes_add` | Adds a ready-made block or component from the official HyperFrames registry (at the engine's own version) to a composition: its files land in it, GSAP plugins it names are copied into `assets/gsap/`, and its licences go into the composition's `blocks.json`. A block that loads anything from the internet, or brings a licence that is not clearly permissive, is refused. Returns the snippet that mounts it from `index.html`. |
 | `hyperframes_check` | The engine's own linter (each error has a Fix line). `full: true` runs its whole check in headless Chrome (runtime, layout, motion, contrast). `at: [seconds]` or `frames` writes stills you Read before you render. |
 | `hyperframes_render` | Renders it: `mp4` for a full-frame clip, `webm` or `mov` for a see-through overlay, `gif` for a small loop. `fps`, `quality` (`draft`, `looks`, `delivery`), `start`, `end` and `resolution` (supersampling) are optional. `track` renders it see-through into a motion track and returns a frame layer for `build_scene`. |
 
@@ -26,6 +27,7 @@ The effect library lists the same options as `hyperframes-engine:scene`, `hyperf
 - One paused GSAP timeline per composition, registered as `window.__timelines["<id>"] = tl`.
 - Nothing random or clocked: no `Date.now()`, unseeded `Math.random()`, timers, fetches or `repeat: -1`.
 - Media and fonts in `assets/`. A see-through overlay leaves `html` and `body` without a background.
+- GSAP plugins (SplitText, MorphSVGPlugin, DrawSVGPlugin and the rest of gsap 3.15.0) are named at the same `gsap@3.15.0/dist/` address as GSAP itself; Studio copies them into `assets/gsap/` with GSAP's notice, so a render needs no network.
 
 The official skills hold the craft and the full contract: [heygen-com/hyperframes/skills](https://github.com/heygen-com/hyperframes/tree/main/skills) (`hyperframes` first, `hyperframes-registry` for ready-made blocks). The docs index is [hyperframes.heygen.com/llms.txt](https://hyperframes.heygen.com/llms.txt).
 
