@@ -151,8 +151,11 @@ def track_and_matte(src, seg, opts=None):
 
 def put_video(path):
     """The video in the Volume once, named by its hash -> its name there."""
-    with open(path, "rb") as f:
-        name = hashlib.sha1(f.read()).hexdigest()[:16] + os.path.splitext(path)[1]
+    h = hashlib.sha1()
+    with open(path, "rb") as f:   # 1 MB at a time: a long take never sits in memory
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    name = h.hexdigest()[:16] + os.path.splitext(path)[1]
     if name not in {e.path.strip("/") for e in videos.listdir("/")}:
         with videos.batch_upload() as b:
             b.put_file(path, "/" + name)

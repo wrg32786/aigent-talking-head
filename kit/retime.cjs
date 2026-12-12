@@ -14,11 +14,14 @@ const { execFileSync } = require('node:child_process');
 const KIT = __dirname;
 const kept = speed => speed >= 0.5 && speed <= 2;   // kit/retime.py sound_filter: the sound plays at the new speed, else silence
 
-// [[segment, speed, source file name, in, out]] for every retimed segment: what captions are drafted against
+// [[segment, speed, source file name, in, out, length on the reel or null]] for every segment with a speed: what captions are
+// drafted against. The last field is the retimed piece's length, null while the speed is only declared, so captions drafted
+// before the retime never pass for captions drafted after it
 const speedMap = cut => (cut.segs || []).map((s, i) => {
   const r = s.retimed, sp = s.speed;
-  if (r) return [i, +sp || +r.speed, path.basename(r.file), +r.in, +r.out];
-  return sp != null && +sp !== 1 ? [i, +sp, path.basename(String(s.file || '')), +s.in, +s.out] : null;
+  if (r && +sp === +r.speed) return [i, +r.speed, path.basename(r.file), +r.in, +r.out, +s.out];
+  if (r) return [i, +sp, path.basename(r.file), +r.in, +r.out, null];
+  return sp != null && +sp !== 1 ? [i, +sp, path.basename(String(s.file || '')), +s.in, +s.out, null] : null;
 }).filter(Boolean);
 
 function apply(cut, build, py) {
@@ -28,12 +31,22 @@ function apply(cut, build, py) {
     if (s.retimed) Object.assign(s, { file: s.retimed.file, in: s.retimed.in, out: s.retimed.out }), delete s.retimed;   // the speed changed: from the original again
     const sp = +s.speed;
     if (s.speed == null || sp === 1) continue;
-    if (!(sp >= 0.25 && sp <= 4)) throw new Error(`segment ${i}: speed ${s.speed} is outside 0.25 to 4`);
+    if (!(sp >= 0.25 && sp <= 4)) throw new Error(`segment ${i}: speed ${s.speed} is outside 0.25 to 4`);   // a wrong cut.json stays loud
+    try { retimeOne(cut, i, s, sp, build, py, wf, notes); }
+    catch (e) { notes.push(`note: segment ${i} stays at its own speed this time (the retime failed: ${String(e.message || e).split('\n')[0].slice(0, 200)})`); }
+  }
+  return notes;
+}
+
+function retimeOne(cut, i, s, sp, build, py, wf, notes) {
+  {
     const src = path.resolve(build, s.file), hash = crypto.createHash('sha1').update(JSON.stringify([fs.statSync(src).size, fs.statSync(src).mtimeMs, src, s.in, s.out, sp])).digest('hex').slice(0, 12);
     const out = path.join(build, 'retimed', `${hash}.mp4`);
-    if (!fs.existsSync(out)) {
+    if (!fs.existsSync(out)) {   // made under a .tmp name and renamed when whole, so a killed run never leaves a clip that looks done
       fs.mkdirSync(path.dirname(out), { recursive: true });
-      const r = JSON.parse(execFileSync(py, [path.join(KIT, 'retime.py'), src, String(s.in), String(s.out), String(sp), out], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split('\n').pop());
+      const tmp = out.replace(/\.mp4$/, '.tmp.mp4');
+      const r = JSON.parse(execFileSync(py, [path.join(KIT, 'retime.py'), src, String(s.in), String(s.out), String(sp), tmp], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split('\n').pop());
+      fs.renameSync(tmp, out);
       notes.push(`segment ${i}: ${s.in}-${s.out} s at speed ${sp} -> ${r.seconds} s (${r.how === 'rife' ? 'RIFE frames on the cloud GPU' : r.how === 'blend' ? 'frames blended here' : 'frames dropped'}, sound ${r.sound})`);
     }
     const frames = +execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', out], { encoding: 'utf8' }).trim().split(',')[0];
@@ -48,7 +61,6 @@ function apply(cut, build, py) {
     const was = { file: s.file, in: s.in, out: s.out, speed: sp };
     Object.assign(s, { file: path.relative(build, out).split(path.sep).join('/'), in: 0, out: +(frames / 24).toFixed(4), retimed: was });
   }
-  return notes;
 }
 
 // a --rebuild stops when a speed differs from the one captions.js was drafted with: its times would be off from there on

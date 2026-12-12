@@ -97,7 +97,7 @@ def retime(src, seg, opts=None):
     t["model"] = round(time.time() - T0, 2)
     n_in, size = k1 - k0 + 1, w * h * 3
     n_out = int(round((n_in - 1) / s)) + 1
-    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", "/videos/" + src, "-vf", f"select=between(n\\,{k0}\\,{k1}),scale={w}:{h}:flags=bicubic",
+    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", "/videos/" + src, "-vf", f"fps=24,select=between(n\\,{k0}\\,{k1}),scale={w}:{h}:flags=bicubic",
                             "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     out = "/tmp/retimed.mp4"
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", "24", "-i", "-",

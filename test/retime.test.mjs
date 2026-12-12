@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -72,7 +72,7 @@ test('a --rebuild stops when a speed differs from the one the captions were draf
   assert.equal(RT.drift(cut(null), caps(null)), null, 'no speed passes');
   assert.equal(RT.drift(cut(null), {}), null, 'captions from before the stamp, with no speed, pass');
   const done = { segs: [{ file: 'retimed/x.mp4', in: 0, out: 4, speed: 0.5, retimed: { file: 'b.mp4', in: 1, out: 3, speed: 0.5 } }] };
-  assert.deepEqual(RT.speedMap(done), [[0, 0.5, 'b.mp4', 1, 3]], 'a retimed segment maps to its original');
+  assert.deepEqual(RT.speedMap(done), [[0, 0.5, 'b.mp4', 1, 3, 4]], 'a retimed segment maps to its original and its length on the reel');
   assert.match(readFileSync(join(KIT, 'autocaption.mjs'), 'utf8'), /caps\.speedMap = RT\.speedMap\(C\)/, 'the captions are stamped when drafted');
   assert.match(readFileSync(join(KIT, 'reel.cjs'), 'utf8'), /if \(flag\('rebuild'\)\) \{ const RT = require\('\.\/retime\.cjs'\)[^\n]*RT\.drift\(c,[^\n]*die\(why\)/, 'the rebuild checks before it renders');
 });
@@ -92,4 +92,29 @@ test('apply: the piece becomes its own clip, the segment points at it, its words
   process.env = { ...env, STUDIO_CLOUD: '' };
   try { RT.apply(cut, build, PY); } finally { process.env = env; }
   assert.notEqual(cut.segs[0].file, first); assert.deepEqual(cut.segs[0].retimed, { file: 'take.mp4', in: 1, out: 3, speed: 2 }, 'redone from the original');
+});
+
+test('captions drafted before the retime never pass for captions drafted after it', () => {
+  const RT = createRequire(import.meta.url)('../kit/retime.cjs');
+  const declared = { segs: [{ file: 'a.mp4', in: 0, out: 2 }, { file: 'b.mp4', in: 1, out: 3, speed: 0.5 }] };
+  const retimed = { segs: [declared.segs[0], { file: 'retimed/x.mp4', in: 0, out: 3.9583, speed: 0.5, retimed: { file: 'b.mp4', in: 1, out: 3, speed: 0.5 } }] };
+  assert.match(String(RT.drift(retimed, { speedMap: RT.speedMap(declared) })), /^segment 1:/, 'autocaption --force before the first --rebuild: stop');
+  assert.equal(RT.drift(retimed, { speedMap: RT.speedMap(retimed) }), null, 'drafted after the retime: pass');
+});
+
+test('a retime that fails keeps the segment at its own speed with a note; a speed out of range stays loud; nothing half made is reused; any frame rate is read at 24', { skip: !(hasPy && hasFfmpeg) && 'needs Python and ffmpeg' }, () => {
+  const RT = createRequire(import.meta.url)('../kit/retime.cjs'), build = mkdtempSync(join(tmpdir(), 'retime-fail-'));
+  writeFileSync(join(build, 'broken.mp4'), 'not a video');
+  const cut = { segs: [{ file: 'broken.mp4', in: 0, out: 2, speed: 0.5 }] }, env = process.env;
+  process.env = { ...env, STUDIO_CLOUD: '' };
+  let notes; try { notes = RT.apply(cut, build, PY); } finally { process.env = env; }
+  assert.deepEqual(cut.segs[0], { file: 'broken.mp4', in: 0, out: 2, speed: 0.5 }, 'the segment as it was');
+  assert.match(notes.join(' '), /segment 0 stays at its own speed this time/);
+  assert.deepEqual(readdirSync(join(build, 'retimed')).filter(f => !f.includes('.tmp.')), [], 'no clip that looks finished');
+  assert.throws(() => RT.apply({ segs: [{ file: 'broken.mp4', in: 0, out: 2, speed: 9 }] }, build, PY), /speed 9 is outside 0\.25 to 4/);
+  const t30 = join(build, 'take30.mp4'), out = join(build, 'out30.mp4');
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=160x284:r=30:d=4', '-f', 'lavfi', '-i', 'sine=f=440:d=4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', t30]);
+  const r = spawnSync(PY, [join(KIT, 'retime.py'), t30, '1.0', '3.0', '0.5', out], { encoding: 'utf8', env: { ...process.env, STUDIO_CLOUD: '' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(+execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', '-select_streams', 'v:0', out], { encoding: 'utf8' }).trim(), 95, 'a 30 fps take: the same 95 frames as at 24');
 });
