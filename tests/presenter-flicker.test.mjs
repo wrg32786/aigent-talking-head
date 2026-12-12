@@ -72,7 +72,7 @@ nodeTest('a flickering title counts too: two blinks from its first blink, so a t
   writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 1, end: 2.5, mode: R.TITLE_MODE, text: 'If you run a', flicker: true }, { start: 5, end: 6, mode: R.TITLE_MODE, text: 'middle' }, { start: 8, end: 8.9, mode: R.TITLE_MODE, text: 'the end' }] }) + ';\n');
   const at = start => ({ effects: [{ id: 'presenter-flicker', start, end: start + 0.2 }] });
   assert.deepEqual(FX.flashes(job, at(1.5)).filter(x => /title/.test(x.what)).map(x => [x.at, x.n]), [[1.38, 2], [8.38, 2]], 'the first and the last title (it flickers by default), each at its first blink (start + 9/24 s), two blinks; the middle one never');
-  assert.throws(() => FX.write(job, at(1.5)), /4 flashes within one second \(the title "If you run a" flicker at 1\.38s \(2\), presenter-flicker at 1\.5s \(2\)\)/);
+  assert.throws(() => FX.write(job, at(1.5)), /5 flashes within one second \(the title "If you run a" flicker at 1\.38s \(2\), presenter-flicker at 1\.5s \(3\)\)/);
   assert.equal(FX.tooManyFlashes(job, at(2.5)), null, 'more than a second after the first blink: two and two');
   // the count reads the renderer's own decision (look.words.titles from the full captions.js): a reference-look draft turns the job's flicker
   // off (titleFlicker: false), so nothing flickers and nothing counts; a job that turns it on counts its first and last title (Titus, PR 213 F1)
@@ -116,15 +116,15 @@ nodeTest('three flashes a second at most across every effect: the flicker (two),
   writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 2.5 }, { file: 'a.mp4', in: 2.5, out: 9, transition: 'flash' }] }));
   writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 2.1, end: 2.5, mode: 39, scene: 'ref-camera-flash-white-3b71ac', text: '' }] }) + ';\n');
   const flicker = start => ({ effects: [{ id: 'presenter-flicker', start, end: start + 0.2 }] });
-  assert.throws(() => FX.write(job, flicker(2)), /4 flashes within one second \(presenter-flicker at 2s \(2\), the ref-camera-flash-white-3b71ac scene at 2\.1s, a flash cut at 2\.5s\): three at most, the photosensitivity limit \(WCAG 2\.3\.1\)/);
+  assert.throws(() => FX.write(job, flicker(2)), /5 flashes within one second \(presenter-flicker at 2s \(3\), the ref-camera-flash-white-3b71ac scene at 2\.1s, a flash cut at 2\.5s\): three at most, the photosensitivity limit \(WCAG 2\.3\.1\)/);
   assert.ok(!existsSync(FX.fileOf(job)), 'nothing was saved');
-  assert.deepEqual(FX.flashes(job, flicker(2)).map(x => [x.at, x.n]), [[2, 2], [2.1, 1], [2.5, 1]], 'the flicker counts two, the scene and the cut one each');
-  assert.equal(FX.tooManyFlashes(job, flicker(4)), null, 'a second or more away: the scene and the cut are two in their second, the flicker two in its own');
+  assert.deepEqual(FX.flashes(job, flicker(2)).map(x => [x.at, x.n]), [[2, 3], [2.1, 1], [2.5, 1]], 'the flicker counts three (five changes: gone, negative, gone, negative, back), the scene and the cut one each');
+  assert.equal(FX.tooManyFlashes(job, flicker(4)), null, 'a second or more away: the scene and the cut are two in their second, the flicker three in its own');
   FX.write(job, flicker(4)); assert.ok(existsSync(FX.fileOf(job)), 'saved');
   // the draft changes after the plan was saved: a dip to black at 4.3 s and the flash scene at 4.5 s, in the flicker's second
   writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 4.3 }, { file: 'a.mp4', in: 4.3, out: 9, transition: 'dip-black' }] }));
   writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 4.5, end: 4.9, mode: 39, scene: 'ref-camera-flash-white-3b71ac', text: '' }] }) + ';\n');
-  assert.match(FX.tooManyFlashes(job, FX.read(job)), /^4 flashes within one second \(presenter-flicker at 4s \(2\), a dip-black cut at 4\.3s, the ref-camera-flash-white-3b71ac scene at 4\.5s\)/, 'counted again before the effects are drawn (kit/spoken-fx.cjs --name)');
+  assert.match(FX.tooManyFlashes(job, FX.read(job)), /^5 flashes within one second \(presenter-flicker at 4s \(3\), a dip-black cut at 4\.3s, the ref-camera-flash-white-3b71ac scene at 4\.5s\)/, 'counted again before the effects are drawn (kit/spoken-fx.cjs --name)');
 });
 
 // Will 12-11 20:25 PT (Inbox card pheme-take1-smear): negative only. mode: 'negative' on a placement flickers negative, normal, negative,
@@ -175,4 +175,15 @@ nodeTest('mode negative counts two flashes in the same one-second sum as titles,
   assert.deepEqual(FX.flashes(job, neg(2)).map(x => [x.at, x.n]), [[2, 2], [2.1, 1], [2.5, 1]]);
   assert.throws(() => FX.write(job, neg(2)), /4 flashes within one second/);
   assert.equal(FX.tooManyFlashes(job, neg(4)), null);
+});
+
+// one count for every flicker (Titus 12-11 20:40, row a86611fc): a flash is a pair of opposing changes (WCAG 2.3.1), so ceil(changes / 2), from
+// the frames each one draws. The default presenter flicker is five changes (3), negative only four (2), a title's two blinks four (2)
+nodeTest('one flash count: ceil(opposing changes / 2), from the frames effects.py draws', () => {
+  assert.deepEqual([['a', 'b', 'a'], ['a', 'b', 'a', 'b', 'a'], ['a', 'b', 'c', 'b', 'c', 'a'], ['a', 'a', 'b']].map(FX.flashesOf), [1, 2, 3, 1]);
+  const py = readFileSync(join(ROOT, 'kit', 'spoken_fx', 'effects.py'), 'utf8'), tuple = name => JSON.parse('[' + py.match(new RegExp(name + "=\\(([^)]*)\\)"))[1].replace(/'/g, '"') + ']');
+  assert.deepEqual(FX.FLICK_SEQ.gone.slice(1, -1), tuple('FLICK'), 'the default as effects.py draws it, between the person and the person');
+  assert.deepEqual(FX.FLICK_SEQ.negative.slice(1, -1).map(s => s === 'person' ? 'normal' : s), tuple('FLICK_NEG'), 'negative only as effects.py draws it');
+  const n = mode => FX.flashes(mkdtempSync(join(tmpdir(), 'flash-count-')), { effects: [{ id: 'presenter-flicker', start: 2, end: 2.2, ...(mode ? { mode } : {}) }] })[0].n;
+  assert.deepEqual([n(), n('negative')], [3, 2]);
 });

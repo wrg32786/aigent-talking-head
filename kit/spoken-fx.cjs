@@ -90,15 +90,21 @@ function read(jobDir) {
 }
 // ---------- three flashes a second at most, across every effect (WCAG 2.3.1; Titus 12-11: the ads are public) ----------
 // A flash is a large-area brightness swing up and back. What makes one, on the output clock: the spoken effects that flash (the presenter
-// flicker is two, its two negatives between empty rooms; comic hit one), the cuts that dip to white or black, burn or tile over the picture
+// flicker three, or two negative only; comic hit one), the cuts that dip to white or black, burn or tile over the picture
 // (kit/transitions.json: flash, dip-white, dip, dip-black, film-burn, checkerboard), and a scene that is a flash (the White flash scene of
 // kit/scenes.cjs, or one made from a reference with flash or strobe in its name). Counted where spoken effects are saved and rendered.
 // shortcut: a made scene is known by its name only, and a reel with no spoken effects is not counted here; a measured count on the rendered
 // frames (Pheme's flashcheck.py, ported) would see every flash
-const FLASH_FX = { 'presenter-flicker': 2, 'comic-hit': 1 }, FLASH_CUTS = ['flash', 'dip-white', 'dip', 'dip-black', 'film-burn', 'checkerboard'], FLASH_SCENE = /flash|strobe/i;
+// one count for every flicker (Titus 12-11 20:40): a flash is a pair of opposing changes (WCAG 2.3.1), so ceil(changes / 2) over the states
+// it shows, from the one before to the one after. The presenter flicker's frames are kit/spoken_fx/effects.py FLICK and FLICK_NEG
+const flashesOf = seq => Math.ceil(seq.slice(1).filter((x, i) => x !== seq[i]).length / 2);
+const FLICK_SEQ = { gone: ['person', 'gone', 'negative', 'gone', 'negative', 'person'], negative: ['person', 'negative', 'person', 'negative', 'person', 'person'] };
+const BACKDROP_SEQ = ['shown', 'gone', 'negative', 'gone', 'negative', 'shown'];   // effects/fx_runner.py backdrop_letters, then its fade or colour
+const TITLE_SEQ = ['shown', ...Array.from({ length: Math.max(...R.TITLE_BLINKS) - Math.min(...R.TITLE_BLINKS) + 2 }, (_, k) => R.TITLE_BLINKS.includes(Math.min(...R.TITLE_BLINKS) + k) ? 'hidden' : 'shown')];
+const FLASH_FX = { 'presenter-flicker': e => flashesOf(FLICK_SEQ[e.mode || 'gone']), 'comic-hit': () => 1 }, FLASH_CUTS = ['flash', 'dip-white', 'dip', 'dip-black', 'film-burn', 'checkerboard'], FLASH_SCENE = /flash|strobe/i;
 // every flash of the job with this plan: [{ at, n, what }], from the plan and the draft (build/cut.json, build/captions.js, as kit/look.cjs reads them)
 function flashes(jobDir, plan) {
-  const out = (plan.effects || []).filter(e => FLASH_FX[e.id]).map(e => ({ at: e.start, n: FLASH_FX[e.id], what: `${e.id} at ${e.start}s` })), build = path.join(jobDir, 'build');
+  const out = (plan.effects || []).filter(e => FLASH_FX[e.id]).map(e => ({ at: e.start, n: FLASH_FX[e.id](e), what: `${e.id} at ${e.start}s` })), build = path.join(jobDir, 'build');
   if (fs.existsSync(path.join(build, 'cut.json'))) {
     const { look, cut, caps } = LK.open(build);
     R.timeline(cut).segs.forEach((x, i) => { const c = (look.shots[i] || {}).transition; if (i && FLASH_CUTS.includes(c)) out.push({ at: r2(x.start), n: 1, what: `a ${c} cut at ${r2(x.start)}s` }); });
@@ -115,12 +121,12 @@ function flashes(jobDir, plan) {
       if (e.fx !== 'backdrop-word' || e.flicker !== true) continue;
       const n = [...String(e.text || '')].length, rise = (n - 1) * Math.min(0.06, 0.5 / Math.max(1, n)) + 1.02, at = r2(+e.start + rise), key = `${at}|${e.text}`;
       if (seen.has(key) || +e.end - +e.start < rise + 1 / 24) continue;
-      seen.add(key); out.push({ at, n: 3, what: `the ${e.text} backdrop-word flicker at ${at}s` });
+      seen.add(key); out.push({ at, n: flashesOf(BACKDROP_SEQ), what: `the ${e.text} backdrop-word flicker at ${at}s` });
     }
     // a title that flickers: one flash a blink (TITLE_BLINKS, frames at 24 a second from its start), counted from its first blink. Which ones
     // flicker is the look's own decision (look.words.titles, from the full captions.js, as the renderer gets it), one per title in order of start
     const ts = (caps.flips || []).filter(f => f.mode === R.TITLE_MODE).sort((a, b) => a.start - b.start);
-    look.words.titles.forEach((t, i) => { if (!t.flicker || !ts[i]) return; const at = r2(ts[i].start + R.TITLE_BLINKS[0] / 24); out.push({ at, n: R.TITLE_BLINKS.length, what: `the title "${ts[i].text}" flicker at ${at}s` }); });
+    look.words.titles.forEach((t, i) => { if (!t.flicker || !ts[i]) return; const at = r2(ts[i].start + R.TITLE_BLINKS[0] / 24); out.push({ at, n: flashesOf(TITLE_SEQ), what: `the title "${ts[i].text}" flicker at ${at}s` }); });
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -298,7 +304,7 @@ function sourceFor(job, v) {
 // after a spoken pass: made.json holds the time of the reel-fx-vN.mp4 it made, so sourceFor knows that file is its own
 function markMade(work, v, out) { let m = {}; try { m = JSON.parse(fs.readFileSync(path.join(work, 'made.json'), 'utf8')); } catch {} fs.writeFileSync(path.join(work, 'made.json'), JSON.stringify({ ...m, [v]: fs.statSync(out).mtimeMs })); }
 
-module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords, flashes, tooManyFlashes, sourceFor, markMade };
+module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords, flashes, flashesOf, FLICK_SEQ, tooManyFlashes, sourceFor, markMade };
 
 if (require.main === module) {
   const { execFileSync } = require('child_process');
