@@ -70,7 +70,7 @@ const SFXPLAN = require('./sfx-plan.cjs');
 const SFXMAP = require('./sfx-map.cjs');
 const SR = require('./sound-rule.cjs');
 const B = require('./beats.cjs');
-const XFX = require('./xfx.cjs');
+const XFX = require('./xfx.cjs'), GLS = require('./gl-seams.cjs');
 const IG = require('./insert-gaps.cjs');
 // snap covering inserts onto the 24 fps grid and close 1-5 frame holes
 if (C.inserts && C.inserts.length) C.inserts = IG.snapInserts(C.inserts);
@@ -178,11 +178,12 @@ segs.forEach((s, i) => {
     const tr = trans[i], next = trans[i + 1], early = t => (t ? Math.round(t.lead * 24) : 0), total = early(tr) + from - at + N + hold;
     const g = [`[${n}:v]trim=${clip.cut},${V}${exact},${fit}${lut}${zf}${segFinish}${fadeIn ? `,fade=t=in:st=0:d=${fadeIn}` : ''}${tp.length ? `,tpad=${tp.join(':')}` : ''}${SF ? '' : recolour(s.file)}[v${i}]`];
     let v = `v${i}`;
-    if (tr) { g.push(`[${SF ? `e${i}` : '1:v'}]${V},tpad=stop=${Math.ceil(tr.d * 24)}:stop_mode=clone,settb=AVTB[p${i}]`, `[${v}]fps=24,format=yuv420p,tpad=start=${early(tr)}:start_mode=clone,settb=AVTB[q${i}]`, `[p${i}][q${i}]xfade=${XFX.xfadeOpts(tr.m, { paper: tr.paper })}:duration=${tr.d}:offset=0[x${i}]`); v = `x${i}`; }
+    if (tr) { g.push(`[${SF ? `e${i}` : '1:v'}]${V},tpad=stop=${Math.ceil(tr.d * 24)}:stop_mode=clone,settb=AVTB[p${i}]`, `[${v}]fps=24,format=yuv420p,tpad=start=${early(tr)}:start_mode=clone,settb=AVTB[q${i}]`); tr.seam = tr.gl && !SF && !basePieces ? GLS.seam({ tr, i, open: [...clip.open, '-r', '24', '-i', `${PD}/${i}.h264`], g, dir: PD }) : null; // a gl shader's frames, else the fade
+      g.push(tr.seam ? `[2:v]fps=24,format=yuv420p,settb=AVTB[s${i}];[q${i}]trim=start_frame=${tr.seam.n},setpts=PTS-STARTPTS[r${i}];[s${i}][r${i}]concat=n=2:v=1:a=0[x${i}]` : `[p${i}][q${i}]xfade=${XFX.xfadeOpts(tr.m, { paper: tr.paper })}:duration=${tr.d}:offset=0[x${i}]`); v = `x${i}`; }
     // the end the next shot blends from: the frames that blend takes over before the cut, and its handle past the cut (else its last frame)
     if (next) { g.push(`[${v}]split[m${i}][t${i}]`, `[m${i}]trim=end_frame=${total - early(next)}[o${i}]`, `[t${i}]trim=start_frame=${total - (H ? early(next) : Math.max(1, early(next)))},setpts=PTS-STARTPTS,fps=24[e${i + 1}]`); v = `o${i}`; }
     if (SF) { f.push(...g); outs.push(`[${v}]`); }
-    else { const args = ['-v', 'error', '-y', ...clip.open, ...(tr ? ['-r', '24', '-i', `${PD}/${i}.h264`] : []), '-filter_complex', g.join(';'), '-map', `[${v}]`, ...RAW, 'pipe:1', ...(next ? ['-map', `[e${i + 1}]`, ...RAW, `${PD}/${i + 1}.h264`] : [])];
+    else { const args = ['-v', 'error', '-y', ...clip.open, ...(tr ? ['-r', '24', '-i', `${PD}/${i}.h264`] : []), ...(tr && tr.seam ? ['-i', tr.seam.file] : []), '-filter_complex', g.join(';'), '-map', `[${v}]`, ...RAW, 'pipe:1', ...(next ? ['-map', `[e${i + 1}]`, ...RAW, `${PD}/${i + 1}.h264`] : [])];
       if (basePieces) basePieces.push({ args, handle: !!tr }); else execFileSync('ffmpeg', args, { stdio: ['ignore', all, 'inherit'] }); }
   }
   if (MUTE) return; // a picture sample (kit/studio/board-preview.mjs) has no sound: thrown away in the same graph, it cost the picture frames
