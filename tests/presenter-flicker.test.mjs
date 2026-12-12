@@ -198,6 +198,13 @@ nodeTest('a flickering B-roll counts three flashes, read from the enable that dr
   const drawn = [-1, 0, 1, 2, 3, 4, 5, 6].map(f => at((x, a, b) => +(x >= a && x <= b), (a, b) => +(a < b), (a, b) => ((a % b) + b) % b, Math.floor, 2 + f / 24) ? 'clip' : 'under');
   assert.deepEqual(FX.BROLL_SEQ, drawn.slice(0, FX.BROLL_SEQ.length), 'the counted states are the drawn frames: ' + drawn.join(' '));
   assert.equal(FX.flashesOf(FX.BROLL_SEQ), 3);
+  // every start on the 24 fps grid (inserts are snapped to it, kit/insert-gaps.cjs) to 600 s, in the window kit/assemble.cjs draws it in: five
+  // changes each, never a sixth frame (Titus, PR 232: start and threshold both rounded to 5 places let one in at 23% of starts)
+  const IG = createRequire(import.meta.url)('../kit/insert-gaps.cjs'), changes = {};
+  for (let n = 0; n <= 14400; n++) { const e = BP.flickerOn(n / 24, IG.enableWindow(n / 24, 1)).replace(/^enable='|'$/g, ''), f = Function('between', 'lt', 'mod', 'floor', 't', 'return ' + e);
+    let prev = null, c = 0; for (let k = n - 1; k <= n + 10; k++) { const s = f((x, a, b) => +(x >= a && x <= b), (a, b) => +(a < b), (a, b) => ((a % b) + b) % b, Math.floor, k / 24) ? 1 : 0; if (prev !== null && s !== prev) c++; prev = s; }
+    changes[c] = (changes[c] || 0) + 1; }
+  assert.deepEqual(changes, { 5: 14401 }, 'opposing changes drawn, by count of starts');
   const job = mkdtempSync(join(tmpdir(), 'broll-flicker-')); t.after(() => rmSync(job, { recursive: true, force: true }));
   const build = join(job, 'build'); mkdirSync(build, { recursive: true });
   writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 9 }], inserts: [{ file: 'b.mp4', at: 2.4, dur: 1, place: 'flicker' }] }));
@@ -205,4 +212,7 @@ nodeTest('a flickering B-roll counts three flashes, read from the enable that dr
   const neg = start => ({ effects: [{ id: 'presenter-flicker', start, end: start + 0.2, mode: 'negative' }] });
   assert.deepEqual(FX.flashes(job, neg(6)).map(x => [x.at, x.n]), [[2.4, 3], [6, 2]], 'the B-roll flicker at its start, three');
   assert.throws(() => FX.write(job, neg(2)), /5 flashes within one second \(presenter-flicker at 2s \(2\), a flickering B-roll at 2\.4s \(3\)\)/);
+  assert.equal(FX.tooManyFlashes(job, { effects: [] }), null, 'a lone B-roll flicker is three: it passes');
+  assert.match(FX.tooManyFlashes(job, neg(1.41)) || '', /^5 flashes/, '0.99 s before it: the same second');
+  assert.equal(FX.tooManyFlashes(job, neg(1.4)), null, '1.00 s before it: a second of its own');
 });
