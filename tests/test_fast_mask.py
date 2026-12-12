@@ -20,6 +20,9 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
+if os.environ.get("STUDIO_TEST_CLOUD") != "1":  # run by hand too: this file's mask runs never reach Modal (kit/cloud/modal_bridge.py)
+    os.environ["STUDIO_TEST"] = "1"
+
 KIT = Path(__file__).resolve().parents[1] / "kit"
 sys.path.insert(0, str(KIT))
 import mask_refine as matte  # noqa: E402

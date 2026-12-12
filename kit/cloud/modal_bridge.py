@@ -210,6 +210,12 @@ def serve(job_dir):
 
 
 def main():
+    if os.environ.get("STUDIO_TEST") and os.environ.get("STUDIO_TEST_CLOUD") != "1":  # kit/check.mjs, kit/smoke.mjs, tests/
+        msg = "a test run never deploys to or calls Modal (STUDIO_TEST is set); STUDIO_TEST_CLOUD=1 lets one"
+        if len(sys.argv) > 2 and sys.argv[1] != "serve" and os.path.isdir(sys.argv[2]):
+            with open(os.path.join(sys.argv[2], "result.json"), "w", encoding="utf-8") as f:
+                json.dump({"ok": False, "error": msg}, f)
+        note(msg); sys.exit(1)
     if len(sys.argv) < 3:
         raise SystemExit("usage: modal_bridge.py <ping|matte|whisper|shards|render|deploy|serve> <job folder>")
     task, job_dir = sys.argv[1], sys.argv[2]

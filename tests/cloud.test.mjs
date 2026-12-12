@@ -4,7 +4,7 @@
 // Run: node tests/cloud.test.mjs   (npm run check runs it too)
 import assert from 'assert';
 import { spawnSync } from 'child_process';
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -118,5 +118,19 @@ print(json.dumps([off, ns["default_quality"](), ns["default_quality"](True), ns[
   assert.ok(/portrait/.test(app) && /birefnet-portrait/.test(app), 'the portrait weights have a URL');
   const matteFn = app.slice(app.indexOf('def matte('), app.indexOf('@app.function', app.indexOf('def matte(')));
   assert.ok(/R\.matte_weights = lambda m: weights_file/.test(matteFn), 'the GPU function reads the weights from the Volume, not from the net, each time');
+}
+// a test run never reaches Modal: with STUDIO_TEST set (kit/check.mjs and kit/smoke.mjs set it, tests/test_fast_mask.py too) the bridge
+// and the stage client refuse before they import modal, and nothing is deployed; STUDIO_TEST_CLOUD=1 is the only way past
+{
+  const job = mkdtempSync(join(tmpdir(), 'bridge-guard-')), home = mkdtempSync(join(tmpdir(), 'bridge-home-'));
+  const env = { ...base, HOME: home, USERPROFILE: home, STUDIO_CLOUD: 'modal', STUDIO_TEST: '1' };
+  const r = spawnSync(PY, [join(CLOUD, 'modal_bridge.py'), 'ping', job], { encoding: 'utf8', env });
+  assert.strictEqual(r.status, 1, r.stderr);
+  assert.match(JSON.parse(readFileSync(join(job, 'result.json'), 'utf8')).error, /a test run never deploys to or calls Modal/);
+  assert.ok(!existsSync(join(home, '.cache', 'aigent-studio')), 'no deploy record is written');
+  const c = spawnSync(PY, [join(CLOUD, 'modal_client.py'), 'aigent-studio-stages', 'frames', 'in', 'out', '{}'], { encoding: 'utf8', env });
+  assert.notStrictEqual(c.status, 0); assert.match(c.stderr, /a test run never calls Modal/);
+  for (const f of ['kit/check.mjs', 'kit/smoke.mjs']) assert.match(readFileSync(join(ROOT, f), 'utf8'), /if \(process\.env\.STUDIO_TEST_CLOUD !== '1'\) process\.env\.STUDIO_TEST = '1'/, f + ' marks its run');
+  assert.match(readFileSync(join(ROOT, 'tests', 'test_fast_mask.py'), 'utf8'), /os\.environ\["STUDIO_TEST"\] = "1"/, 'the mask tests mark their run when run by hand');
 }
 console.log('cloud tests passed');
