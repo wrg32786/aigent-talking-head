@@ -24,6 +24,7 @@
 //            oneword = one word at a time, type sizes and faces changing per word, flat-colour type cards;
 //            muse = pill captions + titles; classic = the original captions + spray hero word; one-word = one big word at a time)
 //          --style kinetic|oneword|classic|pill|hormozi|karaoke|one-word (override the caption style)  --no-titles  --key-words off|subtle|strong|dramatic  --serif-i on|off (two short serifs on a capital I that is a plain bar; off unless asked)  --fonts modern|druk|elegant|editorial|<any name in kit/fonts/pairings.json>|<local> (a,b,c cycles them, one per title)
+//          --clean-audio (room noise out of each take's sound first: DeepFilterNet3 on a cloud CPU, kit/denoise.py; takes never written to)
 //          --no-punch (no zoom punch)  --no-mask (skip the person mask; titles already default to the front)
 //          --mask fast|best|video|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe (person-mask backend; default fast:
 //          birefnet-lite on every 7th frame with optical flow between; best: birefnet-portrait on every frame, the finest
@@ -423,9 +424,11 @@ if (!flag('rebuild')) {
     for (const f of srcs) if (!fs.existsSync(f)) die('Not found: ' + f);
     // a clips.json still marked pending is from a clip.py run that did not finish: never reuse it
     const cjOld = path.join(clipsDir, 'clips.json'), pendingOld = fs.existsSync(cjOld) && (() => { try { return !!JSON.parse(fs.readFileSync(cjOld, 'utf8')).pending; } catch { return true; } })();
-    if (fs.existsSync(cjOld) && !pendingOld && !flag('force')) console.log('clips/ already exists, reusing it (pass --force to re-clip)');
-    else if (reusePrecut(srcs, clipsDir)) console.log(`clips: ${srcs.length} file${srcs.length === 1 ? '' : 's'} already cut by clip.py (clips.json beside them), used as they are, in the order given`);
-    else sh(PY, [path.join(KIT, 'clip.py'), ...srcs.map(f => path.resolve(f)), '--out', clipsDir, '--vertical', ...(opt('cropx') != null && opt('cropx') !== '' ? ['--cropx', opt('cropx')] : []), ...(opt('model') ? ['--model', opt('model')] : []), ...(opt('hook') ? ['--hook', opt('hook')] : []), ...(opt('words') ? ['--words', path.resolve(opt('words'))] : []), ...(flag('as-is') ? ['--whole'] : []), ...(opt('order') ? ['--order', opt('order')] : [])], job);
+    const noClean = flag('clean-audio') ? '; --clean-audio does nothing here, the clips keep the sound they were cut with' : '';
+    if (fs.existsSync(cjOld) && !pendingOld && !flag('force')) console.log('clips/ already exists, reusing it (pass --force to re-clip)' + noClean);
+    else if (reusePrecut(srcs, clipsDir)) console.log(`clips: ${srcs.length} file${srcs.length === 1 ? '' : 's'} already cut by clip.py (clips.json beside them), used as they are, in the order given` + noClean);
+    // --clean-audio: each take's sound cleaned into job/clean/ first (kit/denoise.py names the file and reuses it while the take is the same); the take itself is never written to, and a failure keeps it as it was
+    else { const takes = !flag('clean-audio') ? srcs : srcs.map(f => { try { const r = execFileSync(PY, [path.join(KIT, 'denoise.py'), path.resolve(f), path.join(job, 'clean')], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }); return JSON.parse(r.trim().split('\n').pop()).file; } catch (e) { console.warn(`note: ${path.basename(f)} keeps its sound as it was (${e.message.split('\n')[0]})`); return f; } }); sh(PY, [path.join(KIT, 'clip.py'), ...takes.map(f => path.resolve(f)), '--out', clipsDir, '--vertical', ...(opt('cropx') != null && opt('cropx') !== '' ? ['--cropx', opt('cropx')] : []), ...(opt('model') ? ['--model', opt('model')] : []), ...(opt('hook') ? ['--hook', opt('hook')] : []), ...(opt('words') ? ['--words', path.resolve(opt('words'))] : []), ...(flag('as-is') ? ['--whole'] : []), ...(opt('order') ? ['--order', opt('order')] : [])], job); }
   }
   const cjPath = path.join(clipsDir, 'clips.json'), cjAll = JSON.parse(fs.readFileSync(cjPath, 'utf8'));
   if (cjAll.pending) die(`${cjPath} is from a clip.py run that did not finish. Run it again (or pass --force).`);
