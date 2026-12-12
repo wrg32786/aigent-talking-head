@@ -68,7 +68,7 @@ const transitionNames = () => [...new Set([...Object.keys(TRANSITIONS.names), ..
 function xfadeMode(name) {
   if (name == null || name === '') return null;
   const n = String(name).toLowerCase();
-  if (n.startsWith('gl:')) return GLS.shader(name) ? 'fade' : undefined; // a gl-transitions shader (kit/gl-seams.cjs); the fade where it cannot draw
+  if (n.startsWith('gl:')) return GLS.lookup(name) ? 'fade' : undefined; // a gl-transitions shader (kit/gl-seams.cjs): the fade where it may not or cannot draw; not in the catalog is unknown
   // a string is a stock xfade mode, an object a drawn one from kit/xfx.cjs, null the hard cut
   if (n in TRANSITIONS.names) return TRANSITIONS.names[n];
   if (XFADE_MODES.has(n) && n !== 'custom') return n;
@@ -417,4 +417,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { glShader: GLS.shader, TITLE_BLINKS, plainCuts, scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, transitionNames, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { glShader: GLS.shader, glLookup: GLS.lookup, TITLE_BLINKS, plainCuts, scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, transitionNames, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };

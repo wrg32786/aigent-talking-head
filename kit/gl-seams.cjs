@@ -16,25 +16,33 @@ const { execFileSync, spawn } = require('node:child_process');
 
 const LICENCES = new Set(['MIT', 'BSD 2 Clause', 'BSD 3 Clause']);
 const PKG = () => path.dirname(require.resolve('gl-transitions/package.json'));
-let CATALOG = null;
-const catalog = () => CATALOG || (CATALOG = JSON.parse(fs.readFileSync(path.join(PKG(), 'gl-transitions.json'), 'utf8')));
+let CATALOG;   // the catalog, or null when the package is not installed on this machine (a worker without it)
+const catalog = () => (CATALOG !== undefined ? CATALOG : (CATALOG = (() => { try { return JSON.parse(fs.readFileSync(path.join(PKG(), 'gl-transitions.json'), 'utf8')); } catch { return null; } })()));
 
-// "gl:<Name>" -> its catalog entry; null for a name that is not a gl one; undefined for one that is unknown, not on the
-// licence list, or needs extra pictures
-function shader(name, list) {
+// "gl:<Name>" -> null for a name that is not a gl one; undefined for one not in the catalog (a typo: the caller's loud
+// unknown-transition error); else { t, why }: t the entry when this kit may draw it, why the reason when it may not
+function lookup(name, list) {
   const m = /^gl:(.+)$/i.exec(String(name || ''));
   if (!m) return null;
-  const want = m[1].trim().toLowerCase(), t = (list || catalog()).find(x => String(x.name).toLowerCase() === want);
-  return t && LICENCES.has(t.license) && !(t.textures || []).length ? t : undefined;
+  const all = list || catalog();
+  if (!all) return { t: null, why: 'the gl-transitions package is not installed here' };
+  const t = all.find(x => String(x.name).toLowerCase() === m[1].trim().toLowerCase());
+  if (!t) return undefined;
+  if (!LICENCES.has(t.license)) return { t: null, why: `its licence (${t.license || 'none given'}) is not MIT or BSD` };
+  if ((t.textures || []).length) return { t: null, why: 'it needs extra pictures' };
+  return { t, why: '' };
 }
+// the entry this kit may draw; null for a name that is not a gl one; undefined otherwise
+const shader = (name, list) => { const l = lookup(name, list); return l === null ? null : (l && l.t) || undefined; };
 
 // the blend for segment i: both sides (n frames each) to lossless files, the shader over them in a child process, its
 // frames back. null (with a note) whenever it cannot: the caller then uses the stock xfade.
-function seam({ tr, i, open, g, dir }) {
+function seam({ tr, i, open, g, dir, skip }) {
   const n = Math.max(1, Math.round(tr.d * 24)), a = path.join(dir, `${i}.gl-a.mkv`), b = path.join(dir, `${i}.gl-b.mkv`), out = path.join(dir, `${i}.gl.mkv`);
   try {
+    if (skip) throw new Error(`${skip} draws no gl seams`);
     execFileSync('ffmpeg', ['-v', 'error', '-y', ...open, '-filter_complex', [...g, `[p${i}]trim=end_frame=${n},format=rgba[ga]`, `[q${i}]trim=end_frame=${n},format=rgba[gb]`].join(';'),
-      '-map', '[ga]', '-c:v', 'ffv1', a, '-map', '[gb]', '-c:v', 'ffv1', b], { stdio: ['ignore', 'ignore', 'pipe'] });
+      '-map', '[ga]', '-c:v', 'ffv1', a, '-map', '[gb]', '-c:v', 'ffv1', b], { stdio: ['ignore', 'ignore', 'pipe'], timeout: 120000 });
     execFileSync(process.execPath, [__filename, a, b, tr.gl.name, String(n), out], { stdio: ['ignore', 'inherit', 'pipe'], timeout: 180000 });
     return { file: out, n };
   } catch (e) {
@@ -49,12 +57,12 @@ const probe = f => execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v
 
 // one RGBA frame at a time from a clip, so a seam never sits in memory whole
 function frames(file, W, H) {
-  const s = spawn('ffmpeg', ['-v', 'error', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-']).stdout, size = W * H * 4, chunks = [];
+  const proc = spawn('ffmpeg', ['-v', 'error', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-']), s = proc.stdout, size = W * H * 4, chunks = [];
   let have = 0, ended = false, wake = null;
   const poke = () => { if (wake) { const w = wake; wake = null; w(); } };
   s.on('data', d => { chunks.push(d); have += d.length; if (have >= 2 * size) s.pause(); poke(); });   // at most 2 frames wait here
   s.on('end', () => { ended = true; poke(); });
-  return async () => {   // each frame is copied once from the chunks it came in (a copy of everything per chunk was quadratic)
+  const next = async () => {   // each frame is copied once from the chunks it came in (a copy of everything per chunk was quadratic)
     while (have < size && !ended) await new Promise(r => (wake = r));
     if (have < size) return null;
     const f = Buffer.allocUnsafe(size);
@@ -66,6 +74,8 @@ function frames(file, W, H) {
     have -= size; if (have < 2 * size) s.resume();
     return f;
   };
+  next.stop = () => { if (proc.exitCode === null) proc.kill(); };
+  return next;
 }
 
 // in the page: WebGL2, the two textures and the program; the GLSL file sampled with the picture's top row at the top
@@ -101,35 +111,37 @@ function setup({ W, H, glsl }) {
   return { renderer };
 }
 
-async function main([a, b, name, nArg, out]) {
+async function main([a, b, name, nArg, out]) {   // -> the exit code: 0 drawn, 2 cannot draw here (the caller plays the fade)
   const t = shader('gl:' + name);
-  if (!t) { console.error(`no shader "${name}" that this kit may use`); process.exit(2); }
+  if (!t) { console.error(`no shader "${name}" that this kit may use`); return 2; }
   const [W, H] = probe(a), n = +nArg, [W2, H2] = probe(b);
   if (W !== W2 || H !== H2) throw new Error(`the two sides differ in size (${W}x${H}, ${W2}x${H2})`);
   const glsl = fs.readFileSync(path.join(PKG(), 'glsl3', t.name + '.glsl'), 'utf8');
-  const { chromium } = require('playwright-core');
-  const { findChrome } = await import(require('node:url').pathToFileURL(path.join(__dirname, 'chrome.mjs')).href);
-  const enc = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', '24', '-i', '-', '-vf', 'vflip,format=yuv420p',
-    '-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', out], { stdio: ['pipe', 'ignore', 'inherit'] });
-  const ended = new Promise(r => enc.on('close', r)), na = frames(a, W, H), nb = frames(b, W, H);
-  // the frames travel as bytes over a server on this machine that lives for this run only (base64 text over the DevTools
-  // protocol cost about 1.4 s a 1080x1920 frame): GET /in gives the next pair, POST /out takes the drawn frame
-  const server = require('node:http').createServer(async (req, res) => {
-    try {
-      if (req.url === '/') { res.setHeader('Content-Type', 'text/html'); return res.end(`<canvas id="c" width="${W}" height="${H}"></canvas>`); }
-      if (req.url === '/in') { const fa = await na(), fb = await nb(); if (!fa || !fb) throw new Error('a side ended early'); return res.end(Buffer.concat([fa, fb])); }
-      if (req.url === '/out') { const c = []; for await (const d of req) c.push(d); if (!enc.stdin.write(Buffer.concat(c))) await new Promise(r => enc.stdin.once('drain', r)); return res.end('ok'); }
-      res.statusCode = 404; res.end();
-    } catch (e) { res.statusCode = 500; res.end(String(e.message)); }
-  });
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const browser = await chromium.launch({ executablePath: findChrome(), headless: true });
-  try {   // Chrome and the server stop when this run ends, whatever happens
+  let enc, na, nb, server, browser;
+  try {   // Chrome, the server and every ffmpeg stop when this run ends, whatever happens
+    const { chromium } = require('playwright-core');
+    const { findChrome } = await import(require('node:url').pathToFileURL(path.join(__dirname, 'chrome.mjs')).href);
+    enc = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', '24', '-i', '-', '-vf', 'vflip,format=yuv420p',
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', out], { stdio: ['pipe', 'ignore', 'inherit'] });
+    const ended = new Promise(r => enc.on('close', r));
+    na = frames(a, W, H); nb = frames(b, W, H);
+    // the frames travel as bytes over a server on this machine that lives for this run only (base64 text over the DevTools
+    // protocol cost about 1.4 s a 1080x1920 frame): GET /in gives the next pair, POST /out takes the drawn frame
+    server = require('node:http').createServer(async (req, res) => {
+      try {
+        if (req.url === '/') { res.setHeader('Content-Type', 'text/html'); return res.end(`<canvas id="c" width="${W}" height="${H}"></canvas>`); }
+        if (req.url === '/in') { const fa = await na(), fb = await nb(); if (!fa || !fb) throw new Error('a side ended early'); return res.end(Buffer.concat([fa, fb])); }
+        if (req.url === '/out') { const c = []; for await (const d of req) c.push(d); if (!enc.stdin.write(Buffer.concat(c))) await new Promise(r => enc.stdin.once('drain', r)); return res.end('ok'); }
+        res.statusCode = 404; res.end();
+      } catch (e) { res.statusCode = 500; res.end(String(e.message)); }
+    });
+    await new Promise(r => server.listen(0, '127.0.0.1', r));
+    browser = await chromium.launch({ executablePath: findChrome(), headless: true });
     const page = await browser.newPage();
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     const r = await page.evaluate(setup, { W, H, glsl });
-    if (r.error) { console.error(r.error); process.exitCode = 2; return; }
-    if (/swiftshader|llvmpipe|software/i.test(r.renderer || '') && process.env.STUDIO_GL_SOFTWARE !== '1') { console.error(`software renderer only (${r.renderer})`); process.exitCode = 2; return; }
+    if (r.error) { console.error(r.error); return 2; }
+    if (/swiftshader|llvmpipe|software/i.test(r.renderer || '') && process.env.STUDIO_GL_SOFTWARE !== '1') { console.error(`software renderer only (${r.renderer})`); return 2; }
     await page.evaluate(async ({ n, size }) => {
       for (let k = 0; k < n; k++) {   // frame k at progress k/n: the first is the shot before, as with xfade
         const res = await fetch('/in'); if (!res.ok) throw new Error(await res.text());
@@ -140,9 +152,16 @@ async function main([a, b, name, nArg, out]) {
     enc.stdin.end();
     if (await ended !== 0) throw new Error('the seam could not be encoded');
     console.log(`gl seam: ${t.name} (${t.license}, ${t.author}), ${n} frames at ${W}x${H} on ${r.renderer}`);
-  } finally { await browser.close(); server.close(); if (enc.exitCode === null) enc.kill(); }
+    return 0;
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    if (server) server.close();
+    for (const f of [na, nb]) if (f) f.stop();
+    if (enc && enc.exitCode === null) enc.kill();
+  }
 }
 
-if (require.main === module) main(process.argv.slice(2)).catch(e => { console.error(String(e.message || e).split('\n')[0]); process.exit(1); });
+// an explicit exit: a child process left over (an ffmpeg reader) must never keep this one waiting for the caller's timeout
+if (require.main === module) main(process.argv.slice(2)).then(code => process.exit(code), e => { console.error(String(e.message || e).split('\n')[0]); process.exit(1); });
 
-module.exports = { shader, seam, LICENCES };
+module.exports = { shader, lookup, seam, LICENCES };
