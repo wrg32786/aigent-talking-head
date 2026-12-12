@@ -19,13 +19,13 @@ MODEL = "da3mono-large"
 
 
 def combine(mask, depth, margin=MARGIN):
-    """mask: uint8 matte (255 in front of the titles); depth: uint16 of the same size, 65535 nearest. -> (matte with the
-    things nearer than the person by more than margin added, with a soft edge; the share of the frame added). A frame
-    with no person in it is left as it is: there is nothing to be nearer than."""
+    """mask: uint8 matte (255 in front of the titles); depth: uint16 at any size (the model's own; resized to the mask's
+    here), 65535 nearest. -> (matte with the things nearer than the person by more than margin added, with a soft edge;
+    the share of the frame added). A frame with no person in it is left as it is: there is nothing to be nearer than."""
     person = mask > 127
     if person.sum() < 0.002 * mask.size:
         return mask, 0.0
-    d = depth.astype(np.float32) / 65535
+    d = cv2.resize(depth.astype(np.float32) / 65535, (mask.shape[1], mask.shape[0]), interpolation=cv2.INTER_CUBIC)
     near = np.clip((d - float(np.median(d[person])) - margin) / 0.03, 0, 1)   # a 3% ramp, then a small blur: a soft edge
     near = cv2.GaussianBlur(near, (0, 0), 1.5)
     added = (near > 0.5) & ~person
@@ -81,7 +81,7 @@ def main():
             break
         m = np.frombuffer(buf, np.uint8).reshape(OH, OW)
         d = cv2.imread(os.path.join(cache, name(k) + ".png"), cv2.IMREAD_UNCHANGED) if k in inside and have(k) else None
-        if d is not None and d.shape == (OH, OW):
+        if d is not None:
             m, share = combine(m, d, a.margin); added.append(share)
         enc.stdin.write(np.ascontiguousarray(m).tobytes())
     enc.stdin.close(); dec.wait()

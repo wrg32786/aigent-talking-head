@@ -3,8 +3,10 @@
 # parallax). Its own Modal app, so it never touches "aigent-studio-cloud" (kit/cloud/modal_app.py).
 # In:  a video's name in the aigent-studio-video Volume (put there once, named by its hash), a segment {k0, k1}, options
 #      (frame size, model, processing resolution, frames per batch)
-# Out: one depth per frame as a 16-bit PNG (0 far, 65535 near), normalized over the whole segment so a frame does not
-#      change its mind about distance from the next; the near and far depth values; seconds per stage; the GPU
+# Out: one depth per frame as a 16-bit PNG (0 far, 65535 near) at the model's own size (about 504x280 for a 1080x1920
+#      frame; the caller resizes, so a 30 s clip comes back as about 120 MB, not 1.4 GB), normalized over the whole segment
+#      so a frame does not change its mind about distance from the next; the near and far depth values; seconds per
+#      stage; the GPU
 # Licenses: code ByteDance-Seed/Depth-Anything-3 Apache-2.0; weights depth-anything/DA3MONO-LARGE, DA3-BASE, DA3-SMALL
 # and DA3METRIC-LARGE Apache-2.0. DA3-LARGE, DA3-GIANT and the nested models are CC-BY-NC-4.0 and are never used.
 # Bench: py -3 -m modal run kit/cloud/modal_depth.py --clip clip.mp4 --out dir
@@ -90,10 +92,8 @@ def depth(src, seg, opts=None):
     inv = [1.0 / np.maximum(d, 1e-6) for d in raw]
     allv = np.concatenate([x.ravel()[::97] for x in inv])
     lo, hi = float(np.percentile(allv, 1)), float(np.percentile(allv, 99))
-    W_, H_ = o["size"]
 
     def png(x):
-        x = cv2.resize(x, (W_, H_), interpolation=cv2.INTER_CUBIC)
         return cv2.imencode(".png", np.clip((x - lo) / max(hi - lo, 1e-9) * 65535 + 0.5, 0, 65535).astype(np.uint16))[1].tobytes()
     with ThreadPoolExecutor(4) as pool:
         pngs = list(pool.map(png, inv))

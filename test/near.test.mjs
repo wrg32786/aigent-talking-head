@@ -24,10 +24,13 @@ depth[100:140, 75:95] = int(0.8 * 65535)                              # a mic he
 depth[10:30, 5:25] = int(0.55 * 65535)                                # a lamp just behind the person's plane plus margin
 out, share = combine(mask, depth, 0.08)
 none, s0 = combine(np.zeros((H, W), np.uint8), depth, 0.08)
-print(json.dumps([int(out[120, 85]), int(out[5, 5]), int(out[20, 15]), int(out[100, 50]), round(share, 3), int(none.max()), s0]))
+small, _ = combine(mask, np.ascontiguousarray(depth[::4, ::4]), 0.08)   # the model's own size: a quarter, resized here
+print(json.dumps([int(out[120, 85]), int(out[5, 5]), int(out[20, 15]), int(out[100, 50]), round(share, 3), int(none.max()), s0,
+                  small.shape == mask.shape, int(small[120, 85]), int(small[180, 50])]))
 `], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
-  const [mic, wall, lamp, person, share, none, s0] = JSON.parse(r.stdout.trim().split('\n').pop());
+  const [mic, wall, lamp, person, share, none, s0, sameShape, smallMic, smallWall] = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepEqual([sameShape, smallMic, smallWall], [true, 255, 0], 'depth at a quarter of the size is resized to the mask: the mic covers, the wall does not');
   assert.equal(mic, 255, 'the mic covers the titles');
   assert.equal(wall, 0, 'the wall does not');
   assert.equal(lamp, 0, 'a thing within the margin of the person does not');
