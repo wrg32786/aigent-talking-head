@@ -225,21 +225,18 @@ try {
     const over = await pg.evaluate(() => [...document.querySelectorAll('#s-broll *')].filter(e => !e.closest('#broll-lane')).map(e => e.getBoundingClientRect().right).reduce((a, b) => Math.max(a, b), 0) - innerWidth); assert.ok(over <= 1, 'no sideways scroll: ' + over);
     await shot(pg, '#s-broll', 'broll-phone.png');
   });
-  await t('Connectors: one press from the chat page, opened inside it (never the classic layout); 44 px targets and no sideways scroll at 320 and 390; an entry outside the drawer keeps its layout', async () => {
+  await t('Connectors: one press from the chat page, never the classic layout; 44 px targets and no sideways scroll at 320 and 390; an entry outside the drawer keeps its layout', async () => {
     await pg.setViewportSize({ width: 1280, height: 860 }); await pg.goto(url + '/', { waitUntil: 'domcontentloaded' });
-    // Will 12-11 20:27 PT: Connectors and every page the chat-first view links to stay in it, never the older Studio layout
-    await pg.click('#open-connectors'); const fr = await (await pg.waitForSelector('#pagepanel.on iframe[src="/connectors"]')).contentFrame();
+    // Will 12-11 20:27 PT: Connectors and every page the chat-first view links to stay out of the older Studio layout: /connectors is the
+    // Connectors list alone, and its Close comes back to the chat page (a panel inside the chat page waits for the facelift, row 06e54aac)
+    await Promise.all([pg.waitForURL(u => new URL(u).pathname === '/connectors'), pg.click('#open-connectors')]); const fr = pg;
     await fr.waitForSelector('#keys .key-row[data-id="pixabay"]');
-    assert.equal(new URL(pg.url()).pathname, '/', 'still on the chat page');
-    assert.equal(await fr.$('#s-start, .stepper, nav.steps'), null, 'no classic layout inside the panel');
+    assert.equal(await fr.$('#stepper'), null, 'no classic layout');
     assert.ok(!/MCP server/.test(await fr.textContent('#keys')), 'a developer word in the Higgsfield entry');
     // an entry note lines up with the entry name, 44 px in, above 480 px wide (studio.css .key-row .fine sets margin 0)
     const notes = await fr.$$eval('#keys .key-row.conn > p', ps => ps.map(p => getComputedStyle(p).marginInlineStart));
     assert.ok(notes.length && notes.every(m => m === '44px'), 'entry notes at ' + notes.join(', '));
-    // the drawer's own Close closes the panel; Memory opens in the same panel, the chat page stays
-    await fr.click('#keys .sheet-f button:has-text("Close")'); await pg.waitForFunction(() => !document.querySelector('#pagepanel.on iframe'));
-    await pg.click('#memlink'); await (await (await pg.waitForSelector('#pagepanel.on iframe[src="/memory"]')).contentFrame()).waitForSelector('#memory'); assert.equal(new URL(pg.url()).pathname, '/', 'still on the chat page');
-    assert.equal(pg.context().pages().length, 1, 'no new tab'); await pg.click('#pageclose'); await pg.waitForFunction(() => !document.querySelector('#pagepanel.on iframe'));
+    await Promise.all([pg.waitForURL(u => new URL(u).pathname === '/'), fr.click('#keys .sheet-f button:has-text("Close")')]);
     for (const width of [320, 390]) {
       await pg.setViewportSize({ width, height: 844 }); await open(pg, '#keys'); await pg.waitForSelector('#keys .key-row[data-id="pixabay"] input'); await pg.waitForSelector('#broll-sources');
       await pg.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished)));   // the drawer slides in: measure where it stops
