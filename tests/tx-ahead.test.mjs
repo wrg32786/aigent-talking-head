@@ -27,7 +27,7 @@ C.save({ ...C.defaultState(), job: 'tx-ahead-' + process.pid, footage: [take], c
   { id: 4, role: 'assistant', from: 'assistant', at: at(-30), text: 'ok' }] });
 const fix = text => [{ start: 0.8, end: 1.2, text, why: 'the number they said, from the message' }];
 
-const srv = spawn(process.execPath, [join(KIT, 'studio/server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...process.env, CI: '1', STUDIO_VLM: 'off', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', STUDIO_BRAIN: '0', CHROME_PATH: join(work, 'no-chrome') } });
+const srv = spawn(process.execPath, [join(KIT, 'studio/server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...process.env, CI: '1', STUDIO_MODE: 'gated', STUDIO_VLM: 'off', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', STUDIO_BRAIN: '0', CHROME_PATH: join(work, 'no-chrome') } });
 try {
   let out = ''; const url = await new Promise((yes, no) => { srv.stdout.on('data', d => { out += d; const m = /Studio: (http:\/\/127\.0\.0\.1:\d+)/.exec(out); if (m) yes(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => no(new Error(`server exited ${c}: ${out}`))); });
   const post = async (p, b) => { const r = await fetch(url + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return { status: r.status, j: await r.json() }; };
@@ -55,5 +55,25 @@ try {
     const mcp = readFileSync(join(KIT, 'mcp.mjs'), 'utf8'); assert.ok(/'\/api\/transcript\/correct', \{ path: a\.path, changes: a\.changes, message: a\.message, by: agentName\(\) \}/.test(mcp), 'the agent\'s tool sends their message');
     assert.ok(typeof TXR.ahead === 'function');
   });
+  await t('set_transcript that moves only word times keeps the sign-off and says so; another word needs it again', async () => {
+    assert.strictEqual((await post('/api/transcript/approve', { path: take })).status, 200); assert.strictEqual((await view()).status, 'approved');
+    const words = (await view()).words, moved = words.map((w, i) => i >= words.length - 3 ? [w[0], +(w[1] - 0.05).toFixed(2), w[2]] : w);
+    let r = await post('/api/transcript/replace', { path: take, words: moved, why: 'three end words retimed from the speech', by: 'Claude Code' });
+    assert.strictEqual(r.status, 200, JSON.stringify(r.j)); assert.strictEqual((await view()).status, 'approved');
+    assert.strictEqual(notes().pop(), 'I moved word times in the transcript only (the same words in the same order), so your sign-off stands.');
+    r = await post('/api/transcript/replace', { path: take, words: moved.map((w, i) => i === 0 ? [w[0], w[1], 'they'] : w), why: 'retyped', by: 'Claude Code' });
+    assert.strictEqual((await view()).status, 'pending');
+    assert.match(notes().pop(), /^I rewrote the transcript\. It needs your sign-off/);
+  });
+  await t('approve, draft, then a fix that only moves times: the sign-off stands but a render waits for a new draft', async () => {
+    assert.strictEqual((await post('/api/transcript/approve', { path: take })).status, 200);
+    const s = C.load(), build = join(ROOT, 'jobs', s.job, 'build'); mkdirSync(build, { recursive: true }); writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [] }));
+    s.drafted = { key: 'tx-ahead', from: 'test', at: Date.now() }; C.save(s); await new Promise(ok => setTimeout(ok, 20));
+    const words = (await view()).words, moved = words.map((w, i) => i === words.length - 1 ? [w[0], +(w[1] - 0.04).toFixed(2), w[2]] : w);
+    assert.strictEqual((await post('/api/transcript/replace', { path: take, words: moved, why: 'the last word retimed', by: 'Claude Code' })).status, 200);
+    assert.strictEqual((await view()).status, 'approved');
+    const r = await post('/api/quick', {});
+    assert.strictEqual(r.status, 409, JSON.stringify(r.j)); assert.match(r.j.error, /changed after the draft \(word times moved\), so draft again first/);
+  });
   console.log(`\ntranscript approved ahead: ${n} tests passed`);
-} finally { srv.kill(); rmSync(work, { recursive: true, force: true }); }
+} finally { srv.kill(); rmSync(work, { recursive: true, force: true }); rmSync(join(ROOT, 'jobs', 'tx-ahead-' + process.pid), { recursive: true, force: true }); }
