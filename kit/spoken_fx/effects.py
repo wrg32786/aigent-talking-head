@@ -639,12 +639,14 @@ def fx20(fr,i,t,p):  # Dust away
 # Presenter flicker (Will 12-11, Studio reference 11 at 22.18 s): the person flickers and the room does not. Four frames from the start of the
 # effect: gone (the clean plate where they were), their cut-out in negative, gone, negative; from the fifth frame they are back. Ported from
 # Pheme's shutter.py (12-04: a negative inside the person mask) and the 11-25 Studio ad's flick (Will 11-26: the flicker stays in the presenter)
-FLICK=('gone','negative','gone','negative')
+# mode 'negative' on a placement (Will 12-11 20:25 PT): negative, normal, negative, normal, never the plate
+FLICK=('gone','negative','gone','negative'); FLICK_NEG=('negative','normal','negative','normal')
+MODE={(NUM[x['id']],float(x['start'])):x.get('mode') for x in PLACED}
 def fx21(fr,i,t,p):  # Presenter flicker
-    j=i-int(round(S[21]*FPS))
-    if not 0<=j<len(FLICK): return fr
+    j=i-int(round(S[21]*FPS)); seq=FLICK_NEG if MODE.get((21,S[21]))=='negative' else FLICK
+    if not 0<=j<len(seq) or seq[j]=='normal': return fr
     m=mask(i)
-    if FLICK[j]=='gone': return room_layer(fr,m)
+    if seq[j]=='gone': return room_layer(fr,m)
     a=cv2.GaussianBlur(m,(0,0),1.0)[...,None]; return (fr*(1-a)+(255-fr.astype(np.float32))*a).astype(np.uint8)
 FX={1:fx1,2:fx2,3:fx3,4:fx4,5:fx5,6:fx6,7:fx7,8:fx8,9:fx9,10:fx10,11:fx11,12:fx12,13:fx13,14:fx14,15:fx15,16:fx16,17:fx17,18:fx18,19:fx19,20:fx20,21:fx21}
 

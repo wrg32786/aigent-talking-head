@@ -126,3 +126,41 @@ nodeTest('three flashes a second at most across every effect: the flicker (two),
   writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 4.5, end: 4.9, mode: 39, scene: 'ref-camera-flash-white-3b71ac', text: '' }] }) + ';\n');
   assert.match(FX.tooManyFlashes(job, FX.read(job)), /^4 flashes within one second \(presenter-flicker at 4s \(2\), a dip-black cut at 4\.3s, the ref-camera-flash-white-3b71ac scene at 4\.5s\)/, 'counted again before the effects are drawn (kit/spoken-fx.cjs --name)');
 });
+
+// Will 12-11 20:25 PT (Inbox card pheme-take1-smear): negative only. mode: 'negative' on a placement flickers negative, normal, negative,
+// normal: no clean plate, so a take without an empty-room clip (or with an end card in its plate frames) never shows a smear. Still 2 flashes.
+nodeTest('mode negative: the plan takes it on the flicker only', () => {
+  const v = FX.validate({ effects: [{ id: 'presenter-flicker', start: 2, end: 2.2, mode: 'negative' }] });
+  assert.equal(v.errs.join(' | '), ''); assert.equal(v.plan.effects[0].mode, 'negative', 'kept in the saved plan');
+  assert.match(errs([{ id: 'presenter-flicker', start: 2, end: 2.2, mode: 'blink' }]), /presenter-flicker.*mode is "negative" or left out/);
+  const other = FX.catalog().effects.find(e => e.id !== 'presenter-flicker').id;
+  assert.match(errs([{ id: other, start: 2, end: 3, mode: 'negative' }]), /unknown key "mode"/);
+});
+
+nodeTest('mode negative: negative, the person, negative, the person, never the plate; the default placement beside it unchanged', { skip: (!PY && 'no Python with numpy, OpenCV and Pillow') || (!FF && 'no ffmpeg') }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'presenter-flicker-neg-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const starts = [0.5, 2];
+  writeFileSync(join(dir, 'plan.json'), JSON.stringify({ effects: [{ id: 'presenter-flicker', start: 0.5, end: 0.7 }, { id: 'presenter-flicker', start: 2, end: 2.2, mode: 'negative' }] }));
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=black:s=64x64:r=24', '-frames:v', '80', '-pix_fmt', 'yuv420p', join(dir, 'src.mp4')]);
+  const py = `
+import os, sys, json, numpy as np, cv2
+W, H = 1080, 1920
+work = sys.argv[1]
+m = np.zeros((H // 4, W // 4), np.uint8); m[120:400, 80:190] = 255
+np.save(os.path.join(work, 'masks.npy'), np.repeat(m[None], 80, 0)); np.save(os.path.join(work, 'faces.npy'), np.zeros((80, 4), np.float32))
+cv2.imwrite(os.path.join(work, 'plate.png'), np.full((H, W, 3), (90, 160, 40), np.uint8))
+os.environ.update(SPOKEN_FX_WORK=work, SPOKEN_FX_SRC=os.path.join(work, 'src.mp4'), SPOKEN_FX_PLAN=os.path.join(work, 'plan.json'))
+sys.path.insert(0, ${JSON.stringify(join(ROOT, 'kit', 'spoken_fx'))}); import effects as E
+fr = np.full((H, W, 3), 128, np.uint8); fr[480:1600, 320:760] = (200, 60, 30)
+out = []
+for s in ${JSON.stringify(starts)}:
+    i0 = int(round(s * E.FPS)); out.append([[E.frame(fr.copy(), i)[p].tolist() for p in ((1000, 540), (100, 900))] for i in range(i0, i0 + 5)])
+print(json.dumps(out))`;
+  writeFileSync(join(dir, 'draw.py'), py);
+  const r = spawnSync(PY, [join(dir, 'draw.py'), dir], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr.slice(-800));
+  const [def, neg] = JSON.parse(r.stdout.trim().split('\n').pop()), person = [200, 60, 30], plate = [40, 160, 90], negative = person.map(v => 255 - v), grey = [128, 128, 128];
+  assert.deepEqual(def.map(([a]) => a), [plate, negative, plate, negative, person], 'the default: gone, negative, gone, negative, back');
+  assert.deepEqual(neg.map(([a]) => a), [negative, person, negative, person, person], 'negative only: negative, the person, negative, the person, back');
+  assert.ok([...def, ...neg].every(([, b]) => b.join() === grey.join()), 'the room never changes');
+});

@@ -46,9 +46,11 @@ function validate(x) {
   else for (const [i, e] of (x.effects || []).entries()) {
     const at = `effects[${i}]`, o = {};
     if (!obj(e)) { errs.push(`${at} must be { id, start, end }`); continue; }
-    known(e, at, ['id', 'start', 'end']);
+    known(e, at, e.id === 'presenter-flicker' ? ['id', 'start', 'end', 'mode'] : ['id', 'start', 'end']);
     if (!BY[e.id]) { errs.push(`${at}: unknown effect "${e.id}" (list_spoken_effects has the ids)`); continue; }
     o.id = e.id;
+    // negative only (Will 12-11 20:25 PT): negative, normal, negative, normal, with no clean plate (kit/spoken_fx/effects.py fx21)
+    if (e.mode !== undefined) { if (e.mode === 'negative') o.mode = 'negative'; else errs.push(`${at} (presenter-flicker): mode is "negative" or left out`); }
     if (span(e, o, `${at} (${e.id})`)) out.effects.push(o);
   }
   out.effects.sort((a, b) => a.start - b.start);
