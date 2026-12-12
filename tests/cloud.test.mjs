@@ -161,6 +161,9 @@ src = open(${JSON.stringify(join(CLOUD, 'modal_align.py'))}, encoding="utf-8").r
 ns = {"GAP": 0.6, "PAD": 1.0}; exec(src[src.index("def pieces("):src.index("@app.function")], ns)
 ws = [[0.5, 0.8, "a"], [0.9, 1.2, "b"], [3.0, 3.4, "c"], [3.5, 3.9, "d"], [4.2, 4.6, "e"]]
 p = ns["pieces"](ws, 5.0)
+g = ns["good"]
+bad = [g({"start": float("nan"), "end": 1.0}), g({"start": 2.0, "end": 1.0}), g({"start": 1.0}), g({"start": 1.0, "end": float("inf")})]
+fine = g({"start": 1.0, "end": 1.5})
 import modal_bridge as B
 B.read = lambda d, f: b"WAV"
 class Map:
@@ -176,17 +179,19 @@ t0 = m.args[0][2]
 def boom(mod, name): raise RuntimeError("no GPU")
 B.own_fn = boom
 kept = B.run_whisper(job, ".")["results"][0]["words"]
-B.own_fn = lambda mod, name: m; os.environ["TX_ALIGN"] = "off"
+B.own_fn = lambda mod, name: m; os.environ["TX_ALIGN"] = " OFF"
 off = B.run_whisper(job, ".")["results"][0]["words"]
-print(json.dumps([p, ok, t0, kept, off]))
+print(json.dumps([p, ok, t0, kept, off, bad, fine]))
 `], { encoding: 'utf8', env: { ...process.env, STUDIO_CLOUD: 'off', TX_ALIGN: '' } });
   assert.strictEqual(r.status, 0, r.stderr);
-  const [p, ok, t0, kept, off] = JSON.parse(r.stdout.trim().split('\n').pop());
+  const [p, ok, t0, kept, off, bad, fine] = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepStrictEqual(bad, [null, null, null, null], 'a NaN, an infinity, a missing end or a start after the end is not taken: Whisper\'s time stays');
+  assert.deepStrictEqual(fine, [1.0, 1.5]);
   assert.deepStrictEqual(p, [[0, 1, 0, 1.5], [2, 4, 2, 4.9]], 'a piece reaches PAD back, never into the piece before, and 0.3 s past its last word');
   assert.deepStrictEqual(ok, [[0.7, 1.4, 'hi']], 'aligned times replace Whisper\'s');
   assert.strictEqual(t0, 120, 'a chunk is aligned with its own start in the take');
   assert.deepStrictEqual(kept, [[1.0, 1.5, 'hi']], 'alignment failing keeps Whisper\'s times');
-  assert.deepStrictEqual(off, [[1.0, 1.5, 'hi']], 'TX_ALIGN=off keeps Whisper\'s times');
+  assert.deepStrictEqual(off, [[1.0, 1.5, 'hi']], 'TX_ALIGN=off, in any case, keeps Whisper\'s times');
   const al = readFileSync(join(CLOUD, 'modal_align.py'), 'utf8');
   assert.match(al, /APP_NAME = "aigent-studio-align"/); assert.match(al, /modal\.App\(APP_NAME\)/);
   assert.ok(!/min_containers/.test(al) && /scaledown_window=15/.test(al), 'nothing kept warm; containers stop 15 s after the last call');

@@ -155,7 +155,7 @@ def run_whisper(job, job_dir):
     jobs = [dict({k: v for k, v in j.items() if k != "file"}, wav=read(job_dir, j["file"])) for j in job["jobs"]]
     t = time.time()
     res = list(fn("whisper").map(jobs))
-    if os.environ.get("TX_ALIGN", "on") != "off":  # word times from the sound (modal_align.py); Whisper's stay if it fails
+    if os.environ.get("TX_ALIGN", "on").strip().lower() != "off":  # word times from the sound (modal_align.py); Whisper's stay if it fails
         try:
             a = time.time()
             got = list(own_fn("modal_align", "align").starmap([(j["wav"], r["words"], float(j.get("t0") or 0)) for j, r in zip(jobs, res)]))

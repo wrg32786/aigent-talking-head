@@ -45,6 +45,17 @@ def pieces(words, dur):
     return out
 
 
+def good(w):
+    """An aligned word's (start, end), or None when the aligner gave none, a NaN or infinity, or a start after its end:
+    then the word keeps Whisper's times."""
+    import math
+    try:
+        s, e = float(w["start"]), float(w["end"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return (s, e) if math.isfinite(s) and math.isfinite(e) and s <= e else None
+
+
 @app.function(image=image, volumes={W: weights}, cpu=4, memory=4096, timeout=600, scaledown_window=15, max_containers=4)
 def align(wav, words, t0=0.0):
     """wav: 16 kHz mono WAV bytes starting at t0 s; words: [[start, end, word], ...] in seconds ->
@@ -72,8 +83,9 @@ def align(wav, words, t0=0.0):
         if len(ws) != len(toks):   # the aligner split the words differently: keep Whisper's times for this piece
             kept += len(toks); continue
         for k, w in enumerate(ws):
-            if "start" in w and "end" in w:
-                out[a + k][0], out[a + k][1] = round(float(w["start"]), 3), round(float(w["end"]), 3); moved += 1
+            se = good(w)
+            if se:
+                out[a + k][0], out[a + k][1] = round(se[0], 3), round(se[1], 3); moved += 1
             else:
                 kept += 1
     for k in range(len(out)):   # a word kept as Whisper had it stays between its aligned neighbours
