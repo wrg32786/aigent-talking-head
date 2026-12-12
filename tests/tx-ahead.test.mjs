@@ -55,5 +55,15 @@ try {
     const mcp = readFileSync(join(KIT, 'mcp.mjs'), 'utf8'); assert.ok(/'\/api\/transcript\/correct', \{ path: a\.path, changes: a\.changes, message: a\.message, by: agentName\(\) \}/.test(mcp), 'the agent\'s tool sends their message');
     assert.ok(typeof TXR.ahead === 'function');
   });
+  await t('set_transcript that moves only word times keeps the sign-off and says so; another word needs it again', async () => {
+    assert.strictEqual((await post('/api/transcript/approve', { path: take })).status, 200); assert.strictEqual((await view()).status, 'approved');
+    const words = (await view()).words, moved = words.map((w, i) => i >= words.length - 3 ? [w[0], +(w[1] - 0.05).toFixed(2), w[2]] : w);
+    let r = await post('/api/transcript/replace', { path: take, words: moved, why: 'three end words retimed from the speech', by: 'Claude Code' });
+    assert.strictEqual(r.status, 200, JSON.stringify(r.j)); assert.strictEqual((await view()).status, 'approved');
+    assert.strictEqual(notes().pop(), 'I moved word times in the transcript only (the same words in the same order), so your sign-off stands.');
+    r = await post('/api/transcript/replace', { path: take, words: moved.map((w, i) => i === 0 ? [w[0], w[1], 'they'] : w), why: 'retyped', by: 'Claude Code' });
+    assert.strictEqual((await view()).status, 'pending');
+    assert.match(notes().pop(), /^I rewrote the transcript\. It needs your sign-off/);
+  });
   console.log(`\ntranscript approved ahead: ${n} tests passed`);
 } finally { srv.kill(); rmSync(work, { recursive: true, force: true }); }
