@@ -164,3 +164,15 @@ print(json.dumps(out))`;
   assert.deepEqual(neg.map(([a]) => a), [negative, person, negative, person, person], 'negative only: negative, the person, negative, the person, back');
   assert.ok([...def, ...neg].every(([, b]) => b.join() === grey.join()), 'the room never changes');
 });
+
+nodeTest('mode negative counts two flashes in the same one-second sum as titles, scenes and cuts (Titus, PR 228 review)', t => {
+  const job = mkdtempSync(join(tmpdir(), 'presenter-flicker-neg-cap-')); t.after(() => rmSync(job, { recursive: true, force: true }));
+  const build = join(job, 'build'); mkdirSync(build, { recursive: true });
+  writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 2.5 }, { file: 'a.mp4', in: 2.5, out: 9, transition: 'flash' }] }));
+  writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 2.1, end: 2.5, mode: 39, scene: 'ref-camera-flash-white-3b71ac', text: '' }] }) + ';\n');
+  const neg = start => ({ effects: [{ id: 'presenter-flicker', start, end: start + 0.2, mode: 'negative' }] });
+  // negative, the person, negative, the person: four opposing changes, two flashes, the same count as the default
+  assert.deepEqual(FX.flashes(job, neg(2)).map(x => [x.at, x.n]), [[2, 2], [2.1, 1], [2.5, 1]]);
+  assert.throws(() => FX.write(job, neg(2)), /4 flashes within one second/);
+  assert.equal(FX.tooManyFlashes(job, neg(4)), null);
+});
