@@ -12,7 +12,7 @@ K13 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))
 K17 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17))
 
 def islands_and_holes(a):
-    """a is float32 0..1. Drop small foreground specks, fill small enclosed holes."""
+    """a is float32 0..1. Drop small foreground specks, fill small enclosed holes the model was unsure of (not real gaps)."""
     H, W = a.shape
     b = (a > 0.5).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(b, 8)
@@ -23,13 +23,16 @@ def islands_and_holes(a):
     keep = np.zeros(n, np.uint8)
     keep[1:] = (areas >= max(0.03 * big, 2500))
     km = keep[lab]
+    raw = a
     a = a * cv2.dilate(km, K17).astype(np.float32)
     inv = (1 - km).astype(np.uint8)
     n2, lab2, st2, _ = cv2.connectedComponentsWithStats(inv, 4)
     fill = np.zeros_like(km)
     for j in range(1, n2):
         x, y, w, h, ar = st2[j]
-        if x > 0 and y > 0 and x + w < W and y + h < H and ar < W * H * 0.004:
+        # a hole the model reads as background is a real gap (the wall between a hanging arm and the torso: take 1, 2881 to 8257 px,
+        # raw mean under 0.15 in all 942 of them), not a dropout: it stays out of the person (row 1ebb251f c, the spotlight lit it)
+        if x > 0 and y > 0 and x + w < W and y + h < H and ar < W * H * 0.004 and raw[lab2 == j].mean() >= 0.15:
             fill[lab2 == j] = 1
     if fill.any():
         a = np.maximum(a, cv2.GaussianBlur(fill.astype(np.float32), (0, 0), 1.5))
