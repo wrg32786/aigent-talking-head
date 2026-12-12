@@ -12,7 +12,7 @@
 // --keep leaves the work folder in place and prints its path.
 import { execFileSync, spawn } from 'child_process';
 import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, statSync, existsSync, rmSync, readdirSync } from 'fs';
-import { tmpdir } from 'os';
+import { tmpdir, loadavg, cpus, freemem } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { findChrome } from './chrome.mjs';
@@ -1105,12 +1105,18 @@ try {
       ['Studio stopping in Chrome: the Studio stopped bar with Copy for my agent, and it goes when Studio comes back (tests/studio-offline.e2e.mjs)', 'studio-offline.e2e.mjs'],
     ];
     const jobs = Math.max(1, +process.env.SMOKE_E2E_JOBS || 2), out = new Array(E2E.length);
-    const one = k => new Promise(done => { const t0 = Date.now(), c = spawn(node, [join(dirname(KIT), 'tests', E2E[k][1])], { cwd: dirname(KIT), stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
+    // when each file runs, beside which, and the runner's load and free memory meanwhile, so a wait that hangs on the runner can be read
+    // against them (row 8915673e: three different 60 s waits in one night)
+    const T0 = Date.now(), at = () => Math.round((Date.now() - T0) / 1000), running = new Map(); console.log(`[e2e] ${cpus().length} CPUs, ${jobs} files at a time`);
+    const tick = setInterval(() => { const l = loadavg()[0], m = Math.round(freemem() / 1e6); for (const r of running.values()) { r.load = Math.max(r.load, l); r.mem = Math.min(r.mem, m); } console.log(`[e2e] +${at()}s load ${l.toFixed(2)}, ${m} MB free: ${[...running.keys()].join(', ')}`); }, 10000);
+    const one = k => new Promise(done => { const f = E2E[k][1]; console.log(`[e2e] +${at()}s start ${f} beside ${[...running.keys()].join(', ') || 'nothing'}`); running.set(f, { load: 0, mem: Infinity });
+      const t0 = Date.now(), c = spawn(node, [join(dirname(KIT), 'tests', E2E[k][1])], { cwd: dirname(KIT), stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
       let log = ''; c.stdout.on('data', d => { log += d; }); c.stderr.on('data', d => { log += d; });
       // one that hangs is stopped with its log, instead of holding every result until the CI step times out
       const lim = (+process.env.SMOKE_E2E_TIMEOUT || 360) * 1000, kill = setTimeout(() => { log += `\n[smoke] ${E2E[k][1]} timed out after ${lim / 1000} s and was stopped\n`; c.kill('SIGKILL'); }, lim);
-      c.on('close', code => { clearTimeout(kill); out[k] = { code, log, s: Math.round((Date.now() - t0) / 1000) }; done(); }); });
-    let next = 0; await Promise.all(Array.from({ length: Math.min(jobs, E2E.length) }, async () => { while (next < E2E.length) await one(next++); }));
+      c.on('close', code => { clearTimeout(kill); out[k] = { code, log, s: Math.round((Date.now() - t0) / 1000) }; const r = running.get(f); running.delete(f);
+        console.log(`[e2e] +${at()}s end ${f}: exit ${code} after ${out[k].s}s, peak load ${r.load.toFixed(2)}, least free ${r.mem === Infinity ? '?' : r.mem} MB`); done(); }); });
+    let next = 0; await Promise.all(Array.from({ length: Math.min(jobs, E2E.length) }, async () => { while (next < E2E.length) await one(next++); })); clearInterval(tick);
     for (let k = 0; k < E2E.length; k++) step(E2E[k][0], () => { if (out[k].code !== 0) { process.stderr.write(out[k].log.slice(-6000)); fail(`${E2E[k][1]} exited ${out[k].code}`); } });
   }
   step('check.mjs flags em dashes and banned phrases in captions', () => {
