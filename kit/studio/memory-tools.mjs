@@ -43,7 +43,8 @@ export function placeOnWords(s, edits, { replace = false, early = false, theySai
     if (gated() && L.length) { const g = SS.guard(v.edits.titles, L), ok = !WE.validate({ ...v.edits, titles: g.titles }).errs.length; if (ok) { v.edits.titles = g.titles; changed.push(...g.notes); } } }
   for (const t of v.edits.titles) if (t.asked != null) C.personSaid(s, t.asked, 0, 'this title'); // a title outside the plan is theirs to ask for (kit/planned-titles.cjs)
   if (cut) {
-    const words = SP.timeline(JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')).segs, build);
+    const cj = JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')), words = SP.timeline(cj.segs, build), end = WE.reelEnd(cj, replace ? v.edits : WE.merge(old, v.edits), words);
+    for (const e of v.edits.sounds) if (e.at != null && +e.at > end) throw new Error(`a sound at ${e.at} s is past the reel's end (${end} s), so it would never play. Read get_spoken_words for the times.`);
     for (const e of WE.KINDS.flatMap(k => v.edits[k])) { const w = WE.find(words, e.say, e.nth || 1) || (e.at != null && { start: +e.at, end: +e.at }); if (!w) throw new Error(`"${e.say}"${e.nth > 1 ? ` (time ${e.nth})` : ''} is not said in this cut. Read get_spoken_words.`); PINS.guardRange(dir, w.start, w.end, 'titles and cuts'); }
     if (replace && old) for (const e of WE.KINDS.flatMap(k => old[k])) { const w = WE.find(words, e.say, e.nth || 1) || (e.at != null && { start: +e.at, end: +e.at }); if (w) PINS.guardRange(dir, w.start, w.end, 'titles and cuts (the saved ones there would be dropped)'); }
   }
