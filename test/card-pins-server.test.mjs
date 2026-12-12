@@ -8,7 +8,7 @@ import {asCurrentDraft} from '../tests/fixtures/current-draft.mjs';
 // Run: node --test test/card-pins-server.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,7 +67,12 @@ test('server + MCP: page-only locks, refusals with a reason, state in get_storyb
     assert.equal((await req('/api/storyboard/pin', { action: 'lock', kind: 'motion' }, PAGE)).status, 409, 'no motion track in this video');
     const b1 = (await req('/api/storyboard')).j;
     assert.equal(b1.cards[0].pin.locked, true); assert.equal(b1.cards[0].pin.changed, 1); assert.equal(b1.cards[0].pin.overrides.titles[0].text, 'HEY YOU');
-    assert.equal(b1.pins.changes, 1); assert.deepEqual(b1.pins.locks.cards, [{ start: 0, end: 6 }]);
+    assert.equal(b1.pins.changes, 1); assert.deepEqual(b1.pins.locks.cards, [{ start: 0, end: 6 }]); assert.deepEqual(b1.pins.lost, []);
+    // a hand change that could not follow a re-cut is listed on the board until the person dismisses it (the page only)
+    { const f = join(JD, 'card-pins.json'), d = JSON.parse(readFileSync(f, 'utf8')); writeFileSync(f, JSON.stringify({ ...d, lost: [{ kind: 'title', what: 'Twice', why: 'its words are said 2 times in the new cut' }] }));
+      assert.deepEqual((await req('/api/storyboard')).j.pins.lost, [{ kind: 'title', what: 'Twice', why: 'its words are said 2 times in the new cut' }]);
+      assert.equal((await req('/api/storyboard/pin', { action: 'dismiss-lost' })).status, 403);
+      const dl = await req('/api/storyboard/pin', { action: 'dismiss-lost' }, PAGE); assert.equal(dl.status, 200); assert.deepEqual(dl.j.pins.lost, []); }
     assert.equal(b1.preview.current, false); assert.equal(b1.preview.olderThan, 'your hand changes', 'the draft is older than the person\'s own tweak');
 
     // the agent's tools
@@ -121,6 +126,8 @@ test('the page: hover and click play a card inside the draft, a stale draft is s
     const h = readFileSync(join(ROOT, f), 'utf8');
     assert.match(h, /class="thumbbox"[^>]*data-start="\$\{c\.start\}" data-end="\$\{c\.end\}"/);
     assert.match(h, /from an older draft\$\{b\.preview\.olderThan\?' \('\+esc\(b\.preview\.olderThan\)\+' changed since\)'/); assert.match(h, /v\.currentTime>=z-0\.03/); assert.match(h, /x-studio-page/);
+    assert.match(h, /const lost=\(b\.pins&&b\.pins\.lost\)\|\|\[\];if\(lost\.length\)h\+=`<div class="bar lostbar" role="status">.*could not follow the new cut\./, f + ': lost hand changes listed on the board');
+    assert.match(h, /e\.target\.dataset\.lostok\)\)return;e\.target\.disabled=true;try\{await pinPost\(\{action:'dismiss-lost'\}\)/, f + ': Dismiss clears them');
     // the PR #148 redraw guard: no redraw while a clip plays or a note has text; editing by hand holds it too
     assert.match(h, /input\[data-note\],textarea/); assert.match(h, /!m\.paused&&!m\.ended/); assert.match(h, /details\.cardedit\[open\]/);
     assert.match(h, /\.\.\.\(pa&&Date\.now\(\)-pa\.ts<120000\?\{at:pa\.t\}:\{\}\)/);

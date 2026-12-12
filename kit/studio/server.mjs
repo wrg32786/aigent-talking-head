@@ -366,7 +366,7 @@ function txGateErr(s, { render = false } = {}) {
 // the person's locks and hand tweaks (kit/card-pins.cjs) as the page and get_storyboard show them
 function pinView(job, b) {
   const jd = join(ROOT, 'jobs', job), v = PINS.view(jd, b.cards), mo = b.motion ? { ...b.motion, locked: v.locks.motion.includes(b.motion.track), changed: PINS.motionOverrides(jd, b.motion.track) || {} } : null;
-  return { cards: v.cards.map(({ n, ...x }) => x), motion: mo, pins: { locks: v.locks, changes: v.changes, stale: v.stale, note: 'locked: the agent\'s tools refuse on it until the person unlocks it on the page. changed: the person edited it by hand and every draft puts their version back. Only the person can lock, unlock or edit these.' } };
+  return { cards: v.cards.map(({ n, ...x }) => x), motion: mo, pins: { locks: v.locks, changes: v.changes, stale: v.stale, lost: v.lost || [], note: 'locked: the agent\'s tools refuse on it until the person unlocks it on the page. changed: the person edited it by hand and every draft puts their version back. Only the person can lock, unlock or edit these.' } };
 }
 // the colours of a reference look, same switch as the transcript sign-off: no draft until the person said keep or switch
 function colorGateErr(s) {
@@ -2161,7 +2161,8 @@ async function api(req, res, u) {
         else if (k === 'motion') { if (!board.motion) throw Object.assign(new Error('this video has no motion track'), { code: 409 }); const e = { track: board.motion.track, scene: b.scene, params: b.params }; if (set) PINS.setOverride(jd, 'motion', e); else PINS.clearOverride(jd, 'motion', e); }
         else throw Object.assign(new Error('kind: title, caption, broll or motion'), { code: 400 });
         note = set ? 'Saved as your change: every new draft puts it back, and the agent won\'t undo it.' : 'Your change is taken back: the next draft goes back to what the agent picked.';
-      } else throw Object.assign(new Error('action: lock, unlock, set or clear'), { code: 400 });
+      } else if (b.action === 'dismiss-lost') { PINS.dismissLost(jd); note = 'Dismissed: the hand changes that could not follow the new cut are no longer listed.'; }
+      else throw Object.assign(new Error('action: lock, unlock, set, clear or dismiss-lost'), { code: 400 });
       const nb = boardNow(C.load());
       return json(res, 200, { ok: true, note, ...pinView(s.job, nb.ready ? nb : board) });
     } catch (e) { return json(res, e.code && e.code < 600 ? e.code : 400, { error: e.message }); }
