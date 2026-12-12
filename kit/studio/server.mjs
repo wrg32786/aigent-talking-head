@@ -76,7 +76,7 @@ import * as RSTYLE from './reel-style.mjs';
 import * as MEM from './memory.mjs';
 import * as VER from './versions.mjs';
 import * as PT from './point-at.mjs';
-import * as BRLIB from './broll.mjs';
+import * as HANDS from './board-hands.mjs';
 import * as RN from './render-notes.mjs';
 import * as TXR from './tx-review.mjs';
 import * as TXQ from './tx-queue.mjs';
@@ -364,9 +364,9 @@ function txGateErr(s, { render = false } = {}) {
 // the storyboard stop (kit/studio/sb-ready.mjs, same switch as the transcript sign-off): render refuses until the person has checked
 // "looks good" under every card, after the last change to it. The agent has no way to check a box.
 // the person's locks and hand tweaks (kit/card-pins.cjs) as the page and get_storyboard show them
-function pinView(job, b) {
-  const jd = join(ROOT, 'jobs', job), v = PINS.view(jd, b.cards), mo = b.motion ? { ...b.motion, locked: v.locks.motion.includes(b.motion.track), changed: PINS.motionOverrides(jd, b.motion.track) || {} } : null;
-  return { cards: v.cards.map(({ n, ...x }) => x), motion: mo, pins: { locks: v.locks, changes: v.changes, stale: v.stale, note: 'locked: the agent\'s tools refuse on it until the person unlocks it on the page. changed: the person edited it by hand and every draft puts their version back. Only the person can lock, unlock or edit these.' } };
+function pinView(job, b, po = {}) {
+  const jd = join(ROOT, 'jobs', job), v = PINS.view(jd, b.cards, po), mo = b.motion ? { ...b.motion, locked: v.locks.motion.includes(b.motion.track), changed: PINS.motionOverrides(jd, b.motion.track) || {} } : null;
+  return { cards: v.cards.map(({ n, ...x }) => x), motion: mo, pins: { locks: v.locks, changes: v.changes, stale: v.stale, lost: v.lost || [], note: 'locked: the agent\'s tools refuse on it until the person unlocks it on the page. changed: the person edited it by hand and every draft puts their version back. Only the person can lock, unlock or edit these.' } };
 }
 // the colours of a reference look, same switch as the transcript sign-off: no draft until the person said keep or switch
 function colorGateErr(s) {
@@ -513,10 +513,25 @@ function draftSteps0(s) {
   return { steps: [[process.env.STUDIO_REEL || 'kit/reel.cjs', [...src, ...wordsArg, '--name', s.job, '--force', '--draft', '--json', ...args, ...(process.env.STUDIO_REEL_ARGS ? process.env.STUDIO_REEL_ARGS.split(' ') : [])], stepEnv]], lockString: comp.lockString, txPrompt: stepEnv.TX_PROMPT || null, key: 'take:' + C.footageKey(s), from: 'take', styleLook };
 }
 // a draft starts: remember its locks, drop a saved look that is gone, and say in the task log which look it uses
+// the storyboard as the page and get_storyboard read it
+function storyPayload(s) {
+  const b = publishBoard(s);
+  if (!b || !b.ready) return b;
+  BookGates.onBoard(s.job,b);
+  keepVersion(null, s, b); { const v = VER.list(s.job); b.versions = { at: v.at, count: v.versions.length, undo: v.undo, redo: v.redo }; }
+  b.estimate = estimateNow(s, b); if (b.preview) { const l = JUDGE.labelOf(s, b.preview.file); b.preview.checked = /sample/.test(b.preview.kind) ? null : { open: l ? l.open : null, text: JUDGE.inWords(l) }; }
+  b.previews = previewsNow(s, b); if (b.previews.status === 'building') b.thumbsPending++; b.fonts = FMT.board(s);
+  const sum = SBR.summary(ROOT, s.job, b.cards), by = new Map(sum.cards.map(x => [x.n, x]));
+  // ready: true only when the person checked the card and nothing on it changed since; the agent cannot set it
+  const pv = pinView(s.job, b); return { ...b, motion: pv.motion, pins: pv.pins, cards: b.cards.map((c, i) => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why, pin: pv.cards[i] })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, text: sum.text, ...(sum.text.length ? { fixFirst: SBR.textMessage(sum) } : {}), note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) };
+}
+// the last finished board, kept on screen while a new draft runs and after one fails or is cancelled (kit/studio/board-hands.mjs)
+const SHOWN = HANDS.keptBoard({ root: ROOT, drafting: () => !!(task && task.status === 'running' && task.kind === 'draft'), storyPayload, pinView });
 function startDraft(d, done) {
   if (gated()) { const current = C.load(); BEATS.automatic(current, beatsNow(current)); }
   const sl = d.styleLook;
   const tk = runTask('draft', () => d.steps, async out => { const r = await done(out), st = C.load();
+    { const lg = SHOWN.ended(st); if (lg.length) NOTES.log(st.job, { kind: 'pins', text: lg.join('; ') }); } // hand changes made on the kept board while it ran
     if (st.job) {
       laneNow(st,true);
       if (gated() && !NOTES.read(st.job).plan?.beats?.length) BEATS.automatic(st,beatsNow(st));
@@ -525,6 +540,7 @@ function startDraft(d, done) {
       if (note) update(x=>C.applyPatch(x,{reply:note,from:'studio',kind:'action'}));
     }
     if (st.job) NOTES.log(st.job, { kind: 'draft', text: `Draft made from ${d.from === 'pieces' ? 'the picked lines' : 'the whole take'}. ${RFX.warnings(st).join('; ')}`.trim() }); update(x => { const n = DA.note(x, boardNow(x)); if (n) C.applyPatch(x, { reply: n, from: 'studio', kind: 'action' }); const sb = DL.ended(x); if (sb) C.applyPatch(x, { reply: sb, from: 'studio', kind: 'action' }); }); /* pauses of a second or more, and the offer to trim them; the storyboard they asked to see (kit/studio/draft-loop.mjs) */ return r; }); // first: it refuses while something else runs, and a refused draft changes nothing
+  SHOWN.keep(C.load()); // before drafted goes: the board on screen now
   update(st => { st.lockedAtDraft = d.lockString || ''; st.drafted = null; if (sl && sl.clear) st.styleLook = null; C.dropAutoIdeas(st); /* ideas we made for the older draft go: their search words came from its cut */ });
   writePlanFile(C.load());
   if (sl && sl.note) { tk.lines.push(sl.note); send('log', { id: tk.id, line: sl.note }); }
@@ -2128,42 +2144,17 @@ async function api(req, res, u) {
     } catch (e) { return json(res, e.code || 500, { error: e.message }); }
   }
   if (p === '/api/storyboard' && M === 'GET') {
-    const s = C.load(), b = publishBoard(s);
-    if (!b || !b.ready) return json(res, 200, b);
-    BookGates.onBoard(s.job,b);
-    keepVersion(null, s, b); { const v = VER.list(s.job); b.versions = { at: v.at, count: v.versions.length, undo: v.undo, redo: v.redo }; }
-    b.estimate = estimateNow(s, b); if (b.preview) { const l = JUDGE.labelOf(s, b.preview.file); b.preview.checked = /sample/.test(b.preview.kind) ? null : { open: l ? l.open : null, text: JUDGE.inWords(l) }; }
-    b.previews = previewsNow(s, b); if (b.previews.status === 'building') b.thumbsPending++; b.fonts = FMT.board(s);
-    const sum = SBR.summary(ROOT, s.job, b.cards), by = new Map(sum.cards.map(x => [x.n, x]));
-    // ready: true only when the person checked the card and nothing on it changed since; the agent cannot set it
-    const pv = pinView(s.job, b); return json(res, 200, { ...b, motion: pv.motion, pins: pv.pins, cards: b.cards.map((c, i) => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why, pin: pv.cards[i] })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, text: sum.text, ...(sum.text.length ? { fixFirst: SBR.textMessage(sum) } : {}), note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) });
+    const s = C.load();
+    return json(res, 200, SHOWN.on(s) ? SHOWN.payload(s) : storyPayload(s));
   }
   if (p === '/api/storyboard/pin' && M === 'POST') {
     // the person's page only (the page header): lock or unlock a card or the motion track, set or clear a hand tweak. No MCP tool calls this.
     try {
       if (req.headers['x-studio-page'] !== '1') throw Object.assign(new Error('Only the person can lock, unlock or edit by hand, on the storyboard page. The agent cannot.'), { code: 403 });
-      const b = await readBody(req).catch(() => ({})), s = C.load(), board = boardNow(s);
+      const b = await readBody(req).catch(() => ({})), s = C.load(), sh = SHOWN.on(s), board = sh ? SHOWN.board() : boardNow(s), po = sh ? SHOWN.opts() : {};
       if (!board.ready) throw Object.assign(new Error('there is no storyboard yet: draft first'), { code: 409 });
-      const jd = join(ROOT, 'jobs', s.job), card = b.n != null ? board.cards.find(c => c.n === +b.n) : null;
-      if (b.n != null && !card) throw Object.assign(new Error(`no card ${b.n}`), { code: 404 });
-      let note;
-      if (b.action === 'lock' || b.action === 'unlock') {
-        const on = b.action === 'lock';
-        if (b.kind === 'motion') { if (!board.motion) throw Object.assign(new Error('this video has no motion track'), { code: 409 }); PINS.setLock(jd, 'motion', board.motion.track, on); note = on ? 'Motion track locked: the agent can\'t change it until you unlock it.' : 'Motion track unlocked.'; }
-        else { if (!card) throw Object.assign(new Error('which card? (n)'), { code: 400 }); PINS.setLock(jd, 'card', { start: card.start, end: card.end }, on); note = on ? `Card ${card.n} locked: the agent can't change it until you unlock it.` : `Card ${card.n} unlocked.`; }
-      } else if (b.action === 'set' || b.action === 'clear') {
-        const set = b.action === 'set', k = String(b.kind || '');
-        if (k === 'title' || k === 'caption') { const e = { start: +b.start, end: +b.end, text: b.text }; if (set) PINS.setOverride(jd, k, e); else PINS.clearOverride(jd, k, e); }
-        else if (k === 'broll') {
-          if (set) { const c = BRLIB.get(String(b.clip || '')), f = c && BRLIB.pathOf(c); if (!c || !f) throw Object.assign(new Error('that clip is not in the B-roll library'), { code: 404 }); PINS.setOverride(jd, 'broll', { at: +b.at, clip: c.id, file: f, name: c.name || c.title || c.id }); }
-          else PINS.clearOverride(jd, 'broll', { at: +b.at });
-        }
-        else if (k === 'motion') { if (!board.motion) throw Object.assign(new Error('this video has no motion track'), { code: 409 }); const e = { track: board.motion.track, scene: b.scene, params: b.params }; if (set) PINS.setOverride(jd, 'motion', e); else PINS.clearOverride(jd, 'motion', e); }
-        else throw Object.assign(new Error('kind: title, caption, broll or motion'), { code: 400 });
-        note = set ? 'Saved as your change: every new draft puts it back, and the agent won\'t undo it.' : 'Your change is taken back: the next draft goes back to what the agent picked.';
-      } else throw Object.assign(new Error('action: lock, unlock, set or clear'), { code: 400 });
-      const nb = boardNow(C.load());
-      return json(res, 200, { ok: true, note, ...pinView(s.job, nb.ready ? nb : board) });
+      const note = HANDS.pinAction(join(ROOT, 'jobs', s.job), board, b, po), nb = sh ? board : boardNow(C.load());
+      return json(res, 200, { ok: true, note, ...pinView(s.job, nb.ready ? nb : board, po) });
     } catch (e) { return json(res, e.code && e.code < 600 ? e.code : 400, { error: e.message }); }
   }
   if ((p === '/api/storyboard/ready' || p === '/api/storyboard/note') && M === 'POST') {
