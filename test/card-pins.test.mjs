@@ -235,3 +235,13 @@ test('every lost change is kept, past twenty', () => {
   P.applyToBuild(j.build);
   assert.equal(P.read(j.jd).lost.length, 25); assert.equal(P.read(j.jd).overrides.titles.length, 0);
 });
+
+test('a motion tweak saved against the kept board\'s cut keeps that cut, so a title made there still follows its words', () => {
+  const j = spoken('kmotion'), K = CE.cutSig(j.jd), tl = P.said(j.build);
+  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Mine' }, { cut: K, tl });
+  recut(j, [{ file: 'a.mp4', in: 1, out: 6 }]);   // the draft already wrote its new cut when the motion edit comes
+  P.setOverride(j.jd, 'motion', { track: 'bg', scene: 's1', params: { speed: 2 } }, { cut: K, tl });
+  assert.equal(P.read(j.jd).cut, K, 'saved against the kept cut, not the new one');
+  P.applyToBuild(j.build);
+  assert.ok(Math.abs(P.read(j.jd).overrides.titles[0].start - 0.5) < 0.02, 'the title followed its words onto the new cut');
+});

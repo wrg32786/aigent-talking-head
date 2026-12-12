@@ -18,7 +18,7 @@ const job = 'kept-board-' + process.pid, take = `inbox/studio/${job}/take.mp4`, 
 // the words of the take, so the board has cards and a hand change has words to follow
 const SAID = 'Editing used to eat my whole weekend Now the dashboard shows every sale Revenue doubled in three months'.split(' ').map((w, i) => [+(0.2 + i * 0.6).toFixed(2), +(0.2 + i * 0.6 + 0.5).toFixed(2), w]);
 
-test('the board stays up while a draft runs, and a title set on it then is on the new board, moved with its words', async () => {
+test('the board stays up while a draft runs (and after one fails or is cancelled), and a title set on it then is on the new board, moved with its words', async () => {
   const clip = Buffer.alloc(40e3); clip.writeUInt32BE(32, 0); clip.write('ftypisom', 4); mkdirSync(dirname(join(ROOT, take)), { recursive: true }); writeFileSync(join(ROOT, take), clip);
   mkdirSync(join(JD, 'build'), { recursive: true }); writeFileSync(join(JD, 'build', 'words.json'), JSON.stringify({ 'take.mp4': SAID }));
   C.save({ ...C.defaultState(), job, footage: [take], asIs: true });
@@ -56,5 +56,19 @@ test('the board stays up while a draft runs, and a title set on it then is on th
     const caps = R.readCaptions(join(JD, 'build', 'captions.js'));
     assert.ok(caps.flips.some(f => f.mode === R.TITLE_MODE && f.text === 'Every sale' && Math.abs(f.start - (ws - 1)) < 0.05), 'drawn in the new draft');
     assert.ok(!existsSync(join(JD, 'card-pins.json')) || JSON.parse(readFileSync(join(JD, 'card-pins.json'), 'utf8')).lost === undefined, 'nothing lost');
+    // a failed draft and a cancelled one leave the last board up (drafted stays empty), not build/ as the draft left it
+    const kept2 = after.cards.map(c => [c.start, c.end, c.said]), cardsOf = b => b.cards.map(c => [c.start, c.end, c.said]);
+    writeFileSync(CTL, JSON.stringify({ fail: true }));
+    await draft(); await until(() => taskIs('failed'), 'the failed draft');
+    let b = await board(); assert.equal(b.ready, true, 'after a failed draft'); assert.equal(b.kept.drafting, false); assert.deepEqual(cardsOf(b), kept2);
+    rmSync(GO, { force: true }); writeFileSync(CTL, JSON.stringify({ wait: GO }));
+    await draft(); await until(() => taskIs('running'), 'the draft to cancel'); await wait(300);
+    assert.equal((await req('/api/task/cancel', {})).status, 200); await until(() => ['cancelled', 'failed'].includes((C.load().task || {}).status), 'the cancel');
+    b = await board(); assert.equal(b.ready, true, 'after a cancelled draft'); assert.deepEqual(cardsOf(b), kept2);
+    // another video: the kept board and its copy go
+    assert.ok(existsSync(join(JD, 'board-shown')), 'the stills copy is there while it is kept');
+    { const st = C.load(); st.job = job + '-other'; C.save(st); }
+    b = await board(); assert.ok(!b.kept, 'not shown for another video'); assert.ok(!existsSync(join(JD, 'board-shown')), 'its copy is removed');
+    assert.match(readFileSync(join(KIT, 'studio', 'server.mjs'), 'utf8'), /if \(set\) PINS\.setOverride\(jd, 'motion', e, po\); else PINS\.clearOverride\(jd, 'motion', e, po\);/, 'a motion edit on the kept board is saved against its cut too');
   } finally { srv.kill(); for (const x of [JD, join(ROOT, 'inbox', 'studio', job)]) rmSync(x, { recursive: true, force: true }); rmSync(work, { recursive: true, force: true }); }
 });

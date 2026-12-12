@@ -530,7 +530,11 @@ function storyPayload(s) {
 // the new cut when the draft ends (PINS.applyToBuild below). Its stills are copied, since the draft rewrites build/storyboard
 let shown = null;
 const drafting = () => !!(task && task.status === 'running' && task.kind === 'draft');
-const shownNow = s => !!(shown && shown.job === s.job && (drafting() || !currentDraftSource(s)));
+// served while the draft runs and until one ends well (a failed or cancelled draft leaves drafted empty); another video drops it
+function shownNow(s) {
+  if (shown && shown.job !== s.job) { rmSync(join(ROOT, 'jobs', shown.job, 'board-shown'), { recursive: true, force: true }); shown = null; }
+  return !!(shown && (drafting() || !s.drafted));
+}
 function keepShown(s) {
   shown = null; if (!s.job) return;
   try {
@@ -2189,7 +2193,7 @@ async function api(req, res, u) {
           if (set) { const c = BRLIB.get(String(b.clip || '')), f = c && BRLIB.pathOf(c); if (!c || !f) throw Object.assign(new Error('that clip is not in the B-roll library'), { code: 404 }); PINS.setOverride(jd, 'broll', { at: +b.at, clip: c.id, file: f, name: c.name || c.title || c.id }, po); }
           else PINS.clearOverride(jd, 'broll', { at: +b.at }, po);
         }
-        else if (k === 'motion') { if (!board.motion) throw Object.assign(new Error('this video has no motion track'), { code: 409 }); const e = { track: board.motion.track, scene: b.scene, params: b.params }; if (set) PINS.setOverride(jd, 'motion', e); else PINS.clearOverride(jd, 'motion', e); }
+        else if (k === 'motion') { if (!board.motion) throw Object.assign(new Error('this video has no motion track'), { code: 409 }); const e = { track: board.motion.track, scene: b.scene, params: b.params }; if (set) PINS.setOverride(jd, 'motion', e, po); else PINS.clearOverride(jd, 'motion', e, po); }
         else throw Object.assign(new Error('kind: title, caption, broll or motion'), { code: 400 });
         note = set ? 'Saved as your change: every new draft puts it back, and the agent won\'t undo it.' : 'Your change is taken back: the next draft goes back to what the agent picked.';
       } else if (b.action === 'dismiss-lost') { PINS.dismissLost(jd); note = 'Dismissed: the hand changes that could not follow the new cut are no longer listed.'; }
