@@ -45,3 +45,11 @@ test('without the cloud the take keeps its sound, with a note; picture and sound
   const same = spawnSync(PY, [join(KIT, 'denoise.py'), take, take], { encoding: 'utf8' });
   assert.notEqual(same.status, 0); assert.match(same.stderr, /never written to/);
 });
+
+test('reel --clean-audio cleans each take into job/clean/ before clip.py, keeps a take as it was on a failure, and is in the contract', () => {
+  const reel = readFileSync(join(KIT, 'reel.cjs'), 'utf8');
+  assert.match(reel, /const takes = !flag\('clean-audio'\) \? srcs : srcs\.map\(f => \{ const o = path\.join\(job, 'clean', [^\n]*sh\(PY, \[path\.join\(KIT, 'denoise\.py'\), path\.resolve\(f\), o\][^\n]*catch \(e\) \{[^\n]*return f; \}/);
+  assert.match(reel, /sh\(PY, \[path\.join\(KIT, 'clip\.py'\), \.\.\.takes\.map/, 'clip.py cuts from the cleaned takes');
+  const c = JSON.parse(readFileSync(join(ROOT, 'contract.json'), 'utf8'));
+  assert.ok(JSON.stringify(c).includes('"name":"clean-audio"'), 'the contract lists --clean-audio');
+});
