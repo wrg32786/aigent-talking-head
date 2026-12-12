@@ -228,6 +228,28 @@ test('words the new cut cannot read: nothing moves, nothing is lost or drawn, an
   assert.deepEqual(P.read(j.jd).overrides.titles.map(t => t.text), ['Mine']);
 });
 
+test('a cut that truly has no words (every piece read, none said): clear works, and set says the cut has no words (Titus on PR 249)', () => {
+  const j = spoken('wordless');
+  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Mine' }); P.setOverride(j.jd, 'caption', { start: 2.5, end: 4.1, text: 'and the rest of it' });
+  recut(j, [{ file: 'b.mp4', in: 0, out: 3 }]); writeFileSync(join(j.build, 'words.json'), JSON.stringify({ 'b.mp4': [] }));   // B-roll only: read, and silent
+  assert.throws(() => P.setOverride(j.jd, 'title', { start: 0.5, end: 1, text: 'New' }), /this cut has no words/);
+  P.clearOverride(j.jd, 'title', { start: 1.5, end: 2.4 });   // taking a change back never needs words
+  assert.deepEqual([P.read(j.jd).overrides.titles.length, P.read(j.jd).overrides.captions.map(c => c.text)], [0, ['and the rest of it']]);
+  P.clearOverride(j.jd, 'caption', { start: 2.5, end: 4.1 });
+  P.setOverride(j.jd, 'title', { start: 0.5, end: 1, text: 'New' });   // nothing old left to mix with: a new one is saved on this cut
+  assert.deepEqual(P.read(j.jd).overrides.titles.map(t => t.text), ['New']);
+});
+
+test('a change taken back while the new cut\'s words are not read yet leaves the others on their own cut, so they still follow their words', () => {
+  const j = spoken('unread-clear');
+  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Mine' }); P.setOverride(j.jd, 'caption', { start: 2.5, end: 4.1, text: 'and the rest of it' });
+  recut(j, [{ file: 'a.mp4', in: 1, out: 6 }]); const words = readFileSync(join(j.build, 'words.json')); rmSync(join(j.build, 'words.json'));
+  P.clearOverride(j.jd, 'title', { start: 1.5, end: 2.4 });
+  writeFileSync(join(j.build, 'words.json'), words);   // the words come in
+  const c = P.view(j.jd, [{ n: 1, start: 0, end: 7 }]).cards[0].overrides.captions[0];
+  assert.ok(c && Math.abs(c.start - 1.5) < 0.05, 'the caption followed its words 1 s earlier: ' + JSON.stringify(c));
+});
+
 test('every lost change is kept, past twenty', () => {
   const j = spoken('many');
   for (let i = 0; i < 25; i++) P.setOverride(j.jd, 'title', { start: 4.2 + i * 0.1, end: 4.25 + i * 0.1, text: 'Quiet ' + i });   // over silence: nothing to follow
