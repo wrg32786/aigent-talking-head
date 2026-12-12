@@ -25,7 +25,7 @@ test('which frames: named ones in the windows; none inside a drawn seam or just 
 plan, ids = json.loads(${JSON.stringify(JSON.stringify(plan))}), json.loads(${JSON.stringify(JSON.stringify(ids))})
 cut = {"segs": [{"file": "a.mp4"}, {"file": "b.mp4", "transition": "gl:CrossWarp"}]}
 w = M.windows(plan, 96)
-print(json.dumps([w, M.frames_to_take(cut, ids, 96, 96, w), M.frames_to_take(dict(cut, hits=[[1.25, 14]]), ids, 96, 96, w),
+print(json.dumps([w, M.frames_to_take(cut, ids, 96, 96, w), M.frames_to_take(cut, ids, 96, 96, w, [[1.25, 14]]),
   M.frames_to_take({"segs": [{"speed": 0.5}]}, ids, 96, 96, w), M.frames_to_take({"segs": [{"retimed": {"speed": 0.5}}]}, ids, 96, 96, w), M.frames_to_take(cut, ids, 96, 97, w)]))`);
   assert.deepEqual(wins, [[24, 49], [72, 77]], 'overlapping effects are one window');
   assert.equal(take[1], null);

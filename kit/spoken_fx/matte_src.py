@@ -30,14 +30,14 @@ def windows(plan, n):
     return out
 
 
-def frames_to_take(cut, ids, n_reel, n_base, wins):
+def frames_to_take(cut, ids, n_reel, n_base, wins, hits=()):
     """-> (the reel frames the cutout may stand in for, a note or None). Reel frame k is base frame k only where
     frame-ids names it (null: inside a drawn transition, which the cutout never saw), and never just after a hit."""
     if any(k in s for s in cut.get('segs') or [] for k in RETIME_KEYS):
         return [], 'a segment is retimed ("speed"), and the reel no longer runs on the base clock'
     if n_reel != n_base or len(ids) < n_reel:
         return [], f'the reel has {n_reel} frames, the base {n_base} and the frame ids {len(ids)}'
-    hit = set(k for h in (cut.get('hits') or []) + (cut.get('dropHits') or []) for k in range(int(float(h[0]) * FPS), int((float(h[0]) + HIT_AFTER) * FPS) + 1))
+    hit = set(k for h in hits for k in range(int(float(h[0]) * FPS), int((float(h[0]) + HIT_AFTER) * FPS) + 1))   # the look's hits (kit/look.cjs)
     return [k for a, b in wins for k in range(a, b + 1) if ids[k] is not None and k not in hit], None
 
 
@@ -58,10 +58,11 @@ def same_picture(base, reel, matte=None):
 
 
 def current(build, cut):
-    """-> (the base's signature now, the frame ids now): kit/placing.cjs, as kit/reel.cjs baseSig and frame-ids.json."""
+    """-> (the base's signature now, the frame ids now, the shake and glitch hits): kit/placing.cjs as kit/reel.cjs baseSig and
+    frame-ids.json, the hits from kit/look.cjs open() as kit/assemble.cjs reads them."""
     js = ("const PL=require(process.argv[1]),fs=require('fs'),c=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));"
-          "process.stdout.write(JSON.stringify([PL.pictureSig(c,process.argv[3]),PL.frameIds(c,process.argv[3])]))")
-    r = subprocess.run(['node', '-e', js, os.path.join(KIT, 'placing.cjs'), os.path.join(build, 'cut.json'), build], capture_output=True, text=True, check=True, timeout=120)
+          "process.stdout.write(JSON.stringify([PL.pictureSig(c,process.argv[3]),PL.frameIds(c,process.argv[3]),require(process.argv[4]).open(process.argv[3]).look.hits||[]]))")
+    r = subprocess.run(['node', '-e', js, os.path.join(KIT, 'placing.cjs'), os.path.join(build, 'cut.json'), build, os.path.join(KIT, 'look.cjs')], capture_output=True, text=True, check=True, timeout=120)
     return json.loads(r.stdout)
 
 
@@ -91,7 +92,7 @@ def take(reel, build, plan, W, H):
     base, sigf = os.path.join(build, 'base.mp4'), os.path.join(build, 'base.sig')
     if not (os.path.exists(base) and os.path.exists(sigf)):
         return {}, ['no base.mp4 with its base.sig in the build']
-    sig, ids = current(build, cut)
+    sig, ids, hits = current(build, cut)
     if open(sigf, encoding='utf-8').read() != sig:
         return {}, ['base.mp4 is from an older cut than cut.json (base.sig differs)']
     sys.path.insert(0, KIT)
@@ -99,7 +100,7 @@ def take(reel, build, plan, W, H):
     if not cloud_env.provider():
         return {}, ['no cloud GPU (STUDIO_CLOUD=modal)']
     n = count(reel)
-    want, why = frames_to_take(cut, ids, n, count(base), windows(plan, n))
+    want, why = frames_to_take(cut, ids, n, count(base), windows(plan, n), hits)
     if why or not want:
         return {}, [why or 'no frame of the effect windows can take the cutout']
     tmp = tempfile.mkdtemp(prefix='fx-matte-')
