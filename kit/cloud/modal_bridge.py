@@ -1,6 +1,6 @@
 # Runs one cloud task on Modal, in a Python that has the modal package (kit/cloud/providers.py starts it). It deploys
 # kit/cloud/modal_app.py when that code changed since the last deploy, then calls the deployed functions.
-#   python kit/cloud/modal_bridge.py <ping|matte|video_matte|depth|whisper|shards|render|wan|deploy|serve> <job folder>
+#   python kit/cloud/modal_bridge.py <ping|matte|video_matte|depth|denoise|whisper|shards|render|wan|deploy|serve> <job folder>
 # In:  <job folder>/job.json and the files it names (frames, WAVs, a repo tarball, a render's picture and chunks); the
 #      Modal token from the environment or ~/.modal.toml (cloud_env.clean_env already dropped a malformed one)
 # Out: <job folder>/result.json {"ok": true, ...} or {"ok": false, "error": ...}; matte and video_matte write out/<id>.png, render
@@ -195,6 +195,20 @@ def run_wan(job, job_dir):
     return {"file": clip, "frames": r["frames"], "gpu": r["gpu"], "infer_s": r["t"]["total"], "t": r["t"], "prepare": p, "call_s": round(time.time() - t, 2)}
 
 
+def run_denoise(job, job_dir):
+    """Cleaner take sound (kit/denoise.py): the 48 kHz WAV goes to the video Volume once (modal_video_matte.put_video), then
+    DeepFilterNet3 (modal_denoise.py) on a cloud CPU. out/clean.wav, with the input's samples and channels."""
+    import modal_video_matte as V
+    t, f, name = time.time(), own_fn("modal_denoise", "denoise"), V.put_video(job["wav"])
+    r = f.remote(name, job.get("opts") or {})
+    out_dir = os.path.join(job_dir, "out"); os.makedirs(out_dir, exist_ok=True)
+    p = os.path.join(out_dir, "clean.wav")
+    with open(p, "wb") as fh:
+        fh.write(r["wav"])
+    note(f"denoise: {r['samples']} samples x {r['channels']} in {r['t']['total']} s, {time.time() - t:.0f} s since the call")
+    return {"file": p, "samples": r["samples"], "infer_s": r["t"]["total"], "call_s": round(time.time() - t, 2)}
+
+
 def run_whisper(job, job_dir):
     jobs = [dict({k: v for k, v in j.items() if k != "file"}, wav=read(job_dir, j["file"])) for j in job["jobs"]]
     t = time.time()
@@ -327,7 +341,7 @@ def main():
                 json.dump({"ok": False, "error": msg}, f)
         note(msg); sys.exit(1)
     if len(sys.argv) < 3:
-        raise SystemExit("usage: modal_bridge.py <ping|matte|video_matte|depth|whisper|shards|render|wan|deploy|serve> <job folder>")
+        raise SystemExit("usage: modal_bridge.py <ping|matte|video_matte|depth|denoise|whisper|shards|render|wan|deploy|serve> <job folder>")
     task, job_dir = sys.argv[1], sys.argv[2]
     if task == "serve":
         return serve(job_dir)
@@ -342,7 +356,7 @@ def main():
         elif task == "ping":
             fn("matte"); out = {}
         else:
-            out = {"matte": run_matte, "video_matte": run_video_matte, "depth": run_depth, "whisper": run_whisper, "shards": run_shards, "render": run_render, "wan": run_wan}[task](job, job_dir)
+            out = {"matte": run_matte, "video_matte": run_video_matte, "depth": run_depth, "denoise": run_denoise, "whisper": run_whisper, "shards": run_shards, "render": run_render, "wan": run_wan}[task](job, job_dir)
         out["ok"] = True
     except Exception as e:  # the caller falls back to this machine; say why without any secret
         out = {"ok": False, "error": f"{type(e).__name__}: {str(e)[-1500:]}"}

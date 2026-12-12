@@ -82,7 +82,7 @@ print(json.dumps([run([(0, 1.0), (2.0, 2.5)], 80), run([(0, 10)], 30), run([(0, 
     const t = readFileSync(join(CLOUD, f), 'utf8');
     assert.ok(/^\W*In:/m.test(t.slice(0, 4000)) && /^\W*Out:/m.test(t.slice(0, 4000)), f + ' says In: and Out:');
     assert.ok(t.split('\n').length <= 400, f + ' is under 400 lines');
-    if (!['modal_bridge.py', 'modal_app.py', 'modal_client.py', 'modal_stages.py', 'modal_hyperframes.py', 'modal_video_matte.py', 'modal_align.py', 'modal_depth.py', 'modal_wan.py'].includes(f)) assert.ok(!/^\s*import modal\b/m.test(t), f + ' does not import modal');
+    if (!['modal_bridge.py', 'modal_app.py', 'modal_client.py', 'modal_stages.py', 'modal_hyperframes.py', 'modal_video_matte.py', 'modal_align.py', 'modal_depth.py', 'modal_denoise.py', 'modal_wan.py'].includes(f)) assert.ok(!/^\s*import modal\b/m.test(t), f + ' does not import modal');
     assert.ok(!/print\([^)]*token_(id|secret)\b/.test(t), f + ' prints no token');
   }
   const mask = readFileSync(join(ROOT, 'kit', 'mask.py'), 'utf8');
