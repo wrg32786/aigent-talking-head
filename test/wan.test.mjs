@@ -92,3 +92,12 @@ test('a run past its limit is stopped with everything it started, and says it ti
   assert.deepEqual([quick.code, quick.timedOut, quick.said.trim()], [0, false, '{"ok":1}']);
   assert.match(readFileSync(join(KIT, 'studio', 'gen.mjs'), 'utf8'), /Studio cloud timed out after \$\{Math\.round\(limitMs \/ 60e3\)\} min/);
 });
+
+test('a Studio cloud generate past its limit is stopped and says it timed out, not "exit null"', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'wan-slow-')), slow = join(d, 'slow.cjs');
+  writeFileSync(slow, 'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30000);');   // the "Python" sleeps before it runs anything
+  const env = { ...process.env, ...ON(), STUDIO_TEST: '1', PYTHON: process.execPath, NODE_OPTIONS: '--require ' + slow };
+  const t = Date.now();
+  await assert.rejects(GEN.run({ provider: 'studio', prompt: 'a desk at night' }, {}, { env, wanLimitMs: 2000 }), e => /^Studio cloud timed out after \d+ min, so it was stopped; nothing is kept\./.test(e.message) && e.code === 504);
+  assert.ok(Date.now() - t < 20000, 'stopped near its limit');
+});
