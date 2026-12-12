@@ -13,7 +13,8 @@
 //    person unlocks it on the page. Locks hold even after a re-cut.
 //  * a title, caption or B-roll change keeps the words said under it (anchor: { said, lead, tail }). On a re-cut it follows
 //    them: words found once in the new cut move it there; words gone, said more than once, or none saved make it lost
-//    (never a guess), and lost changes stay in the file ({ kind, what, why }) until the person dismisses them.
+//    (never a guess), and lost changes stay in the file ({ kind, what, why }) until the person dismisses them. When the new
+//    cut's words cannot be read, nothing moves, nothing is lost and nothing is drawn on it until they can.
 const fs = require('fs');
 const path = require('path');
 const R = require('./rules.cjs');
@@ -28,12 +29,18 @@ function said(build) {
   try { const cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')); return require('./spoken.cjs').timeline(cut.segs || [], build).map(w => ({ start: +w.start, end: +w.end, t: tok(w.word) })).filter(w => w.t); }
   catch { return []; }
 }
-// the words under [start, end] (by their middle), or the first three from `at` for a B-roll swap
-function anchorOf(tl, start, end) {
-  const ws = end == null ? tl.filter(w => (w.start + w.end) / 2 >= start).slice(0, 3) : tl.filter(w => (w.start + w.end) / 2 >= start && (w.start + w.end) / 2 < end);
-  return ws.length ? { said: ws.map(w => w.t), lead: r2(start - ws[0].start), tail: end == null ? 0 : r2(end - ws[ws.length - 1].end) } : null;
-}
 const places = (tl, said) => tl.map((_, i) => i).filter(i => said.every((t, k) => tl[i + k] && tl[i + k].t === t));
+// the words under [start, end] (by their middle), or the first three from `at` for a B-roll swap, widened by the words on
+// either side until they are said in one place only in this cut (a "yes" said three times is not an anchor, "yes we" is).
+// null when they never are, or nothing is said there: such a change is lost on a re-cut, never moved to a guess
+function anchorOf(tl, start, end) {
+  const mid = w => (w.start + w.end) / 2, idx = tl.map((w, i) => i).filter(i => mid(tl[i]) >= start && (end == null || mid(tl[i]) < end));
+  if (!idx.length) return null;
+  let a = idx[0], b = end == null ? Math.min(idx[0] + 2, tl.length - 1) : idx[idx.length - 1];
+  const at = () => places(tl, tl.slice(a, b + 1).map(w => w.t)).length;
+  while (at() > 1) { if (a === 0 && b === tl.length - 1) return null; if (a > 0) a--; if (b < tl.length - 1) b++; }
+  return { said: tl.slice(a, b + 1).map(w => w.t), lead: r2(start - tl[a].start), tail: end == null ? 0 : r2(end - tl[b].end) };
+}
 const okAnchor = a => !!(a && Array.isArray(a.said) && a.said.length && a.said.length <= 60 && a.said.every(t => typeof t === 'string' && t && t.length <= 40) && Number.isFinite(+a.lead) && Number.isFinite(+a.tail));
 const EMPTY = () => ({ editedAt: 0, locks: { cards: [], motion: [] }, overrides: { titles: [], captions: [], broll: [], motion: {} }, lost: [] });
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
@@ -63,7 +70,7 @@ function clean(x) {
   const anc = e => (okAnchor(e.anchor) ? { anchor: { said: e.anchor.said, lead: +e.anchor.lead, tail: +e.anchor.tail } } : {});
   for (const k of ['titles', 'captions']) for (const e of rows(V[k])) { try { o.overrides[k].push({ ...range(e, k), text: words(e.text, k), ...anc(e) }); } catch {} }
   for (const e of rows(V.broll)) if (e && Number.isFinite(+e.at) && typeof e.file === 'string' && e.file) o.overrides.broll.push({ at: r2(e.at), clip: String(e.clip || ''), file: e.file, name: String(e.name || path.basename(e.file)), ...anc(e) });
-  for (const l of rows(x.lost).slice(0, 20)) if (l && ['title', 'caption', 'broll'].includes(l.kind) && typeof l.what === 'string' && typeof l.why === 'string') o.lost.push({ kind: l.kind, what: l.what.slice(0, 120), why: l.why.slice(0, 200), ...(Number.isFinite(+l.at) ? { at: r2(l.at) } : {}) });
+  for (const l of rows(x.lost)) if (l && ['title', 'caption', 'broll'].includes(l.kind) && typeof l.what === 'string' && typeof l.why === 'string') o.lost.push({ kind: l.kind, what: l.what.slice(0, 120), why: l.why.slice(0, 200), ...(Number.isFinite(+l.at) ? { at: r2(l.at) } : {}) });
   for (const [t, sc] of Object.entries(V.motion && typeof V.motion === 'object' ? V.motion : {})) {
     if (!okTrack(t) || !sc || typeof sc !== 'object') continue;
     for (const [id, p] of Object.entries(sc)) {
@@ -92,6 +99,8 @@ function remap(jobDir) {
   const d = read(jobDir), now = CE.cutSig(jobDir), moved = [], lost = [];
   if (!(d.cut && now && d.cut !== now)) return { d, moved, lost, now };
   const tl = said(path.join(jobDir, 'build'));
+  // no words read for a cut that has pieces (a read failed, or none came yet): nothing is moved, lost or saved
+  if (!tl.length) return { d, moved, lost, now, unread: true };
   const move = (o, kind) => {
     const what = kind === 'broll' ? o.name : o.text, a = o.anchor, at = a ? places(tl, a.said) : [];
     if (!a || at.length !== 1) { lost.push({ kind, what, why: !a ? 'no words were said under it, so it has nothing to follow' : at.length ? `its words ("${a.said.join(' ')}") are said ${at.length} times in the new cut, so Studio does not guess which` : `its words ("${a.said.join(' ')}") are not in the new cut`, ...(kind === 'broll' ? { at: o.at } : { at: o.start }) }); return null; }
@@ -102,11 +111,17 @@ function remap(jobDir) {
   d.overrides.titles = d.overrides.titles.map(o => move(o, 'title')).filter(Boolean);
   d.overrides.captions = d.overrides.captions.map(o => move(o, 'caption')).filter(Boolean);
   d.overrides.broll = d.overrides.broll.map(o => move(o, 'broll')).filter(Boolean);
-  d.lost = [...lost, ...d.lost].slice(0, 20); d.cut = now;
+  d.lost = [...lost, ...d.lost]; d.cut = now;
   return { d, moved, lost, now };
 }
 // remap() saved: the cut they follow becomes this one (editedAt stays: the person did not change anything)
 function follow(jobDir) { const r = remap(jobDir); return r.moved.length || r.lost.length ? { ...r, d: save(jobDir, r.d) } : r; }
+// a new hand change is saved on the cut now, which would make earlier ones look current there: not while their words cannot be read
+function followed(jobDir) {
+  const f = follow(jobDir);
+  if (f.unread && f.d.overrides.titles.length + f.d.overrides.captions.length + f.d.overrides.broll.length) throw new Error('the words of the new cut cannot be read yet, so your earlier hand changes cannot be placed on it, and a new one would mix with them. Try again in a moment (after the draft is done)');
+  return f.d;
+}
 function dismissLost(jobDir) { const d = read(jobDir); d.lost = []; return save(jobDir, d); }
 
 // ---- the person's actions (the page route calls these) ----
@@ -124,7 +139,7 @@ function setLock(jobDir, kind, target, on) {
 }
 function setOverride(jobDir, kind, e) {
   // changes made on an earlier cut follow their words onto this one first (or are lost), so none looks current by mistake
-  const d = follow(jobDir).d, tl = kind === 'motion' ? [] : said(path.join(jobDir, 'build'));
+  const d = kind === 'motion' ? read(jobDir) : followed(jobDir), tl = kind === 'motion' ? [] : said(path.join(jobDir, 'build'));
   if (kind === 'title' || kind === 'caption') {
     const k = kind + 's', r0 = { ...range(e, kind), text: words(e.text, kind) }, an = anchorOf(tl, r0.start, r0.end), r = an ? { ...r0, anchor: an } : r0;
     d.overrides[k] = [...d.overrides[k].filter(o => !(kind === 'title' ? hits(o, r) : o.start === r.start && o.end === r.end)), r].sort((a, b) => a.start - b.start);
@@ -140,7 +155,7 @@ function setOverride(jobDir, kind, e) {
   return save(jobDir, d, true);
 }
 function clearOverride(jobDir, kind, e) {
-  const d = follow(jobDir).d;
+  const d = kind === 'motion' ? read(jobDir) : followed(jobDir);
   if (kind === 'title' || kind === 'caption') { const r = range(e, kind), k = kind + 's'; d.overrides[k] = d.overrides[k].filter(o => !(kind === 'title' ? hits(o, r) : o.start === r.start && o.end === r.end)); }
   else if (kind === 'broll') d.overrides.broll = d.overrides.broll.filter(o => o.at !== r2(e.at));
   else if (kind === 'motion') { const t = d.overrides.motion[e.track]; if (t) { delete t[e.scene]; if (!Object.keys(t).length) delete d.overrides.motion[e.track]; } }
@@ -217,6 +232,7 @@ function applyBroll(cut, d) {
 // the one call kit/reel.cjs makes after card edits: jobs/<job>/card-pins.json onto build/captions.js and build/cut.json
 function applyToBuild(build) {
   const jobDir = path.dirname(build), f = follow(jobDir), d = f.d;
+  if (f.unread && d.overrides.titles.length + d.overrides.captions.length + d.overrides.broll.length) return ['your hand changes are kept as they were: the words of the new cut could not be read, so they were not moved or drawn on it yet'];
   const log = [...f.moved.map(m => `your ${m.kind === 'broll' ? 'B-roll swap' : m.kind} "${m.what}" followed its words to ${m.to}s (was ${m.from}s)`), ...f.lost.map(l => `your ${l.kind === 'broll' ? 'B-roll swap' : l.kind} "${l.what}" did not follow the new cut: ${l.why}; it is listed on the storyboard`)];
   if (!d.overrides.titles.length && !d.overrides.captions.length && !d.overrides.broll.length) return log;
   const capF = path.join(build, 'captions.js'), cutF = path.join(build, 'cut.json');

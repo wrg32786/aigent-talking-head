@@ -71,8 +71,9 @@ test('bad input is refused in plain words and a hand-edited file never stops a d
 });
 
 test('a re-cut: a tweak with no words under it is lost with a line, and the locks stay', () => {
-  const j = job('d');
-  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Mine' }); P.setLock(j.jd, 'card', { start: 0, end: 2.5 }, true);
+  const j = spoken('d');
+  P.setOverride(j.jd, 'title', { start: 1.41, end: 1.49, text: 'Mine' });   // in the pause between two words
+  P.setLock(j.jd, 'card', { start: 0, end: 2.5 }, true);
   assert.equal(P.stale(j.jd), false);
   writeFileSync(join(j.build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 1, out: 6 }] }));
   assert.equal(P.stale(j.jd), true);
@@ -124,8 +125,8 @@ test('view: locked and changed state per card, for the page and get_storyboard',
   assert.equal(v.changes, 2);
 });
 
-test('review fixes: unlock after a re-cut, stale tweaks dropped on a new save, lone lock keeps the cut, caption and b-roll details', () => {
-  const j = job('h');
+test('review fixes: unlock after a re-cut, an old-cut tweak follows its words on a new save, lone lock keeps the cut, caption and b-roll details', () => {
+  const j = spoken('h');
   P.setLock(j.jd, 'card', { start: 0, end: 2.5 }, true);
   P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Old cut' });
   writeFileSync(join(j.build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 1, out: 6 }] }));
@@ -134,8 +135,9 @@ test('review fixes: unlock after a re-cut, stale tweaks dropped on a new save, l
   assert.equal(P.stale(j.jd), true);
   P.setLock(j.jd, 'card', { start: 0.5, end: 2 }, false);           // different range, still hits: every overlapping lock goes
   assert.deepEqual(P.read(j.jd).locks.cards, []);
-  P.setOverride(j.jd, 'title', { start: 2.5, end: 3.5, text: 'New cut' });   // saved on this cut: the old-cut tweak is dropped
-  assert.deepEqual(P.read(j.jd).overrides.titles.map(x => x.text), ['New cut']); assert.equal(P.stale(j.jd), false);
+  P.setOverride(j.jd, 'title', { start: 2.5, end: 3.5, text: 'New cut' });   // saved on this cut: the old-cut tweak follows its words first
+  assert.deepEqual(P.read(j.jd).overrides.titles.map(x => x.text), ['Old cut', 'New cut']); assert.equal(P.stale(j.jd), false);
+  assert.ok(Math.abs(P.read(j.jd).overrides.titles[0].start - 0.5) < 0.02, 'moved with its words, never kept at its old time');
   assert.ok(P.read(j.jd).editedAt > 0);
   // a caption tweak needs half the caption inside its range; one whose caption is gone goes back as its own line
   const caps = { flips: [{ start: 0, end: 2, text: 'one', mode: 0 }, { start: 2, end: 4, text: 'two', mode: 0 }] };
@@ -199,4 +201,37 @@ test('a re-cut: a change whose words are said more than once, or are gone, is lo
   assert.ok(!j.caps().flips.some(f => f.text === 'Twice'), 'not drawn anywhere');
   assert.equal(P.read(j.jd).lost.length, 2, 'kept until dismissed');
   P.dismissLost(j.jd); assert.deepEqual(P.read(j.jd).lost, []);
+});
+
+test('an anchor is widened until its words are said once: a title on the 2nd of three "yes" never moves to another "yes"', () => {
+  const j = job('yes'), Y = [[0.1, 0.4, 'I'], [0.4, 0.7, 'said'], [0.7, 1.0, 'yes'], [1.0, 1.4, 'today'], [1.6, 1.9, 'yes'], [1.9, 2.1, 'we'], [2.1, 2.4, 'can'], [2.6, 2.9, 'and'], [2.9, 3.2, 'yes'], [3.2, 3.6, 'again']];
+  writeFileSync(join(j.build, 'words.json'), JSON.stringify({ 'a.mp4': Y }));
+  P.setOverride(j.jd, 'title', { start: 1.6, end: 1.9, text: 'YES' });
+  const a = P.read(j.jd).overrides.titles[0].anchor;
+  assert.ok(a.said.length > 1 && a.said.includes('yes'), 'widened past the lone word: ' + a.said.join(' '));
+  recut(j, [{ file: 'a.mp4', in: 2.5, out: 3.7 }]);   // only "and yes again" is left: one "yes", not the one the title was on
+  const v = P.view(j.jd, [{ n: 1, start: 0, end: 2 }]);
+  assert.deepEqual(v.lost.map(l => [l.kind, l.what]), [['title', 'YES']]); assert.match(v.lost[0].why, /are not in the new cut/);
+  assert.equal(v.cards[0].overrides.titles.length, 0, 'not moved onto the other "yes"');
+});
+
+test('words the new cut cannot read: nothing moves, nothing is lost or drawn, and a new hand change waits', () => {
+  const j = spoken('unread');
+  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Mine' });
+  recut(j, [{ file: 'a.mp4', in: 1, out: 6 }]); rmSync(join(j.build, 'words.json'));
+  const v = P.view(j.jd, [{ n: 1, start: 0, end: 7 }]);
+  assert.deepEqual(v.lost, []); assert.equal(P.read(j.jd).overrides.titles[0].start, 1.5, 'kept as it was');
+  assert.deepEqual(P.applyToBuild(j.build), ['your hand changes are kept as they were: the words of the new cut could not be read, so they were not moved or drawn on it yet']);
+  assert.ok(!j.caps().flips.some(f => f.text === 'Mine'), 'not drawn on a cut it was not placed on');
+  assert.equal(P.stale(j.jd), true, 'nothing saved'); assert.equal(P.read(j.jd).overrides.titles.length, 1);
+  assert.throws(() => P.setOverride(j.jd, 'title', { start: 3, end: 3.5, text: 'New' }), /cannot be read yet, so your earlier hand changes cannot be placed on it/);
+  assert.deepEqual(P.read(j.jd).overrides.titles.map(t => t.text), ['Mine']);
+});
+
+test('every lost change is kept, past twenty', () => {
+  const j = spoken('many');
+  for (let i = 0; i < 25; i++) P.setOverride(j.jd, 'title', { start: 4.2 + i * 0.1, end: 4.25 + i * 0.1, text: 'Quiet ' + i });   // over silence: nothing to follow
+  recut(j, [{ file: 'a.mp4', in: 0.05, out: 7 }]);
+  P.applyToBuild(j.build);
+  assert.equal(P.read(j.jd).lost.length, 25); assert.equal(P.read(j.jd).overrides.titles.length, 0);
 });
