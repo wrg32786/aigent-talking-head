@@ -84,8 +84,9 @@ function clean(x) {
 }
 function read(jobDir) { try { return clean(JSON.parse(fs.readFileSync(fileOf(jobDir), 'utf8'))); } catch { return { ...EMPTY(), cut: null }; } }
 // fresh: a hand change was just made, so the cut they belong to is the one now. A lock alone keeps the cut the saved changes were made on.
-function save(jobDir, d, fresh) {
-  const now = CE.cutSig(jobDir), cut = fresh ? now : (d.cut || now), f = fileOf(jobDir), t = f + '.tmp', editedAt = fresh ? Date.now() : (d.editedAt || 0);
+// cutNow: the cut the board on screen shows, when that is not build/ (the last board, kept while a new draft runs)
+function save(jobDir, d, fresh, cutNow) {
+  const now = cutNow || CE.cutSig(jobDir), cut = fresh ? now : (d.cut || now), f = fileOf(jobDir), t = f + '.tmp', editedAt = fresh ? Date.now() : (d.editedAt || 0);
   fs.mkdirSync(jobDir, { recursive: true });
   fs.writeFileSync(t, JSON.stringify({ version: 1, ...(cut ? { cut } : {}), editedAt, locks: d.locks, overrides: d.overrides, ...(d.lost && d.lost.length ? { lost: d.lost } : {}) }, null, 1) + '\n');
   fs.renameSync(t, f);
@@ -94,11 +95,12 @@ function save(jobDir, d, fresh) {
 const count = d => d.overrides.titles.length + d.overrides.captions.length + d.overrides.broll.length + Object.values(d.overrides.motion).reduce((a, s) => a + Object.keys(s).length, 0);
 // time-tied overrides were saved on another cut: their times would land on the wrong words
 function stale(jobDir) { const d = read(jobDir), now = CE.cutSig(jobDir); return !!(d.cut && now && d.cut !== now && d.overrides.titles.length + d.overrides.captions.length + d.overrides.broll.length); }
-// the hand changes moved onto the cut now, by their words, without saving: { d, moved, lost } (d as it would be saved)
-function remap(jobDir) {
-  const d = read(jobDir), now = CE.cutSig(jobDir), moved = [], lost = [];
+// the hand changes moved onto the cut now, by their words, without saving: { d, moved, lost } (d as it would be saved).
+// o: { cut, tl } of the board on screen when that is not build/ (the last board while a new draft runs), else build/'s own
+function remap(jobDir, o = {}) {
+  const d = read(jobDir), now = o.cut || CE.cutSig(jobDir), moved = [], lost = [];
   if (!(d.cut && now && d.cut !== now)) return { d, moved, lost, now };
-  const tl = said(path.join(jobDir, 'build'));
+  const tl = o.tl || said(path.join(jobDir, 'build'));
   // no words read for a cut that has pieces (a read failed, or none came yet): nothing is moved, lost or saved
   if (!tl.length) return { d, moved, lost, now, unread: true };
   const move = (o, kind) => {
@@ -115,10 +117,10 @@ function remap(jobDir) {
   return { d, moved, lost, now };
 }
 // remap() saved: the cut they follow becomes this one (editedAt stays: the person did not change anything)
-function follow(jobDir) { const r = remap(jobDir); return r.moved.length || r.lost.length ? { ...r, d: save(jobDir, r.d) } : r; }
+function follow(jobDir, o = {}) { const r = remap(jobDir, o); return r.moved.length || r.lost.length ? { ...r, d: save(jobDir, r.d, false, o.cut) } : r; }
 // a new hand change is saved on the cut now, which would make earlier ones look current there: not while their words cannot be read
-function followed(jobDir) {
-  const f = follow(jobDir);
+function followed(jobDir, o = {}) {
+  const f = follow(jobDir, o);
   if (f.unread && f.d.overrides.titles.length + f.d.overrides.captions.length + f.d.overrides.broll.length) throw new Error('the words of the new cut cannot be read yet, so your earlier hand changes cannot be placed on it, and a new one would mix with them. Try again in a moment (after the draft is done)');
   return f.d;
 }
@@ -137,9 +139,9 @@ function setLock(jobDir, kind, target, on) {
   } else throw new Error('lock kind: card or motion');
   return save(jobDir, d);
 }
-function setOverride(jobDir, kind, e) {
+function setOverride(jobDir, kind, e, o = {}) {
   // changes made on an earlier cut follow their words onto this one first (or are lost), so none looks current by mistake
-  const d = kind === 'motion' ? read(jobDir) : followed(jobDir), tl = kind === 'motion' ? [] : said(path.join(jobDir, 'build'));
+  const d = kind === 'motion' ? read(jobDir) : followed(jobDir, o), tl = kind === 'motion' ? [] : o.tl || said(path.join(jobDir, 'build'));
   if (kind === 'title' || kind === 'caption') {
     const k = kind + 's', r0 = { ...range(e, kind), text: words(e.text, kind) }, an = anchorOf(tl, r0.start, r0.end), r = an ? { ...r0, anchor: an } : r0;
     d.overrides[k] = [...d.overrides[k].filter(o => !(kind === 'title' ? hits(o, r) : o.start === r.start && o.end === r.end)), r].sort((a, b) => a.start - b.start);
@@ -152,15 +154,15 @@ function setOverride(jobDir, kind, e) {
     let n = 0; for (const [k, v] of Object.entries(e.params)) if (/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k) && (typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)))) { sc[k] = v; n++; }
     if (!n) throw new Error('motion: params must be simple values (text, numbers, true/false)');
   } else throw new Error('override kind: title, caption, broll or motion');
-  return save(jobDir, d, true);
+  return save(jobDir, d, true, o.cut);
 }
-function clearOverride(jobDir, kind, e) {
-  const d = kind === 'motion' ? read(jobDir) : followed(jobDir);
+function clearOverride(jobDir, kind, e, o = {}) {
+  const d = kind === 'motion' ? read(jobDir) : followed(jobDir, o);
   if (kind === 'title' || kind === 'caption') { const r = range(e, kind), k = kind + 's'; d.overrides[k] = d.overrides[k].filter(o => !(kind === 'title' ? hits(o, r) : o.start === r.start && o.end === r.end)); }
   else if (kind === 'broll') d.overrides.broll = d.overrides.broll.filter(o => o.at !== r2(e.at));
   else if (kind === 'motion') { const t = d.overrides.motion[e.track]; if (t) { delete t[e.scene]; if (!Object.keys(t).length) delete d.overrides.motion[e.track]; } }
   else throw new Error('override kind: title, caption, broll or motion');
-  return save(jobDir, d, true);
+  return save(jobDir, d, true, o.cut);
 }
 
 // ---- what the agent's tools ask first ----
@@ -252,8 +254,8 @@ function applyToBuild(build) {
 }
 
 // what the storyboard shows: per card, the locked/changed state
-function view(jobDir, cards) {
-  const d = remap(jobDir).d, st = false;   // shown as they will follow (applyToBuild saves it), never stale
+function view(jobDir, cards, o = {}) {
+  const d = remap(jobDir, o).d, st = false;   // shown as they will follow (applyToBuild saves it), never stale
   return {
     locks: d.locks, stale: st, changes: count(d), lost: d.lost,
     cards: (cards || []).map(c => {
@@ -266,4 +268,4 @@ function view(jobDir, cards) {
   };
 }
 
-module.exports = { EMPTY, fileOf, read, stale, remap, follow, dismissLost, setLock, setOverride, clearOverride, guardRange, guardMotion, guardCardEdits, motionLocked, lockedIn, motionOverrides, apply, applyBroll, applyToBuild, view, lockedMsg };
+module.exports = { EMPTY, fileOf, read, said, stale, remap, follow, dismissLost, setLock, setOverride, clearOverride, guardRange, guardMotion, guardCardEdits, motionLocked, lockedIn, motionOverrides, apply, applyBroll, applyToBuild, view, lockedMsg };

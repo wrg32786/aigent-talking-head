@@ -41,6 +41,10 @@ if (a.includes('--rebuild')) {
         offset += stop-start;
       }
     }
+    // FAKE_REEL_CTL: a JSON file read on each draft: { segs } re-cuts this one ([{in, out}] of the clip), { wait } holds it until that file exists
+    const ctl = process.env.FAKE_REEL_CTL && existsSync(process.env.FAKE_REEL_CTL) ? JSON.parse(readFileSync(process.env.FAKE_REEL_CTL, 'utf8')) : {};
+    if (Array.isArray(ctl.segs)) segs = ctl.segs.map(x => ({ file: src, in: x.in, out: x.out }));
+    if (ctl.wait) { const until = Date.now() + 30e3; while (!existsSync(ctl.wait) && Date.now() < until) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100); }
     writeFileSync(join(build,'cut.json'),JSON.stringify({segs,tail:0.4}));
     writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS = ' + JSON.stringify({ flips, graphics: [] }) + ';\n');
   } else copyFileSync(src, join(dir, next()));
