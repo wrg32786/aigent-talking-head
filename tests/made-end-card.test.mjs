@@ -30,6 +30,7 @@ test('a made card saved with endCard is the end card: after the ask, the reel ru
   assert.strictEqual(+(c.end - c.start).toFixed(3), 3.5, 'for its own seconds');
   assert.ok(c.html && !c.draw, 'drawn from its own HTML, not the drawn card');
   assert.ok(EC.isCard(c), 'known as the end card');
+  assert.strictEqual(c.hold, true, 'it holds to the last frame with no fade out (Pheme, take 1 frames 742 to 745: the take showed through)');
 
   const cut = { segs: [{ file: 'take.mp4', in: 0, out: 12 }], tail: 0.3 };
   WE.applyCut(cut, edits, W);
