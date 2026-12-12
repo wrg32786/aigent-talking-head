@@ -12,7 +12,7 @@
 //   buttons) fails the gate in one plain sentence
 // Run: node tests/safe-areas-layout.test.mjs   (needs Chrome; part of npm run check)
 import assert from 'assert';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, statSync } from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -113,13 +113,15 @@ try {
     // differently from one run to the next, with or without the frame (tests/framecap.e2e.mjs has the same rule): such
     // a frame must still be the same picture, SSIM 0.995 or more, and the test says how many were.
     const px = f => execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-pix_fmt', 'rgba', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 26 });
-    const ssim = (fa, fb) => +((spawnSync('ffmpeg', ['-f', 'lavfi', '-i', 'color=gray:s=1080x1920', '-i', fa, '-i', fb, '-filter_complex', '[0]split[g1][g2];[g1][1]overlay[A];[g2][2]overlay[B];[A][B]ssim', '-frames:v', '1', '-f', 'null', '-'], { encoding: 'utf8' }).stderr.match(/All:([\d.]+)/) || [0, 0])[1]);
+    // SSIM 0 on CI four times (row 8915673e) was no reading at all: no "All:" in ffmpeg's output. Say why when that happens
+    const ssim = (fa, fb) => { const r = spawnSync('ffmpeg', ['-f', 'lavfi', '-i', 'color=gray:s=1080x1920', '-i', fa, '-i', fb, '-filter_complex', '[0]split[g1][g2];[g1][1]overlay[A];[g2][2]overlay[B];[A][B]ssim', '-frames:v', '1', '-f', 'null', '-'], { encoding: 'utf8' }), m = (r.stderr || '').match(/All:([\d.]+)/);
+      return m ? { q: +m[1] } : { q: 0, why: `no SSIM read (ffmpeg exit ${r.status}${r.error ? ', ' + r.error.message : ''}; sizes ${statSync(fa).size} and ${statSync(fb).size} bytes): ${(r.stderr || '').trim().split(/\r?\n/).slice(-3).join(' | ')}` }; };
     let close = 0;
     for (const s of times) { const f = `t${s.toFixed(2)}.png`, fa = join(a.d, 'stills', f), fb = join(b.d, 'stills', f), pa = readFileSync(fa), pb = readFileSync(fb);
       assert.ok(pa.length > 1000, `${f} was drawn`);
       if (pa.equals(pb) || (hasFf && px(fa).equals(px(fb)))) continue;
-      const q = hasFf ? ssim(fa, fb) : 0; close++;
-      assert.ok(q >= 0.995, `the frame at ${s} s changed though nothing was outside the safe area (SSIM ${q})`); }
+      const { q, why } = hasFf ? ssim(fa, fb) : { q: 0 }; close++;
+      assert.ok(q >= 0.995, `the frame at ${s} s changed though nothing was outside the safe area (SSIM ${q})${why ? ': ' + why : ''}`); }
     if (close) console.log(`note: ${times.length - close} of ${times.length} frames are the same pixels, ${close} the same picture within Chrome's own run to run difference`);
   });
 
