@@ -24,13 +24,13 @@ const MAX = 512 * 1024;
 export const LIMITS = { files: 40, assets: 40, asset: 200 << 20, allAssets: 500 << 20, seconds: 120, side: 3840, archive: 512 << 20, output: 1 << 30 };
 // a scene loads nothing from the internet: GSAP at the skeleton's address is answered by the engine from its own copy, and the SVG
 // namespace is a name, never fetched. Anything else goes in assets/ (Modal renders with the network closed)
-const REMOTE = /(?:\bhttps?:|\b(?:src|href)\s*=\s*["']?|\burl\(\s*["']?|@import\s+["']?)\/\/[^\s"'`)<>]*/gi, LOCAL = ['https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/', 'http://www.w3.org/'];
+const REMOTE = /(?:\bhttps?:|\b(?:src|href)\s*=\s*["']?|\burl\(\s*["']?|@import\s+["']?)\/\/[^\s"'`)<>]*/gi, LOCAL = ['https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/'];
 // GSAP plugins the engine does not hold (it answers only these three from its own copy, hyperframes gsapVendor.ts) are copied
 // from the runtime's gsap (kit/hyperframes/lock) into the project's assets/gsap/ with GSAP's notice, and the scene is pointed
 // at the copy, so a render needs no network: SplitText, MorphSVGPlugin, DrawSVGPlugin and the rest of gsap@3.15.0's dist
 const ENGINE_GSAP = new Set(['gsap.min.js', 'CustomEase.min.js', 'MotionPathPlugin.min.js']);
 const GSAP_NOTICE = 'GSAP 3.15.0\nhttps://gsap.com\n\nCopyright GreenSock. All rights reserved.\nUsed under the GSAP Standard License: https://gsap.com/standard-license.\n';
-export const gsapPlugins = texts => [...new Set(texts.flatMap(t => [...String(t ?? '').matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/gsap@3\.15\.0\/dist\/([A-Za-z0-9]+\.min\.js)/g)].map(m => m[1])))].filter(n => !ENGINE_GSAP.has(n)).sort();
+export const gsapPlugins = texts => [...new Set(texts.flatMap(t => [...String(t ?? '').matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/gsap@3\.15\.0\/dist\/([A-Za-z0-9]+(?:\.min)?\.js)/g)].map(m => m[1])))].filter(n => !ENGINE_GSAP.has(n)).sort();
 // the plugins a scene's texts name, each checked to be in gsapDist, and a function pointing those texts at assets/gsap/
 function gsapLocal(texts, gsapDist) {
   const plugins = gsapPlugins(texts);
@@ -43,9 +43,7 @@ function putGsap(dir, plugins, gsapDist, written) {
   writeFileSync(join(dir, 'assets', 'gsap', 'GSAP-NOTICE.txt'), GSAP_NOTICE); written.push('assets/gsap/GSAP-NOTICE.txt');
   for (const n of plugins) { copyFileSync(join(gsapDist, n), join(dir, 'assets', 'gsap', n)); written.push('assets/gsap/' + n); }
 }
-// web addresses that are names, never loads: the W3C namespaces and spec links, and GSAP's own site in its licence banner
-const NAMES = /^https?:\/\/(?:www\.)?w3\.org\/|^https:\/\/gsap\.com(?:[/"'\s]|$)/;
-const remote = text => (String(text).match(REMOTE) || []).map(u => u.replace(/^(?:src|href)\s*=\s*["']?|^url\(\s*["']?|^@import\s+["']?/i, '')).find(u => !LOCAL.some(l => u.startsWith(l)) && !NAMES.test(u));
+const remote = text => (String(text).match(REMOTE) || []).map(u => u.replace(/^(?:src|href)\s*=\s*["']?|^url\(\s*["']?|^@import\s+["']?/i, '')).find(u => !LOCAL.some(l => u.startsWith(l)) && !NS.has(u));
 // the root element's length in seconds and its size, read off the HTML
 const rootNumber = (html, attr) => { const m = new RegExp('\\b' + attr + '\\s*=\\s*["\']?([0-9.]+)').exec(html); return m ? +m[1] : 0; };
 
@@ -120,14 +118,26 @@ export const REGISTRY = 'https://raw.githubusercontent.com/heygen-com/hyperframe
 const PERMISSIVE = [['MIT', /Permission is hereby granted, free of charge/i], ['Apache-2.0', /Apache License,?\s+Version 2\.0/i],
   ['BSD', /Redistribution and use in source and binary forms/i], ['ISC', /Permission to use, copy, modify, and(?:\/or)? distribute this software for any purpose/i],
   ['OFL-1.1', /SIL OPEN FONT LICEN[CS]E/i], ['CC0-1.0', /\bCC0\b|Creative Commons Zero/i], ['GSAP Standard License', /gsap\.com\/standard-license/i]];
-const LICENCE = /licen[cs]e|notice|copying|(?:^|[-_.])ofl(?:[-_.]|$)|third-party/i, NEEDS = /\.(?:ttf|otf|woff2?|glb|gltf|fbx|obj|usdz)$/i, LOADED = /\.(?:html|css|js|mjs|svg)$/i;
+const LICENCE = /licen[cs]e|notice|copying|(?:^|[-_.])ofl(?:[-_.]|$)|third-party/i, LOADED = /\.(?:html|css|js|mjs|svg)$/i;
+// fonts, models, pictures, video and sound: each must have a licence file that covers it, beside it in its folder: one named
+// for it (inter-LICENSE.txt for inter-*.woff2, Geist-OFL.txt for Geist-Bold.ttf) or a plain LICENSE, NOTICE or COPYING
+const NEEDS = /\.(?:ttf|otf|woff2?|glb|gltf|fbx|obj|usdz|png|jpe?g|webp|gif|avif|bmp|tiff?|mp4|webm|mov|m4v|mkv|m4a|mp3|wav|aac|ogg|oga|flac|opus)$/i;
+const covers = (lic, asset) => { const stem = basename(lic).replace(/[-_.]?(?:licen[cs]e|notice|copying|ofl|third-party).*$/i, '').toLowerCase();
+  return dirname(lic) === dirname(asset) && (!stem || basename(asset).toLowerCase().startsWith(stem)); };
+// exact namespace names a block may write in an attribute (xmlns="..."): names, never fetched
+const NS = new Set(['2000/svg', '1999/xlink', '1999/xhtml', '1998/Math/MathML', 'XML/1998/namespace'].flatMap(p => ['http://www.w3.org/' + p, 'https://www.w3.org/' + p]));
 // in a block, an address counts as a load where code or markup can load it: quoted, in parentheses, or after src=, href=, url(
 // or @import; a link in a comment (a spec, an issue) names a page and is not one. Scenes the AI writes keep the stricter rule
 const LOADS = /(?:["'`(]\s*|\b(?:src|href)\s*=\s*["']?|\burl\(\s*["']?|@import\s+["']?)(?:https?:)?\/\/[^\s"'`)<>/]+[^\s"'`)<>]*/gi;
-const blockRemote = text => (String(text).match(LOADS) || []).map(u => u.replace(/^(?:["'`(]\s*|(?:src|href)\s*=\s*["']?|url\(\s*["']?|@import\s+["']?)/i, '')).find(u => !LOCAL.some(l => u.startsWith(l)) && !NAMES.test(u));
+const blockRemote = text => (String(text).match(LOADS) || []).map(u => u.replace(/^(?:["'`(]\s*|(?:src|href)\s*=\s*["']?|url\(\s*["']?|@import\s+["']?)/i, '')).find(u => !u.startsWith(LOCAL[0]) && !NS.has(u));
 const walk = (d, p = '') => readdirSync(join(d, p), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(d, p + e.name + '/') : [p + e.name]);
 
-export async function addBlock(root, name, block, { env, gsapDist = join(H.RUNTIME, 'node_modules', 'gsap', 'dist') } = {}) {
+// the registry item's own licence field, read from the same registry (null when it has none or cannot be read)
+async function itemLicence(typeDir, block) {
+  try { const r = await fetch(REGISTRY + '/' + typeDir + '/' + block + '/registry-item.json', { signal: AbortSignal.timeout(15e3) }); return r.ok ? ((await r.json()).license ?? null) : null; } catch { return null; }
+}
+
+export async function addBlock(root, name, block, { env, gsapDist = join(H.RUNTIME, 'node_modules', 'gsap', 'dist'), licenceOf = itemLicence } = {}) {
   const dir = needDir(root, name);
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(block))) throw new Error('block: a registry name, lower case letters, digits and dashes (such as "grain-overlay")');
   const stage = mkdtempSync(join(tmpdir(), 'hf-add-'));
@@ -135,7 +145,7 @@ export async function addBlock(root, name, block, { env, gsapDist = join(H.RUNTI
     writeFileSync(join(stage, 'hyperframes.json'), JSON.stringify({ registry: REGISTRY }, null, 2));
     const r = await cli(['add', block, '--dir', stage, '--json', '--no-clipboard'], { cwd: stage, env, timeout: 120e3 });
     if (r.failed || r.json?.ok !== true || r.json.name !== block) throw new Error('hyperframes add ' + block + ' did not install it (' + (r.failed || 'no result') + '): ' + String(r.json?.error || r.stderr || r.stdout).slice(-600));
-    const files = walk(stage).filter(f => f !== 'hyperframes.json');
+    const files = walk(stage).filter(f => f !== 'hyperframes.json' && f !== 'hyperframes.lock.json');   // the scratch project's own records
     if (!files.length || files.length > LIMITS.files + LIMITS.assets) throw new Error(block + ': ' + files.length + ' files, so Studio does not take it');
     if (files.includes('index.html')) throw new Error(block + ': it would replace the composition\'s index.html');
     // a block that names another GSAP 3 on jsDelivr (most name 3.14.2) gets the engine's own 3.15.0, which the engine serves itself
@@ -145,18 +155,19 @@ export async function addBlock(root, name, block, { env, gsapDist = join(H.RUNTI
     const licences = files.filter(f => LICENCE.test(basename(f))).map(f => ({ file: f, licence: (PERMISSIVE.find(([, re]) => re.test(readFileSync(join(stage, f), 'utf8'))) || [null])[0] }));
     const unclear = licences.filter(l => !l.licence).map(l => l.file);
     if (unclear.length) throw new Error(block + ': no clear permissive licence in ' + unclear.join(', ') + ', so Studio does not take it');
-    if (files.some(f => NEEDS.test(f)) && !licences.length) throw new Error(block + ': it brings fonts or models with no licence file, so Studio does not take it');
+    const bare = files.filter(f => NEEDS.test(f) && !licences.some(l => covers(l.file, f)));
+    if (bare.length) throw new Error(block + ': no licence file covers ' + bare.slice(0, 5).join(', ') + (bare.length > 5 ? ' and ' + (bare.length - 5) + ' more' : '') + ', so Studio does not take it');
     const { plugins, local } = gsapLocal(texts.map(([, t]) => t), gsapDist);
+    // every file as it will be written, then a collision check before anything is written: never over a file of the person's
+    const bytes = Object.fromEntries(files.map(f => [f, LOADED.test(f) ? Buffer.from(local(text[f])) : readFileSync(join(stage, f))]));
+    const clash = files.filter(f => existsSync(join(dir, f)) && !readFileSync(join(dir, f)).equals(bytes[f]));
+    if (clash.length) throw new Error(block + ': ' + clash.join(', ') + ' already in the composition and different, so nothing was written (rename or remove yours first)');
     const written = [];
-    for (const f of files) {
-      mkdirSync(dirname(join(dir, f)), { recursive: true });
-      if (LOADED.test(f)) writeFileSync(join(dir, f), local(text[f])); else copyFileSync(join(stage, f), join(dir, f));
-      written.push(f);
-    }
+    for (const f of files) { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), bytes[f]); written.push(f); }
     putGsap(dir, plugins, gsapDist, written);
     const record = join(dir, 'blocks.json'), all = existsSync(record) ? JSON.parse(readFileSync(record, 'utf8')) : {};
     seen.delete('3.15.0');
-    all[block] = { registry: REGISTRY, code: 'Apache-2.0 (the HyperFrames registry)', licences, files: written, ...(seen.size ? { gsap: [...seen].sort().join(', ') + ' named; the engine\'s 3.15.0 serves it' } : {}) };
+    all[block] = { registry: REGISTRY, registryLicence: await licenceOf(r.json.typeDir || 'blocks', block) ?? 'not stated in the registry item', code: 'Apache-2.0 (the HyperFrames registry)', licences, files: written, ...(seen.size ? { gsap: [...seen].sort().join(', ') + ' named; the engine\'s 3.15.0 serves it' } : {}) };
     writeFileSync(record, JSON.stringify(all, null, 1) + '\n');
     return { name, block, written, licences: [{ file: '(the block\'s code)', licence: 'Apache-2.0' }, ...licences], installed: r.json.installed, snippet: r.json.snippet,
       warnings: r.json.warnings || [], source: REGISTRY, next: 'Mount it from index.html as the snippet shows (data-composition-id must match the block\'s own id), then run hyperframes_check.' };

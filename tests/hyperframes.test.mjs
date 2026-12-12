@@ -46,6 +46,7 @@ else if (a[0] === 'render') { if (!fs.existsSync(path.join(a[1], 'index.html')))
 else if (a[0] === 'docs') console.log('docs for ' + a[1]);
 else if (a[0] === 'add') { const b = JSON.parse(process.env.STUDIO_TEST_BLOCK || '{}'), d = flag('--dir'), reg = JSON.parse(fs.readFileSync(path.join(d, 'hyperframes.json'), 'utf8')).registry;
   for (const [f, t] of Object.entries(b.files || {})) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), t); }
+  fs.writeFileSync(path.join(d, 'hyperframes.lock.json'), JSON.stringify({ items: [a[1]], at: Math.random() }));   // the CLI's own record, different every add
   console.log(JSON.stringify({ ok: true, name: a[1], type: 'hyperframes:block', written: Object.keys(b.files || {}), installed: [a[1]], snippet: '<div data-composition-src="compositions/' + a[1] + '.html"></div>', warnings: [], registry: reg })); }
 `);
   chmodSync(bin, 0o755);
@@ -161,6 +162,9 @@ test('a scene loads nothing from the internet but the GSAP the engine serves its
     ['', [{path: 'assets/a.css', text: '@import url(https://fonts.googleapis.com/css2?family=Inter);'}]], ['', [{path: 'assets/a.js', text: 'fetch("https://evil.example/a")'}]]])
     assert.throws(scene(extra, files), /is on the internet, and a scene loads nothing from there/, extra || files[0].text);
   assert.throws(() => compose(root, {name: 'net', html: page().replace('gsap@3.15.0', 'gsap@3.12.0')}), /gsap@3\.12\.0.*is on the internet/, 'another GSAP is not the engine\'s');
+  // a scene keeps the strict rule: GSAP's site or W3C's are loads like any other (red before: both were let through)
+  for (const extra of ['<script src="https://gsap.com/x.js"></script>', '<img src="https://gsap.com/_img/a.jpg">', '<script src="https://www.w3.org/x.js"></script>', '<script src="http://www.w3.org/x.js"></script>'])
+    assert.throws(scene(extra), /is on the internet, and a scene loads nothing from there/, extra);
   assert.ok(CONTRACT.some(l => /Nothing from the internet/.test(l)));
 });
 
@@ -182,7 +186,7 @@ test('hyperframes_add takes a registry block only when it loads nothing from the
   const root = folder(t), dist = folder(t), {bin, calls} = fakeCli(root), url = 'https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/';
   writeFileSync(join(dist, 'SplitText.min.js'), '/* SplitText */');
   compose(root, {name: 'card', html: page()});
-  const add = (files, block = 'nice-block') => addBlock(root, 'card', block, {env: {...process.env, HYPERFRAMES_BIN: bin, STUDIO_TEST_BLOCK: JSON.stringify({files})}, gsapDist: dist});
+  const add = (files, block = 'nice-block') => addBlock(root, 'card', block, {env: {...process.env, HYPERFRAMES_BIN: bin, STUDIO_TEST_BLOCK: JSON.stringify({files})}, gsapDist: dist, licenceOf: async () => block === 'nice-block' ? 'Apache-2.0' : null});
   const ofl = 'Copyright 2020 The Inter Project Authors\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.';
   const r = await add({'compositions/nice-block.html': '<template><script src="' + url + 'SplitText.min.js"></script></template>', 'assets/fonts/inter.woff2': 'font', 'assets/fonts/inter-LICENSE.txt': ofl});
   assert.equal(calls().at(-1).args[0], 'add');
@@ -193,6 +197,23 @@ test('hyperframes_add takes a registry block only when it loads nothing from the
   assert.match(readFileSync(join(dir, 'compositions', 'nice-block.html'), 'utf8'), /src="assets\/gsap\/SplitText\.min\.js"/, 'a GSAP plugin it names is copied in');
   assert.ok(existsSync(join(dir, 'assets', 'gsap', 'SplitText.min.js')) && existsSync(join(dir, 'assets', 'fonts', 'inter.woff2')));
   assert.match(r.snippet, /data-composition-src/);
+  assert.equal(rec.registryLicence, 'Apache-2.0', 'the registry item\'s own licence field is recorded');
+  // media needs a licence that covers it, per asset (red before: only fonts and models were checked, and any one licence file passed them all)
+  const mit = 'Permission is hereby granted, free of charge, to any person obtaining a copy';
+  await assert.rejects(add({'compositions/pic.html': '<template></template>', 'assets/photo.jpg': 'jpg', 'assets/clip.mp4': 'mp4', 'assets/bed.m4a': 'm4a'}, 'pic-block'), /no licence file covers assets\/bed\.m4a, assets\/clip\.mp4, assets\/photo\.jpg/);
+  await assert.rejects(add({'compositions/two.html': '<template></template>', 'assets/fonts/inter-LICENSE.txt': ofl, 'assets/fonts/inter.woff2': 'f', 'assets/fonts/other.woff2': 'f'}, 'two-block'), /no licence file covers assets\/fonts\/other\.woff2/);
+  const pic = await add({'compositions/pic2.html': '<template></template>', 'assets/photo.jpg': 'jpg', 'assets/photo-LICENSE.txt': mit}, 'pic2-block');
+  assert.ok(pic.written.includes('assets/photo.jpg'), 'a picture with its own licence is taken');
+  assert.equal(JSON.parse(readFileSync(join(dir, 'blocks.json'), 'utf8'))['pic2-block'].registryLicence, 'not stated in the registry item');
+  // a GSAP file named without .min is copied too (red before: it passed the address check and failed on Modal)
+  writeFileSync(join(dist, 'SplitText.js'), '/* SplitText full */');
+  await add({'compositions/full.html': '<template><script src="' + url + 'SplitText.js"></script></template>'}, 'full-block');
+  assert.match(readFileSync(join(dir, 'compositions', 'full.html'), 'utf8'), /src="assets\/gsap\/SplitText\.js"/);
+  // never over the person's own file (red before: the block's file replaced it)
+  writeFileSync(join(dir, 'compositions', 'mine.html'), 'my own work');
+  await assert.rejects(add({'compositions/mine.html': '<template>theirs</template>'}, 'clash-block'), /compositions\/mine\.html already in the composition and different, so nothing was written/);
+  assert.equal(readFileSync(join(dir, 'compositions', 'mine.html'), 'utf8'), 'my own work');
+  await add({'compositions/mine.html': 'my own work'}, 'same-block');   // the same bytes again: no clash
   const ok2 = await add({'compositions/doc.html': '<template><script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><script>/* see https://github.com/x/y/issues */ const s = `// https://www.w3.org/TR/WGSL/`;</script></template>'}, 'doc-block');
   assert.match(readFileSync(join(dir, 'compositions', 'doc.html'), 'utf8'), /gsap@3\.15\.0\/dist\/gsap\.min\.js/, 'another GSAP 3 is pointed at the engine\'s own');
   assert.equal(JSON.parse(readFileSync(join(dir, 'blocks.json'), 'utf8'))['doc-block'].gsap, "3.14.2 named; the engine's 3.15.0 serves it");
@@ -201,7 +222,7 @@ test('hyperframes_add takes a registry block only when it loads nothing from the
     [{'compositions/js.html': '<script>fetch("https://evil.example/beacon")</script>'}, /loads https:\/\/evil\.example\/beacon/],
     [{'compositions/three.html': '<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>'}, /loads https:\/\/cdn\.jsdelivr\.net\/npm\/three/],
     [{'compositions/odd.html': '<template></template>', 'assets/LICENSE.txt': 'All rights reserved. Do not copy.'}, /no clear permissive licence in assets\/LICENSE\.txt/],
-    [{'compositions/f.html': '<template></template>', 'assets/odd.ttf': 'font'}, /fonts or models with no licence file/],
+    [{'compositions/f.html': '<template></template>', 'assets/odd.ttf': 'font'}, /no licence file covers assets\/odd\.ttf/],
     [{'index.html': '<p>x</p>'}, /replace the composition's index\.html/]]) {
     await assert.rejects(add(files, 'bad-block'), why);
     assert.ok(!existsSync(join(dir, Object.keys(files)[0])) || Object.keys(files)[0] === 'index.html', 'nothing of a refused block is written');
