@@ -1,9 +1,9 @@
 # Runs one cloud task on Modal, in a Python that has the modal package (kit/cloud/providers.py starts it). It deploys
 # kit/cloud/modal_app.py when that code changed since the last deploy, then calls the deployed functions.
-#   python kit/cloud/modal_bridge.py <ping|matte|whisper|shards|render|deploy|serve> <job folder>
+#   python kit/cloud/modal_bridge.py <ping|matte|video_matte|whisper|shards|render|deploy|serve> <job folder>
 # In:  <job folder>/job.json and the files it names (frames, WAVs, a repo tarball, a render's picture and chunks); the
 #      Modal token from the environment or ~/.modal.toml (cloud_env.clean_env already dropped a malformed one)
-# Out: <job folder>/result.json {"ok": true, ...} or {"ok": false, "error": ...}; matte writes out/<id>.png, render
+# Out: <job folder>/result.json {"ok": true, ...} or {"ok": false, "error": ...}; matte and video_matte write out/<id>.png, render
 #      out/<chunk>.mp4
 # Never prints a token.
 import hashlib, json, os, sys, time
@@ -92,6 +92,63 @@ def run_matte(job, job_dir):
     per.sort()
     note(f"matte per frame: first-in-container frames included, median {per[len(per) // 2] if per else 0} s, max {per[-1] if per else 0} s")
     return {"frames": done, "infer_s": round(gpu_s, 2), "calls": len(batches), "call_s": round(time.time() - t, 2), "median_s": per[len(per) // 2] if per else None}
+
+
+VSTATE = os.path.join(os.path.dirname(STATE), "modal-deploy-video.json")
+
+
+def video_fn(name):
+    """A function of the video cut-out app (modal_video_matte.py), deployed when that file changed. Its own app and its
+    own record of what is deployed, so it never redeploys aigent-studio-cloud."""
+    import contextlib, modal, modal_video_matte as V
+    with open(os.path.join(HERE, "modal_video_matte.py"), "rb") as fh:
+        h = hashlib.sha1(modal.__version__.encode() + fh.read()).hexdigest()
+    try:
+        with open(VSTATE, encoding="utf-8") as f:
+            old = json.load(f).get("hash")
+    except Exception:
+        old = None
+    if old != h:
+        t = time.time()
+        note("deploying the video cut-out (SAM 2.1 + ViTMatte) to Modal (once per code change; the first image build takes a few minutes)")
+        with contextlib.redirect_stdout(sys.stderr), modal.enable_output():
+            V.app.deploy(name=V.APP_NAME)
+        os.makedirs(os.path.dirname(VSTATE), exist_ok=True)
+        with open(VSTATE, "w", encoding="utf-8") as f:
+            json.dump({"hash": h, "at": time.time()}, f)
+        note(f"deployed in {time.time() - t:.0f} s")
+    return modal.Function.from_name(V.APP_NAME, name)
+
+
+def run_video_matte(job, job_dir):
+    """The video quality (kit/cloud/cloud_matte.py prefetch): the source video goes to the video Volume once (named by
+    its hash), every SEED_EVERY-th frame of each track is matted with BiRefNet portrait (the matte function), and SAM 2.1
+    + ViTMatte follow the person from the first of those with a person in it, one track per GPU container. out/<id>.png
+    for every frame."""
+    import modal_video_matte as V
+    segs = job["segments"]
+    f = video_fn("track_and_matte")
+    t = time.time()
+    name = V.put_video(job["src"])
+    note(f"video: the source is in the Volume as {name} ({time.time() - t:.0f} s)")
+    note(f"video: {len(segs)} tracks; matting their seed frames")
+    seeds = run_matte({"model": "birefnet-portrait", "frames": [{"id": f"{i}-{k}", "file": fn} for i, g in enumerate(segs) for k, fn in g["seeds"]]}, job_dir)["frames"]
+    out_dir = os.path.join(job_dir, "out"); os.makedirs(out_dir, exist_ok=True)
+    args = [(name, {"k0": g["k0"], "k1": g["k1"], "seeds": [[k, read(job_dir, seeds[f"{i}-{k}"])] for k, _ in g["seeds"]]}, {"size": job["size"]}) for i, g in enumerate(segs)]
+    done, gpu_s, t = {}, 0.0, time.time()
+    for i, r in enumerate(f.starmap(args)):   # in order: answer i is track i
+        for fid, png in zip(segs[i]["ids"], r["alphas"]):
+            p = os.path.join(out_dir, f"{fid}.png")
+            with open(p, "wb") as fh:
+                fh.write(png)
+            done[fid] = p
+        gpu_s += r["t"].get("total", 0)
+        if r["note"]:
+            note(f"video: WARNING track {i + 1}: {r['note']}"); continue
+        if r["seed_k"] != segs[i]["k0"]:
+            note(f"video: track {i + 1} has nobody in its first frame; seeded on frame {r['seed_k']}, tracked back to {segs[i]['k0']}")
+        note(f"video: track {i + 1}/{len(segs)}, {len(r['alphas'])} frames on {r['gpu']} in {r['t']['total']} s (SAM {r['t']['sam_track']} s, ViTMatte {r['t']['vitmatte']} s, models {r['t']['models']} s), {time.time() - t:.0f} s since the call")
+    return {"frames": done, "infer_s": round(gpu_s, 2), "calls": len(segs), "call_s": round(time.time() - t, 2)}
 
 
 def run_whisper(job, job_dir):
@@ -211,7 +268,7 @@ def serve(job_dir):
 
 def main():
     if len(sys.argv) < 3:
-        raise SystemExit("usage: modal_bridge.py <ping|matte|whisper|shards|render|deploy|serve> <job folder>")
+        raise SystemExit("usage: modal_bridge.py <ping|matte|video_matte|whisper|shards|render|deploy|serve> <job folder>")
     task, job_dir = sys.argv[1], sys.argv[2]
     if task == "serve":
         return serve(job_dir)
@@ -226,7 +283,7 @@ def main():
         elif task == "ping":
             fn("matte"); out = {}
         else:
-            out = {"matte": run_matte, "whisper": run_whisper, "shards": run_shards, "render": run_render}[task](job, job_dir)
+            out = {"matte": run_matte, "video_matte": run_video_matte, "whisper": run_whisper, "shards": run_shards, "render": run_render}[task](job, job_dir)
         out["ok"] = True
     except Exception as e:  # the caller falls back to this machine; say why without any secret
         out = {"ok": False, "error": f"{type(e).__name__}: {str(e)[-1500:]}"}

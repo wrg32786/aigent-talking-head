@@ -79,6 +79,15 @@ scale-down), about $0.016, and 137 MB of chunks back, about $0.005: $0.02 to $0.
 for a render that assembles twice. `build/cloud-render.json` keeps each render's figure. The cap of 20 containers
 keeps even a 10-minute reel under $0.50.
 
+The video cut-out (`--mask video`, kit/cloud/modal_video_matte.py, its own app `aigent-studio-video-matte`). SAM 2.1
+small tracks the person from a birefnet-portrait matte of each track's first frame, and ViTMatte small makes every
+frame's soft edge. Measured 12-12 on a 30 s 1080x1920 take (720 frames, one track, L4, 4 cores, 16 GiB): cold 131 s in
+the function (SAM 27 s, ViTMatte 90 s, 117 MB of 16-bit PNGs back), 150 s wall; warm 123 s, 131 s wall. GPU peak 19
+GB. One pass costs about $0.049 cold and $0.045 warm: L4 $0.74/h, cores $0.0473/h, memory $0.008/GiB-h with the 15 s
+scale-down, and $0.04/GiB to send the alphas back. birefnet-portrait on every frame costs about 0.66 s a frame,
+about $0.10 in GPU time for the same take. The source goes to the `aigent-studio-video` Volume once, named by its hash
+(51 MB took 46 s up from this box). Licenses: SAM 2.1 Apache-2.0, ViTMatte code MIT and weights Apache-2.0.
+
 ## Final render (kit/cloud/render-chunks.mjs)
 
 **What was long.** A synthetic 60 s reel (12 clips, kinetic captions and titles, shake hits, no mask) on this 8-core

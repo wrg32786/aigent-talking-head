@@ -72,7 +72,7 @@ class FastMaskTests(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.dir, ignore_errors=True)
 
-    def run_mask(self, model, out):
+    def run_mask(self, model, out, cache=""):
         calls = []
 
         def raw_boxed(m, rgb, box):
@@ -86,7 +86,7 @@ class FastMaskTests(unittest.TestCase):
             with (
                 patch.dict(sys.modules, {"onnxruntime": runtime, "rembg": Mock()}),
                 patch.dict(os.environ, {"MASK_FORCE": "0", "MASK_MODEL": "", "MASK_PROVIDER": "cpu", "MASK_KEY_EVERY": ""}),
-                patch.object(sys, "argv", ["mask.py", "clip.mkv", out, "--model", model, "--windows", "0-2", "--cache", ""]),
+                patch.object(sys, "argv", ["mask.py", "clip.mkv", out, "--model", model, "--windows", "0-2", "--cache", cache]),
                 patch.object(matte, "cached_weights", return_value=True),
                 patch.object(matte, "avail_gb", return_value=64.0),
                 patch.object(matte, "matte_session", side_effect=lambda *a, **k: FakeMatter()),
@@ -122,6 +122,67 @@ class FastMaskTests(unittest.TestCase):
         meta, _, calls = self.run_mask("best", "best.mkv")
         self.assertEqual((meta["quality"], meta["model"], meta["key_every"]), ("best", "birefnet-portrait", 1))
         self.assertEqual(calls, N)
+
+    def test_video_needs_the_cloud(self):
+        sys.path.insert(0, str(KIT / "cloud"))
+        import cloud_env
+        with patch.object(cloud_env, "provider", return_value=None), self.assertRaises(SystemExit) as e:
+            self.run_mask("video", "video-off.mkv")
+        self.assertIn("cloud GPU only", str(e.exception))
+
+    def test_video_takes_whole_tracks_from_the_cloud(self):
+        """--model video: each title window's frames come back from the cloud as one track (a fake provider here, which
+        draws the true person) into the cache, no matte model loads on this machine, and a second run sends nothing."""
+        import cv2
+        sys.path.insert(0, str(KIT / "cloud"))
+        import cloud_env
+        jobs = []
+
+        class Cloud:
+            name = "fake"
+
+            def run(self, task, job_dir, timeout=900):
+                with open(os.path.join(job_dir, "job.json"), encoding="utf-8") as f:
+                    job = json.load(f)
+                jobs.append((task, job, sorted(os.listdir(job_dir))))
+                out = {}
+                for g in job["segments"]:
+                    for i, fid in enumerate(g["ids"]):
+                        out[fid] = os.path.join(job_dir, fid + ".png")
+                        cv2.imwrite(out[fid], truth(g["k0"] + i).astype(np.uint16) * 65535)
+                return {"frames": out, "infer_s": 1.0}
+
+        cache = os.path.join(self.dir, "vcache")
+        with patch.object(cloud_env, "provider", return_value=Cloud()):
+            meta, masks, calls = self.run_mask("video", "video.mkv", cache)
+            self.run_mask("video", "video2.mkv", cache)
+        self.assertEqual(calls, 0, "no matte model on this machine")
+        self.assertEqual((meta["quality"], meta["model"], meta["key_every"]), ("video", "sam2-vitmatte", 1))
+        self.assertEqual(len(jobs), 1, "the second run finds every frame in the cache")
+        task, job, files = jobs[0]
+        self.assertEqual(task, "video_matte")
+        self.assertEqual([(g["k0"], g["k1"], len(g["ids"]), g["seeds"]) for g in job["segments"]], [(0, N - 1, N, [[0, "s000000.jpg"]])])
+        self.assertEqual(files, ["job.json", "s000000.jpg"], "only the seed frame goes up as a picture; the cloud reads the video")
+        self.assertEqual((job["model"], job["size"], os.path.basename(job["src"])), ("sam2-vitmatte", [W, H], "clip.mkv"))
+        for k in (0, 23, 24, 47):
+            t, m = truth(k), masks[k] > 127
+            self.assertGreater((t & m).sum() / (t | m).sum(), 0.9, f"frame {k} follows the cloud's matte")
+
+
+class VideoSeedTests(unittest.TestCase):
+    def test_a_track_whose_first_frame_is_empty_is_seeded_where_the_person_is(self):
+        """A walk-in take: nobody in the track's first frame. The track is seeded on the first seed matte with a person
+        (kit/cloud/modal_video_matte.py tracks back from there), not left empty from an empty seed."""
+        import cv2
+        src = (KIT / "cloud" / "modal_video_matte.py").read_text(encoding="utf-8")
+        ns = {}
+        exec(src[src.index("def pick_seed("):src.index("@app.function")], ns)
+        png = lambda m: cv2.imencode(".png", (m * 65535).astype(np.uint16))[1].tobytes()
+        empty, person = np.zeros((H, W)), truth(30).astype(float)
+        k, mask = ns["pick_seed"]([[100, png(empty)], [148, png(person)], [196, png(person)]], 100)
+        self.assertEqual(k, 48)
+        self.assertTrue((mask == truth(30)).all())
+        self.assertIsNone(ns["pick_seed"]([[0, png(empty)], [48, png(empty)]], 0), "nobody in any seed: no seed")
 
 
 if __name__ == "__main__":

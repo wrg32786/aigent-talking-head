@@ -2,7 +2,7 @@
 # Runs with the effects venv (npm run effects:setup). reel.cjs runs it when cut.json has "titles" + "mask".
 #
 #   effects/.venv/bin/python kit/mask.py base.mp4 mask.mkv [--windows 0.4-2.1,5.0-7.2] [--clear 0.0,0.0,0.2,0.3]
-#       [--model fast|best|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe] [--person person.mkv]
+#       [--model fast|best|video|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe] [--person person.mkv]
 #       [--key-every 3] [--cache maskcache] [--download] [--no-download]
 #
 # Quality settings (what --model, MASK_MODEL and cut.json "maskModel" usually say):
@@ -16,6 +16,9 @@
 #             every frame (key-every 1): the finest hair edge, and the slowest on a CPU. On a rented L4 it is about 0.66 s a frame,
 #             cents a reel, and it has no chair ghost or soft flow between keyframes. If the cloud call fails and best was only the
 #             default, mask.py starts over as fast on this machine. Naming a quality (--model, MASK_MODEL, "maskModel") always wins.
+#   video     Cloud GPU only (STUDIO_CLOUD=modal). SAM 2.1 tracks the person through each window and shot from a birefnet-portrait
+#             matte of its first frame; ViTMatte makes each frame's soft edge (kit/cloud/modal_video_matte.py). About 0.17 s a
+#             frame on an L4, 5 cents for 720 frames. A frame the cloud did not send back is made with birefnet-portrait.
 # Backends (all BiRefNet weights are MIT, ZhengPeng7/BiRefNet; rembg hosts the ONNX exports and is MIT):
 #   birefnet-portrait  Best edge ("birefnet" means this here; keyframed every 3rd frame by default). Swin-L at 1024x1024, trained on
 #             people: the best hair edge in a side-by-side on real footage. ~928 MB of weights, downloaded once into
@@ -77,12 +80,13 @@ CLOUD_ON = CLOUD.active() is not None
 # portrait on every frame would take about 12 s a frame. An explicit --model, MASK_MODEL, cut.json "maskModel" or "mask": {"model"} always wins.
 DEFAULT_MODEL = CLOUD.default_quality(CLOUD_ON)
 # quality settings: (model, keyframe step). An explicit --key-every or MASK_KEY_EVERY still wins.
-PROFILES = {"fast": ("birefnet-lite", 7), "best": ("birefnet-portrait", 1)}
+PROFILES = {"fast": ("birefnet-lite", 7), "best": ("birefnet-portrait", 1), "video": (CLOUD.VIDEO, 1)}
+FALLBACK = {CLOUD.VIDEO: "birefnet-portrait"}  # the model for a frame the video cut-out did not send back
 # fast caps the extra BiRefNet passes: at most this many per gap between keyframes, only on a frame whose flow warp is
 # off by more than FAST_EXTRA_ERR (mean grey error over the person). Talking hands move a lot in 7 frames, and the plain
 # rule (a pass on every frame over --max-err) ran BiRefNet on 35 of 49 frames of a 2 s clip, which is barely faster.
 FAST_MAX_EXTRA, FAST_EXTRA_ERR = int(os.environ.get("MASK_FAST_EXTRA") or 1), 12.0  # MASK_FAST_EXTRA=0: keyframes only
-MODELS = {"fast": "fast", "best": "best", "birefnet": "birefnet-portrait", "birefnet-portrait": "birefnet-portrait", "birefnet-general": "birefnet-general",
+MODELS = {"fast": "fast", "best": "best", "video": "video", "birefnet": "birefnet-portrait", "birefnet-portrait": "birefnet-portrait", "birefnet-general": "birefnet-general",
           "birefnet-lite": "birefnet-lite", "birefnet-general-lite": "birefnet-lite", "mediapipe": "mediapipe"}
 OW, OH = 1080, 1920
 SW, SH = 360, 640  # MediaPipe analysis size (a full-size MediaPipe pass adds time, not quality)
@@ -94,7 +98,7 @@ ap.add_argument("out", nargs="?")
 ap.add_argument("--windows", default=None)
 ap.add_argument("--clear", action="append", default=[])
 ap.add_argument("--fps", type=float, default=24)
-ap.add_argument("--model", default=None, help="fast (default on a CPU: lite keyframes + flow), best (default on the cloud GPU: portrait, every frame), birefnet-portrait, birefnet-general, birefnet-lite or mediapipe (preview)")
+ap.add_argument("--model", default=None, help="fast (default on a CPU: lite keyframes + flow), best (default on the cloud GPU: portrait, every frame), video (cloud GPU only: SAM 2.1 tracking + ViTMatte), birefnet-portrait, birefnet-general, birefnet-lite or mediapipe (preview)")
 ap.add_argument("--person", default=None, help="write a BGRA person layer (edge-decontaminated) to this path")
 ap.add_argument("--key-every", type=int, default=int(os.environ["MASK_KEY_EVERY"]) if os.environ.get("MASK_KEY_EVERY") else None,
                 help="BiRefNet on every Nth frame, flow between (1 = every frame; default 7 for fast, 1 for best, 3 for a named model)")
@@ -147,10 +151,12 @@ def resolve_model(requested, allow_download):
     otherwise the MediaPipe preview, with a note saying so."""
     key = (requested or "").lower()
     if requested and key not in MODELS:
-        raise SystemExit(f"unknown --model {requested!r}; use fast, best, birefnet-portrait, birefnet-general, birefnet-lite or mediapipe")
+        raise SystemExit(f"unknown --model {requested!r}; use fast, best, video, birefnet-portrait, birefnet-general, birefnet-lite or mediapipe")
     want = MODELS.get(key) or DEFAULT_MODEL
     if want in PROFILES:
         want = resolve_profile(requested, allow_download)[0]
+    if want == CLOUD.VIDEO:  # SAM 2.1 and ViTMatte live only in the cloud app
+        return (want, None) if CLOUD_ON else sys.exit("the video quality runs on the cloud GPU only: set STUDIO_CLOUD=modal (kit/cloud/README.md), or use best or fast")
     if want == "mediapipe":
         return "mediapipe", None
     if CLOUD_ON and not requested:  # the default on the cloud GPU: the model runs there, so no rembg or weights are needed here
@@ -196,7 +202,7 @@ if a.download:
     sys.exit(0)
 
 if not a.src or not a.out:
-    raise SystemExit("usage: mask.py src.mp4 mask.mkv [--model fast|best|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe] [--windows ...] [--person person.mkv]")
+    raise SystemExit("usage: mask.py src.mp4 mask.mkv [--model fast|best|video|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe] [--windows ...] [--person person.mkv]")
 
 cut = cut_json()
 _, cut_model, cut_person = cut_mask(cut)
@@ -238,7 +244,7 @@ if model == "mediapipe":
 
 def session():
     """The matte session (kit/mask_cache.py keeps it): the cloud one when STUDIO_CLOUD asks for it, else the model on this machine."""
-    return MC.session(model, R, CLOUD if CLOUD_ON else None)
+    return MC.session(FALLBACK.get(model, model), R, CLOUD if CLOUD_ON else None)
 
 cache_dir = os.path.join(a.cache, R.MATTE_MODELS.get(model, model)) if (a.cache and model != "mediapipe") else None
 if cache_dir:
@@ -276,13 +282,13 @@ def birefnet(rgb, at):
     except Exception as e:  # the cloud went away mid-run: the rest of the frames are matted here
         print(f"note: cloud cut-out stopped ({e}); going on with the model on this machine", flush=True)
         m.close(); MC.matter = None; CLOUD_ON = False  # session() would open the cloud again, and the local matte has no cloud session
-        if R.avail_gb() is not None and R.avail_gb() < R.matte_need_gb(model) and os.environ.get("MASK_FORCE") not in ("1", "true"):
+        if R.avail_gb() is not None and R.avail_gb() < R.matte_need_gb(FALLBACK.get(model, model)) and os.environ.get("MASK_FORCE") not in ("1", "true"):
             print("ERROR: not enough free memory to go on with the person mask on this machine. MASK_FORCE=1 tries anyway.", flush=True); sys.exit(3)
         m = session(); passes = m.passes
         raw, next_box = R.matte_raw_boxed(m, rgb, next_box)
     perf["infer_s"] += time.time() - t; perf["infer"] += 1
     perf["extra_passes"] += m.passes - passes - 1
-    if cache_dir:
+    if cache_dir and model not in FALLBACK:  # a stand-in matte stays out of the video cache, so the next run tries the cloud again
         tmp = os.path.join(cache_dir, h + ".tmp.png")
         cv2.imwrite(tmp, np.clip(raw * 65535 + 0.5, 0, 65535).astype(np.uint16)); os.replace(tmp, os.path.join(cache_dir, h + ".png"))
     return raw
