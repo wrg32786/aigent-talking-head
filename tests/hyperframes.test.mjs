@@ -197,9 +197,12 @@ test('the dotLottie player is copied into the project with its licence and notic
   assert.match(readFileSync(join(r.dir, 'assets', 'dotlottie-web', 'NOTICE.txt'), 'utf8'), /ThorVG \(Copyright \(c\) 2020 - 2026 ThorVG Project\)/);
   assert.deepEqual(JSON.parse(readFileSync(join(r.dir, 'blocks.json'), 'utf8')).animations, {'assets/spin.lottie': 'made by us'}, 'the licence is recorded beside the files');
   assert.throws(() => compose(root, {name: 'nowasm', html: player(false)}, {lottieDist: dist}), /fetches its wasm from the internet unless the scene sets it.*DotLottie\.setWasmUrl/);
+  assert.throws(() => compose(root, {name: 'comment', html: player(false).replace('<script type="module">', '<script type="module">/* ' + url + 'dotlottie-player.wasm */')}, {lottieDist: dist}), /fetches its wasm from the internet unless the scene sets it/, 'the wasm named only in a comment is not the call');
+  for (const step of ['../../three@0.160.0/build/three.module.js', './index.js', '.hidden', 'a/index.js', ''])
+    assert.throws(() => compose(root, {name: 'walk', html: player().replace(url + 'index.js', url + step)}, {lottieDist: dist}), /is not a file of the player/, JSON.stringify(step));
   assert.throws(() => compose(root, {name: 'old', html: player().replaceAll('dotlottie-web@0.83.2', 'dotlottie-web@0.80.0')}, {lottieDist: dist}), /dotlottie-web@0\.80\.0.*is on the internet/, 'another version is not Studio\'s');
   assert.throws(() => compose(root, {name: 'worker', html: player().replace('index.js', 'dotlottie.worker.js')}, {lottieDist: dist}), /dotLottie dotlottie\.worker\.js: @lottiefiles\/dotlottie-web@0\.83\.2 has no such file/);
-  for (const n of ['nowasm', 'old', 'worker']) assert.ok(!existsSync(join(root, n)), n + ': nothing written');
+  for (const n of ['nowasm', 'comment', 'walk', 'old', 'worker']) assert.ok(!existsSync(join(root, n)), n + ': nothing written');
   for (const f of ['spin.lottie', 'spin.json']) assert.throws(() => compose(root, {name: 'nolic', html: page(), assets: [{from: join(media, f), to: 'assets/' + f}]}, {media: [media]}), /is a Lottie animation; give its licence/, f);
   assert.doesNotThrow(() => compose(root, {name: 'data', html: page(), assets: [{from: join(media, 'data.json'), to: 'assets/data.json'}]}, {media: [media]}), 'a .json that is not a Lottie needs no licence line');
   assert.ok(CONTRACT.some(l => /DotLottie\.setWasmUrl/.test(l)));

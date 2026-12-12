@@ -50,8 +50,11 @@ function putGsap(dir, plugins, gsapDist, written) {
 // the dotLottie player's files a scene names, each checked to be in lottieDist. The player fetches its wasm from the internet unless the
 // scene sets it, and Modal renders offline, so a scene that loads the player must name the wasm too (DotLottie.setWasmUrl)
 function lottieLocal(texts, lottieDist) {
-  const names = [...new Set(texts.flatMap(t => [...String(t ?? '').matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/@lottiefiles\/dotlottie-web@0\.83\.2\/dist\/([A-Za-z0-9._-]+)/g)].map(m => m[1])))].sort();
-  if (names.length && !names.includes('dotlottie-player.wasm')) throw new Error('dotLottie: the player fetches its wasm from the internet unless the scene sets it, and renders run offline. Call DotLottie.setWasmUrl("' + LOTTIE + 'dotlottie-player.wasm") before new DotLottie(...); Studio points both at its own copies.');
+  const named = texts.flatMap(t => [...String(t ?? '').matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/@lottiefiles\/dotlottie-web@0\.83\.2\/dist\/([^\s"'`)<>]*)/g)].map(m => m[1]));
+  const bad = named.find(n => !/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.test(n));   // one file of the package: no folder, no "." or ".." step
+  if (bad !== undefined) throw new Error('dotLottie: "' + bad + '" is not a file of the player. Name one file at ' + LOTTIE + ', such as index.js or dotlottie-player.wasm.');
+  const names = [...new Set(named)].sort();
+  if (names.length && !texts.some(t => /setWasmUrl\(\s*(["'`])https:\/\/cdn\.jsdelivr\.net\/npm\/@lottiefiles\/dotlottie-web@0\.83\.2\/dist\/dotlottie-player\.wasm\1\s*\)/.test(String(t ?? '')))) throw new Error('dotLottie: the player fetches its wasm from the internet unless the scene sets it, and renders run offline. Call DotLottie.setWasmUrl("' + LOTTIE + 'dotlottie-player.wasm") before new DotLottie(...); Studio points both at its own copies.');
   for (const n of names) if (!existsSync(join(lottieDist, n))) throw new Error('dotLottie ' + n + ': @lottiefiles/dotlottie-web@0.83.2 has no such file here' + (existsSync(lottieDist) ? '' : '; npm run hyperframes:setup installs it'));
   return { names, local: t => names.length ? String(t).split(LOTTIE).join('./assets/dotlottie-web/') : t };
 }
