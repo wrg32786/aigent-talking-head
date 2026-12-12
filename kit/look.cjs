@@ -142,7 +142,7 @@ function seal(build) {
 // under a title's own flash, undefined for a name we do not know). A title that leaves on a cut is the transition there.
 function cutsOf(cut, caps) {
   const exits = R.titleExitSeams(caps || {}, cut);
-  return (cut.segs || []).map((s, i) => exits[i] || (i && s.transition && R.xfadeMode(s.transition) !== null ? { m: R.xfadeMode(s.transition), d: +(s.transitionDur || (R.xfadeMode(s.transition) || {}).seconds || 0.3), lead: 0 } : null));
+  return (cut.segs || []).map((s, i) => exits[i] || (i && s.transition && R.xfadeMode(s.transition) !== null ? { m: R.xfadeMode(s.transition), d: +(s.transitionDur || (R.xfadeMode(s.transition) || {}).seconds || 0.3), lead: 0, gl: R.glShader(s.transition) || null } : null));
 }
 
 // ---------- the words: captions.js on build/theme.js, on this when a build has no theme at all ----------

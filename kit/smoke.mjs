@@ -656,6 +656,9 @@ try {
     const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
     run(py, [join(dirname(KIT), 'tests', 'test_clip.py')], work);
   });
+  step('gl transitions (test/gl-seams.test.mjs): a gl-transitions shader drawn at a cut the right way up, licence fenced, the fade where it cannot draw', () => {
+    run(process.execPath, ['--test', join(dirname(KIT), 'test', 'gl-seams.test.mjs')], work);
+  });
   step('real logos and matched mascots (test/logos-mascots.test.mjs): the picture work npm run check skips without Python', () => {
     run(process.execPath, ['--test', join(dirname(KIT), 'test', 'logos-mascots.test.mjs')], work);
   });
