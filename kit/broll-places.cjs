@@ -38,5 +38,7 @@ function drawBands({ k, vcur, ins, g, on, color }) {
   return { lines, out: `bl${k}` };
 }
 // the overlay's enable (kit/insert-gaps.cjs enableWindow) less every other one of its first frames: shown on 0, 2 and 4, the picture under it on 1 and 3
-const flickerOn = (at, win) => { const a = (+at).toFixed(5); return win.replace(/'$/, `*(1-lt(t-${a},${(FLICKER / FPS).toFixed(5)})*mod(floor((t-${a})*${FPS}+0.5),2))'`); };
+// exactly FLICKER frames at every start: the strobe ends half a frame early, so a start and a threshold both rounded to 5 places never let a
+// sixth frame in (Titus, PR 232: 23% of grid starts drew 6, seven changes, four flashes, while kit/spoken-fx.cjs counts three)
+const flickerOn = (at, win) => { const a = (+at).toFixed(5); return win.replace(/'$/, `*(1-lt(t-${a},${((FLICKER - 0.5) / FPS).toFixed(5)})*mod(floor((t-${a})*${FPS}+0.5),2))'`); };
 module.exports = { FLICKER, bands, drawBands, flickerOn };
