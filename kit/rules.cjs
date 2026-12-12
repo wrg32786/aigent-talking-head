@@ -61,13 +61,14 @@ function normalizeLayer(v, fallback) {
 // Zoom punch: every cut toggles a 10% punch-in; a big punch adds 12% more over 0.3 s (cut after the hook, cut into the payoff).
 const PUNCH = { zoom: 0.10, big: 0.12, bigDur: 0.3, y: 0.4 };
 
-const TRANSITIONS = JSON.parse(fs.readFileSync(path.join(KIT, 'transitions.json'), 'utf8'));
+const TRANSITIONS = JSON.parse(fs.readFileSync(path.join(KIT, 'transitions.json'), 'utf8')), GLS = require('./gl-seams.cjs');
 const XFADE_MODES = new Set(['custom', 'fade', 'wipeleft', 'wiperight', 'wipeup', 'wipedown', 'slideleft', 'slideright', 'slideup', 'slidedown', 'circlecrop', 'rectcrop', 'distance', 'fadeblack', 'fadewhite', 'radial', 'smoothleft', 'smoothright', 'smoothup', 'smoothdown', 'circleopen', 'circleclose', 'vertopen', 'vertclose', 'horzopen', 'horzclose', 'dissolve', 'pixelize', 'diagtl', 'diagtr', 'diagbl', 'diagbr', 'hlslice', 'hrslice', 'vuslice', 'vdslice', 'hblur', 'fadegrays', 'wipetl', 'wipetr', 'wipebl', 'wipebr', 'squeezeh', 'squeezev', 'zoomin', 'fadefast', 'fadeslow', 'hlwind', 'hrwind', 'vuwind', 'vdwind', 'coverleft', 'coverright', 'coverup', 'coverdown', 'revealleft', 'revealright', 'revealup', 'revealdown']);
 const transitionNames = () => [...new Set([...Object.keys(TRANSITIONS.names), ...XFADE_MODES])].filter(name => xfadeMode(name) !== undefined);
 // name -> xfade mode, null for the default glitch seam / hard cut, undefined if unknown
 function xfadeMode(name) {
   if (name == null || name === '') return null;
   const n = String(name).toLowerCase();
+  if (n.startsWith('gl:')) return GLS.lookup(name) ? 'fade' : undefined; // a gl-transitions shader (kit/gl-seams.cjs): the fade where it may not or cannot draw; not in the catalog is unknown
   // a string is a stock xfade mode, an object a drawn one from kit/xfx.cjs, null the hard cut
   if (n in TRANSITIONS.names) return TRANSITIONS.names[n];
   if (XFADE_MODES.has(n) && n !== 'custom') return n;
@@ -416,4 +417,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { TITLE_BLINKS, plainCuts, scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, transitionNames, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { glShader: GLS.shader, glLookup: GLS.lookup, TITLE_BLINKS, plainCuts, scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, transitionNames, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
