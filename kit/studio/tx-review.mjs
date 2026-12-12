@@ -33,7 +33,7 @@ export function overlay(t, txFile) {
   if (!t) return t;
   const r = current(t, txFile);
   if (!r) return { ...t, review: { status: 'pending', edited: false, approved: false } };
-  return { ...t, words: r.words, whisperWords: t.words, review: { status: r.status, edited: (r.changes || []).length > 0, approved: r.status === 'approved', editedBy: r.editedBy || null, approvedBy: r.approvedBy || null, approvedAt: r.approvedAt || null } };
+  return { ...t, words: r.words, whisperWords: t.words, review: { status: r.status, edited: (r.changes || []).length > 0, approved: r.status === 'approved', editedBy: r.editedBy || null, approvedBy: r.approvedBy || null, approvedAt: r.approvedAt || null, editedAt: r.editedAt || null } };
 }
 
 // what looks wrong in Whisper's read: words a second of speech, speech pieces no word sits in, words that cannot be

@@ -42,7 +42,8 @@ test('correct: same number of words keeps their times', () => {
   assert.equal(o.words.length, WORDS.length);
   assert.deepEqual(o.words[4], WORDS[4]); assert.deepEqual(o.words[7], WORDS[7]);   // neighbours untouched
   assert.deepEqual(o.whisperWords, WORDS);                                             // Whisper's read is still there
-  assert.deepEqual(o.review, { status: 'pending', edited: true, approved: false, editedBy: 'claude', approvedBy: null, approvedAt: null });
+  const { editedAt, ...rv } = o.review; assert.ok(editedAt > 0, 'when it was edited');
+  assert.deepEqual(rv, { status: 'pending', edited: true, approved: false, editedBy: 'claude', approvedBy: null, approvedAt: null });
 });
 
 test('correct: another number of words is spread by letters inside the span', () => {

@@ -358,7 +358,9 @@ function txGateErr(s, { render = false } = {}) {
   for (const f of s.footage || []) { const t = MEDIA.transcript(f);
     if (!t) bad.push(`${basename(f)} is not transcribed yet`);
     else if (!t.review || t.review.status !== 'approved') bad.push(`the transcript of ${basename(f)} is not signed off`);
-    else if (render && s.drafted && t.review.approvedAt && t.review.approvedAt > s.drafted.at) bad.push(`the transcript of ${basename(f)} was signed off after the draft, so draft again first`); }
+    else if (render && s.drafted && t.review.approvedAt && t.review.approvedAt > s.drafted.at) bad.push(`the transcript of ${basename(f)} was signed off after the draft, so draft again first`);
+    // a fix that only moved word times keeps the sign-off, but the draft's captions were timed on the old words
+    else if (render && s.drafted && t.review.editedAt && t.review.editedAt > s.drafted.at) bad.push(`the transcript of ${basename(f)} changed after the draft (word times moved), so draft again first`); }
   if (bad.length) throw Object.assign(new Error(`Waiting for the transcript sign-off: ${bad.join('; ')}. Nothing (draft, captions, effects, render) uses the words until the person approves them: read get_transcript, fix wrong words with correct_transcript, show the person the corrected text and what changed, then approve_transcript when they say ok (or they press Approve transcript on the page).`), { code: 409, signoff: true });
 }
 // the storyboard stop (kit/studio/sb-ready.mjs, same switch as the transcript sign-off): render refuses until the person has checked
