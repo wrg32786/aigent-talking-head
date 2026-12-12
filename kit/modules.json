@@ -1,6 +1,7 @@
 {
   "about": "The modules of the kit that are open to the others, one line each. Every module added after this list is in it, and so are the files of a folder that others may use. The rule is in AGENTS.md (Changing the kit), and npm run check tests it.",
   "modules": {
+    "kit/denoise.py": "A take with cleaner sound (DeepFilterNet3 on a cloud CPU, through the bridge), picture copied and sound sample-exact; the take is never written to",
     "kit/gl-seams.cjs": "Draw a gl-transitions shader at a cut on this machine's GPU, licence fenced, with the stock fade where it cannot (cut.json \"transition\": \"gl:<Name>\")",
     "kit/studio/head-region.mjs": "Read tracked head and shoulder boxes or measure the chosen frames locally or on Modal",
     "kit/head_regions.py": "Measure mask geometry on requested video frames",
