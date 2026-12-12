@@ -289,9 +289,10 @@ function applyCut(cut, edits, words, log = []) {
       else { x.dur = r3(Math.max(0.3, T - x.at)); x.cutOut = { transition: e.transition, ...(dur ? { seconds: dur } : {}) }; }
       if (x.place && x.place !== 'full' && R.xfadeMode(e.transition)) log.push(`WARNING: the ${e.transition} on "${e.say}" is a plain cut: B-roll in a ${x.place} panel has no drawn transitions`);
       if (e.sfx) seamSounds.push({id:e.sfx,at:br.side === 'in' ? x.at : x.at+x.dur});
-      log.push(`word edit: B-roll ${br.side === 'in' ? 'comes in' : 'goes'} on "${e.say}" at ${T}s by ${e.transition}`); continue;
+      log.push(`word edit: B-roll ${br.side === 'in' ? 'comes in' : 'goes'} on "${e.say}" at ${T}s by ${e.transition}`);
+      if (!frame) continue; // a framed cut still splits the shot with its frame below (the quick render, made before the B-roll, shows it so)
     }
-    if (e.on === 'broll') { log.push(`WARNING: no B-roll starts or ends near "${e.say}", so its ${e.transition} is left out`); continue; }
+    else if (e.on === 'broll') { log.push(`WARNING: no B-roll starts or ends near "${e.say}", so its ${e.transition} is left out`); continue; }
     const TL = R.timeline(cut).segs, near = TL.slice(1).filter(x => !x.s.wordCut && Math.abs(x.start - T) <= NEAR).sort((a, b) => Math.abs(a.start - T) - Math.abs(b.start - T))[0];
     let s, when = T;
     if (near) {
@@ -304,7 +305,7 @@ function applyCut(cut, edits, words, log = []) {
       g.s.out = cutAt; cut.segs.splice(g.i + 1, 0, s);
     }
     if (frame) { if (!('frameWas' in s)) s.frameWas = { zoom: s.zoom ?? null, punchX: s.punchX ?? null, punchY: s.punchY ?? null }; Object.assign(s, frame); log.push(`word edit: the shot from "${e.say}" at ${when}s is framed ${JSON.stringify(frame)}`); }
-    if (!e.transition) continue; // a frame alone: the cut stays as it was
+    if (!e.transition || br) continue; // a frame alone: the cut stays as it was; with B-roll at the word, the transition is on its edge
     if (!s.wordCut && !s.wordWas) s.wordWas = { transition: s.transition ?? null, transitionDur: s.transitionDur ?? null };
     s.transition = e.transition; if (dur) s.transitionDur = dur; else delete s.transitionDur;
     if (e.sfx) seamSounds.push({id:e.sfx,at:when});

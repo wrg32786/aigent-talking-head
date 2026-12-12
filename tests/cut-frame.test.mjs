@@ -30,4 +30,13 @@ ok('the agent may ask for a frame with no transition, and a bad value is refused
   assert.match(WE.validate({ cuts: [{ say: 'two', zoom: 'big' }] }).errs.join(), /zoom is a number from 1 to 3/);
   assert.match(WE.validate({ cuts: [{ say: 'two' }] }).errs.join(), /no transition/, 'a cut with neither a transition nor a frame says what is missing');
 });
+ok('a framed cut near a full B-roll edge: the B-roll edge takes the transition and the shot still splits with its frame, as the quick render (no B-roll yet) shows it', () => {
+  // take 2, 12-12: "Get" with zoom 1.3 by zoom-punch, 0.2 s after a B-roll ended: the final had the B-roll edge moved and no zoom
+  const cut = { ...take(), inserts: [{ file: 'b.mp4', at: 2, dur: 1.3, place: 'full' }] }, log = WE.applyCut(cut, edits([{ say: 'two', transition: 'zoom-punch', zoom: 1.3 }]), said);
+  const b = cut.inserts[0], framed = cut.segs.find(s => s.zoom === 1.3);
+  assert.deepStrictEqual([b.at + b.dur, b.cutOut && b.cutOut.transition], [3.5, 'zoom-punch'], 'the B-roll ends on the word, by the transition: ' + JSON.stringify(b));
+  assert.ok(framed, 'the shot from the word is framed: ' + JSON.stringify(cut.segs) + '\n' + log.join('\n'));
+  assert.strictEqual(framed.transition, undefined, 'one transition there, on the B-roll edge');
+  WE.applyCut(cut, edits([]), said); assert.ok(cut.segs.every(s => s.zoom === undefined) && cut.inserts[0].at === 2 && cut.inserts[0].dur === 1.3, 'taken back, both are as they were');
+});
 console.log(`\n${n} cut frame tests passed`);
