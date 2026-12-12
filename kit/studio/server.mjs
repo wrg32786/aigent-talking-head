@@ -1390,12 +1390,13 @@ function queueLookSample(name) {
   });
 }
 
-function serveFile(req, res, file, safe = {}) { // safe: the headers that keep the file safe, fileHeaders (kit/studio/file-headers.mjs)
+function serveFile(req, res, file, safe = fileHeaders(file)) { // safe: the headers that keep the file safe (kit/studio/file-headers.mjs), sandboxed unless video or audio; Studio's own page passes {}
+  for (const [k, v] of Object.entries(safe)) res.setHeader(k, v); // on every answer, a 404 or a 416 too
   let st; try { st = statSync(file); } catch { return json(res, 404, { error: 'not found' }); }
   if (!st.isFile()) return json(res, 404, { error: 'not found' });
   const type = typeOf(file);
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
-  const headers = { ...safe, 'content-type': type, 'accept-ranges': 'bytes', 'cache-control': file.includes(sep + 'jobs' + sep) ? 'no-store' : file.startsWith(join(STUDIO, 'public') + sep) ? 'no-cache' : 'max-age=300' };
+  const headers = { 'content-type': type, 'accept-ranges': 'bytes', 'cache-control': file.includes(sep + 'jobs' + sep) ? 'no-store' : file.startsWith(join(STUDIO, 'public') + sep) ? 'no-cache' : 'max-age=300' };
   if (new URL(req.url, 'http://x').searchParams.has('download')) headers['content-disposition'] = `attachment; filename="${basename(file)}"`;
   if (range) {
     const start = range[1] ? +range[1] : st.size - +range[2], end = range[1] && range[2] ? Math.min(+range[2], st.size - 1) : st.size - 1;
@@ -1891,7 +1892,7 @@ async function api(req, res, u) {
   if (p === '/api/brand' && M === 'GET') {
     const n = String(u.searchParams.get('name') || ''), abs = C.KIT_BRANDS.includes(n) ? join(ROOT, n) : join(C.brandsDir(), basename(n));
     if (!/\.(svg|png|webp|jpe?g)$/i.test(abs) || !existsSync(abs)) return json(res, 404, { error: 'no such brand mark' });
-    return serveFile(req, res, abs, fileHeaders(abs)); // an SVG someone added or an agent fetched runs no script with Studio's origin
+    return serveFile(req, res, abs); // an SVG someone added or an agent fetched runs no script with Studio's origin
   }
   // show original: the session's reference video, wherever the downloads setting put it
   if (p === '/api/reference/video' && M === 'GET') {
@@ -2288,16 +2289,16 @@ const server = http.createServer(async (req, res) => {
     }
     // Studio is the chat page (chat.html). The step-by-step page is still there at /classic (no link to it), and /record
     // is its recorder and teleprompter alone, which the chat page shows in a panel. /chat stays for old links.
-    if (u.pathname === '/' || u.pathname === '/chat' || u.pathname === '/chat.html') return serveFile(req, res, join(STUDIO, 'public', 'chat.html'));
-    if (u.pathname === '/classic' || u.pathname === '/index.html' || u.pathname === '/record' || u.pathname === '/memory') return serveFile(req, res, join(STUDIO, 'public', 'index.html'));
-    if (/^\/(favicon\.svg|assets\/[\w.-]+\.(js|css))$/.test(u.pathname)) return serveFile(req, res, join(STUDIO, 'public', u.pathname.slice(1)));
+    if (u.pathname === '/' || u.pathname === '/chat' || u.pathname === '/chat.html') return serveFile(req, res, join(STUDIO, 'public', 'chat.html'), {});
+    if (u.pathname === '/classic' || u.pathname === '/index.html' || u.pathname === '/record' || u.pathname === '/memory') return serveFile(req, res, join(STUDIO, 'public', 'index.html'), {});
+    if (/^\/(favicon\.svg|assets\/[\w.-]+\.(js|css))$/.test(u.pathname)) return serveFile(req, res, join(STUDIO, 'public', u.pathname.slice(1)), {});
     if (u.pathname.startsWith('/files/')) {
       const relp = decodeURIComponent(u.pathname.slice(7));
       const abs = resolve(ROOT, relp);
       const real = p => /* Studio's private folder (keys.json, the session) by where it really is, whatever the spelling: case, backslashes or a link */ { try { return realpathSync.native(p); } catch { return p; } }, fold = p => /* Windows and macOS ignore case by default */ ['win32', 'darwin'].includes(process.platform) ? p.toLowerCase() : p;
       const priv = fold(real(resolve(process.env.STUDIO_DIR || join(ROOT, 'jobs', '.studio')))), at = fold(real(abs));
       if (!abs.startsWith(ROOT + sep) || relp.includes('..') || !SERVE.some(d => relp.startsWith(d)) || /(^|[\\/])\.studio([\\/]|$)/i.test(relp) || at === priv || at.startsWith(priv + sep)) return json(res, 403, { error: 'not served' });
-      return serveFile(req, res, abs, fileHeaders(abs)); // a page or SVG an agent wrote under jobs/ opens with no scripts and not as Studio's origin (/api, /mcp); video and audio play (kit/studio/file-headers.mjs)
+      return serveFile(req, res, abs); // a page or SVG an agent wrote under jobs/ opens with no scripts and not as Studio's origin (/api, /mcp); video and audio play (kit/studio/file-headers.mjs)
     }
     json(res, 404, { error: 'not found' });
   } catch (e) { json(res, e.code && e.code >= 400 && e.code < 600 ? e.code : 500, { error: e.message, ...(e.fix ? { fix: e.fix } : {}), ...(e.setup ? { setup: true } : {}), ...(e.memory ? { memory: e.memory } : {}) }); }
