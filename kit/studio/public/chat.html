@@ -31,7 +31,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(340px,1fr) minmax(420px,1.
 #ask{display:none;gap:6px;align-items:center;background:var(--panel);padding:8px;border-radius:10px}
 #side{display:flex;flex-direction:column;min-height:0}#tabs{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--line)}#tabs button.sel{background:var(--acc);color:#062b26}
 #pane{flex:1;overflow:auto;padding:14px}
-#side{position:relative}#recpanel{position:absolute;inset:0;z-index:5;background:var(--bg);display:none;flex-direction:column}#recpanel.on{display:flex}#recpanel .rph{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}#recpanel .rph b{flex:1}#recpanel iframe{flex:1;border:0;width:100%;background:var(--bg)}
+#side{position:relative}:is(#recpanel,#pagepanel){position:absolute;inset:0;z-index:5;background:var(--bg);display:none;flex-direction:column}:is(#recpanel,#pagepanel).on{display:flex}:is(#recpanel,#pagepanel) .rph{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}:is(#recpanel,#pagepanel) .rph b{flex:1}:is(#recpanel,#pagepanel) iframe{flex:1;border:0;width:100%;background:var(--bg)}
 .cb button.prompt{font-size:12px;padding:4px 12px}
 .card{display:grid;grid-template-columns:96px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
 .card img{width:96px;border-radius:6px;background:#000}.card .t{color:var(--dim);font-size:12px}.card .said{font-size:15px;margin:2px 0 4px}
@@ -75,7 +75,7 @@ input[type=search]{width:100%;background:var(--panel);border:1px solid var(--lin
   </head><body>
 <header><b>Studio</b><span id="job" class="pill">no video yet</span><span id="agent" class="pill">agent: not connected</span><span class="sp"></span>
 <label class="pill" title="Quick: a rough cutout and a light look at references, to try things out. Normal: what most videos need. Best: the finest cutout and a close read, much slower, for the final render.">Effort <select id="effort"><option value="quick">quick</option><option value="normal">normal</option><option value="best">best</option></select></label>
-<a id="open-connectors" href="/classic#keys" title="Your keys and accounts: stock footage, HeyGen, Higgsfield, posting">Connectors</a><button id="newv" title="Start a new video (the old one is saved)">New video</button></header>
+<a id="open-connectors" href="/connectors" title="Your keys and accounts: stock footage, HeyGen, Higgsfield, posting">Connectors</a><button id="newv" title="Start a new video (the old one is saved)">New video</button></header>
 <main>
 <section id="chatcol">
  <div id="thread"></div>
@@ -87,7 +87,7 @@ input[type=search]{width:100%;background:var(--panel);border:1px solid var(--lin
  </div>
 </section>
 <div id="resizer" class="resizer"></div>
-<section id="side"><div id="tabs"><button data-t="board" class="sel">Storyboard</button><button data-t="tx">Transcript</button><button data-t="lib">Effects</button><button data-t="looks">Looks and templates</button><button data-t="music">Music</button><button data-t="bank">Teardowns</button><button data-t="files">Files</button><a id="memlink" href="/memory" target="_blank" rel="noreferrer" style="margin-left:auto;align-self:center;white-space:nowrap;color:var(--acc)" title="What Studio remembers from earlier videos">Memory</a></div><div id="pane"></div><div id="recpanel" aria-label="Recorder and teleprompter"><div class="rph"><b>Record with the teleprompter</b><span id="recst2" class="dim"></span><button id="recclose">Close</button></div></div></section>
+<section id="side"><div id="tabs"><button data-t="board" class="sel">Storyboard</button><button data-t="tx">Transcript</button><button data-t="lib">Effects</button><button data-t="looks">Looks and templates</button><button data-t="music">Music</button><button data-t="bank">Teardowns</button><button data-t="files">Files</button><a id="memlink" href="/memory" style="margin-left:auto;align-self:center;white-space:nowrap;color:var(--acc)" title="What Studio remembers from earlier videos">Memory</a></div><div id="pane"></div><div id="recpanel" aria-label="Recorder and teleprompter"><div class="rph"><b>Record with the teleprompter</b><span id="recst2" class="dim"></span><button id="recclose">Close</button></div></div><div id="pagepanel" aria-label="Studio page"><div class="rph"><b id="pagettl"></b><button id="pageclose">Close</button></div></div></section>
 </main>
 <script>
 const $=s=>document.querySelector(s), esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -166,10 +166,10 @@ async function openRec(){try{await ensureJob()}catch(e){note(e.message);return}
  p.classList.add('on');$('#rec').textContent='Hide recorder'}
 function closeRec(){if(recLive){note('Stop the take first, then close the recorder.');return}
  const p=$('#recpanel'),f=p.querySelector('iframe');if(f)f.remove();p.classList.remove('on');$('#rec').textContent='Record';$('#recst').textContent=''}// removing the frame turns the camera off
-$('#rec').onclick=()=>{$('#recpanel').classList.contains('on')?closeRec():openRec()};
+$('#rec').onclick=()=>{$('#recpanel').classList.contains('on')?closeRec():openRec()};function openPage(path,title){const p=$('#pagepanel');let f=p.querySelector('iframe');if(!f||f.getAttribute('src')!==path){if(f)f.remove();f=document.createElement('iframe');f.title=title;f.src=path;p.appendChild(f)}$('#pagettl').textContent=title;p.classList.add('on')}function closePage(){const p=$('#pagepanel'),f=p.querySelector('iframe');if(f)f.remove();p.classList.remove('on')}$('#open-connectors').onclick=e=>{e.preventDefault();openPage('/connectors','Connectors')};$('#memlink').onclick=e=>{e.preventDefault();openPage('/memory','What Studio remembers')};$('#pageclose').onclick=closePage; // Connectors and Memory open in a panel over the side pane (ConnectorsPage.jsx, Memory.jsx), never the classic layout (Will 12-11 20:27 PT)
 $('#recclose').onclick=closeRec;
 window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||typeof e.data!=='object')return;const m=e.data.studio;
- if(m==='close-recorder')closeRec();
+ if(m==='close-recorder')closeRec();else if(m==='close-page')closePage();
  else if(m&&m.live!==undefined){recLive=m.live;const t=recLive?(recLive.phase==='paused'?'paused ':'recording ')+Math.floor(recLive.secs/60)+':'+String(Math.floor(recLive.secs%60)).padStart(2,'0'):'';$('#recst').textContent=t;$('#recst2').textContent=t}});
 async function toPrompter(text,title){try{await ensureJob();await post('/api/prompter',{text,title});await openRec()}catch(e){note('Teleprompter: '+e.message)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-prompt]');if(!b)return;const box=b.closest('.cb'),pre=box.querySelector('pre');
