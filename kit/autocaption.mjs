@@ -126,6 +126,6 @@ if (opt('cards', false)) {
 flips.forEach(f => delete f._beatEnd);
 const caps = { note: `Auto-drafted by kit/autocaption.mjs from Whisper word times. Hand-tweak before shipping: modes 0 caption, 1 spray hero word, 2 sticker, 3 count-up, 4 takeover card, 5 logo plate, 6 CTA sticker, 7 kinetic title (entrance: stagger-rise|slam|blur-rise|slide-left|elastic|flip|pop-zoom, each once; flicker only on the first and last title; layer: front|behind|auto, default front). end 99 = hold to the end. captionStyle: kinetic|classic|pill|hormozi|karaoke|one-word; hero = word indices set big in the display face (titles and kinetic captions are two-font lockups; \"lockup\": false for one font).`, captionStyle: STYLE, ...(omitted.length ? { omitted } : {}), ...(opt('fonts', null) && opt('fonts') !== true ? { fonts: opt('fonts') } : {}), flips, glitchAt: opt('no-glitch', false) ? [] : [0.02, ...seams], bursts: [], captionY: 1300 };
 const logo = opt('logo', null); if (logo && logo !== true) caps.logo = logo;
-caps.speedMap = RT.speedMap(C);   // the speeds these captions were drafted with (kit/retime.cjs drift)
+{ const sm = RT.speedMap(C); if (sm.length) caps.speedMap = sm; }   // the speeds these captions were drafted with (kit/retime.cjs drift); none set, nothing written, so a plain reel's captions.js stays as it was
 writeFileSync(OUT, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
 console.log(`${flips.length} captions from ${words.length} words -> ${OUT}  (seams ${JSON.stringify(seams)}, total ${total}s)`);

@@ -73,7 +73,7 @@ test('a --rebuild stops when a speed differs from the one the captions were draf
   assert.equal(RT.drift(cut(null), {}), null, 'captions from before the stamp, with no speed, pass');
   const done = { segs: [{ file: 'retimed/x.mp4', in: 0, out: 4, speed: 0.5, retimed: { file: 'b.mp4', in: 1, out: 3, speed: 0.5 } }] };
   assert.deepEqual(RT.speedMap(done), [[0, 0.5, 'b.mp4', 1, 3, 4]], 'a retimed segment maps to its original and its length on the reel');
-  assert.match(readFileSync(join(KIT, 'autocaption.mjs'), 'utf8'), /caps\.speedMap = RT\.speedMap\(C\)/, 'the captions are stamped when drafted');
+  assert.match(readFileSync(join(KIT, 'autocaption.mjs'), 'utf8'), /const sm = RT\.speedMap\(C\); if \(sm\.length\) caps\.speedMap = sm;/, 'the captions are stamped when drafted, and only when a speed is set');
   assert.match(readFileSync(join(KIT, 'reel.cjs'), 'utf8'), /if \(flag\('rebuild'\)\) \{ const RT = require\('\.\/retime\.cjs'\)[^\n]*RT\.drift\(c,[^\n]*die\(why\)/, 'the rebuild checks before it renders');
 });
 
