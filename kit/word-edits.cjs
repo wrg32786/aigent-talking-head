@@ -138,6 +138,9 @@ function write(jobDir, x) {
 // the others are left out. Two cards over each other drew both, and only the first held the last frame and took over from the ask
 const isEnd = e => { const sc = !GFX.find(x => x.id === e.graphic) && SCN.get(e.graphic); return !!(sc && sc.endCard); };
 function endCardEdit(edits, words) { const ends = (edits.graphics || []).filter(e => isEnd(e) && find(words, e.say, e.nth || 1)); return ends.find(e => !SCN.get(e.graphic).draw) || ends[0] || null; }
+// where the reel ends with these edits, in output seconds: the voice, then the tail the last build left in cut.json or the end card's run when that is longer (applyCut)
+// shortcut: a card taken out since the last build still lengthens it until the next build, so an at on that card is let through; read cut.tailWas if that matters
+function reelEnd(cut, edits, words) { const spoken = cut.segs.reduce((a, s) => a + (+s.out - +s.in) + (+s.pad || 0), 0), e = endCardEdit(edits, words), w = e && find(words, e.say, e.nth || 1); return r3(spoken + EC.tail(spoken, w ? w.end + EC.LAND + (e.seconds || SCN.get(e.graphic).seconds) : 0, cut.tail)); }
 function find(words, say, nth = 1) {
   const want = norm(say), toks = words.flatMap((w, i) => norm(w.word).map(t => [t, i])); let seen = 0; if (!want.length) return null; // no words (a sound placed by its at alone) are said nowhere
   for (let a = 0; a + want.length <= toks.length; a++) if (want.every((t, k) => toks[a + k][0] === t) && ++seen === nth) {
@@ -353,4 +356,4 @@ function applyToBuild(build) {
   fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); fs.writeFileSync(cutF, JSON.stringify(cut, null, 1));
   return log;
 }
-module.exports = { PLACES, SIZES, WORD, DENSITY, fillGaps, EMPTY, KINDS, SHADOWS, fileOf, validate, read, write, merge, find, lookOf, fxOf, fxFor, applyCaptions, applyCut, applyToBuild };
+module.exports = { PLACES, SIZES, WORD, DENSITY, fillGaps, EMPTY, KINDS, SHADOWS, fileOf, validate, read, write, merge, find, reelEnd, lookOf, fxOf, fxFor, applyCaptions, applyCut, applyToBuild };
