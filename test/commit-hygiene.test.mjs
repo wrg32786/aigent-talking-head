@@ -19,6 +19,13 @@ test('each rule finds its line and a plain message passes', () => {
   assert.deepEqual(one("Port beta gamma's flicker.py"), ['a name kept out of the public history']);
   assert.deepEqual(findings([{ commit: 'c', subject: 's', message: 'Alpha said so' }], ''), [], 'no names given, no name rule');
   assert.deepEqual(one('Use the script in C:/dev/some-vault/handoff'), ['a private path']);
+  // each branch of a rule on its own, so removing one goes red
+  assert.deepEqual(one('Fix\n\nClaude-Session: see the session'), ['a Claude session line or link'], 'the session line without its link');
+  assert.deepEqual(one('Open https://claude.ai/code/session_01abc'), ['a Claude session line or link'], 'the link without the line');
+  for (const p of ['Built in C:/dev/studio', 'Read D:\\Users\\sam\\notes', 'Ran /c/dev/studio/x', 'Saved to /Users/sam/x', 'Memory at ~/.claude/x', 'See vault/memory/x'])
+    assert.deepEqual(one(p), ['a private path'], p);
+  for (const n of ['Alpha2 said so', 'Fix for alpha_x', 'Beta Gamma reviewed'])
+    assert.deepEqual(one(n), ['a name kept out of the public history'], n);
   assert.deepEqual(one('Follow-up for row 8915673e'), ['a board row id']);
   assert.deepEqual(one('Merge 6d551811 into the branch'), [], 'a commit hash is not a row id');
   assert.deepEqual(one('Alphabet and betamax are other words'), [], 'whole words only');
