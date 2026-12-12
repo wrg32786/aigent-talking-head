@@ -83,7 +83,7 @@ The effects come from [claude-video-effects](https://github.com/Vibha-Ramprakash
 
 ## Looks, caption styles and fonts
 
-`--look` picks the whole edit (`kinetic` default, `oneword`, `muse`, `classic`, `one-word`); `--style`, `--fonts`, `--no-titles`, `--title-layer front|behind|auto`, `--title-effect` and `--title-exit` (one effect and one exit for every title, [docs/effects.md](effects.md#title-effects-and-exits)), `--no-punch`, `--no-mask`, `--mask fast|best|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe`, `--no-face-safe` and `--no-face-zone` override single parts. `oneword` is the full one-word-at-a-time look (type cards, cycling pairings, kit/looks/oneword.md); `--style one-word` is the simple version, one big word at a time. The same `--mask` on `npm run fx` (or `"maskModel"` in `cut.json`) gives the effects that cut-out too.
+`--look` picks the whole edit (`kinetic` default, `oneword`, `muse`, `classic`, `one-word`); `--style`, `--fonts`, `--no-titles`, `--title-layer front|behind|auto`, `--title-effect` and `--title-exit` (one effect and one exit for every title, [docs/effects.md](effects.md#title-effects-and-exits)), `--no-punch`, `--no-mask`, `--mask fast|best|video|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe` (`video`: cloud GPU only, SAM 2.1 tracking with ViTMatte edges), `--no-face-safe` and `--no-face-zone` override single parts. `oneword` is the full one-word-at-a-time look (type cards, cycling pairings, kit/looks/oneword.md); `--style one-word` is the simple version, one big word at a time. The same `--mask` on `npm run fx` (or `"maskModel"` in `cut.json`) gives the effects that cut-out too.
 
 | Look | Captions | Titles | Notes |
 |---|---|---|---|

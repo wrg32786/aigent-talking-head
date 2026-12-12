@@ -19,6 +19,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The repository is public, and a merge carries commit messages into its history. Only the commits this pull
+      # request adds are read (from the base branch's tip); older history is not rewritten.
+      - name: Commit messages carry no session line, private path, row id or kept-out name
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          COMMIT_HYGIENE_NAMES: ${{ secrets.COMMIT_HYGIENE_NAMES }}   # a secret, so the log shows *** (fork pull requests get none)
+        run: node kit/commit-hygiene.mjs "origin/$BASE_REF..$HEAD_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: 22

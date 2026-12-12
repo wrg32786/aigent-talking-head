@@ -3,6 +3,8 @@
 # In:  media files or chunk WAVs, the Whisper model name, TX_PROMPT-style hints, faster-whisper options
 # Out: plain(files, model, opts) -> {basename: [[start, end, word], ...]} or None; chunks(wavs, model, hints) ->
 #      [(words, dense)] in the order given, or None. None means the cloud is off or failed: run Whisper here.
+# On the cloud the bridge also aligns the words to the sound (kit/cloud/modal_align.py), so their times are steadier
+# than Whisper's own; TX_ALIGN=off skips that, and a failed alignment keeps Whisper's times.
 import json, os, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))

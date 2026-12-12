@@ -13,6 +13,7 @@ import { batches } from '../kit/cloud/capture.mjs';
 import { endpoint, remote } from '../kit/cloud/remote.mjs';
 import { worker } from '../kit/cloud/worker.mjs';
 import { attempt } from '../kit/cloud/stages.mjs';
+if (process.env.STUDIO_TEST_CLOUD !== '1') process.env.STUDIO_TEST = '1'; // run by hand too: nothing here reaches Modal (kit/cloud/modal_client.py) unless STUDIO_TEST_CLOUD=1
 
 async function scratch(t) {
   const dir = await mkdtemp(join(tmpdir(), 'stages-test-'));
@@ -124,7 +125,7 @@ test('quick preview chunk boundaries align with half-rate overlays', async () =>
 });
 
 test('configured Modal stages app exposes the media functions', async t => {
-  if (process.env.STUDIO_TEST_STAGES !== '1') return t.skip('Set STUDIO_TEST_STAGES=1 with a configured stages app');
+  if (process.env.STUDIO_TEST_STAGES !== '1' || process.env.STUDIO_TEST_CLOUD !== '1') return t.skip('Set STUDIO_TEST_STAGES=1 and STUDIO_TEST_CLOUD=1 with a configured stages app');
   if (backend.pick('setup').name !== 'modal') return t.skip('Modal is not configured');
   const interpreter = backend.python(process.env);
   if (spawnSync(interpreter, ['-c', 'import modal'], { stdio: 'ignore' }).status !== 0) return t.skip('Modal SDK unavailable');

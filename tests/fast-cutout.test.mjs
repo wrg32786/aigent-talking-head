@@ -25,12 +25,14 @@ t('fast and best are mask names; fast is the default; the rest still work', () =
   assert.strictEqual(R.maskSpec({ mask: 'mask.mkv', maskModel: 'fast' }).model, 'fast');
   assert.strictEqual(R.maskSpec({ mask: 'mask.mkv', maskModel: 'BEST' }).model, 'best');
   assert.strictEqual(R.maskSpec({ mask: 'mask.mkv', maskModel: 'birefnet' }).model, 'birefnet-portrait');
+  assert.strictEqual(R.maskSpec({ mask: 'mask.mkv', maskModel: 'Video' }).model, 'video');
   assert.strictEqual(R.maskSpec({ mask: 'mask.mkv' }).model, null, 'nothing set: kit/mask.py picks (best on the cloud GPU, fast on a CPU)');
   assert.throws(() => R.maskSpec({ mask: 'mask.mkv', maskModel: 'rvm' }), /fast, best/);
   const py = readFileSync(join(ROOT, 'kit', 'mask.py'), 'utf8');
   assert.match(py, /DEFAULT_MODEL = CLOUD\.default_quality\(CLOUD_ON\)/, 'the default is chosen by whether the job runs on the cloud GPU');
   assert.match(py, /"fast": \("birefnet-lite", 7\)/, 'fast: lite on every 7th frame');
   assert.match(py, /"best": \("birefnet-portrait", 1\)/, 'best: portrait on every frame');
+  assert.match(py, /"video": \(CLOUD\.VIDEO, 1\)/, 'video: every frame, from the cloud track');
 });
 
 // best is the default on the cloud GPU, fast on a CPU; a name always wins (2026-12-07, after "are we using the highest BiRefNet now we rent a GPU?")
