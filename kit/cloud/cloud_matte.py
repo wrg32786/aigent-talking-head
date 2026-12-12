@@ -20,6 +20,7 @@ import mask_refine as R  # noqa: E402
 JPEG_Q = 95
 VIDEO = "sam2-vitmatte"   # the "video" quality (kit/mask.py): SAM 2.1 tracking + ViTMatte, kit/cloud/modal_video_matte.py
 MAX_SEG = 720             # frames one track may hold (modal_video_matte.MAX_SEG; that file imports modal, this one may not)
+SEED_EVERY = 48           # a seed matte every this many frames of a track (modal_video_matte.SEED_EVERY): a walk-in is found
 
 
 def active():
@@ -89,10 +90,12 @@ def prefetch(src, windows, fps, key, frame_id, cache_dir, cache_name, model, siz
             nonlocal cached, run
             name = cache_name(held[kk], kk)
             hit = os.path.exists(os.path.join(cache_dir, name + ".png"))
-            if model == VIDEO:  # the cloud reads the frames from the video itself; a JPEG of each track's first frame seeds it
+            if model == VIDEO:  # the cloud reads the frames from the video itself; a JPEG every SEED_EVERY frames of a track seeds it
                 f = (kk, kp.win(kk), name, hit)
                 if breaks(vids[-1] if vids else None, f, run, frame_id):
-                    run = 0; save(kk, f"s{kk:06d}.jpg")
+                    run = 0
+                if run % SEED_EVERY == 0:
+                    save(kk, f"s{kk:06d}.jpg")
                 run += 1; vids.append(f); cached += hit
                 return
             if hit:
@@ -116,7 +119,8 @@ def prefetch(src, windows, fps, key, frame_id, cache_dir, cache_name, model, siz
         res = {"infer_s": 0.0, "frames": {}}
         task, spec, wait = "matte", {"model": model, "frames": files}, max(300, 6 * len(files))
         if model == VIDEO:  # whole tracks: a track with one frame missing is made again, so it stays one continuous track
-            segs = [{"k0": r[0][0], "k1": r[-1][0], "ids": [x[2] for x in r], "seed": f"s{r[0][0]:06d}.jpg"} for r in segments(vids, frame_id)]
+            segs = [{"k0": r[0][0], "k1": r[-1][0], "ids": [x[2] for x in r], "seeds": [[k, f"s{k:06d}.jpg"] for k in range(r[0][0], r[-1][0] + 1, SEED_EVERY)]}
+                    for r in segments(vids, frame_id)]
             files = [i for g in segs for i in g["ids"]]
             cached = len(vids) - len(files)
             task, spec, wait = "video_matte", {"model": model, "src": os.path.abspath(src), "size": [OW, OH], "segments": segs}, 900 + 2 * len(files)

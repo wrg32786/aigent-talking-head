@@ -161,12 +161,28 @@ class FastMaskTests(unittest.TestCase):
         self.assertEqual(len(jobs), 1, "the second run finds every frame in the cache")
         task, job, files = jobs[0]
         self.assertEqual(task, "video_matte")
-        self.assertEqual([(g["k0"], g["k1"], len(g["ids"]), g["seed"]) for g in job["segments"]], [(0, N - 1, N, "s000000.jpg")])
+        self.assertEqual([(g["k0"], g["k1"], len(g["ids"]), g["seeds"]) for g in job["segments"]], [(0, N - 1, N, [[0, "s000000.jpg"]])])
         self.assertEqual(files, ["job.json", "s000000.jpg"], "only the seed frame goes up as a picture; the cloud reads the video")
         self.assertEqual((job["model"], job["size"], os.path.basename(job["src"])), ("sam2-vitmatte", [W, H], "clip.mkv"))
         for k in (0, 23, 24, 47):
             t, m = truth(k), masks[k] > 127
             self.assertGreater((t & m).sum() / (t | m).sum(), 0.9, f"frame {k} follows the cloud's matte")
+
+
+class VideoSeedTests(unittest.TestCase):
+    def test_a_track_whose_first_frame_is_empty_is_seeded_where_the_person_is(self):
+        """A walk-in take: nobody in the track's first frame. The track is seeded on the first seed matte with a person
+        (kit/cloud/modal_video_matte.py tracks back from there), not left empty from an empty seed."""
+        import cv2
+        src = (KIT / "cloud" / "modal_video_matte.py").read_text(encoding="utf-8")
+        ns = {}
+        exec(src[src.index("def pick_seed("):src.index("@app.function")], ns)
+        png = lambda m: cv2.imencode(".png", (m * 65535).astype(np.uint16))[1].tobytes()
+        empty, person = np.zeros((H, W)), truth(30).astype(float)
+        k, mask = ns["pick_seed"]([[100, png(empty)], [148, png(person)], [196, png(person)]], 100)
+        self.assertEqual(k, 48)
+        self.assertTrue((mask == truth(30)).all())
+        self.assertIsNone(ns["pick_seed"]([[0, png(empty)], [48, png(empty)]], 0), "nobody in any seed: no seed")
 
 
 if __name__ == "__main__":

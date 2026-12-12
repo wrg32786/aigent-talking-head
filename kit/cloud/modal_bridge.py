@@ -122,18 +122,19 @@ def video_fn(name):
 
 def run_video_matte(job, job_dir):
     """The video quality (kit/cloud/cloud_matte.py prefetch): the source video goes to the video Volume once (named by
-    its hash), each track's first frame is matted with BiRefNet portrait (the matte function), and SAM 2.1 + ViTMatte
-    follow the person from that matte through the track, one track per GPU container. out/<id>.png for every frame."""
+    its hash), every SEED_EVERY-th frame of each track is matted with BiRefNet portrait (the matte function), and SAM 2.1
+    + ViTMatte follow the person from the first of those with a person in it, one track per GPU container. out/<id>.png
+    for every frame."""
     import modal_video_matte as V
     segs = job["segments"]
     f = video_fn("track_and_matte")
     t = time.time()
     name = V.put_video(job["src"])
     note(f"video: the source is in the Volume as {name} ({time.time() - t:.0f} s)")
-    note(f"video: {len(segs)} tracks; matting their first frames")
-    seeds = run_matte({"model": "birefnet-portrait", "frames": [{"id": str(i), "file": g["seed"]} for i, g in enumerate(segs)]}, job_dir)["frames"]
+    note(f"video: {len(segs)} tracks; matting their seed frames")
+    seeds = run_matte({"model": "birefnet-portrait", "frames": [{"id": f"{i}-{k}", "file": fn} for i, g in enumerate(segs) for k, fn in g["seeds"]]}, job_dir)["frames"]
     out_dir = os.path.join(job_dir, "out"); os.makedirs(out_dir, exist_ok=True)
-    args = [(name, {"k0": g["k0"], "k1": g["k1"], "seed": read(job_dir, seeds[str(i)])}, {"size": job["size"]}) for i, g in enumerate(segs)]
+    args = [(name, {"k0": g["k0"], "k1": g["k1"], "seeds": [[k, read(job_dir, seeds[f"{i}-{k}"])] for k, _ in g["seeds"]]}, {"size": job["size"]}) for i, g in enumerate(segs)]
     done, gpu_s, t = {}, 0.0, time.time()
     for i, r in enumerate(f.starmap(args)):   # in order: answer i is track i
         for fid, png in zip(segs[i]["ids"], r["alphas"]):
@@ -141,7 +142,11 @@ def run_video_matte(job, job_dir):
             with open(p, "wb") as fh:
                 fh.write(png)
             done[fid] = p
-        gpu_s += r["t"]["total"]
+        gpu_s += r["t"].get("total", 0)
+        if r["note"]:
+            note(f"video: WARNING track {i + 1}: {r['note']}"); continue
+        if r["seed_k"] != segs[i]["k0"]:
+            note(f"video: track {i + 1} has nobody in its first frame; seeded on frame {r['seed_k']}, tracked back to {segs[i]['k0']}")
         note(f"video: track {i + 1}/{len(segs)}, {len(r['alphas'])} frames on {r['gpu']} in {r['t']['total']} s (SAM {r['t']['sam_track']} s, ViTMatte {r['t']['vitmatte']} s, models {r['t']['models']} s), {time.time() - t:.0f} s since the call")
     return {"frames": done, "infer_s": round(gpu_s, 2), "calls": len(segs), "call_s": round(time.time() - t, 2)}
 
