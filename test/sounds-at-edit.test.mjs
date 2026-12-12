@@ -34,3 +34,14 @@ test('a sound with at and no say is saved, beside one pinned to its word', () =>
   assert.deepStrictEqual(WE.read(dir).sounds.map(x => [x.id, x.at ?? x.say]), [['40-cinematic-woosh', 2.6], ['33-ui-mouse-click', 'nine dollars']]);
   assert.throws(() => LT.placeOnWords(s, { sounds: [{ id: '33-ui-mouse-click', say: 'twelve dollars' }] }), /is not said in this cut/, 'a word that is not said is still refused');
 });
+
+// Titus, gate on PR 218 (row 46ab6216): an at past the reel's end was saved and written as a sound hit that never plays. The reel here is
+// 3 s of voice and the 0.3 s tail; an end card on "a month" (ends 2.5 s) runs it to 2.5 + 0.04 + 2.3 = 4.84 s.
+test('a sound at past the reel\'s end is refused; on the end card it is saved', () => {
+  const s = { ...C.defaultState(), job: JOB };
+  assert.throws(() => LT.placeOnWords(s, { sounds: [{ id: '40-cinematic-woosh', at: 3.5 }] }, { replace: true }), /past the reel's end \(3\.3 s\)/);
+  LT.placeOnWords(s, { sounds: [{ id: '40-cinematic-woosh', at: 3.3 }] }, { replace: true });
+  LT.placeOnWords(s, { graphics: [{ say: 'a month', graphic: 'end-card' }], sounds: [{ id: '33-ui-mouse-click', at: 4.5 }] }, { replace: true });
+  assert.deepStrictEqual(WE.read(dir).sounds.map(x => x.at), [4.5]);
+  assert.throws(() => LT.placeOnWords(s, { sounds: [{ id: '33-ui-mouse-click', at: 4.9 }] }), /past the reel's end \(4\.84 s\)/);
+});
