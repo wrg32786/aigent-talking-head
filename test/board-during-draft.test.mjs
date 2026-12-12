@@ -1,4 +1,4 @@
-// The last finished storyboard stays on screen while a new draft runs (kit/studio/server.mjs keepShown), and a hand change made on
+// The last finished storyboard stays on screen while a new draft runs (kit/studio/board-hands.mjs keptBoard), and a hand change made on
 // it then lands on the new board: it is tied to the words said under it and follows them onto the new cut (kit/card-pins.cjs).
 // A stand-in engine (tests/fixtures/fake-reel.mjs) drafts; FAKE_REEL_CTL holds the second draft open and re-cuts it.
 // Run: node --test test/board-during-draft.test.mjs
@@ -56,19 +56,33 @@ test('the board stays up while a draft runs (and after one fails or is cancelled
     const caps = R.readCaptions(join(JD, 'build', 'captions.js'));
     assert.ok(caps.flips.some(f => f.mode === R.TITLE_MODE && f.text === 'Every sale' && Math.abs(f.start - (ws - 1)) < 0.05), 'drawn in the new draft');
     assert.ok(!existsSync(join(JD, 'card-pins.json')) || JSON.parse(readFileSync(join(JD, 'card-pins.json'), 'utf8')).lost === undefined, 'nothing lost');
-    // a failed draft and a cancelled one leave the last board up (drafted stays empty), not build/ as the draft left it
+    // a failed draft leaves the last board up (drafted stays empty), not build/ as the draft left it: this one wrote its cut (2 s earlier) before failing
     const kept2 = after.cards.map(c => [c.start, c.end, c.said]), cardsOf = b => b.cards.map(c => [c.start, c.end, c.said]);
-    writeFileSync(CTL, JSON.stringify({ fail: true }));
+    writeFileSync(CTL, JSON.stringify({ fail: 'after-cut', segs: [{ in: 2, out: 4 }, { in: 4, out: 8 }, { in: 8, out: 12 }] }));
     await draft(); await until(() => taskIs('failed'), 'the failed draft');
     let b = await board(); assert.equal(b.ready, true, 'after a failed draft'); assert.equal(b.kept.drafting, false); assert.deepEqual(cardsOf(b), kept2);
+    // a hand change on it after the failure, then a retry: the good board stays up during the retry and the change lands on the retry's board
+    const [ts, te] = [SAID.find(w => w[2] === 'three')[0] - 1, SAID.find(w => w[2] === 'months')[1] - 1]; // said 1 s earlier on the kept cut
+    assert.equal((await req('/api/storyboard/pin', { action: 'set', kind: 'title', start: ts, end: te, text: 'Three months' }, { 'x-studio-page': '1' })).status, 200);
+    rmSync(GO, { force: true }); writeFileSync(CTL, JSON.stringify({ wait: GO, segs: [{ in: 0.5, out: 4 }, { in: 4, out: 8 }, { in: 8, out: 12 }] }));
+    await draft(); await until(() => taskIs('running'), 'the retry running'); await wait(400);
+    b = await board(); assert.equal(b.kept && b.kept.drafting, true, 'the kept board during the retry'); assert.deepEqual(cardsOf(b), kept2, 'the good board, not the failed draft');
+    assert.ok(b.cards.some(c => c.pin.overrides.titles.some(t => t.text === 'Three months' && Math.abs(t.start - ts) < 0.05)), 'the change made after the failure is on it where it was set');
+    writeFileSync(GO, 'go'); await until(() => taskIs('done'), 'the retry');
+    b = await board(); assert.ok(!b.kept, 'the retry board replaced it');
+    const tm = b.cards.flatMap(c => c.pin.overrides.titles).find(x => x.text === 'Three months');
+    assert.ok(tm && Math.abs(tm.start - (ts + 0.5)) < 0.05, 'on the retry board, moved with its words: ' + JSON.stringify(tm));
+    assert.ok(R.readCaptions(join(JD, 'build', 'captions.js')).flips.some(f => f.mode === R.TITLE_MODE && f.text === 'Three months' && Math.abs(f.start - (ts + 0.5)) < 0.05), 'drawn in the retry');
+    // a cancelled draft leaves the last board up too
+    const kept3 = cardsOf(b);
     rmSync(GO, { force: true }); writeFileSync(CTL, JSON.stringify({ wait: GO }));
     await draft(); await until(() => taskIs('running'), 'the draft to cancel'); await wait(300);
     assert.equal((await req('/api/task/cancel', {})).status, 200); await until(() => ['cancelled', 'failed'].includes((C.load().task || {}).status), 'the cancel');
-    b = await board(); assert.equal(b.ready, true, 'after a cancelled draft'); assert.deepEqual(cardsOf(b), kept2);
+    b = await board(); assert.equal(b.ready, true, 'after a cancelled draft'); assert.deepEqual(cardsOf(b), kept3);
     // another video: the kept board and its copy go
     assert.ok(existsSync(join(JD, 'board-shown')), 'the stills copy is there while it is kept');
     { const st = C.load(); st.job = job + '-other'; C.save(st); }
     b = await board(); assert.ok(!b.kept, 'not shown for another video'); assert.ok(!existsSync(join(JD, 'board-shown')), 'its copy is removed');
-    assert.match(readFileSync(join(KIT, 'studio', 'server.mjs'), 'utf8'), /if \(set\) PINS\.setOverride\(jd, 'motion', e, po\); else PINS\.clearOverride\(jd, 'motion', e, po\);/, 'a motion edit on the kept board is saved against its cut too');
+    assert.match(readFileSync(join(KIT, 'studio', 'board-hands.mjs'), 'utf8'), /if \(set\) PINS\.setOverride\(jd, 'motion', e, po\); else PINS\.clearOverride\(jd, 'motion', e, po\);/, 'a motion edit on the kept board is saved against its cut too');
   } finally { srv.kill(); for (const x of [JD, join(ROOT, 'inbox', 'studio', job)]) rmSync(x, { recursive: true, force: true }); rmSync(work, { recursive: true, force: true }); }
 });
