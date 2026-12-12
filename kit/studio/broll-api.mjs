@@ -346,19 +346,20 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     return off() ? C.load() : fill(C.load(), n, clip.id, { in: idea.clip === clip.id ? idea.in : undefined, place: idea.place, offset: idea.offset != null ? idea.offset : undefined, dur: idea.dur != null ? idea.dur : undefined, by, quiet: o.quiet, why: idea.why });
   }
   function addAsk(s0, a) {
-    const st = S.load(); GEN.check(a, st);
+    const st = S.load(), q = GEN.check(a, st);
     return update(s => { const b = jobState(s), id = 'g' + randomBytes(3).toString('hex');
-      b.asks.push({ id, provider: a.provider, kind: a.kind || null, prompt: clean(a.prompt), seconds: a.seconds || null, aspect: a.aspect || null, model: a.model || null, beat: a.beat != null ? +a.beat : null, place: a.place || null, estimate: a.estimate || null, by: a.by || 'your agent', at: Date.now() });
-      if (a.by) C.applyPatch(s, { reply: `I would like to generate b-roll${a.beat != null ? ' for beat ' + a.beat : ''} with ${KEYS.byId(a.provider).name}: "${clean(a.prompt).slice(0, 90)}". Approve or decline it on the B-roll step.`, from: 'assistant', kind: 'action' });
+      b.asks.push({ id, provider: q.provider, kind: a.kind || null, prompt: clean(a.prompt), seconds: a.seconds || null, aspect: a.aspect || null, model: a.model || null, beat: a.beat != null ? +a.beat : null, place: a.place || null, image: a.image || null, estimate: a.estimate || null, by: a.by || 'your agent', at: Date.now() });
+      if (a.by) C.applyPatch(s, { reply: `I would like to generate b-roll${a.beat != null ? ' for beat ' + a.beat : ''} with ${GEN.nameOf(q.provider)}: "${clean(a.prompt).slice(0, 90)}". Approve or decline it on the B-roll step.`, from: 'assistant', kind: 'action' });
       return id; });
   }
   function startGen(job, r, est) {
-    const id = r.id || 'g' + randomBytes(3).toString('hex');
+    const id = r.id || 'g' + randomBytes(3).toString('hex'), pic = r.image ? BR.get(r.image) : null;
+    if (r.image && !pic) throw bad(`image: no library clip ${r.image} to animate`);
     update(s => { const b = jobState(s, job); b.asks = b.asks.filter(x => x.id !== id); b.gens.push({ id, provider: r.provider, kind: r.kind || null, prompt: clean(r.prompt), beat: r.beat ?? null, status: 'running', usd: est && est.usd != null ? est.usd : null, at: Date.now() }); });
     const set = p => update(s => { const g = jobState(s, job).gens.find(x => x.id === id); if (g) Object.assign(g, p); });
-    GEN.run({ ...r, id }, S.load(), { onStatus: st => set({ phase: st }) }).then(out => {
-      const c = BR.add(out.file, { move: true, name: `${out.provider}-${id}.mp4`, title: `Generated: ${out.prompt.slice(0, 50)}`, source: 'generate', provider: KEYS.byId(out.provider).name, model: out.model, prompt: out.prompt,
-        license: { name: `Generated with ${KEYS.byId(out.provider).name} (${out.model}); see the provider's terms for use`, url: null }, tags: ['generated', ...BR.words(out.prompt)] });
+    GEN.run({ ...r, id, imageFile: pic ? BR.pathOf(pic) : undefined }, S.load(), { onStatus: st => set({ phase: st }) }).then(out => {
+      const c = BR.add(out.file, { move: true, name: `${out.provider}-${id}.mp4`, title: `Generated: ${out.prompt.slice(0, 50)}`, source: 'generate', provider: GEN.nameOf(out.provider), model: out.model, prompt: out.prompt,
+        license: out.licence ? { name: out.licence, url: out.licenceUrl || null } : { name: `Generated with ${GEN.nameOf(out.provider)} (${out.model}); see the provider's terms for use`, url: null }, tags: ['generated', ...BR.words(out.prompt)] });
       set({ status: 'done', clip: c.id, phase: null });
       const s = C.load(); if (r.beat != null && s.job === job) { try { fill(s, r.beat, c.id, { place: r.place, by: 'you' }); } catch {} }
     }).catch(e => set({ status: 'failed', error: KEYS.scrub(e.message, KEYS.get(r.provider)), phase: null }));
@@ -588,8 +589,8 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       if (!st.broll.generate) throw bad('Generating is off. Turn on "Allow generating" in More, Connectors.', 403);
       if (b.confirm !== true) throw bad('confirm: true, after showing the estimate to the user', 400);
       if (req.headers['x-studio-page'] !== '1') throw bad('Only the page can approve a generate (the agent can ask with fill_slot)', 403);
-      GEN.check(b, st);
-      const id = startGen(s.job, { ...b, id: b.ask || undefined }, b.estimate || null); return json(res, 202, { id, broll: view(C.load()) });
+      const q = GEN.check(b, st);
+      const id = startGen(s.job, { ...b, provider: q.provider, id: b.ask || undefined }, b.estimate || null); return json(res, 202, { id, broll: view(C.load()) });
     }
     if (p === '/api/broll/ask' && M === 'POST') { const b = await readBody(req);
       if (b.action === 'decline') { const v = update(st => { const j = jobState(st); j.asks = j.asks.filter(x => x.id !== b.id); }); return json(res, 200, { broll: view(v) }); }
