@@ -233,7 +233,9 @@ try {
     await fr.waitForSelector('#keys .key-row[data-id="pixabay"]');
     assert.equal(await fr.$('#stepper'), null, 'no classic layout');
     assert.ok(!/MCP server/.test(await fr.textContent('#keys')), 'a developer word in the Higgsfield entry');
-    // an entry note lines up with the entry name, 44 px in, above 480 px wide (studio.css .key-row .fine sets margin 0)
+    // an entry note lines up with the entry name, 44 px in, above 480 px wide (studio.css .key-row .fine sets margin 0). A fresh page has a
+    // note only for a key from the environment or after a Test, so Test the Pexels key saved above (the runner has no keys in its environment)
+    await fr.click('#key-test-pexels'); await fr.waitForSelector('#key-res-pexels');
     const notes = await fr.$$eval('#keys .key-row.conn > p', ps => ps.map(p => getComputedStyle(p).marginInlineStart));
     assert.ok(notes.length && notes.every(m => m === '44px'), 'entry notes at ' + notes.join(', '));
     await Promise.all([pg.waitForURL(u => new URL(u).pathname === '/'), fr.click('#keys .sheet-f button:has-text("Close")')]);
