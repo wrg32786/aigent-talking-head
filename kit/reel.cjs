@@ -1260,6 +1260,9 @@ if ((cut.titles || splitIns().length) && cut.mask) {
       // the head stays under the panel (kit/split.cjs) instead
       if (splits.length + heads.length === behind.length) { try { sh(fxPy, maskArgs, build); } catch (e) { if (splits.length) process.env.SPLIT_NO_MASK = '1'; console.warn('note: the person mask did not run, so this render your head stays under the split panel and under a title that lies on it'); } }
       else sh(fxPy, maskArgs, build);
+      // cut.json "maskNear" (true, or the margin such as 0.08): things nearer than you (a mic, a product held out) cover the titles
+      // too, from depth on the cloud GPU (kit/near.py); before the cover check below, so it measures what the viewer will see
+      if (cut.maskNear) { try { sh(fxPy, [path.join(KIT, 'near.py'), 'base.mp4', spec.file || 'mask.mkv', '--ids', 'frame-ids.json', ...(win ? ['--windows', win] : []), ...(typeof cut.maskNear === 'number' ? ['--margin', String(cut.maskNear)] : [])], build); } catch (e) { console.warn(`note: things nearer than you were not added to the mask (${String(e.message || e).split('\n')[0]}); the titles stay behind you only`); } }
       // a title behind the head stays readable: measure from the mask how much of its letters the head covers
       // (kit/cover.py); over cut.json "behindMax" (default 0.55, kit/head-front.cjs MOST) or behind the face from the eyes down it moves in front, a face title to the slot above
       // the head, and the overlay is drawn again
