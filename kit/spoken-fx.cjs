@@ -10,7 +10,7 @@
 // When the effects pass (kit/fx.cjs) already made reel-fx-vN.mp4 for that reel, the spoken effects go on top of it.
 'use strict';
 const fs = require('fs'), path = require('path');
-const SP = require('./spoken.cjs'), R = require('./rules.cjs'), LK = require('./look.cjs'), WE = require('./word-edits.cjs');
+const SP = require('./spoken.cjs'), R = require('./rules.cjs'), LK = require('./look.cjs'), WE = require('./word-edits.cjs'), BP = require('./broll-places.cjs');
 
 const KIT = __dirname, ROOT = path.dirname(KIT);
 const PY = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'); // as kit/fx.cjs
@@ -100,6 +100,8 @@ function read(jobDir) {
 const flashesOf = seq => Math.ceil(seq.slice(1).filter((x, i) => x !== seq[i]).length / 2);
 const FLICK_SEQ = { gone: ['person', 'gone', 'negative', 'gone', 'negative', 'person'], negative: ['person', 'negative', 'person', 'negative', 'person', 'person'] };
 const BACKDROP_SEQ = ['shown', 'gone', 'negative', 'gone', 'negative', 'shown'];   // effects/fx_runner.py backdrop_letters, then its fade or colour
+// a B-roll insert placed "flicker" (kit/broll-places.cjs flickerOn): the picture under it, then clip and under in turn for FLICKER frames, then it holds
+const BROLL_SEQ = ['under', ...Array.from({ length: BP.FLICKER }, (_, f) => f % 2 ? 'under' : 'clip'), 'clip'];
 const TITLE_SEQ = ['shown', ...Array.from({ length: Math.max(...R.TITLE_BLINKS) - Math.min(...R.TITLE_BLINKS) + 2 }, (_, k) => R.TITLE_BLINKS.includes(Math.min(...R.TITLE_BLINKS) + k) ? 'hidden' : 'shown')];
 const FLASH_FX = { 'presenter-flicker': e => flashesOf(FLICK_SEQ[e.mode || 'gone']), 'comic-hit': () => 1 }, FLASH_CUTS = ['flash', 'dip-white', 'dip', 'dip-black', 'film-burn', 'checkerboard'], FLASH_SCENE = /flash|strobe/i;
 // every flash of the job with this plan: [{ at, n, what }], from the plan and the draft (build/cut.json, build/captions.js, as kit/look.cjs reads them)
@@ -109,6 +111,7 @@ function flashes(jobDir, plan) {
     const { look, cut, caps } = LK.open(build);
     R.timeline(cut).segs.forEach((x, i) => { const c = (look.shots[i] || {}).transition; if (i && FLASH_CUTS.includes(c)) out.push({ at: r2(x.start), n: 1, what: `a ${c} cut at ${r2(x.start)}s` }); });
     (cut.inserts || []).forEach((x, i) => { if (!x || x.skip) return; const l = look.inserts[i] || {};
+      if (x.place === 'flicker') out.push({ at: r2(+x.at), n: flashesOf(BROLL_SEQ), what: `a flickering B-roll at ${r2(+x.at)}s` });
       for (const [c, at] of [[l.cutIn, +x.at], [l.cutOut, +x.at + +x.dur]]) if (c && FLASH_CUTS.includes(c.transition)) out.push({ at: r2(at), n: 1, what: `a ${c.transition} on B-roll at ${r2(at)}s` }); });
     for (const f of caps.flips || []) if (f.mode === 39 && FLASH_SCENE.test(f.scene || '')) out.push({ at: r2(f.start), n: 1, what: `the ${f.scene} scene at ${r2(f.start)}s` });
     // a backdrop word set to flicker: up to five opposing changes (gone, negative, gone, negative, back, with its fade out or its colour in the
@@ -304,7 +307,7 @@ function sourceFor(job, v) {
 // after a spoken pass: made.json holds the time of the reel-fx-vN.mp4 it made, so sourceFor knows that file is its own
 function markMade(work, v, out) { let m = {}; try { m = JSON.parse(fs.readFileSync(path.join(work, 'made.json'), 'utf8')); } catch {} fs.writeFileSync(path.join(work, 'made.json'), JSON.stringify({ ...m, [v]: fs.statSync(out).mtimeMs })); }
 
-module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords, flashes, flashesOf, FLICK_SEQ, tooManyFlashes, sourceFor, markMade };
+module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords, flashes, flashesOf, FLICK_SEQ, BROLL_SEQ, tooManyFlashes, sourceFor, markMade };
 
 if (require.main === module) {
   const { execFileSync } = require('child_process');

@@ -187,3 +187,22 @@ nodeTest('one flash count: ceil(opposing changes / 2), from the frames effects.p
   const n = mode => FX.flashes(mkdtempSync(join(tmpdir(), 'flash-count-')), { effects: [{ id: 'presenter-flicker', start: 2, end: 2.2, ...(mode ? { mode } : {}) }] })[0].n;
   assert.deepEqual([n(), n('negative')], [3, 2]);
 });
+
+// a B-roll insert placed "flicker" (kit/broll-places.cjs) strobes in: clip, the picture under it, clip, under, clip, then holds. Five
+// opposing changes, three flashes, in the same one-second sum (Titus, PR 231 review: it was never counted). The states are read from the
+// enable kit/assemble.cjs draws it with (BP.flickerOn), frame by frame, so the count follows the drawing
+nodeTest('a flickering B-roll counts three flashes, read from the enable that draws it', t => {
+  const BP = createRequire(import.meta.url)('../kit/broll-places.cjs');
+  // the enable as ffmpeg reads it, evaluated with ffmpeg's between, lt, mod and floor, a frame before the clip to two after its strobe
+  const expr = BP.flickerOn(2, "'between(t,2,3)'").slice(1, -1), at = Function('between', 'lt', 'mod', 'floor', 't', 'return ' + expr);
+  const drawn = [-1, 0, 1, 2, 3, 4, 5, 6].map(f => at((x, a, b) => +(x >= a && x <= b), (a, b) => +(a < b), (a, b) => ((a % b) + b) % b, Math.floor, 2 + f / 24) ? 'clip' : 'under');
+  assert.deepEqual(FX.BROLL_SEQ, drawn.slice(0, FX.BROLL_SEQ.length), 'the counted states are the drawn frames: ' + drawn.join(' '));
+  assert.equal(FX.flashesOf(FX.BROLL_SEQ), 3);
+  const job = mkdtempSync(join(tmpdir(), 'broll-flicker-')); t.after(() => rmSync(job, { recursive: true, force: true }));
+  const build = join(job, 'build'); mkdirSync(build, { recursive: true });
+  writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 9 }], inserts: [{ file: 'b.mp4', at: 2.4, dur: 1, place: 'flicker' }] }));
+  writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [] }) + ';\n');
+  const neg = start => ({ effects: [{ id: 'presenter-flicker', start, end: start + 0.2, mode: 'negative' }] });
+  assert.deepEqual(FX.flashes(job, neg(6)).map(x => [x.at, x.n]), [[2.4, 3], [6, 2]], 'the B-roll flicker at its start, three');
+  assert.throws(() => FX.write(job, neg(2)), /5 flashes within one second \(presenter-flicker at 2s \(2\), a flickering B-roll at 2\.4s \(3\)\)/);
+});
