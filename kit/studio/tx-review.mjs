@@ -17,6 +17,11 @@ export const sig = words => createHash('sha1').update(JSON.stringify((words || [
 export const fileOf = txFile => String(txFile).replace(/\.tx\.json$/, '') + '.tx.review.json';
 const r2 = x => +(+x).toFixed(2);
 const textOf = words => (words || []).map(w => w[2]).join(' ').replace(/\s+/g, ' ').trim();
+// a fix that moves only times (the same words in the same order) keeps the person's sign-off: they approved the words.
+// Any other word, one more or less, or another order is pending again
+const sameWords = (a, b) => JSON.stringify((a || []).map(w => String(w[2]))) === JSON.stringify((b || []).map(w => String(w[2])));
+const signOff = (prev, words) => prev && prev.status === 'approved' && sameWords(prev.words, words)
+  ? { status: 'approved', approvedBy: prev.approvedBy || null, approvedAt: prev.approvedAt || null, approvedMessage: prev.approvedMessage ?? null } : { status: 'pending' };
 
 export function read(txFile) { try { return JSON.parse(readFileSync(fileOf(txFile), 'utf8')); } catch { return null; } }
 function save(txFile, r) { const f = fileOf(txFile), t = f + '.tmp'; writeFileSync(t, JSON.stringify(r, null, 1)); renameSync(t, f); return r; }
@@ -28,7 +33,7 @@ export function overlay(t, txFile) {
   if (!t) return t;
   const r = current(t, txFile);
   if (!r) return { ...t, review: { status: 'pending', edited: false, approved: false } };
-  return { ...t, words: r.words, whisperWords: t.words, review: { status: r.status, edited: (r.changes || []).length > 0, approved: r.status === 'approved', editedBy: r.editedBy || null, approvedBy: r.approvedBy || null, approvedAt: r.approvedAt || null } };
+  return { ...t, words: r.words, whisperWords: t.words, review: { status: r.status, edited: (r.changes || []).length > 0, approved: r.status === 'approved', editedBy: r.editedBy || null, approvedBy: r.approvedBy || null, approvedAt: r.approvedAt || null, editedAt: r.editedAt || null } };
 }
 
 // what looks wrong in Whisper's read: words a second of speech, speech pieces no word sits in, words that cannot be
@@ -124,7 +129,8 @@ export function correct(t, txFile, changes, { by = 'agent', seconds = null } = {
     log.push({ start: r2(a), end: r2(b), from: textOf(old), to: neu.map(w => w[2]).join(' '), why: String(c.why).slice(0, 300), by, at, timed: Array.isArray(c.heard) && c.heard.some(Array.isArray) ? 'from the speech' : 'spread over the span' });
   }
   const bad = checkWords(words, seconds); if (bad.length) throw Object.assign(new Error(bad.slice(0, 5).join('; ')), { code: 400 });
-  return save(txFile, { version: 1, base: sig(t.words), status: 'pending', words, changes: log, editedBy: by, editedAt: at });
+  const kept = signOff(prev, words); if (kept.status === 'approved') log.slice(-sorted.length).forEach(c => { c.timesOnly = true; });
+  return save(txFile, { version: 1, base: sig(t.words), ...kept, words, changes: log, editedBy: by, editedAt: at });
 }
 // the whole word list at once (words: [[start, end, word]]), why required
 export function replace(t, txFile, words, why, { by = 'agent', seconds = null } = {}) {
@@ -132,7 +138,8 @@ export function replace(t, txFile, words, why, { by = 'agent', seconds = null } 
   if (!why || !String(why).trim()) throw Object.assign(new Error('why: what the new words are based on'), { code: 400 });
   const bad = checkWords(words, seconds); if (bad.length) throw Object.assign(new Error(bad.slice(0, 5).join('; ')), { code: 400 });
   const prev = current(t, txFile), at = Date.now(), W = words.map(w => [r2(w[0]), r2(w[1]), String(w[2]).trim()]);
-  return save(txFile, { version: 1, base: sig(t.words), status: 'pending', words: W, changes: [...((prev && prev.changes) || []), { start: r2(W[0][0]), end: r2(W[W.length - 1][1]), from: textOf(prev ? prev.words : t.words), to: textOf(W), why: String(why).slice(0, 300), by, at, whole: true }], editedBy: by, editedAt: at });
+  const kept = signOff(prev, W);
+  return save(txFile, { version: 1, base: sig(t.words), ...kept, words: W, changes: [...((prev && prev.changes) || []), { ...(kept.status === 'approved' ? { timesOnly: true } : {}), start: r2(W[0][0]), end: r2(W[W.length - 1][1]), from: textOf(prev ? prev.words : t.words), to: textOf(W), why: String(why).slice(0, 300), by, at, whole: true }], editedBy: by, editedAt: at });
 }
 // put Whisper's words back (the review is dropped, the take is pending)
 export function reset(txFile) { const f = fileOf(txFile); if (existsSync(f)) renameSync(f, f + '.dropped-' + Date.now()); }
