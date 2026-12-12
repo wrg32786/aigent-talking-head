@@ -283,7 +283,20 @@ function spokenWords(jobDir, { order, align: on = true, provider } = {}) {
   return { seconds: w.seconds, words: w.words.map(x => [x.start, x.end, x.word]), ...align(w.words, w.seconds, pcs, order), ...(note ? { note } : {}) };
 }
 
-module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords, flashes, tooManyFlashes };
+// the reel a spoken pass draws on (row a437ebdb). The effects pass's reel-fx-vN.mp4 when this render has one: kept the first time as
+// build/spoken-fx/fx-vN.mp4 (its own time), so a redraw starts from it again, never from the plain reel (that lost the effects layer, take 1
+// 12-11) nor from its own output (that would double the spoken effects). The plain reel-vN.mp4 when there is no effects pass, or an older one.
+function sourceFor(job, v) {
+  const work = path.join(job, 'build', 'spoken-fx'), plain = path.join(job, `reel-v${v}.mp4`), out = path.join(job, `reel-fx-v${v}.mp4`), kept = path.join(work, `fx-v${v}.mp4`);
+  const t = f => { try { return fs.statSync(f).mtimeMs; } catch { return -1; } };
+  let made = {}; try { made = JSON.parse(fs.readFileSync(path.join(work, 'made.json'), 'utf8')); } catch {}
+  if (t(out) > t(plain) && made[v] !== t(out)) { const st = fs.statSync(out); fs.mkdirSync(work, { recursive: true }); fs.copyFileSync(out, kept); fs.utimesSync(kept, st.atime, st.mtime); return kept; }
+  return t(kept) > t(plain) ? kept : plain;
+}
+// after a spoken pass: made.json holds the time of the reel-fx-vN.mp4 it made, so sourceFor knows that file is its own
+function markMade(work, v, out) { let m = {}; try { m = JSON.parse(fs.readFileSync(path.join(work, 'made.json'), 'utf8')); } catch {} fs.writeFileSync(path.join(work, 'made.json'), JSON.stringify({ ...m, [v]: fs.statSync(out).mtimeMs })); }
+
+module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords, flashes, tooManyFlashes, sourceFor, markMade };
 
 if (require.main === module) {
   const { execFileSync } = require('child_process');
@@ -300,21 +313,14 @@ if (require.main === module) {
   const run = path.join(KIT, 'spoken_fx', 'run.py');
   if (!fs.existsSync(PY)) die('Effects are not set up yet. Run: npm run effects:setup');
   if (!fs.existsSync(run)) die('The spoken effects renderer (kit/spoken_fx/run.py) is not in this copy of the kit.');
-  const work = path.join(job, 'build', 'spoken-fx'), out = path.join(job, `reel-fx-v${v}.mp4`), mark = path.join(work, 'made.json'), tmp = path.join(work, `out-v${v}.mp4`);
+  const work = path.join(job, 'build', 'spoken-fx'), out = path.join(job, `reel-fx-v${v}.mp4`), tmp = path.join(work, `out-v${v}.mp4`), plain = path.join(job, `reel-v${v}.mp4`);
   fs.mkdirSync(work, { recursive: true });
-  // a reel-fx-vN.mp4 this file did not make is the effects pass (kit/fx.cjs) of this render: the spoken effects go on
-  // top of it. One this file made (made.json holds its time) is made again from the plain reel, never doubled.
-  let src = path.join(job, `reel-v${v}.mp4`);
-  if (fs.existsSync(out) && fs.statSync(out).mtimeMs > fs.statSync(src).mtimeMs) {
-    let mine = {}; try { mine = JSON.parse(fs.readFileSync(mark, 'utf8')); } catch {}
-    if (mine[v] !== fs.statSync(out).mtimeMs) src = out;
-  }
+  const src = sourceFor(job, v); // the effects pass's reel (kept for every redraw), else the plain reel
   try { execFileSync(PY, [run, '--in', src, '--plan', fileOf(job), '--out', tmp, '--work', work], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } }); }
   catch (e) { die(`The spoken effects render failed (${e.status == null ? e.message : 'exit ' + e.status}). The reel without them is jobs/${name}/reel-v${v}.mp4.`); }
   if (!fs.existsSync(tmp) || !fs.statSync(tmp).size) die('The spoken effects render wrote no video.');
   fs.renameSync(tmp, out); // only a finished file gets the name the outputs list shows
-  if (src !== out) try { fs.copyFileSync(require('./sound-rule.cjs').fileOf(src), require('./sound-rule.cjs').fileOf(out)); } catch { /* a reel from before the record */ } // its sound is the reel's: so is the record of its mix (sounds.json)
-  let mine = {}; try { mine = JSON.parse(fs.readFileSync(mark, 'utf8')); } catch {}
-  fs.writeFileSync(mark, JSON.stringify({ ...mine, [v]: fs.statSync(out).mtimeMs }));
-  console.log(`Reel with spoken effects: jobs/${name}/reel-fx-v${v}.mp4 (${plan.effects.length} effect${plan.effects.length === 1 ? '' : 's'}${src === out ? ', on top of the effects pass' : ''})`);
+  if (src === plain) try { fs.copyFileSync(require('./sound-rule.cjs').fileOf(src), require('./sound-rule.cjs').fileOf(out)); } catch { /* a reel from before the record */ } // its sound is the reel's: so is the record of its mix (sounds.json)
+  markMade(work, v, out);
+  console.log(`Reel with spoken effects: jobs/${name}/reel-fx-v${v}.mp4 (${plan.effects.length} effect${plan.effects.length === 1 ? '' : 's'}${src !== plain ? ', on top of the effects pass' : ''})`);
 }
