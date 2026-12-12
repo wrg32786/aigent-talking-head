@@ -139,7 +139,7 @@ function write(jobDir, x) {
 const isEnd = e => { const sc = !GFX.find(x => x.id === e.graphic) && SCN.get(e.graphic); return !!(sc && sc.endCard); };
 function endCardEdit(edits, words) { const ends = (edits.graphics || []).filter(e => isEnd(e) && find(words, e.say, e.nth || 1)); return ends.find(e => !SCN.get(e.graphic).draw) || ends[0] || null; }
 function find(words, say, nth = 1) {
-  const want = norm(say), toks = words.flatMap((w, i) => norm(w.word).map(t => [t, i])); let seen = 0;
+  const want = norm(say), toks = words.flatMap((w, i) => norm(w.word).map(t => [t, i])); let seen = 0; if (!want.length) return null; // no words (a sound placed by its at alone) are said nowhere
   for (let a = 0; a + want.length <= toks.length; a++) if (want.every((t, k) => toks[a + k][0] === t) && ++seen === nth) {
     const i = toks[a][1], j = toks[a + want.length - 1][1]; return { i, n: j - i + 1, start: words[i].start, end: words[j].end };
   }

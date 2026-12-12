@@ -44,8 +44,8 @@ export function placeOnWords(s, edits, { replace = false, early = false, theySai
   for (const t of v.edits.titles) if (t.asked != null) C.personSaid(s, t.asked, 0, 'this title'); // a title outside the plan is theirs to ask for (kit/planned-titles.cjs)
   if (cut) {
     const words = SP.timeline(JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')).segs, build);
-    for (const e of WE.KINDS.flatMap(k => v.edits[k])) { const w = WE.find(words, e.say, e.nth || 1); if (!w) throw new Error(`"${e.say}"${e.nth > 1 ? ` (time ${e.nth})` : ''} is not said in this cut. Read get_spoken_words.`); PINS.guardRange(dir, w.start, w.end, 'titles and cuts'); }
-    if (replace && old) for (const e of WE.KINDS.flatMap(k => old[k])) { const w = WE.find(words, e.say, e.nth || 1); if (w) PINS.guardRange(dir, w.start, w.end, 'titles and cuts (the saved ones there would be dropped)'); }
+    for (const e of WE.KINDS.flatMap(k => v.edits[k])) { const w = WE.find(words, e.say, e.nth || 1) || (e.at != null && { start: +e.at, end: +e.at }); if (!w) throw new Error(`"${e.say}"${e.nth > 1 ? ` (time ${e.nth})` : ''} is not said in this cut. Read get_spoken_words.`); PINS.guardRange(dir, w.start, w.end, 'titles and cuts'); }
+    if (replace && old) for (const e of WE.KINDS.flatMap(k => old[k])) { const w = WE.find(words, e.say, e.nth || 1) || (e.at != null && { start: +e.at, end: +e.at }); if (w) PINS.guardRange(dir, w.start, w.end, 'titles and cuts (the saved ones there would be dropped)'); }
   }
   const next = replace ? v.edits : WE.merge(old, v.edits); if (gated()) KEPT.guard(s, old, next, theySaid); // what they picked is not taken out behind their back
   if (gated() && cut) GA.guardMood(next, ...GA.cutWords(build)); // a darker picture is the grade (set_grade), never a mood effect over the whole video (lap5f)
