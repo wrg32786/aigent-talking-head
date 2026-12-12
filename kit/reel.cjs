@@ -1018,6 +1018,8 @@ if (!flag('rebuild')) {
 }
 
 // card edits saved after the draft reach the render too (taking one back needs a new draft); choices.json says what is there now
+// cut.json "speed" (kit/retime.cjs): retime what changed; stop before any render when captions.js was drafted with other speeds
+if (flag('rebuild')) { const RT = require('./retime.cjs'), cf = path.join(build, 'cut.json'), c = JSON.parse(fs.readFileSync(cf, 'utf8')), was = JSON.stringify(c), capF = path.join(build, 'captions.js'); RT.apply(c, build, PY).forEach(x => console.log(x)); if (JSON.stringify(c) !== was) fs.writeFileSync(cf, JSON.stringify(c, null, 1)); const why = RT.drift(c, fs.existsSync(capF) ? R.readCaptions(capF) : {}); if (why) die(why); }
 if (flag('rebuild')) { try { const l = CE.applyToBuild(build).concat(PINS.applyToBuild(build)); l.forEach(x => console.log(x)); if (l.length) fs.writeFileSync(path.join(job, 'choices.json'), JSON.stringify(CH.explain(build), null, 1) + '\n'); } catch (e) { die(e.message); } }
 // --no-open-glitch: no glitch hit or overlay glitch on the very first frames (a reel that opens on its own intro title,
 // such as one with spoken effects): the hit at 0.02 s flashes RGB lines over frame 0. Seams later in the reel keep theirs.

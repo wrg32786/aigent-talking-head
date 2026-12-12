@@ -334,10 +334,7 @@ def main():
         elif task == "ping":
             fn("matte"); out = {}
         else:
-            out = {"matte": run_matte, "video_matte": run_video_matte, "retime": run_retime, "whisper": run_whisper, "shards": run_shards, "render": run_render}[task](job, job_dir)
-
-
-            out = {"matte": run_matte, "video_matte": run_video_matte, "depth": run_depth, "whisper": run_whisper, "shards": run_shards, "render": run_render}[task](job, job_dir)
+            out = {"matte": run_matte, "video_matte": run_video_matte, "depth": run_depth, "retime": run_retime, "whisper": run_whisper, "shards": run_shards, "render": run_render}[task](job, job_dir)
         out["ok"] = True
     except Exception as e:  # the caller falls back to this machine; say why without any secret
         out = {"ok": False, "error": f"{type(e).__name__}: {str(e)[-1500:]}"}

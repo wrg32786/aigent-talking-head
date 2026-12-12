@@ -4,7 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +26,9 @@ test('the plan: frames at the new speed, the sound kept only where atempo keeps 
   assert.ok(!/huggingface|hf_hub|snapshot_download/i.test(app), 'never a re-upload');
   assert.ok(!/min_containers/.test(app) && /scaledown_window=15/.test(app), 'nothing kept warm');
   assert.match(readFileSync(join(KIT, 'cloud', 'modal_bridge.py'), 'utf8'), /own_fn\("modal_rife", "retime"\)/, 'through the bridge, behind its test guard');
+  const disp = readFileSync(join(KIT, 'cloud', 'modal_bridge.py'), 'utf8').match(/\[task\]\(job, job_dir\)/g) || [];
+  assert.equal(disp.length, 1, 'one dispatch (a merge once left two, and the second ran the task again without retime)');
+  assert.match(readFileSync(join(KIT, 'cloud', 'modal_bridge.py'), 'utf8'), /"depth": run_depth, "retime": run_retime/);
 });
 
 test('slowed, sped up or past atempo: exact length, sound as long as the picture and on its beat', { skip: !(hasPy && hasFfmpeg) && 'needs Python and ffmpeg' }, () => {
@@ -55,4 +59,37 @@ print(json.dumps({"streams": json.loads(info)["streams"], "flashes": fl, "beeps"
       assert.ok(worst <= 1 / 24, `a beep is ${(worst * 1000).toFixed(0)} ms from its flash`);
     }
   }
+});
+
+test('a --rebuild stops when a speed differs from the one the captions were drafted with; the same speed or none passes', () => {
+  const RT = createRequire(import.meta.url)('../kit/retime.cjs');
+  const cut = speed => ({ segs: [{ file: 'a.mp4', in: 0, out: 2 }, { file: 'b.mp4', in: 1, out: 3, ...(speed ? { speed } : {}) }] });
+  const caps = speed => ({ speedMap: RT.speedMap(cut(speed)) });
+  assert.match(RT.drift(cut(0.5), caps(null)), /^segment 1: .*Redraft the captions.*autocaption\.mjs --out captions\.js --force/, 'a new speed stops');
+  assert.match(RT.drift(cut(0.5), caps(0.4)), /^segment 1:/, 'a changed speed stops');
+  assert.match(RT.drift(cut(null), caps(0.5)), /^segment 1:/, 'a speed taken off stops');
+  assert.equal(RT.drift(cut(0.5), caps(0.5)), null, 'the same speed passes');
+  assert.equal(RT.drift(cut(null), caps(null)), null, 'no speed passes');
+  assert.equal(RT.drift(cut(null), {}), null, 'captions from before the stamp, with no speed, pass');
+  const done = { segs: [{ file: 'retimed/x.mp4', in: 0, out: 4, speed: 0.5, retimed: { file: 'b.mp4', in: 1, out: 3, speed: 0.5 } }] };
+  assert.deepEqual(RT.speedMap(done), [[0, 0.5, 'b.mp4', 1, 3]], 'a retimed segment maps to its original');
+  assert.match(readFileSync(join(KIT, 'autocaption.mjs'), 'utf8'), /caps\.speedMap = RT\.speedMap\(C\)/, 'the captions are stamped when drafted');
+  assert.match(readFileSync(join(KIT, 'reel.cjs'), 'utf8'), /if \(flag\('rebuild'\)\) \{ const RT = require\('\.\/retime\.cjs'\)[^\n]*RT\.drift\(c,[^\n]*die\(why\)/, 'the rebuild checks before it renders');
+});
+
+test('apply: the piece becomes its own clip, the segment points at it, its words follow at the new speed, and a changed speed starts again from the original', { skip: !(hasPy && hasFfmpeg) && 'needs Python and ffmpeg' }, () => {
+  const RT = createRequire(import.meta.url)('../kit/retime.cjs'), build = mkdtempSync(join(tmpdir(), 'retime-build-'));
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=160x284:r=24:d=4', '-f', 'lavfi', '-i', 'sine=f=440:d=4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', join(build, 'take.mp4')]);
+  writeFileSync(join(build, 'words.json'), JSON.stringify({ 'take.mp4': [[0.2, 0.6, 'before'], [1.2, 1.6, 'one'], [2.0, 2.4, 'two'], [3.5, 3.9, 'after']] }));
+  const cut = { segs: [{ file: 'take.mp4', in: 1, out: 3, speed: 0.5 }] }, env = process.env;
+  process.env = { ...env, STUDIO_CLOUD: '' };
+  try { RT.apply(cut, build, PY); } finally { process.env = env; }
+  const s = cut.segs[0], words = JSON.parse(readFileSync(join(build, 'words.json'), 'utf8'));
+  assert.match(s.file, /^retimed\/[0-9a-f]{12}\.mp4$/); assert.equal(s.in, 0); assert.ok(Math.abs(s.out - 95 / 24) < 0.001, 'out ' + s.out);
+  assert.deepEqual(s.retimed, { file: 'take.mp4', in: 1, out: 3, speed: 0.5 });
+  assert.deepEqual(words[s.file.split('/').pop()], [[0.4, 1.2, 'one'], [2, 2.8, 'two']], 'the piece\'s words, twice as slow, from its own start');
+  const first = s.file; s.speed = 2;
+  process.env = { ...env, STUDIO_CLOUD: '' };
+  try { RT.apply(cut, build, PY); } finally { process.env = env; }
+  assert.notEqual(cut.segs[0].file, first); assert.deepEqual(cut.segs[0].retimed, { file: 'take.mp4', in: 1, out: 3, speed: 2 }, 'redone from the original');
 });
