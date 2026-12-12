@@ -80,7 +80,7 @@ export function check(r, settings, env = process.env) {
   if (String(r.prompt).length > 1500) throw bad('prompt: 1500 characters at most');
   if (r.aspect && !['9:16', '16:9', '1:1'].includes(r.aspect)) throw bad('aspect: 9:16, 16:9 or 1:1');
   if (a.keyless) {
-    if (!cloudOn(env)) throw bad('Studio\'s cloud is off. Turn it on (STUDIO_CLOUD=modal, npm run cloud:setup) to generate with Wan 2.2 on your Modal.', 400, { needCloud: true });
+    if (!cloudOn(env)) throw bad('Studio\'s cloud is off, so Wan 2.2 cannot run on your Modal. Turn on Studio\'s cloud (Modal) in Studio\'s setup, or pick a provider you have a key for.', 400, { needCloud: true });
     if (r.aspect && !['9:16', '16:9'].includes(r.aspect)) throw bad('Studio cloud makes 9:16 or 16:9');
     if (r.seconds && +r.seconds !== 5) throw bad('Studio cloud makes 5 s clips');
     if (r.image != null && !/^[\w-]{1,64}$/.test(String(r.image))) throw bad('image: the id of a library clip to animate');
