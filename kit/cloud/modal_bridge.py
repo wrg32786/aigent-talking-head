@@ -1,6 +1,6 @@
 # Runs one cloud task on Modal, in a Python that has the modal package (kit/cloud/providers.py starts it). It deploys
 # kit/cloud/modal_app.py when that code changed since the last deploy, then calls the deployed functions.
-#   python kit/cloud/modal_bridge.py <ping|matte|video_matte|depth|whisper|shards|render|deploy|serve> <job folder>
+#   python kit/cloud/modal_bridge.py <ping|matte|video_matte|depth|whisper|shards|render|wan|deploy|serve> <job folder>
 # In:  <job folder>/job.json and the files it names (frames, WAVs, a repo tarball, a render's picture and chunks); the
 #      Modal token from the environment or ~/.modal.toml (cloud_env.clean_env already dropped a malformed one)
 # Out: <job folder>/result.json {"ok": true, ...} or {"ok": false, "error": ...}; matte and video_matte write out/<id>.png, render
@@ -170,6 +170,31 @@ def run_depth(job, job_dir):
     return {"frames": done, "infer_s": round(gpu_s, 2), "calls": len(segs), "call_s": round(time.time() - t, 2)}
 
 
+def run_wan(job, job_dir):
+    """A generated clip (kit/studio/gen.mjs, provider "studio"): the weights verified on a CPU (modal_wan.prepare), a picture
+    to the video Volume when there is one, then Wan2.2-TI2V-5B on a GPU (modal_wan.generate). The clip is streamed to
+    out/clip.mp4 and removed from the Volume."""
+    import modal_video_matte as V
+    t = time.time()
+    p = own_fn("modal_wan", "prepare").remote()
+    note(f"wan: weights {'already verified' if p['cached'] else 'downloaded and verified'} in {p['prepare_s']} s")
+    pic = V.put_video(job["image"]) if job.get("image") else None
+    r = own_fn("modal_wan", "generate").remote({k: job.get(k) for k in ("prompt", "negative", "seed", "steps", "aspect")} | {"image": pic})
+    out_dir = os.path.join(job_dir, "out"); os.makedirs(out_dir, exist_ok=True)
+    clip = os.path.join(out_dir, "clip.mp4")
+    try:
+        with open(clip + ".part", "wb") as fh:
+            V.videos.read_file_into_fileobj(r["name"], fh)
+        os.replace(clip + ".part", clip)
+    finally:
+        try:
+            V.videos.remove_file(r["name"])
+        except Exception as e:  # a stale clip costs storage, not the result
+            note(f"wan: {r['name']} stays on the Volume ({type(e).__name__})")
+    note(f"wan: {r['frames']} frames on {r['gpu']} in {r['t']['total']} s (generate {r['t']['generate']} s), {time.time() - t:.0f} s since the call")
+    return {"file": clip, "frames": r["frames"], "gpu": r["gpu"], "infer_s": r["t"]["total"], "t": r["t"], "prepare": p, "call_s": round(time.time() - t, 2)}
+
+
 def run_whisper(job, job_dir):
     jobs = [dict({k: v for k, v in j.items() if k != "file"}, wav=read(job_dir, j["file"])) for j in job["jobs"]]
     t = time.time()
@@ -302,7 +327,7 @@ def main():
                 json.dump({"ok": False, "error": msg}, f)
         note(msg); sys.exit(1)
     if len(sys.argv) < 3:
-        raise SystemExit("usage: modal_bridge.py <ping|matte|video_matte|depth|whisper|shards|render|deploy|serve> <job folder>")
+        raise SystemExit("usage: modal_bridge.py <ping|matte|video_matte|depth|whisper|shards|render|wan|deploy|serve> <job folder>")
     task, job_dir = sys.argv[1], sys.argv[2]
     if task == "serve":
         return serve(job_dir)
@@ -317,7 +342,7 @@ def main():
         elif task == "ping":
             fn("matte"); out = {}
         else:
-            out = {"matte": run_matte, "video_matte": run_video_matte, "depth": run_depth, "whisper": run_whisper, "shards": run_shards, "render": run_render}[task](job, job_dir)
+            out = {"matte": run_matte, "video_matte": run_video_matte, "depth": run_depth, "whisper": run_whisper, "shards": run_shards, "render": run_render, "wan": run_wan}[task](job, job_dir)
         out["ok"] = True
     except Exception as e:  # the caller falls back to this machine; say why without any secret
         out = {"ok": False, "error": f"{type(e).__name__}: {str(e)[-1500:]}"}
