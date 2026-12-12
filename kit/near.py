@@ -43,12 +43,18 @@ def main():
     ids = json.load(open(a.ids, encoding="utf-8")) if a.ids and os.path.exists(a.ids) else []
     id_of = lambda k: ids[k] if k < len(ids) else None
     report = os.path.splitext(a.mask)[0] + "-near.json"
+    if not os.path.exists(a.mask):   # the person mask did not run (the reel goes on without it): nothing to add to
+        print("note: no person mask, so nothing nearer than you is added; the titles stay as they are", flush=True)
+        json.dump({"skipped": "no mask", "frames": 0}, open(report, "w", encoding="utf-8")); return
     n = int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", a.mask],
                            capture_output=True, text=True, check=True).stdout.strip() or 0)
     win = lambda k: next((i for i, (x, y) in enumerate(W) if x <= k / FPS <= y), None)
     ks = [k for k in range(n) if win(k) is not None]
-    with open(a.src, "rb") as f:
-        src_id = hashlib.sha1(f.read()).hexdigest()
+    h = hashlib.sha1()
+    with open(a.src, "rb") as f:   # 1 MB at a time: a long base never sits in memory
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    src_id = h.hexdigest()
     name = lambda k: "depth-v1-" + hashlib.sha1(json.dumps(id_of(k) if id_of(k) else [src_id, k]).encode()).hexdigest()
     cache = os.path.join(a.cache, MODEL) if a.cache else tempfile.mkdtemp(prefix="near-")
     os.makedirs(cache, exist_ok=True)

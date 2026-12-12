@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -39,9 +41,23 @@ print(json.dumps([int(out[120, 85]), int(out[5, 5]), int(out[20, 15]), int(out[1
   assert.deepEqual([none, s0], [0, 0], 'nobody in the frame: nothing to be nearer than, so nothing is added');
 });
 
+test('a near step that fails never stops the reel, and with no mask near.py says so and leaves', { skip: !hasCv && 'needs a Python with numpy and OpenCV' }, () => {
+  const reel = read('kit/reel.cjs'), at = reel.indexOf('if (cut.maskNear)'), line = reel.slice(at, reel.indexOf('\n', at));
+  const notes = [], fail = () => { throw new Error('Command failed: near.py'); };
+  const run = new Function('cut', 'sh', 'fxPy', 'path', 'KIT', 'spec', 'win', 'build', 'console', line);
+  assert.doesNotThrow(() => run({ maskNear: true }, fail, 'py', { join: (...p) => p.join('/') }, 'kit', {}, '1-2', 'b', { warn: m => notes.push(m), log() {} }), 'a failed near step is caught');
+  assert.match(notes.join('\n'), /titles stay behind you only/);
+  const dir = mkdtempSync(join(tmpdir(), 'near-nomask-')), src = join(dir, 'base.mp4');
+  writeFileSync(src, 'not a video');
+  const r = spawnSync(PY, [ROOT + 'kit/near.py', src, join(dir, 'mask.mkv'), '--windows', '0-1'], { encoding: 'utf8', env: { ...process.env, STUDIO_CLOUD: '' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /no person mask/);
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'mask-near.json'), 'utf8')).skipped, 'no mask');
+});
+
 test('the reel runs it after the mask when cut.json asks, and the depth app takes only Apache-2.0 weights', () => {
   const reel = read('kit/reel.cjs');
-  assert.match(reel, /if \(cut\.maskNear\) sh\(fxPy, \[path\.join\(KIT, 'near\.py'\)/);
+  assert.match(reel, /if \(cut\.maskNear\) \{ try \{ sh\(fxPy, \[path\.join\(KIT, 'near\.py'\)/);
   assert.ok(reel.indexOf("'near.py'") > reel.indexOf('else sh(fxPy, maskArgs, build)') && reel.indexOf("'near.py'") < reel.indexOf("'cover.py'"), 'after the mask, before the cover check');
   const app = read('kit/cloud/modal_depth.py'), models = app.slice(app.indexOf('MODELS = {'), app.indexOf('}', app.indexOf('MODELS = {')));
   assert.match(app, /APP_NAME = "aigent-studio-depth"/);
