@@ -1,6 +1,6 @@
 # Runs one cloud task on Modal, in a Python that has the modal package (kit/cloud/providers.py starts it). It deploys
 # kit/cloud/modal_app.py when that code changed since the last deploy, then calls the deployed functions.
-#   python kit/cloud/modal_bridge.py <ping|matte|video_matte|whisper|shards|render|deploy|serve> <job folder>
+#   python kit/cloud/modal_bridge.py <ping|matte|video_matte|retime|whisper|shards|render|deploy|serve> <job folder>
 # In:  <job folder>/job.json and the files it names (frames, WAVs, a repo tarball, a render's picture and chunks); the
 #      Modal token from the environment or ~/.modal.toml (cloud_env.clean_env already dropped a malformed one)
 # Out: <job folder>/result.json {"ok": true, ...} or {"ok": false, "error": ...}; matte and video_matte write out/<id>.png, render
@@ -151,6 +151,23 @@ def run_video_matte(job, job_dir):
     return {"frames": done, "infer_s": round(gpu_s, 2), "calls": len(segs), "call_s": round(time.time() - t, 2)}
 
 
+def run_retime(job, job_dir):
+    """Slow motion (kit/retime.py): the source video goes to the video Volume once (modal_video_matte.put_video), then
+    Practical-RIFE (modal_rife.py) makes each run's frames at its speed, one run per GPU container. out/<i>.mp4 per run."""
+    import modal_video_matte as V
+    runs, t = job["runs"], time.time()
+    f, name = own_fn("modal_rife", "retime"), V.put_video(job["src"])
+    out_dir = os.path.join(job_dir, "out"); os.makedirs(out_dir, exist_ok=True)
+    done, gpu_s = [], 0.0
+    for i, r in enumerate(f.starmap([(name, {"k0": g["k0"], "k1": g["k1"]}, {"speed": g["speed"], "size": job["size"]}) for g in runs])):
+        p = os.path.join(out_dir, f"{i}.mp4")
+        with open(p, "wb") as fh:
+            fh.write(r["video"])
+        done.append({"file": p, "frames": r["frames"]}); gpu_s += r["t"]["total"]
+        note(f"retime: run {i + 1}/{len(runs)}, {r['frames']} frames on {r['gpu']} in {r['t']['total']} s, {time.time() - t:.0f} s since the call")
+    return {"runs": done, "infer_s": round(gpu_s, 2), "calls": len(runs), "call_s": round(time.time() - t, 2)}
+
+
 def run_whisper(job, job_dir):
     jobs = [dict({k: v for k, v in j.items() if k != "file"}, wav=read(job_dir, j["file"])) for j in job["jobs"]]
     t = time.time()
@@ -283,7 +300,7 @@ def main():
                 json.dump({"ok": False, "error": msg}, f)
         note(msg); sys.exit(1)
     if len(sys.argv) < 3:
-        raise SystemExit("usage: modal_bridge.py <ping|matte|video_matte|whisper|shards|render|deploy|serve> <job folder>")
+        raise SystemExit("usage: modal_bridge.py <ping|matte|video_matte|retime|whisper|shards|render|deploy|serve> <job folder>")
     task, job_dir = sys.argv[1], sys.argv[2]
     if task == "serve":
         return serve(job_dir)
@@ -298,7 +315,7 @@ def main():
         elif task == "ping":
             fn("matte"); out = {}
         else:
-            out = {"matte": run_matte, "video_matte": run_video_matte, "whisper": run_whisper, "shards": run_shards, "render": run_render}[task](job, job_dir)
+            out = {"matte": run_matte, "video_matte": run_video_matte, "retime": run_retime, "whisper": run_whisper, "shards": run_shards, "render": run_render}[task](job, job_dir)
         out["ok"] = True
     except Exception as e:  # the caller falls back to this machine; say why without any secret
         out = {"ok": False, "error": f"{type(e).__name__}: {str(e)[-1500:]}"}
