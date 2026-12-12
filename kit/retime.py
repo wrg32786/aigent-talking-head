@@ -30,7 +30,7 @@ def sound_filter(speed):
 
 def size_of(src):
     w, h = map(int, subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", src],
-                                   capture_output=True, text=True, check=True).stdout.strip().split(","))
+                                   capture_output=True, text=True, check=True).stdout.strip().split(",")[:2])
     return (1080, 1920) if w >= 1080 and h >= 1920 else (w - w % 2, h - h % 2)
 
 
