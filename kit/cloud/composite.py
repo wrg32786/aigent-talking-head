@@ -76,7 +76,7 @@ def draw(src, dst, opts):
             base="cards"
         graph.append(f"[{base}][ovl]overlay=eof_action=repeat,format=yuv420p[out]")
         subprocess.run(args+["-filter_complex",";".join(graph),"-map","[out]","-frames:v",str(b-a),
-                             "-r","24","-c:v","libx264","-preset","veryfast","-crf","25","-f","mp4",str(dst)],
+                             "-r","24","-c:v","libx264","-preset","veryfast","-crf","25","-color_range","tv","-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709","-f","mp4",str(dst)],
                        check=True,cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
 if __name__ == "__main__":

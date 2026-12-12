@@ -24,7 +24,7 @@ st=os.stat(a.src); key=hashlib.sha1(f'{os.path.abspath(a.src)}|{st.st_size}|{st.
 src=a.src; v=probe(a.src)
 if (int(v['width']),int(v['height']))!=(1080,1920):
     src=os.path.join(a.work,f'src-{key}.mp4')
-    if not os.path.exists(src): sh(['ffmpeg','-v','error','-y','-i',a.src,'-vf','scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920','-c:v','libx264','-crf','16','-an',src])
+    if not os.path.exists(src): sh(['ffmpeg','-v','error','-y','-i',a.src,'-vf','scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920','-c:v','libx264','-crf','16','-color_range','tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-an',src])
 work=os.path.join(a.work,key); os.makedirs(work,exist_ok=True)
 os.environ.setdefault('SPOKEN_FX_PLAN',os.path.abspath(a.plan)); os.environ.setdefault('SPOKEN_FX_BUILD',os.path.dirname(os.path.abspath(a.work))); sys.path.insert(0,HERE)   # prep.py (a child process) reads the plan folder for plate-user.*
 if not all(os.path.exists(os.path.join(work,f)) for f in ('masks.npy','faces.npy','plate.png','mask.v2')):   # mask.v2: masks made since the cutout could stand in (matte_src.py)
