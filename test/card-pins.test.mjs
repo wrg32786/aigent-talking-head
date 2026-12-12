@@ -70,13 +70,13 @@ test('bad input is refused in plain words and a hand-edited file never stops a d
   assert.deepEqual(P.read(j.jd).locks, { cards: [], motion: [] }); assert.deepEqual(P.applyToBuild(j.build), []);
 });
 
-test('a re-cut skips the time-tied tweaks with a line, and keeps the locks', () => {
+test('a re-cut: a tweak with no words under it is lost with a line, and the locks stay', () => {
   const j = job('d');
   P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Mine' }); P.setLock(j.jd, 'card', { start: 0, end: 2.5 }, true);
   assert.equal(P.stale(j.jd), false);
   writeFileSync(join(j.build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 1, out: 6 }] }));
   assert.equal(P.stale(j.jd), true);
-  assert.match(P.applyToBuild(j.build).join(), /hand changes skipped/);
+  assert.match(P.applyToBuild(j.build).join(), /title "Mine" did not follow the new cut: no words were said under it, so it has nothing to follow; it is listed on the storyboard/);
   assert.equal(j.caps().flips.find(f => f.mode === 7).text, 'Land is the Hebdo');
   assert.equal(P.view(j.jd, [{ n: 1, start: 0, end: 2.5 }]).cards[0].locked, true);
 });
@@ -156,4 +156,47 @@ test('reel.cjs and the tools that use the pins still load, and the reel applies 
   const r = readFileSync(join(import.meta.dirname, '..', 'kit/reel.cjs'), 'utf8');
   assert.equal((r.match(/PINS\.applyToBuild\(build\)/g) || []).length, 4); // and after effects on words (kit/word-edits.cjs)
   assert.match(r, /'--overrides', of/);
+});
+
+// words said in a.mp4 and b.mp4 (build/words.json, keyed by file name), so hand changes have words to follow
+const SAID = [[0.1, 0.5, 'Every'], [0.5, 0.9, 'effect'], [0.9, 1.4, 'in'], [1.5, 1.9, 'land'], [1.9, 2.1, 'is'], [2.1, 2.4, 'the'], [2.5, 3.0, 'and'], [3.0, 3.5, 'then'], [3.5, 4.1, 'rest']];
+function spoken(name) { const j = job(name); writeFileSync(join(j.build, 'words.json'), JSON.stringify({ 'a.mp4': SAID, 'b.mp4': SAID.slice(3, 6).map(w => [w[0] - 1.4, w[1] - 1.4, w[2]]) })); return j; }
+const recut = (j, segs) => writeFileSync(join(j.build, 'cut.json'), JSON.stringify({ segs, titles: 'ovlt/%04d.png', inserts: [{ file: '/tmp/a.mp4', at: 1.5, dur: 1, place: 'top' }] }));
+
+test('a re-cut: a title, caption and B-roll swap follow their words to where they are said now', () => {
+  const j = spoken('follow'), clip = join(ROOT, 'follow.mp4'); writeFileSync(clip, 'x');
+  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Mine' });
+  P.setOverride(j.jd, 'caption', { start: 2.5, end: 4.1, text: 'and the rest of it' });
+  P.setOverride(j.jd, 'broll', { at: 2.5, clip: 'c1', file: clip, name: 'My clip' });
+  assert.deepEqual(P.read(j.jd).overrides.titles[0].anchor.said, ['land', 'is', 'the'], 'the words said under it are kept');
+  recut(j, [{ file: 'a.mp4', in: 1, out: 6 }]);   // the first second is cut: everything is said 1 s earlier
+  const shown = P.view(j.jd, [{ n: 1, start: 0, end: 2 }]);
+  assert.equal(shown.stale, false); assert.deepEqual(shown.lost, []);
+  assert.ok(Math.abs(shown.cards[0].overrides.titles[0].start - 0.5) < 0.02, 'the board shows it where its words are now');
+  assert.ok(P.stale(j.jd), 'the board only shows it; the draft saves it');
+  const log = P.applyToBuild(j.build);
+  assert.ok(log.some(l => /title "Mine" followed its words to 0\.5\d*s \(was 1\.5s\)/.test(l)), log.join('|'));
+  assert.ok(log.some(l => /B-roll swap "My clip" followed its words to 1\.5\d*s/.test(l)), log.join('|'));
+  const d = P.read(j.jd), t = d.overrides.titles[0];
+  assert.ok(Math.abs(t.start - 0.5) < 0.02 && Math.abs(t.end - 1.4) < 0.02, JSON.stringify(t)); assert.equal(P.stale(j.jd), false);
+  assert.ok(j.caps().flips.some(f => f.mode === R.TITLE_MODE && f.text === 'Mine' && Math.abs(f.start - 0.5) < 0.02), 'drawn on the new cut');
+  assert.equal(j.cut().inserts[0].file, clip, 'the swap lands on the insert at its words');
+  assert.ok(d.editedAt > 0 && d.lost.length === 0);
+});
+
+test('a re-cut: a change whose words are said more than once, or are gone, is lost and listed, never guessed; dismiss clears it', () => {
+  const j = spoken('lost');
+  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Twice' });
+  P.setOverride(j.jd, 'caption', { start: 0.1, end: 1.4, text: 'Gone words' });
+  recut(j, [{ file: 'a.mp4', in: 1.45, out: 4.2 }, { file: 'b.mp4', in: 0, out: 1.1 }]);   // "land is the" twice, "every effect in" cut out
+  const v = P.view(j.jd, [{ n: 1, start: 0, end: 5 }]);
+  assert.deepEqual(v.lost.map(l => [l.kind, l.what]), [['title', 'Twice'], ['caption', 'Gone words']]);
+  assert.match(v.lost[0].why, /are said 2 times in the new cut, so Studio does not guess which/);
+  assert.match(v.lost[1].why, /are not in the new cut/);
+  assert.equal(v.cards[0].overrides.titles.length + v.cards[0].overrides.captions.length, 0, 'nothing drawn for them');
+  const log = P.applyToBuild(j.build);
+  assert.ok(log.filter(l => /did not follow the new cut: .*listed on the storyboard/.test(l)).length === 2, log.join('|'));
+  assert.ok(!j.caps().flips.some(f => f.text === 'Twice'), 'not drawn anywhere');
+  assert.equal(P.read(j.jd).lost.length, 2, 'kept until dismissed');
+  P.dismissLost(j.jd); assert.deepEqual(P.read(j.jd).lost, []);
 });
