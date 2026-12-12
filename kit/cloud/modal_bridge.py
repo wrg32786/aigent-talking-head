@@ -94,27 +94,27 @@ def run_matte(job, job_dir):
     return {"frames": done, "infer_s": round(gpu_s, 2), "calls": len(batches), "call_s": round(time.time() - t, 2), "median_s": per[len(per) // 2] if per else None}
 
 
-VSTATE = os.path.join(os.path.dirname(STATE), "modal-deploy-video.json")
-
-
-def video_fn(name):
-    """A function of the video cut-out app (modal_video_matte.py), deployed when that file changed. Its own app and its
-    own record of what is deployed, so it never redeploys aigent-studio-cloud."""
-    import contextlib, modal, modal_video_matte as V
-    with open(os.path.join(HERE, "modal_video_matte.py"), "rb") as fh:
+def own_fn(mod, name):
+    """A function of a Studio app that has its own Modal app (modal_video_matte.py, modal_align.py), deployed when that
+    file changed. Each keeps its own record of what is deployed (modal-deploy-<file>.json), so none of them ever
+    redeploys aigent-studio-cloud."""
+    import contextlib, importlib, modal
+    V = importlib.import_module(mod)
+    with open(os.path.join(HERE, mod + ".py"), "rb") as fh:
         h = hashlib.sha1(modal.__version__.encode() + fh.read()).hexdigest()
+    state = os.path.join(os.path.dirname(STATE), f"modal-deploy-{mod}.json")
     try:
-        with open(VSTATE, encoding="utf-8") as f:
+        with open(state, encoding="utf-8") as f:
             old = json.load(f).get("hash")
     except Exception:
         old = None
     if old != h:
         t = time.time()
-        note("deploying the video cut-out (SAM 2.1 + ViTMatte) to Modal (once per code change; the first image build takes a few minutes)")
+        note(f"deploying {V.APP_NAME} to Modal (once per code change; the first image build takes a few minutes)")
         with contextlib.redirect_stdout(sys.stderr), modal.enable_output():
             V.app.deploy(name=V.APP_NAME)
-        os.makedirs(os.path.dirname(VSTATE), exist_ok=True)
-        with open(VSTATE, "w", encoding="utf-8") as f:
+        os.makedirs(os.path.dirname(state), exist_ok=True)
+        with open(state, "w", encoding="utf-8") as f:
             json.dump({"hash": h, "at": time.time()}, f)
         note(f"deployed in {time.time() - t:.0f} s")
     return modal.Function.from_name(V.APP_NAME, name)
@@ -126,7 +126,7 @@ def run_video_matte(job, job_dir):
     follow the person from that matte through the track, one track per GPU container. out/<id>.png for every frame."""
     import modal_video_matte as V
     segs = job["segments"]
-    f = video_fn("track_and_matte")
+    f = own_fn("modal_video_matte", "track_and_matte")
     t = time.time()
     name = V.put_video(job["src"])
     note(f"video: the source is in the Volume as {name} ({time.time() - t:.0f} s)")
@@ -150,6 +150,15 @@ def run_whisper(job, job_dir):
     jobs = [dict({k: v for k, v in j.items() if k != "file"}, wav=read(job_dir, j["file"])) for j in job["jobs"]]
     t = time.time()
     res = list(fn("whisper").map(jobs))
+    if os.environ.get("TX_ALIGN", "on") != "off":  # word times from the sound (modal_align.py); Whisper's stay if it fails
+        try:
+            a = time.time()
+            got = list(own_fn("modal_align", "align").starmap([(j["wav"], r["words"], float(j.get("t0") or 0)) for j, r in zip(jobs, res)]))
+            for r, g in zip(res, got):
+                r["words"], r["aligned"] = g["words"], g["moved"]
+            note(f"aligned {sum(g['moved'] for g in got)} of {sum(len(r['words']) for r in res)} words to the sound in {time.time() - a:.0f} s")
+        except Exception as e:
+            note(f"alignment did not run ({type(e).__name__}: {str(e)[:200]}); Whisper's word times stay")
     return {"results": res, "call_s": round(time.time() - t, 2)}
 
 
