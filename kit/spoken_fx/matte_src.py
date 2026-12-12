@@ -59,7 +59,7 @@ def same_picture(base, reel, matte=None):
 
 def current(build, cut):
     """-> (the base's signature now, the frame ids now, the shake and glitch hits): kit/placing.cjs as kit/reel.cjs baseSig and
-    frame-ids.json, the hits from kit/look.cjs open() as kit/assemble.cjs reads them."""
+    frame-ids.json, the hits from kit/look.cjs (its open function) as kit/assemble.cjs reads them."""
     js = ("const PL=require(process.argv[1]),fs=require('fs'),c=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));"
           "process.stdout.write(JSON.stringify([PL.pictureSig(c,process.argv[3]),PL.frameIds(c,process.argv[3]),require(process.argv[4]).open(process.argv[3]).look.hits||[]]))")
     r = subprocess.run(['node', '-e', js, os.path.join(KIT, 'placing.cjs'), os.path.join(build, 'cut.json'), build, os.path.join(KIT, 'look.cjs')], capture_output=True, text=True, check=True, timeout=120)
