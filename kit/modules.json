@@ -5,6 +5,7 @@
     "kit/head_regions.py": "Measure mask geometry on requested video frames",
     "kit/smoke-mcp.mjs": "Smoke-test the MCP server on stdio in both Studio workflows",
     "kit/near.py": "Things nearer than the person cover the titles too, from depth on the cloud GPU (cut.json maskNear)",
+    "kit/commit-hygiene.mjs": "Commit messages a pull request adds carry no session line, private path, row id or kept-out name",
     "kit/finish-value.cjs": "Compare and describe parameterized finishes without changing the edit",
     "kit/transition-sounds.cjs": "Align reference cut sounds to the final transition times",
     "kit/studio/ref-spots.mjs": "Read reference B-roll tags on the clock of the current draft",
