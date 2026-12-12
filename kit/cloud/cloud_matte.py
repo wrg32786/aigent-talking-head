@@ -18,6 +18,8 @@ import cloud_env  # noqa: E402
 import mask_refine as R  # noqa: E402
 
 JPEG_Q = 95
+VIDEO = "sam2-vitmatte"   # the "video" quality (kit/mask.py): SAM 2.1 tracking + ViTMatte, kit/cloud/modal_video_matte.py
+MAX_SEG = 720             # frames one track may hold (modal_video_matte.MAX_SEG; that file imports modal, this one may not)
 
 
 def active():
@@ -74,17 +76,28 @@ def prefetch(src, windows, fps, key, frame_id, cache_dir, cache_name, model, siz
         OW, OH = size
         dec = subprocess.Popen(decode_args, stdout=subprocess.PIPE)
         n, k, cached, held, files = OW * OH * 3, 0, 0, {}, []
+        vids, run = [], 0   # the video quality: every window frame in order, and the length of its current track
 
-        def take(kk):  # a keyframe: skip it when cached, else a JPEG of it for the upload (no raw frames pile up)
-            nonlocal cached
-            name = cache_name(held[kk], kk)
-            if os.path.exists(os.path.join(cache_dir, name + ".png")):
-                cached += 1; return
+        def save(kk, fn):
             rgb = np.frombuffer(held[kk], np.uint8).reshape(OH, OW, 3)
             ok, jpg = cv2.imencode(".jpg", cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, JPEG_Q])
-            with open(os.path.join(job, f"f{kk:06d}.jpg"), "wb") as f:
+            with open(os.path.join(job, fn), "wb") as f:
                 f.write(jpg.tobytes())
-            files.append({"id": name, "file": f"f{kk:06d}.jpg"})
+            return fn
+
+        def take(kk):  # a keyframe: skip it when cached, else a JPEG of it for the upload (no raw frames pile up)
+            nonlocal cached, run
+            name = cache_name(held[kk], kk)
+            hit = os.path.exists(os.path.join(cache_dir, name + ".png"))
+            if model == VIDEO:  # the cloud reads the frames from the video itself; a JPEG of each track's first frame seeds it
+                f = (kk, kp.win(kk), name, hit)
+                if breaks(vids[-1] if vids else None, f, run, frame_id):
+                    run = 0; save(kk, f"s{kk:06d}.jpg")
+                run += 1; vids.append(f); cached += hit
+                return
+            if hit:
+                cached += 1; return
+            files.append({"id": name, "file": save(kk, f"f{kk:06d}.jpg")})
 
         kp = KeyPicker(windows, fps, key, frame_id)
         while True:
@@ -101,11 +114,17 @@ def prefetch(src, windows, fps, key, frame_id, cache_dir, cache_name, model, siz
         held = None
         dec.wait()
         res = {"infer_s": 0.0, "frames": {}}
+        task, spec, wait = "matte", {"model": model, "frames": files}, max(300, 6 * len(files))
+        if model == VIDEO:  # whole tracks: a track with one frame missing is made again, so it stays one continuous track
+            segs = [{"k0": r[0][0], "k1": r[-1][0], "ids": [x[2] for x in r], "seed": f"s{r[0][0]:06d}.jpg"} for r in segments(vids, frame_id)]
+            files = [i for g in segs for i in g["ids"]]
+            cached = len(vids) - len(files)
+            task, spec, wait = "video_matte", {"model": model, "src": os.path.abspath(src), "size": [OW, OH], "segments": segs}, 900 + 2 * len(files)
         if files:
             with open(os.path.join(job, "job.json"), "w", encoding="utf-8") as f:
-                json.dump({"model": model, "frames": files}, f)
-            print(f"cloud: matting {len(files)} keyframes on {prov.name} ({cached} already cached)", flush=True)
-            res = prov.run("matte", job, timeout=max(300, 6 * len(files)))
+                json.dump(spec, f)
+            print(f"cloud: matting {len(files)} frames on {prov.name} ({cached} already cached)", flush=True)
+            res = prov.run(task, job, timeout=wait)
         put = 0
         for name, p in res["frames"].items():
             m = cv2.imread(p, cv2.IMREAD_UNCHANGED)
@@ -114,7 +133,7 @@ def prefetch(src, windows, fps, key, frame_id, cache_dir, cache_name, model, siz
             tmp = os.path.join(cache_dir, name + ".tmp.png")
             shutil.copyfile(p, tmp); os.replace(tmp, os.path.join(cache_dir, name + ".png")); put += 1
         out = {"frames": len(files) + cached, "matted": put, "cached": cached, "wall_s": round(time.time() - t0, 2), "infer_s": res.get("infer_s", 0)}
-        print(f"cloud: {put} keyframe mattes from {prov.name} in {out['wall_s']} s (GPU {out['infer_s']} s), {cached} were cached", flush=True)
+        print(f"cloud: {put} mattes from {prov.name} in {out['wall_s']} s (GPU {out['infer_s']} s), {cached} were cached", flush=True)
         return out
     except Exception as e:
         print(f"note: the cloud cut-out did not run ({e}); this mask is made on this machine", flush=True)
@@ -122,6 +141,24 @@ def prefetch(src, windows, fps, key, frame_id, cache_dir, cache_name, model, siz
         return None
     finally:
         shutil.rmtree(job, ignore_errors=True)
+
+
+def breaks(prev, f, n, frame_id, max_len=MAX_SEG):
+    """Whether frame f = (k, window, ...) starts a new track after frame prev, the current track holding n frames: a
+    gap, another title window, another shot (frame_id(k)[0]: SAM would follow the person across a cut), or a full track."""
+    shot = lambda k: (frame_id(k) or [None])[0]
+    return prev is None or f[0] != prev[0] + 1 or f[1] != prev[1] or shot(f[0]) != shot(prev[0]) or n >= max_len
+
+
+def segments(frames, frame_id, max_len=MAX_SEG):
+    """[(k, window, cache name, cached)] in frame order -> the tracks the video quality runs, leaving out a track whose
+    frames are all in the cache already."""
+    runs = []
+    for f in frames:
+        if not runs or breaks(runs[-1][-1], f, len(runs[-1]), frame_id, max_len):
+            runs.append([])
+        runs[-1].append(f)
+    return [r for r in runs if not all(x[3] for x in r)]
 
 
 class CloudMatter:

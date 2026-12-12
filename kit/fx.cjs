@@ -50,8 +50,9 @@ const R = require('./rules.cjs');
 let MATTE = opt('mask') || opt('matte') || process.env.FX_MATTE || process.env.MASK_MODEL;
 // the effects pass mattes every frame, so plain "birefnet" stays birefnet-general-lite here (kit/mask_refine.py MATTE_MODELS)
 // "fast" (the person-mask default, kit/mask.py) is keyframes plus flow there; the effects pass mattes every frame, so
-// fast means the MediaPipe matte here and "best" means birefnet-portrait
-const matteModel = m => { if (!m) return undefined; const key = String(m).toLowerCase(); const k = key === 'birefnet' ? 'birefnet' : ({ fast: 'mediapipe', best: 'birefnet-portrait' })[R.MASK_MODELS[key]] || R.MASK_MODELS[key]; if (!k) die('unknown mask model ' + m + ' (use fast, best, birefnet, birefnet-portrait, birefnet-general, birefnet-lite or mediapipe)'); return k === 'mediapipe' ? undefined : k; };
+// fast means the MediaPipe matte here and "best" means birefnet-portrait; "video" (SAM 2.1 tracking, titles mask only) is
+// birefnet-portrait here too
+const matteModel = m => { if (!m) return undefined; const key = String(m).toLowerCase(); const k = key === 'birefnet' ? 'birefnet' : ({ fast: 'mediapipe', best: 'birefnet-portrait', video: 'birefnet-portrait' })[R.MASK_MODELS[key]] || R.MASK_MODELS[key]; if (!k) die('unknown mask model ' + m + ' (use fast, best, video, birefnet, birefnet-portrait, birefnet-general, birefnet-lite or mediapipe)'); return k === 'mediapipe' ? undefined : k; };
 // the cloud GPU (kit/cloud/cloud_env.py: STUDIO_CLOUD=modal and set up), asked of the effects' Python once, and only
 // when nobody chose a cut-out
 let CLOUD;

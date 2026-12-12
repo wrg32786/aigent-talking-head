@@ -82,7 +82,7 @@ print(json.dumps([run([(0, 1.0), (2.0, 2.5)], 80), run([(0, 10)], 30), run([(0, 
     const t = readFileSync(join(CLOUD, f), 'utf8');
     assert.ok(/^\W*In:/m.test(t.slice(0, 4000)) && /^\W*Out:/m.test(t.slice(0, 4000)), f + ' says In: and Out:');
     assert.ok(t.split('\n').length <= 400, f + ' is under 400 lines');
-    if (!['modal_bridge.py', 'modal_app.py', 'modal_client.py', 'modal_stages.py', 'modal_hyperframes.py'].includes(f)) assert.ok(!/^\s*import modal\b/m.test(t), f + ' does not import modal');
+    if (!['modal_bridge.py', 'modal_app.py', 'modal_client.py', 'modal_stages.py', 'modal_hyperframes.py', 'modal_video_matte.py'].includes(f)) assert.ok(!/^\s*import modal\b/m.test(t), f + ' does not import modal');
     assert.ok(!/print\([^)]*token_(id|secret)\b/.test(t), f + ' prints no token');
   }
   const mask = readFileSync(join(ROOT, 'kit', 'mask.py'), 'utf8');
@@ -118,5 +118,36 @@ print(json.dumps([off, ns["default_quality"](), ns["default_quality"](True), ns[
   assert.ok(/portrait/.test(app) && /birefnet-portrait/.test(app), 'the portrait weights have a URL');
   const matteFn = app.slice(app.indexOf('def matte('), app.indexOf('@app.function', app.indexOf('def matte(')));
   assert.ok(/R\.matte_weights = lambda m: weights_file/.test(matteFn), 'the GPU function reads the weights from the Volume, not from the net, each time');
+}
+// the video quality (SAM 2.1 + ViTMatte): one track per run of window frames in one shot, at most MAX_SEG long, and a
+// track already in the cache is not sent; its own Modal app on its own deploy record, so aigent-studio-cloud is never redeployed for it
+{
+  const r = spawnSync(PY, ['-c', `
+import json
+src = open(${JSON.stringify(join(CLOUD, 'cloud_matte.py'))}, encoding="utf-8").read()
+ns = {"MAX_SEG": 720}; exec(src[src.index("def breaks("):src.index("class CloudMatter")], ns)
+seg = lambda fr, ids=None, m=720: [[f[0] for f in r] for r in ns["segments"](fr, (lambda k: ids[k]) if ids else (lambda k: None), m)]
+fr = [(k, 0, "n", False) for k in range(5)] + [(k, 1, "n", False) for k in range(8, 11)]
+gap = [(k, 0, "n", False) for k in (0, 1, 3)]
+shot = [(k, 0, "n", False) for k in range(4)]
+cached = [(k, 0, "n", True) for k in range(3)] + [(k, 1, "n", k == 5) for k in range(5, 7)]
+print(json.dumps([seg(fr), seg(gap), seg(shot, [["a", 0], ["a", 1], ["b", 0], ["b", 1]]), seg(fr, m=2), seg(cached)]))
+`], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const [two, gap, shot, capped, cached] = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepStrictEqual(two, [[0, 1, 2, 3, 4], [8, 9, 10]], 'one track per title window');
+  assert.deepStrictEqual(gap, [[0, 1], [3]], 'a gap starts a new track');
+  assert.deepStrictEqual(shot, [[0, 1], [2, 3]], 'a cut to another shot starts a new track');
+  assert.deepStrictEqual(capped, [[0, 1], [2, 3], [4], [8, 9], [10]], 'a track holds at most MAX_SEG frames');
+  assert.deepStrictEqual(cached, [[5, 6]], 'a track all in the cache is not sent; one with a frame missing is sent whole');
+  const v = readFileSync(join(CLOUD, 'modal_video_matte.py'), 'utf8'), cm = readFileSync(join(CLOUD, 'cloud_matte.py'), 'utf8');
+  const bridge = readFileSync(join(CLOUD, 'modal_bridge.py'), 'utf8');
+  assert.match(v, /APP_NAME = "aigent-studio-video-matte"/); assert.match(v, /modal\.App\(APP_NAME\)/);
+  assert.strictEqual(/MAX_SEG = (\d+)/.exec(v)[1], /MAX_SEG = (\d+)/.exec(cm)[1], 'the track cap is the same on both sides');
+  assert.ok(!/min_containers/.test(v) && /scaledown_window=15/.test(v), 'nothing kept warm; containers stop 15 s after the last call');
+  assert.ok(!/RobustVideoMatting|PeterL1n|MatAnyone|facebook\/sam3/.test(v), 'no GPL, non-commercial or gated matting');
+  const vfn = bridge.slice(bridge.indexOf('def video_fn'), bridge.indexOf('def run_video_matte'));
+  assert.ok(/VSTATE/.test(vfn) && /V\.app\.deploy\(name=V\.APP_NAME\)/.test(vfn) && !/modal_app|\bdeploy\(\)/.test(vfn), 'the video app deploys on its own record, never aigent-studio-cloud');
+  assert.match(bridge, /"video_matte": run_video_matte/);
 }
 console.log('cloud tests passed');
