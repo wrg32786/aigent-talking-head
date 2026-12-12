@@ -20,7 +20,7 @@
 // Stubbed and documented, not wired: Runway (api.dev.runwayml.com, X-Runway-Version), Veo (its preview ended
 // 2026-10-22; use Google above), Kling (use it through Higgsfield) and Sora (closed).
 // STUDIO_API_BASE_<ID> points an adapter at a mock server (tests).
-import { copyFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { copyFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 import { spawn, spawnSync } from 'child_process';
@@ -71,7 +71,8 @@ export function list(settings, env = process.env) {
 // a request the page or the agent may make: { provider, kind: video|image, prompt, seconds, aspect, model }
 export function check(r, settings, env = process.env) {
   if (!r || typeof r !== 'object') throw bad('send { provider, kind, prompt }');
-  if (!r.provider && cloudOn(env)) r = { ...r, provider: 'studio' };   // no provider named: Studio's own, when the cloud is on
+  // no provider named: Studio's own, when the cloud is on and no other video provider has a key here
+  if (!r.provider && cloudOn(env) && !PROVIDERS.some(id => !ADAPTERS[id].keyless && ADAPTERS[id].kinds.includes('video') && KEYS.isSet(id, env))) r = { ...r, provider: 'studio' };
   if (STUBS[r.provider]) throw bad(STUBS[r.provider]);
   const a = ADAPTERS[r.provider]; if (!a) throw bad(`provider: ${PROVIDERS.join(', ')}`);
   const kind = r.kind || a.kinds[0]; if (!a.kinds.includes(kind)) throw bad(`${nameOf(r.provider)} makes ${a.kinds.join(' or ')} here`);
@@ -109,28 +110,41 @@ export async function estimate(r, settings, { env = process.env, fetchImpl = fet
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function download(url, out, fetchImpl) { const r = await fetchImpl(url); if (!r.ok || !r.body) throw bad(`download failed (${r.status})`, 502); await pipeline(Readable.fromWeb(r.body), createWriteStream(out)); return out; }
-// Wan on Studio's cloud: a job folder, kit/cloud/providers.py wan (the bridge's notes go to stderr), the clip it streamed down
-async function studioRun(q, imageFile, job, env, timeoutMs) {
+// a command to its end, or after limitMs it and everything it started are killed (taskkill /T on Windows, its process group
+// elsewhere). -> { code, said: its stdout, timedOut }
+export function runFor(cmd, args, { env = process.env, limitMs }) {
+  return new Promise((ok, no) => {
+    const p = spawn(cmd, args, { env, stdio: ['ignore', 'pipe', 'inherit'], detached: process.platform !== 'win32' });
+    let said = '', timedOut = false; p.stdout.on('data', d => { said += d; });
+    const t = setTimeout(() => { timedOut = true; if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(p.pid), '/T', '/F'], { stdio: 'ignore' }); else try { process.kill(-p.pid, 'SIGKILL'); } catch { /* gone */ } }, limitMs);
+    p.on('error', e => { clearTimeout(t); no(e); }); p.on('close', code => { clearTimeout(t); ok({ code, said, timedOut }); });
+  });
+}
+// Wan on Studio's cloud: a job folder, kit/cloud/providers.py wan (the bridge's notes go to stderr), the clip it streamed down.
+// limitMs covers both cloud steps (prepare at most 30 min on a CPU, generate at most 30 min on the GPU, each Modal's own
+// timeout); providers.py stops the bridge a minute before it with its own reason, and the job folder never stays behind
+async function studioRun(q, imageFile, job, env, limitMs) {
   mkdirSync(job, { recursive: true });
-  let image = null;
-  if (imageFile) {   // the library clip's first frame, or the picture itself
-    if (!existsSync(imageFile)) throw bad('the library clip to animate has no file here');
-    image = join(job, 'pic.png');
-    const f = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', imageFile, '-frames:v', '1', image]);
-    if (f.status !== 0 || !existsSync(image)) throw bad('could not read a frame from the library clip');
-  }
-  writeFileSync(join(job, 'job.json'), JSON.stringify({ prompt: q.prompt, aspect: q.aspect, image }));
-  const py = env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
-  let said = '';
-  const code = await new Promise((ok, no) => { const p = spawn(py, [join(KIT, 'cloud', 'providers.py'), 'wan', job], { env, stdio: ['ignore', 'pipe', 'inherit'] });
-    p.stdout.on('data', d => { said += d; }); const t = setTimeout(() => p.kill(), timeoutMs + 5 * 60e3); p.on('error', no); p.on('close', c => { clearTimeout(t); ok(c); }); });
-  let res = null; try { res = JSON.parse(readFileSync(join(job, 'result.json'), 'utf8')); } catch { try { res = JSON.parse(said.trim().split('\n').pop()); } catch {} }
-  if (code !== 0 || !res || !res.ok || !res.file || !existsSync(res.file)) throw bad(`Studio cloud did not make the clip (${(res && res.error) || 'exit ' + code}). Nothing is kept.`, 502);
-  const file = job + '.mp4'; copyFileSync(res.file, file);
-  return { file, provider: q.provider, model: q.model, prompt: q.prompt, kind: q.kind, licence: WAN.licence, licenceUrl: WAN.url, seconds: res.t && res.t.total };
+  try {
+    let image = null;
+    if (imageFile) {   // the library clip's first frame, or the picture itself
+      if (!existsSync(imageFile)) throw bad('the library clip to animate has no file here');
+      image = join(job, 'pic.png');
+      const f = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', imageFile, '-frames:v', '1', image]);
+      if (f.status !== 0 || !existsSync(image)) throw bad('could not read a frame from the library clip');
+    }
+    writeFileSync(join(job, 'job.json'), JSON.stringify({ prompt: q.prompt, aspect: q.aspect, image }));
+    const py = env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+    const { code, said, timedOut } = await runFor(py, [join(KIT, 'cloud', 'providers.py'), 'wan', job], { env: { ...env, STUDIO_CLOUD_TIMEOUT: String(Math.max(60, Math.round(limitMs / 1000) - 60)) }, limitMs });
+    if (timedOut) throw bad(`Studio cloud timed out after ${Math.round(limitMs / 60e3)} min, so it was stopped; nothing is kept. Modal ends the GPU at its own 30 min limit.`, 504);
+    let res = null; try { res = JSON.parse(readFileSync(join(job, 'result.json'), 'utf8')); } catch { try { res = JSON.parse(said.trim().split('\n').pop()); } catch {} }
+    if (code !== 0 || !res || !res.ok || !res.file || !existsSync(res.file)) throw bad(`Studio cloud did not make the clip (${(res && res.error) || 'exit ' + code}). Nothing is kept.`, 502);
+    const file = job + '.mp4'; copyFileSync(res.file, file + '.tmp'); renameSync(file + '.tmp', file);
+    return { file, provider: q.provider, model: q.model, prompt: q.prompt, kind: q.kind, licence: WAN.licence, licenceUrl: WAN.url, seconds: res.t && res.t.total };
+  } finally { rmSync(job, { recursive: true, force: true }); }
 }
 // run one generate (the caller has the user's yes). Resolves { file, provider, model, prompt, kind }, and licence for Studio's own.
-export async function run(r, settings, { env = process.env, fetchImpl = fetch, onStatus = () => {}, pollMs = 4000, timeoutMs = 15 * 60e3 } = {}) {
+export async function run(r, settings, { env = process.env, fetchImpl = fetch, onStatus = () => {}, pollMs = 4000, timeoutMs = 15 * 60e3, wanLimitMs = 65 * 60e3 } = {}) {
   const q = check(r, settings, env), key = KEYS.get(q.provider, env), dir = join(tmpdir(), 'studio-gen'); mkdirSync(dir, { recursive: true });
   const id = randomBytes(4).toString('hex'), t0 = Date.now(); let url = null, b64 = null, isImage = q.kind === 'image';
   try {
@@ -160,7 +174,7 @@ export async function run(r, settings, { env = process.env, fetchImpl = fetch, o
       while (!['succeeded', 'failed', 'canceled'].includes(j.status)) { if (Date.now() - t0 > timeoutMs) throw bad('Replicate timed out', 504); await sleep(pollMs); j = await jfetch(j.urls.get, { headers: { Authorization: 'Bearer ' + key } }, key, fetchImpl); onStatus(j.status); }
       if (j.status !== 'succeeded') throw bad(`Replicate: ${j.status}`, 502); url = Array.isArray(j.output) ? j.output[0] : j.output;
     } else if (q.provider === 'studio') {
-      return await studioRun(q, r.imageFile, join(dir, id), env, timeoutMs);
+      return await studioRun(q, r.imageFile, join(dir, id), env, wanLimitMs);
     } else if (q.provider === 'fal') {
       const h = { Authorization: 'Key ' + key, 'content-type': 'application/json' };
       const j = await jfetch(`${base('fal')}/${q.model}`, { method: 'POST', headers: h, body: JSON.stringify({ prompt: q.prompt, aspect_ratio: q.aspect, ...(q.seconds && q.kind === 'video' ? { duration: String(q.seconds) } : {}) }) }, key, fetchImpl);

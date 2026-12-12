@@ -29,7 +29,7 @@ PINS = {   # sha256, the Hub's own LFS ids for these files at REVISION (huggingf
     "transformer/diffusion_pytorch_model-00005-of-00005.safetensors": "78b655685c47efdb2349f36826bb101264e9f212a16325d584aeb5f53c88e719",
     "vae/diffusion_pytorch_model.safetensors": "62cd18f19438e35b32ac63020e2852f566e9b02f46b6cdbd87972a356e3c6f4b",
 }
-NEG = "blurry, low quality, jpeg artifacts, deformed hands, extra fingers, static, watermark, text, subtitles"   # Pheme's Modal test, 12-11
+NEG = "blurry, low quality, jpeg artifacts, deformed hands, extra fingers, static, watermark, text, subtitles"
 SIZE = {"9:16": (704, 1280), "16:9": (1280, 704)}   # the model card's 720P sizes (width, height)
 W = "/weights"
 DIR = W + "/wan22-ti2v-5b/" + REVISION
@@ -63,10 +63,11 @@ def check_pins(root, pins):
     return sizes
 
 
-@app.function(image=image, cpu=4, memory=4096, volumes={W: weights}, timeout=3600, scaledown_window=15, max_containers=1)
+@app.function(image=image, cpu=4, memory=4096, volumes={W: weights}, timeout=1800, scaledown_window=15, max_containers=1)
 def prepare():
     """The pinned revision from huggingface.co into the weights Volume once, every pin checked, then a stamp. Later calls
-    only compare the stamp and the file sizes, so a GPU run never pays for the download or the hashing."""
+    only compare the stamp and the file sizes, so a GPU run never pays for the download or the hashing: a same-size
+    change inside the private Volume would pass that check, and the small *.json configs are held by the revision alone."""
     from huggingface_hub import snapshot_download
     t = time.time()
     try:

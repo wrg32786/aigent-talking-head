@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,6 +55,7 @@ test('Studio cloud needs the cloud on, is the provider when none is named and th
   const on = ON(), q = GEN.check({ prompt: 'a desk at night' }, {}, on);
   assert.deepEqual([q.provider, q.model, q.kind, q.seconds, q.aspect], ['studio', 'Wan-AI/Wan2.2-TI2V-5B-Diffusers', 'video', 5, '9:16']);
   assert.equal(GEN.check({ provider: 'fal', prompt: 'x', model: 'fal-ai/x' }, {}, { ...on, FAL_KEY: 'k' }).provider, 'fal', 'a named provider is kept');
+  assert.throws(() => GEN.check({ prompt: 'x' }, {}, { ...on, FAL_KEY: 'k' }), /provider: /, 'another video key set: no default, the caller names one');
   for (const [bad, re] of [[{ aspect: '1:1' }, /9:16 or 16:9/], [{ seconds: 10 }, /5 s clips/], [{ image: '../x' }, /id of a library clip/], [{ kind: 'image' }, /makes video here/]])
     assert.throws(() => GEN.check({ provider: 'studio', prompt: 'x', ...bad }, {}, on), re, JSON.stringify(bad));
   const est = await GEN.estimate({ prompt: 'x' }, {}, { env: on });
@@ -64,9 +65,11 @@ test('Studio cloud needs the cloud on, is the provider when none is named and th
   assert.equal(GEN.list({}, OFF).find(p => p.id === 'studio').set, false);
 });
 
-test('a generate on Studio cloud in a test run never reaches Modal and fails closed with the reason', async () => {
+test('a generate on Studio cloud in a test run never reaches Modal and fails closed with the reason, leaving no job folder', async () => {
+  const jobs = () => { try { return readdirSync(join(tmpdir(), 'studio-gen')).filter(n => !/\.mp4$/.test(n)).length; } catch { return 0; } }, before = jobs();
   const env = { ...ON(), ...process.env, STUDIO_CLOUD: 'modal', STUDIO_TEST: '1', STUDIO_TEST_CLOUD: '', MODAL_CONFIG_PATH: toml() };
   await assert.rejects(GEN.run({ provider: 'studio', prompt: 'a desk at night', id: 'test' }, {}, { env }), e => /Studio cloud did not make the clip \(.*\)\. Nothing is kept\./.test(e.message) && e.code === 502);
+  assert.equal(jobs(), before, 'the job folder is removed');
 });
 
 test('a Studio cloud clip is credited "Wan 2.2 (Apache-2.0)" and an agent can ask to animate a library clip', () => {
@@ -76,4 +79,16 @@ test('a Studio cloud clip is credited "Wan 2.2 (Apache-2.0)" and an agent can as
   assert.match(api, /image: a\.image \|\| null/, 'the ask keeps the clip to animate for the page\'s yes');
   assert.match(readFileSync(join(KIT, 'studio', 'gen.mjs'), 'utf8'), /licence: 'Wan 2\.2 \(Apache-2\.0\)'/);
   assert.match(readFileSync(join(KIT, 'mcp.mjs'), 'utf8'), /image: \{ type: 'string', description: 'studio only: the id of a library clip to animate/);
+});
+
+test('a run past its limit is stopped with everything it started, and says it timed out', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'wan-kill-')), pidFile = join(d, 'grandchild.pid');
+  const parent = `const { spawn } = require('child_process'); const g = spawn(process.execPath, ['-e', "require('fs').writeFileSync(process.argv[1], String(process.pid)); setTimeout(() => {}, 60000)", ${JSON.stringify(pidFile)}], { stdio: 'ignore', detached: process.platform === 'win32' }); setTimeout(() => {}, 60000);`;   // on Windows a Node child dies with its parent (libuv's job); detached, it lives on like the bridge's Python
+  const t = Date.now(), r = await GEN.runFor(process.execPath, ['-e', parent], { limitMs: 2500 });
+  assert.equal(r.timedOut, true); assert.ok(Date.now() - t < 20000, 'stopped near its limit');
+  const pid = +readFileSync(pidFile, 'utf8'); await new Promise(ok => setTimeout(ok, 500));
+  assert.throws(() => process.kill(pid, 0), 'the grandchild is gone too');
+  const quick = await GEN.runFor(process.execPath, ['-e', 'console.log(JSON.stringify({ ok: 1 }))'], { limitMs: 20000 });
+  assert.deepEqual([quick.code, quick.timedOut, quick.said.trim()], [0, false, '{"ok":1}']);
+  assert.match(readFileSync(join(KIT, 'studio', 'gen.mjs'), 'utf8'), /Studio cloud timed out after \$\{Math\.round\(limitMs \/ 60e3\)\} min/);
 });
