@@ -28,6 +28,8 @@ jobs:
         run: npm run check
       - name: contract.json matches the CLIs
         run: npm run contract
+      - name: Effects catalog current, runner patches match upstream
+        run: npm run effects:check
       - name: Shipped recipes
         run: |
           for f in examples/recipes/*.Reel.md; do
