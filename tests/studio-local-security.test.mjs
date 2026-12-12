@@ -121,6 +121,18 @@ test('4. a provider\'s error text never reaches the page, the chat or a Buffer r
   for (const s of [t1.error, t2.error, chat.reply, JSON.stringify(chat), models.error, pub.error, saved]) assert.ok(!String(s).includes(PROVIDER_TEXT), 'provider text reached us: ' + String(s).slice(0, 200));
 });
 
+test('7. /api/brand serves a brand mark sandboxed: an SVG someone added runs no script with Studio\'s origin', async () => {
+  const dir = join(PRIV, 'brands'); mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, TAG + '-mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><script>fetch("/api/state")</script></svg>');
+  try {
+    for (const name of [TAG + '-mark.svg', 'kit/example/skool-logo.svg']) {
+      const r = await get('/api/brand?name=' + encodeURIComponent(name));
+      assert.equal(r.status, 200, name);
+      assert.equal(r.headers.get('content-security-policy'), 'sandbox', name);
+      assert.match(r.headers.get('content-type'), /^image\/svg\+xml/, name);
+    }
+  } finally { rmSync(join(dir, TAG + '-mark.svg'), { force: true }); }
+});
+
 test('6. /files/ serves video and audio unsandboxed (Chrome plays nothing under sandbox) and unsniffed; a page or SVG stays sandboxed', async () => {
   const files = { mp4: 'video', webm: 'video', mp3: 'audio', svg: 'page', html: 'page' };
   for (const x of Object.keys(files)) writeFileSync(join(ROOT, 'jobs', `${TAG}-m.${x}`), '<script>fetch("/api/state")</script>');
