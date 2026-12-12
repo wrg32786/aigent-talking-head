@@ -26,10 +26,10 @@ if (int(v['width']),int(v['height']))!=(1080,1920):
     src=os.path.join(a.work,f'src-{key}.mp4')
     if not os.path.exists(src): sh(['ffmpeg','-v','error','-y','-i',a.src,'-vf','scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920','-c:v','libx264','-crf','16','-an',src])
 work=os.path.join(a.work,key); os.makedirs(work,exist_ok=True)
-os.environ.setdefault('SPOKEN_FX_PLAN',os.path.abspath(a.plan)); sys.path.insert(0,HERE)   # prep.py (a child process) reads the plan folder for plate-user.*
-if not all(os.path.exists(os.path.join(work,f)) for f in ('masks.npy','faces.npy','plate.png')):
+os.environ.setdefault('SPOKEN_FX_PLAN',os.path.abspath(a.plan)); os.environ.setdefault('SPOKEN_FX_BUILD',os.path.dirname(os.path.abspath(a.work))); sys.path.insert(0,HERE)   # prep.py (a child process) reads the plan folder for plate-user.*
+if not all(os.path.exists(os.path.join(work,f)) for f in ('masks.npy','faces.npy','plate.png','mask.v2')):   # mask.v2: masks made since the cutout could stand in (matte_src.py)
     print('spoken fx: person mask and clean plate (once per reel)',flush=True)
-    sh([sys.executable,os.path.join(HERE,'prep.py'),src,work]); open(os.path.join(work,'plate.v2'),'w',encoding='utf-8').write('2\n')
+    sh([sys.executable,os.path.join(HERE,'prep.py'),src,work]); open(os.path.join(work,'plate.v2'),'w',encoding='utf-8').write('2\n'); open(os.path.join(work,'mask.v2'),'w',encoding='utf-8').write('2\n')
 # the plate is made again when it was made by an older plate.py (no plate.v2 marker), or when the supplied empty-room picture or clip
 # is not the one it was made from (plate.src names it: a new upload, a changed file, or one added after the plate was built)
 _pv=os.path.join(work,'plate.v2'); import importlib; _P=importlib.import_module('plate')

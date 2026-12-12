@@ -490,7 +490,7 @@ while True:
         print(f"mask {model}: {done} frames ({perf['infer']} BiRefNet, {perf['cache']} cached, {perf['flow']} flow), {time.time() - t0:.0f}s", flush=True)
 
 written = k
-stretch.cleanup()
+if os.environ.get("MASK_KEEP_DONE") != "1": stretch.cleanup()   # kit/spoken_fx/matte_src.py runs on the same cache: the title windows' stretches stay
 enc.stdin.close()
 if penc: penc.stdin.close()
 dec.stdout.close(); enc.wait(); dec.wait()
