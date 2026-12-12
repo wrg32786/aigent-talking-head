@@ -2290,7 +2290,7 @@ const server = http.createServer(async (req, res) => {
     // Studio is the chat page (chat.html). The step-by-step page is still there at /classic (no link to it), and /record
     // is its recorder and teleprompter alone, which the chat page shows in a panel. /chat stays for old links.
     if (u.pathname === '/' || u.pathname === '/chat' || u.pathname === '/chat.html') return serveFile(req, res, join(STUDIO, 'public', 'chat.html'), {});
-    if (u.pathname === '/classic' || u.pathname === '/index.html' || u.pathname === '/record' || u.pathname === '/memory') return serveFile(req, res, join(STUDIO, 'public', 'index.html'), {});
+    if (u.pathname === '/classic' || u.pathname === '/index.html' || u.pathname === '/record' || u.pathname === '/memory' || u.pathname === '/connectors') return serveFile(req, res, join(STUDIO, 'public', 'index.html'), {});
     if (/^\/(favicon\.svg|assets\/[\w.-]+\.(js|css))$/.test(u.pathname)) return serveFile(req, res, join(STUDIO, 'public', u.pathname.slice(1)), {});
     if (u.pathname.startsWith('/files/')) {
       const relp = decodeURIComponent(u.pathname.slice(7));
