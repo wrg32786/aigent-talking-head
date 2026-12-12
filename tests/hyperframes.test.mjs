@@ -10,7 +10,7 @@ import {tmpdir} from 'node:os';
 import {basename, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
-import {LIMITS, check, cli, compose, list, pack, render, snapshot, toFrames} from '../kit/hyperframes/engine.mjs';
+import {LIMITS, REGISTRY, addBlock, check, cli, compose, list, pack, render, snapshot, toFrames} from '../kit/hyperframes/engine.mjs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {CONTRACT, SKELETON, tools} from '../kit/hyperframes/tools.mjs';
@@ -44,6 +44,10 @@ else if (a[0] === 'check') console.log(JSON.stringify({ ok: true, issues: [] }))
 else if (a[0] === 'snapshot') { const o = flag('-o'); fs.mkdirSync(o, { recursive: true }); const at = (flag('--at') || '0,1').split(','); at.forEach(t => fs.writeFileSync(path.join(o, 'at-' + t + 's.png'), 'png')); console.log(JSON.stringify({ ok: true, frames: at.length })); }
 else if (a[0] === 'render') { if (!fs.existsSync(path.join(a[1], 'index.html'))) process.exit(4); fs.writeFileSync(flag('-o'), 'video:' + flag('--format')); }
 else if (a[0] === 'docs') console.log('docs for ' + a[1]);
+else if (a[0] === 'add') { const b = JSON.parse(process.env.STUDIO_TEST_BLOCK || '{}'), d = flag('--dir'), reg = JSON.parse(fs.readFileSync(path.join(d, 'hyperframes.json'), 'utf8')).registry;
+  for (const [f, t] of Object.entries(b.files || {})) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), t); }
+  fs.writeFileSync(path.join(d, 'hyperframes.lock.json'), JSON.stringify({ items: [a[1]], at: Math.random() }));   // the CLI's own record, different every add
+  console.log(JSON.stringify({ ok: true, name: a[1], type: 'hyperframes:block', written: Object.keys(b.files || {}), installed: [a[1]], snippet: '<div data-composition-src="compositions/' + a[1] + '.html"></div>', warnings: [], registry: reg })); }
 `);
   chmodSync(bin, 0o755);
   return {bin, calls: () => existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse) : []};
@@ -158,7 +162,75 @@ test('a scene loads nothing from the internet but the GSAP the engine serves its
     ['', [{path: 'assets/a.css', text: '@import url(https://fonts.googleapis.com/css2?family=Inter);'}]], ['', [{path: 'assets/a.js', text: 'fetch("https://evil.example/a")'}]]])
     assert.throws(scene(extra, files), /is on the internet, and a scene loads nothing from there/, extra || files[0].text);
   assert.throws(() => compose(root, {name: 'net', html: page().replace('gsap@3.15.0', 'gsap@3.12.0')}), /gsap@3\.12\.0.*is on the internet/, 'another GSAP is not the engine\'s');
+  // a scene keeps the strict rule: GSAP's site or W3C's are loads like any other (red before: both were let through)
+  for (const extra of ['<script src="https://gsap.com/x.js"></script>', '<img src="https://gsap.com/_img/a.jpg">', '<script src="https://www.w3.org/x.js"></script>', '<script src="http://www.w3.org/x.js"></script>'])
+    assert.throws(scene(extra), /is on the internet, and a scene loads nothing from there/, extra);
   assert.ok(CONTRACT.some(l => /Nothing from the internet/.test(l)));
+});
+
+test('a GSAP plugin the engine does not hold is copied into the project with its notice, and the scene points at the copy', t => {
+  const root = folder(t), dist = folder(t), url = 'https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/';
+  writeFileSync(join(dist, 'SplitText.min.js'), '/* SplitText */');
+  const r = compose(root, {name: 'type', html: page('<script src="' + url + 'SplitText.min.js"></script><script src="' + url + 'CustomEase.min.js"></script>')}, {gsapDist: dist});
+  const html = readFileSync(join(r.dir, 'index.html'), 'utf8');
+  assert.match(html, /src="assets\/gsap\/SplitText\.min\.js"/, 'the scene loads its own copy');
+  assert.match(html, /gsap@3\.15\.0\/dist\/CustomEase\.min\.js/, 'a plugin the engine serves itself stays at its CDN address');
+  assert.equal(readFileSync(join(r.dir, 'assets', 'gsap', 'SplitText.min.js'), 'utf8'), '/* SplitText */');
+  assert.match(readFileSync(join(r.dir, 'assets', 'gsap', 'GSAP-NOTICE.txt'), 'utf8'), /Used under the GSAP Standard License: https:\/\/gsap\.com\/standard-license/);
+  assert.ok(r.written.includes('assets/gsap/SplitText.min.js') && r.written.includes('assets/gsap/GSAP-NOTICE.txt'));
+  assert.throws(() => compose(root, {name: 'nosuch', html: page('<script src="' + url + 'NoSuch.min.js"></script>')}, {gsapDist: dist}), /GSAP NoSuch\.min\.js: gsap@3\.15\.0 has no such file/);
+  assert.ok(!existsSync(join(root, 'nosuch')), 'nothing is written when a plugin is missing');
+});
+
+test('hyperframes_add takes a registry block only when it loads nothing from the internet and every licence it brings is permissive', async t => {
+  const root = folder(t), dist = folder(t), {bin, calls} = fakeCli(root), url = 'https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/';
+  writeFileSync(join(dist, 'SplitText.min.js'), '/* SplitText */');
+  compose(root, {name: 'card', html: page()});
+  const add = (files, block = 'nice-block') => addBlock(root, 'card', block, {env: {...process.env, HYPERFRAMES_BIN: bin, STUDIO_TEST_BLOCK: JSON.stringify({files})}, gsapDist: dist, licenceOf: async () => block === 'nice-block' ? 'Apache-2.0' : null});
+  const ofl = 'Copyright 2020 The Inter Project Authors\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.';
+  const r = await add({'compositions/nice-block.html': '<template><script src="' + url + 'SplitText.min.js"></script></template>', 'assets/fonts/inter.woff2': 'font', 'assets/fonts/inter-LICENSE.txt': ofl});
+  assert.equal(calls().at(-1).args[0], 'add');
+  const dir = join(root, 'card'), rec = JSON.parse(readFileSync(join(dir, 'blocks.json'), 'utf8'))['nice-block'];
+  assert.equal(rec.registry, REGISTRY); assert.match(REGISTRY, new RegExp('^https://raw\\.githubusercontent\\.com/heygen-com/hyperframes/v' + H.PIN.version.replace(/\./g, '\\.') + '/registry$'), 'the official registry at the CLI\'s own version');
+  assert.deepEqual(rec.licences, [{file: 'assets/fonts/inter-LICENSE.txt', licence: 'OFL-1.1'}]);
+  assert.deepEqual(r.licences[0], {file: '(the block\'s code)', licence: 'Apache-2.0'});
+  assert.match(readFileSync(join(dir, 'compositions', 'nice-block.html'), 'utf8'), /src="assets\/gsap\/SplitText\.min\.js"/, 'a GSAP plugin it names is copied in');
+  assert.ok(existsSync(join(dir, 'assets', 'gsap', 'SplitText.min.js')) && existsSync(join(dir, 'assets', 'fonts', 'inter.woff2')));
+  assert.match(r.snippet, /data-composition-src/);
+  assert.equal(rec.registryLicence, 'Apache-2.0', 'the registry item\'s own licence field is recorded');
+  // media needs a licence that covers it, per asset (red before: only fonts and models were checked, and any one licence file passed them all)
+  const mit = 'Permission is hereby granted, free of charge, to any person obtaining a copy';
+  await assert.rejects(add({'compositions/pic.html': '<template></template>', 'assets/photo.jpg': 'jpg', 'assets/clip.mp4': 'mp4', 'assets/bed.m4a': 'm4a'}, 'pic-block'), /no licence file covers assets\/bed\.m4a, assets\/clip\.mp4, assets\/photo\.jpg/);
+  await assert.rejects(add({'compositions/two.html': '<template></template>', 'assets/fonts/inter-LICENSE.txt': ofl, 'assets/fonts/inter.woff2': 'f', 'assets/fonts/other.woff2': 'f'}, 'two-block'), /no licence file covers assets\/fonts\/other\.woff2/);
+  const pic = await add({'compositions/pic2.html': '<template></template>', 'assets/photo.jpg': 'jpg', 'assets/photo-LICENSE.txt': mit}, 'pic2-block');
+  assert.ok(pic.written.includes('assets/photo.jpg'), 'a picture with its own licence is taken');
+  assert.equal(JSON.parse(readFileSync(join(dir, 'blocks.json'), 'utf8'))['pic2-block'].registryLicence, 'not stated in the registry item');
+  // a GSAP file named without .min is copied too (red before: it passed the address check and failed on Modal)
+  writeFileSync(join(dist, 'SplitText.js'), '/* SplitText full */');
+  await add({'compositions/full.html': '<template><script src="' + url + 'SplitText.js"></script></template>'}, 'full-block');
+  assert.match(readFileSync(join(dir, 'compositions', 'full.html'), 'utf8'), /src="assets\/gsap\/SplitText\.js"/);
+  // never over the person's own file (red before: the block's file replaced it)
+  writeFileSync(join(dir, 'compositions', 'mine.html'), 'my own work');
+  await assert.rejects(add({'compositions/mine.html': '<template>theirs</template>'}, 'clash-block'), /compositions\/mine\.html already in the composition and different, so nothing was written/);
+  assert.equal(readFileSync(join(dir, 'compositions', 'mine.html'), 'utf8'), 'my own work');
+  await add({'compositions/mine.html': 'my own work'}, 'same-block');   // the same bytes again: no clash
+  const ok2 = await add({'compositions/doc.html': '<template><script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><script>/* see https://github.com/x/y/issues */ const s = `// https://www.w3.org/TR/WGSL/`;</script></template>'}, 'doc-block');
+  assert.match(readFileSync(join(dir, 'compositions', 'doc.html'), 'utf8'), /gsap@3\.15\.0\/dist\/gsap\.min\.js/, 'another GSAP 3 is pointed at the engine\'s own');
+  assert.equal(JSON.parse(readFileSync(join(dir, 'blocks.json'), 'utf8'))['doc-block'].gsap, "3.14.2 named; the engine's 3.15.0 serves it");
+  assert.ok(ok2.written.includes('compositions/doc.html'), 'a link in a comment names a page and loads nothing');
+  for (const [files, why] of [[{'compositions/web.html': '<link href="https://fonts.googleapis.com/css2?family=Inter" rel="stylesheet">'}, /loads https:\/\/fonts\.googleapis\.com.*from the internet/],
+    [{'compositions/js.html': '<script>fetch("https://evil.example/beacon")</script>'}, /loads https:\/\/evil\.example\/beacon/],
+    [{'compositions/three.html': '<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>'}, /loads https:\/\/cdn\.jsdelivr\.net\/npm\/three/],
+    [{'compositions/odd.html': '<template></template>', 'assets/LICENSE.txt': 'All rights reserved. Do not copy.'}, /no clear permissive licence in assets\/LICENSE\.txt/],
+    [{'compositions/f.html': '<template></template>', 'assets/odd.ttf': 'font'}, /no licence file covers assets\/odd\.ttf/],
+    [{'index.html': '<p>x</p>'}, /replace the composition's index\.html/]]) {
+    await assert.rejects(add(files, 'bad-block'), why);
+    assert.ok(!existsSync(join(dir, Object.keys(files)[0])) || Object.keys(files)[0] === 'index.html', 'nothing of a refused block is written');
+  }
+  assert.ok(!JSON.parse(readFileSync(join(dir, 'blocks.json'), 'utf8'))['bad-block']);
+  const n = calls().length;
+  await assert.rejects(add({}, 'Bad Name; rm -rf'), /block: a registry name/); assert.equal(calls().length, n, 'a bad name never reaches the CLI');
+  await assert.rejects(addBlock(root, 'nope', 'x', {env: {...process.env, HYPERFRAMES_BIN: bin}}), /No HyperFrames composition called "nope"/);
 });
 
 test('the ceilings are enforced in code: files, media, length, frame size, the packed project and the render (H7)', async t => {
@@ -281,9 +353,10 @@ test('a see-through render becomes the numbered frames and meta a motion-track l
 test('the agent tools: guide, compose, check with stills and render, with closed schemas', async t => {
   const root = folder(t), {bin} = fakeCli(root), saved = process.env.HYPERFRAMES_BIN;
   process.env.HYPERFRAMES_BIN = bin; t.after(() => { if (saved == null) delete process.env.HYPERFRAMES_BIN; else process.env.HYPERFRAMES_BIN = saved; });
-  const [guide, write, look, make] = tools({root: () => join(root, 'hf')});
-  assert.deepEqual([guide, write, look, make].map(x => x.name), ['hyperframes_guide', 'hyperframes_compose', 'hyperframes_check', 'hyperframes_render']);
-  for (const x of [guide, write, look, make]) assert.equal(x.inputSchema.additionalProperties, false);
+  const [guide, write, look, make, add] = tools({root: () => join(root, 'hf')});
+  assert.deepEqual([guide, write, look, make, add].map(x => x.name), ['hyperframes_guide', 'hyperframes_compose', 'hyperframes_check', 'hyperframes_render', 'hyperframes_add']);
+  for (const x of [guide, write, look, make, add]) assert.equal(x.inputSchema.additionalProperties, false);
+  assert.deepEqual(add.inputSchema.required, ['name', 'block']);
   const g = await guide.direct({topic: 'gsap'});
   assert.deepEqual([g.engine.installed, g.engine.pinned, g.topic.text], [true, H.PIN.version, 'docs for gsap']);
   assert.ok(g.contract.length && g.skeleton.includes('window.__timelines') && g.credit.includes('hyperframes:<name>') && g.skills.includes('heygen-com/hyperframes'));
@@ -306,7 +379,7 @@ test('the effect library offers the engine three ways, each optional guidance wi
   for (const id of ids) assert.match(effectDetail(id).how, /hyperframes_guide[\s\S]*hyperframes_compose[\s\S]*hyperframes_check[\s\S]*hyperframes_render[\s\S]*hyperframes:<composition-name>/);
   assert.match(effectDetail('hyperframes-engine:layer').how, /build_scene/);
   const text = read('skills/aigent-studio/topics/hyperframes.md');
-  for (const word of ['hyperframes_guide', 'hyperframes_compose', 'hyperframes_check', 'hyperframes_render', 'hyperframes:<name>', 'HyperFrames: <name>', 'npm run hyperframes:setup', 'Modal']) assert.ok(text.includes(word), word);
+  for (const word of ['hyperframes_guide', 'hyperframes_compose', 'hyperframes_add', 'hyperframes_check', 'hyperframes_render', 'hyperframes:<name>', 'HyperFrames: <name>', 'npm run hyperframes:setup', 'Modal']) assert.ok(text.includes(word), word);
   assert.ok(!text.includes('\u2014'), 'no em dashes');
   assert.ok(read('skills/aigent-studio/SKILL-INDEX.md').includes('topics/hyperframes.md'));
 });

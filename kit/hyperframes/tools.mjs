@@ -1,9 +1,9 @@
-// The plugged-in AI's HyperFrames tools: read the contract, write a composition, check it, render it (Modal or here).
+// The plugged-in AI's HyperFrames tools: read the contract, write a composition, add a registry block, check it, render it.
 // In:  where the open video keeps its compositions (root()), given by kit/mcp.mjs
 // Out: tool definitions for kit/mcp.mjs; each result says how to place the clip and how to credit it on the storyboard
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { check, cli, compose, list, render, snapshot, stillsArgs, toFrames } from './engine.mjs';
+import { REGISTRY, addBlock, check, cli, compose, list, render, snapshot, stillsArgs, toFrames } from './engine.mjs';
 
 const require = createRequire(import.meta.url), H = require('./index.cjs'), E = require('../motion/engine.cjs');
 const TOPICS = ['data-attributes', 'gsap', 'compositions', 'rendering', 'examples', 'troubleshooting'];
@@ -13,7 +13,7 @@ export const CONTRACT = [
   'Every timed element has class="clip", data-start and data-duration, and shows over [start, start + duration).',
   'Each composition builds one paused GSAP timeline and registers it after its tweens: window.__timelines["<data-composition-id>"] = tl.',
   'Deterministic only: no Date.now(), unseeded Math.random(), timers, network fetches or repeat: -1. Every frame is a function of timeline time.',
-  'Nothing from the internet: GSAP is the skeleton\'s script (gsap@3.15.0, which the engine serves from its own copy), and every other file goes in assets/. A scene that names another web address is refused, and Modal renders with the network closed. At most 120 seconds and 3840 pixels a side.',
+  'Nothing from the internet: GSAP is the skeleton\'s script (gsap@3.15.0, which the engine serves from its own copy); a GSAP plugin (SplitText, MorphSVGPlugin, DrawSVGPlugin...) is named at the same gsap@3.15.0/dist/ address and Studio copies it into assets/gsap/; every other file goes in assets/. A scene that names another web address is refused, and Modal renders with the network closed. At most 120 seconds and 3840 pixels a side.',
   'Never tween display or visibility on a .clip (animate a child); animate transforms, not left, top, width or height.',
   'Media and fonts live in assets/ (paths without a leading /); a font other than the bundled ones needs @font-face to a file there.',
   'A sub-composition goes in compositions/<name>.html inside <template>, mounted from index.html with data-composition-src.',
@@ -47,7 +47,8 @@ export function tools({ root, media = () => [] }) {
         const out = { engine: { installed: engine.installed, pinned: H.PIN.version, from: engine.from || null, fix: engine.fix },
           renders: 'hyperframes_render runs on Modal when Studio\'s cloud is set up (STUDIO_CLOUD=modal, npm run cloud:setup), else on this computer when the engine is installed. hyperframes_check and its stills run on this computer.',
           contract: CONTRACT, skeleton: SKELETON, formats: Object.fromEntries(Object.entries(H.FORMATS).map(([k, v]) => [k, v.use])),
-          skills: SKILLS + ' (the hyperframes skill holds the contract and the work loop; hyperframes-registry has ready-made blocks; read them for craft, Studio does not copy them)',
+          skills: SKILLS + ' (the hyperframes skill holds the contract and the work loop; hyperframes-registry has ready-made blocks, and hyperframes_add puts one in a composition)',
+          registry: REGISTRY,
           docs: 'https://hyperframes.heygen.com/llms.txt', compositions: list(root()),
           credit: 'Credit a placed clip on the storyboard with source "hyperframes:<name>" (shown as "HyperFrames: <name>").' };
         if (a.topic) {
@@ -88,5 +89,9 @@ export function tools({ root, media = () => [] }) {
         return { ...done, next: done.alpha ? 'A see-through overlay: place it over the picture, then credit the placement with source "' + done.source + '".'
           : 'Place it with add_broll { file, title, beat, place }, then credit the B-roll placement with source "' + done.source + '".' };
       } },
+    { name: 'hyperframes_add', description: 'Add a ready-made block or component from the official HyperFrames registry (at the engine\'s own version) to a composition written with hyperframes_compose: its files land in that composition, GSAP plugins it names are copied into assets/gsap/, and its licences go into the composition\'s blocks.json. Refused when anything in it loads from the internet, when a licence file it brings is not clearly permissive (MIT, Apache-2.0, BSD, ISC, OFL, CC0, the GSAP Standard License), when a font, model, picture, video or sound in it has no licence file covering it, or when one of its files would replace a different file already in the composition. Returns the snippet that mounts it from index.html. Needs the engine on this computer (npm run hyperframes:setup) and the network to the registry.',
+      inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The composition to add it to.' },
+        block: { type: 'string', description: 'A registry item name, such as "grain-overlay" or "data-chart" (the catalog: https://hyperframes.heygen.com/catalog).' } }, required: ['name', 'block'], additionalProperties: false },
+      direct: async a => addBlock(root(), a.name, a.block) },
   ];
 }
