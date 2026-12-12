@@ -114,6 +114,7 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
 const b = await chromium.launch({ executablePath: findChrome() });
 const p = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
 await p.goto(pathToFileURL(join(ROOT, 'overlay.html')).href, { waitUntil: 'networkidle' });
+await p.evaluate(f => { window.FPS = f; }, FPS); // the overlay ends a title on its nearest frame at this rate
 await p.waitForFunction(() => window.__ready === true, null, { timeout: 20000 });
 if ((await p.evaluate(() => window.__logo)) === false) { console.error('logo failed to load (check "logo" in captions.js or theme.logo)'); await b.close(); process.exit(1); }
 console.log('theme', await p.evaluate(() => window.__theme));
