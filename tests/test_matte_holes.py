@@ -39,5 +39,21 @@ class Holes(unittest.TestCase):
         self.assertGreater(float(out[1010, 460]), 0.9, "a speck inside the body is filled")
 
 
+    def hole(self, raw, w, h):   # a w x h enclosed hole in the middle of the torso at a given raw score; returns its mean after the cleanup
+        a = body(); a[1200:1200 + h, 400:400 + w] = raw
+        return float(MR.islands_and_holes(a.copy())[1205:1195 + h, 405:395 + w].mean())
+
+    def test_the_score_boundary_on_a_large_hole(self):   # 20 x 100 = 2000 px, over GAP_MIN_AREA
+        self.assertLess(self.hole(0.149, 20, 100), 0.2, "just under GAP_RAW: a large hole stays open")
+        self.assertGreater(self.hole(MR.GAP_RAW, 20, 100), 0.9, "at GAP_RAW: filled")
+
+    def test_the_size_boundary_on_a_dark_hole(self):   # raw 0.05, just under and just over GAP_MIN_AREA
+        self.assertGreater(self.hole(0.05, 20, 74), 0.9, "1480 px, under GAP_MIN_AREA: filled whatever the score")
+        self.assertLess(self.hole(0.05, 20, 76), 0.2, "1520 px, over GAP_MIN_AREA: a real gap, open")
+
+    def test_a_dark_torso_dropout_stays_filled(self):   # dark clothes: a 30 x 30 px patch the model scored 0.05 inside the shirt
+        self.assertGreater(self.hole(0.05, 30, 30), 0.9, "a small dark dropout inside the body is filled")
+
+
 if __name__ == "__main__":
     unittest.main()
