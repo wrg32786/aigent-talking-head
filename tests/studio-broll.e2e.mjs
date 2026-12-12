@@ -225,13 +225,20 @@ try {
     const over = await pg.evaluate(() => [...document.querySelectorAll('#s-broll *')].filter(e => !e.closest('#broll-lane')).map(e => e.getBoundingClientRect().right).reduce((a, b) => Math.max(a, b), 0) - innerWidth); assert.ok(over <= 1, 'no sideways scroll: ' + over);
     await shot(pg, '#s-broll', 'broll-phone.png');
   });
-  await t('Connectors: one press from the chat page; 44 px targets and no sideways scroll at 320 and 390; an entry outside the drawer keeps its layout', async () => {
+  await t('Connectors: one press from the chat page, never the classic layout; 44 px targets and no sideways scroll at 320 and 390; an entry outside the drawer keeps its layout', async () => {
     await pg.setViewportSize({ width: 1280, height: 860 }); await pg.goto(url + '/', { waitUntil: 'domcontentloaded' });
-    await pg.click('#open-connectors'); await pg.waitForSelector('#keys .key-row[data-id="pixabay"]');
-    assert.ok(!/MCP server/.test(await pg.textContent('#keys')), 'a developer word in the Higgsfield entry');
-    // an entry note lines up with the entry name, 44 px in, above 480 px wide (studio.css .key-row .fine sets margin 0)
-    const notes = await pg.$$eval('#keys .key-row.conn > p', ps => ps.map(p => getComputedStyle(p).marginInlineStart));
+    // Will 12-11 20:27 PT: Connectors and every page the chat-first view links to stay out of the older Studio layout: /connectors is the
+    // Connectors list alone, and its Close comes back to the chat page (a panel inside the chat page waits for the facelift, row 06e54aac)
+    await Promise.all([pg.waitForURL(u => new URL(u).pathname === '/connectors'), pg.click('#open-connectors')]); const fr = pg;
+    await fr.waitForSelector('#keys .key-row[data-id="pixabay"]');
+    assert.equal(await fr.$('#stepper'), null, 'no classic layout');
+    assert.ok(!/MCP server/.test(await fr.textContent('#keys')), 'a developer word in the Higgsfield entry');
+    // an entry note lines up with the entry name, 44 px in, above 480 px wide (studio.css .key-row .fine sets margin 0). A fresh page has a
+    // note only for a key from the environment or after a Test, so Test the Pexels key saved above (the runner has no keys in its environment)
+    await fr.click('#key-test-pexels'); await fr.waitForSelector('#key-res-pexels');
+    const notes = await fr.$$eval('#keys .key-row.conn > p', ps => ps.map(p => getComputedStyle(p).marginInlineStart));
     assert.ok(notes.length && notes.every(m => m === '44px'), 'entry notes at ' + notes.join(', '));
+    await Promise.all([pg.waitForURL(u => new URL(u).pathname === '/'), fr.click('#keys .sheet-f button:has-text("Close")')]);
     for (const width of [320, 390]) {
       await pg.setViewportSize({ width, height: 844 }); await open(pg, '#keys'); await pg.waitForSelector('#keys .key-row[data-id="pixabay"] input'); await pg.waitForSelector('#broll-sources');
       await pg.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished)));   // the drawer slides in: measure where it stops
