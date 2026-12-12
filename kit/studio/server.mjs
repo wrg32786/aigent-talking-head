@@ -2163,8 +2163,7 @@ async function api(req, res, u) {
         else if (k === 'motion') { if (!board.motion) throw Object.assign(new Error('this video has no motion track'), { code: 409 }); const e = { track: board.motion.track, scene: b.scene, params: b.params }; if (set) PINS.setOverride(jd, 'motion', e); else PINS.clearOverride(jd, 'motion', e); }
         else throw Object.assign(new Error('kind: title, caption, broll or motion'), { code: 400 });
         note = set ? 'Saved as your change: every new draft puts it back, and the agent won\'t undo it.' : 'Your change is taken back: the next draft goes back to what the agent picked.';
-      } else if (b.action === 'dismiss-lost') { PINS.dismissLost(jd); note = 'Dismissed: the hand changes that could not follow the new cut are no longer listed.'; }
-      else throw Object.assign(new Error('action: lock, unlock, set, clear or dismiss-lost'), { code: 400 });
+      } else if (b.action === 'dismiss-lost') { PINS.dismissLost(jd); note = 'Dismissed: the hand changes that could not follow the new cut are no longer listed.'; } else throw Object.assign(new Error('action: lock, unlock, set, clear or dismiss-lost'), { code: 400 });
       const nb = boardNow(C.load());
       return json(res, 200, { ok: true, note, ...pinView(s.job, nb.ready ? nb : board) });
     } catch (e) { return json(res, e.code && e.code < 600 ? e.code : 400, { error: e.message }); }
