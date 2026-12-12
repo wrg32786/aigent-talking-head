@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const R = require('./rules.cjs');
+const EC = require('./end-card.cjs');
 
 const WINDOW = 0.12;
 const DROP_INTENSITY_MIN = 0.85;
@@ -124,17 +125,20 @@ function strongDrops(grid, min = DROP_INTENSITY_MIN) {
   return (grid && grid.drops || []).filter(d => (d.intensity ?? 0) >= min && d.time >= 0);
 }
 
-// At most MAX_SHAKES_PER_SEG drop-shakes per segment; skip a drop already sitting on a seam hit.
+// At most MAX_SHAKES_PER_SEG drop-shakes per segment; skip a drop already sitting on a seam hit. Only over speech: a drop in
+// the tail (the held last frame) or under the end card (opts.captions) is on a still picture, so it gets no shake.
 function planDropShakes(cut, grid, opts = {}) {
   const TL = R.timeline(cut);
   const min = opts.minIntensity ?? cut.dropMin ?? DROP_INTENSITY_MIN;
   const drops = strongDrops(grid, min);
   const existing = new Set((cut.hits || []).map(h => (+h[0]).toFixed(3)));
+  const cards = ((opts.captions && opts.captions.flips) || []).filter(EC.isCard);
   const bySeg = {};
   const out = [];
   for (const d of drops) {
     const seg = TL.segs.find(s => d.time >= s.start - 0.001 && d.time < s.end + 0.001);
-    const i = seg ? seg.i : (d.time >= TL.total ? TL.segs.length - 1 : 0);
+    if (!seg || cards.some(c => d.time >= +c.start && d.time <= +c.end)) continue;
+    const i = seg.i;
     bySeg[i] = bySeg[i] || 0;
     if (bySeg[i] >= MAX_SHAKES_PER_SEG) continue;
     if (existing.has((+d.time).toFixed(3))) continue;
@@ -188,7 +192,7 @@ function applySync(cut, captions, grid, opts = {}) {
     next.hits = next.hits.map(([t, a]) => [snap(+t, times, win).t, a]);
   }
 
-  const shakes = planDropShakes(next, grid, opts);
+  const shakes = planDropShakes(next, grid, { ...opts, captions });
   next.dropHits = shakes.map(s => [s.t, s.strength]);
 
   // Titles land on the beat (Studio report 4, item 4). A title with "snap": false stays where it is. A title's own
