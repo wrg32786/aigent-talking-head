@@ -42,7 +42,8 @@ test('correct: same number of words keeps their times', () => {
   assert.equal(o.words.length, WORDS.length);
   assert.deepEqual(o.words[4], WORDS[4]); assert.deepEqual(o.words[7], WORDS[7]);   // neighbours untouched
   assert.deepEqual(o.whisperWords, WORDS);                                             // Whisper's read is still there
-  assert.deepEqual(o.review, { status: 'pending', edited: true, approved: false, editedBy: 'claude', approvedBy: null, approvedAt: null });
+  const { editedAt, ...rv } = o.review; assert.ok(editedAt > 0, 'when it was edited');
+  assert.deepEqual(rv, { status: 'pending', edited: true, approved: false, editedBy: 'claude', approvedBy: null, approvedAt: null });
 });
 
 test('correct: another number of words is spread by letters inside the span', () => {
@@ -252,4 +253,22 @@ test('correct() never loops on a heard time that lies outside its span', () => {
   const r = TXR.correct(t, tf, [{ start: 15, end: 16, text: 'one two three', why: 'the person said it', heard: [[14.2, 14.4], [15.2, 15.4], [18, 18.5]] }]);
   assert.deepEqual(r.words.filter(w => w[0] >= 15).map(w => w[2]), ['one', 'two', 'three']);
   assert.ok(r.words.filter(w => w[0] >= 15).every(w => w[0] >= 15 && w[1] <= 16.01), 'all inside the span');
+});
+
+test('a fix that only moves times (same words, same order) keeps the sign-off; another word, order or count is pending again', () => {
+  const f = fresh(), t = take(), W = [[3, 3.5, 'pre-built'], [4.3, 4.5, 'of'], [26.5, 27.2, 'end']];
+  TXR.replace(t, f, W, 'the person retyped it'); TXR.approve(t, f, { by: 'chat', message: 7 });
+  const moved = [[3, 3.4, 'pre-built'], [4.2, 4.6, 'of'], [26.4, 27.1, 'end']];
+  let r = TXR.replace(t, f, moved, 'three end words retimed from the speech');
+  assert.deepEqual([r.status, r.approvedBy, r.approvedMessage, r.changes.at(-1).timesOnly], ['approved', 'chat', 7, true], 'set_transcript, times only: still signed off');
+  assert.deepEqual(TXR.overlay(t, f).words, moved, 'the new times are used');
+  r = TXR.correct(t, f, [{ start: 26.3, end: 27.3, text: 'end', why: 'heard it', heard: [[26.6, 27.2]] }]);
+  assert.deepEqual([r.status, r.changes.at(-1).timesOnly], ['approved', true], 'correct_transcript, times only: still signed off');
+  for (const [words, what] of [[[[3, 3.4, 'prebuilt'], [4.2, 4.6, 'of'], [26.4, 27.1, 'end']], 'another word'], [[[3, 3.4, 'of'], [4.2, 4.6, 'pre-built'], [26.4, 27.1, 'end']], 'another order'], [[[3, 3.4, 'pre-built'], [4.2, 4.6, 'of']], 'a word fewer']]) {
+    const g = fresh(); TXR.replace(t, g, W, 'x'); TXR.approve(t, g);
+    const x = TXR.replace(t, g, words, 'y');
+    assert.deepEqual([x.status, x.approvedBy, !!x.changes.at(-1).timesOnly], ['pending', undefined, false], what);
+  }
+  const p = fresh(); TXR.replace(t, p, W, 'x');
+  assert.equal(TXR.replace(t, p, moved, 'y').status, 'pending', 'not signed off before: still pending');
 });
