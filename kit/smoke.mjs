@@ -652,6 +652,9 @@ try {
   step('then its close-ups (tests/frame-closeups.test.mjs): ad take 1\'s edges, cuts and zooms listed, word crops and whole frames in chunks, the gate, a quick render the person asked for', () => {
     run(node, [join(dirname(KIT), 'tests', 'frame-closeups.test.mjs')], work);
   });
+  step('the layout pass with its frame compare through ffmpeg (tests/safe-areas-layout.test.mjs; the check job has no ffmpeg and skips the compare)', () => {
+    const o = run(node, [join(dirname(KIT), 'tests', 'safe-areas-layout.test.mjs')], work); if (/skip/.test(o)) fail('the layout pass skipped part of itself here:\n' + o);
+  });
   step('clip.py cut rules (tests/test_clip.py): first word kept, no mid-word end, short pieces joined, file order, already-cut files, retakes, fragments, list first, paged sheet', () => {
     const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
     run(py, [join(dirname(KIT), 'tests', 'test_clip.py')], work);
