@@ -495,21 +495,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       return json(res, 200, { broll: view(v), state: v, note: b.undo ? 'B-roll is back on the timeline.' : 'Cleared b-roll from every spot. Undo puts it back. Library clips are unchanged.' });
     }
     if (p === '/api/broll/slot' && M === 'POST') {
-      const b = await readBody(req);
-      // placed by time (at: seconds of the reel, take 3A 12-13): a spot starts exactly there (pins), and with dur the clip runs its own
-      // length over the spot's edge (span), so several clips go on one long piece at their own times with no word cuts
-      if (b.at != null && b.beat == null && !b.clear) {
-        const d = draftOf(s.job, s); if (!d) throw bad('make a draft first: the spots come from it');
-        const t = +b.at; if (!Number.isFinite(t) || t < 0 || t >= d.len) throw bad(`at: seconds into the reel, between 0 and ${d.len.toFixed(1)}`);
-        if (b.dur != null && !(+b.dur > 0)) throw bad('dur: seconds, more than 0');
-        if (!b.clip) throw bad('clip: the library clip to put at that time');
-        const cur = LANE.placeAt(d.beats, t); lockGuard(req, s, beatOk(s, cur.beat)); if (!BR.get(b.clip)) fill(s, cur.beat, b.clip); // a clip that cannot go in says why, before any spot changes
-        update(st => { const j = jobState(st), before = draftOf(st.job, st).beats; j.pins = [...j.pins.filter(x => Math.abs(x - t) > 0.05), +t.toFixed(2)].sort((x, y) => x - y).slice(0, 60);
-          const after = draftOf(st.job, st).beats; j.slots = LANE.remap(j.slots, before, after); j.ideas = LANE.remap(j.ideas, before, after); });
-        const s1 = C.load(), pl = LANE.placeAt(draftOf(s1.job, s1).beats, t, +b.dur || 0);
-        const v = fill(s1, pl.beat, b.clip, { ...b, offset: pl.offset, ...(b.span != null ? { span: b.span } : pl.span ? { span: true } : {}), by: b.by ? CH.prettyName(String(b.by)) : 'you' });
-        return json(res, 200, { broll: view(v), state: v, beat: pl.beat });
-      }
+      const b = await readBody(req); if (b.at != null && b.beat == null && !b.clear) { const r = LANE.fillAt(b, { s, req, draftOf, jobState, update, fill, lockGuard, beatOk, known: id => !!BR.get(id), load: C.load, bad, by: b.by ? CH.prettyName(String(b.by)) : 'you' }); return json(res, 200, { broll: view(r.v), state: r.v, beat: r.beat }); } // placed by time (kit/studio/lane.mjs fillAt)
       if (b.clear && (b.all || b.beat == null)) lockGuardAll(req, s); else if (b.beat != null) lockGuard(req, s, beatOk(s, b.beat));
       if (b.clear && (b.all || b.beat == null)) {
         const v = update(st => {

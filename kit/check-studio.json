@@ -3,6 +3,8 @@
   "studio-local-security.test.mjs",
   "authored-page.test.mjs",
   "authored-sound.test.mjs",
+  "broll-at.test.mjs",
+  "studio-broll-at.test.mjs",
   "brand-mark-brush.test.mjs",
   "fx-runner-patches.test.mjs",
   "lucide-icons.test.mjs",

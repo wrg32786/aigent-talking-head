@@ -121,6 +121,21 @@ export function placeAt(bts, t, dur) {
   const b = bts.find(x => t >= x.start - 0.01 && t < x.end) || null; if (!b) return null;
   return { beat: b.n, offset: r2(Math.max(0, t - b.start)), ...(dur > 0 && t + dur > b.end + 0.05 ? { span: true } : {}) };
 }
+// fill_slot at (POST /api/broll/slot { at, clip, dur }, take 3A 12-13): a spot starts exactly there (a pin, kit/studio/broll-api.mjs
+// keeps them beside the marks), filled slots and ideas stay on their moment, and with dur the clip runs its own length over the spot's
+// edge (span), so several clips go on one long piece at their own times with no word cuts. d: the server's helpers. -> { v, beat }
+export function fillAt(b, { s, req, draftOf, jobState, update, fill, lockGuard, beatOk, known, load, bad, by }) {
+  const d0 = draftOf(s.job, s); if (!d0) throw bad('make a draft first: the spots come from it');
+  const t = +b.at; if (!Number.isFinite(t) || t < 0 || t >= d0.len) throw bad(`at: seconds into the reel, between 0 and ${d0.len.toFixed(1)}`);
+  if (b.dur != null && !(+b.dur > 0)) throw bad('dur: seconds, more than 0');
+  if (!b.clip) throw bad('clip: the library clip to put at that time');
+  const cur = placeAt(d0.beats, t); if (!cur) throw bad(`no spot at ${t} s`);
+  lockGuard(req, s, beatOk(s, cur.beat)); if (!known(b.clip)) fill(s, cur.beat, b.clip); // a clip that cannot go in says why, before any spot changes
+  update(st => { const j = jobState(st), before = draftOf(st.job, st).beats; j.pins = [...j.pins.filter(x => Math.abs(x - t) > 0.05), +t.toFixed(2)].sort((x, y) => x - y).slice(0, 60);
+    const after = draftOf(st.job, st).beats; j.slots = remap(j.slots, before, after); j.ideas = remap(j.ideas, before, after); });
+  const s1 = load(), pl = placeAt(draftOf(s1.job, s1).beats, t, +b.dur || 0);
+  return { v: fill(s1, pl.beat, b.clip, { ...b, offset: pl.offset, ...(b.span != null ? { span: b.span } : pl.span ? { span: true } : {}), by }), beat: pl.beat };
+}
 // when the spots change (a spot added or removed, a new draft), move each filled slot and idea to the spot that now
 // holds the moment it was on, so nothing jumps to other words
 export function remap(map, from, to) {
