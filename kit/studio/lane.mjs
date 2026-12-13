@@ -88,13 +88,14 @@ export function queryOf(text) {
 // A spot is a moment of the drafted reel with room for one b-roll. Every draft segment is a spot, and a segment longer
 // than SPOT_MAX splits at caption ends into spots of about SPOT_AIM seconds (a 27 s take is no longer one beat that
 // holds every word). marks are your own split times (Add a spot); refs are the times the reference cuts to b-roll
-// ({ at, label, detail } on the draft's clock), and each one also splits and tags the spot it lands in.
+// ({ at, label, detail } on the draft's clock), and each one also splits and tags the spot it lands in. pins are times a clip was
+// placed at (fill_slot at): a spot starts exactly there, not moved to a caption end, so clips at fixed times need no word cuts.
 export const SPOT_MAX = 10, SPOT_AIM = 7;
 const capFlips = caps => ((caps && caps.flips) || []).filter(f => f && (f.mode == null || f.mode === 0) && f.text).map(f => ({ start: +f.start, end: +f.end, text: String(f.text) })).sort((a, b) => a.start - b.start);
 // a spot's words: the captions centred in it (so a caption split by a spot shows once), else any that touch it
 const textIn = (flips, a, b) => { const j = l => l.map(f => f.text).join(' ').replace(/\s+/g, ' ').trim(), mid = flips.filter(f => (f.start + f.end) / 2 >= a && (f.start + f.end) / 2 < b);
   return j(mid.length ? mid : flips.filter(f => f.start < b - 0.05 && f.end > a + 0.05)); };
-export function spots(cut, caps, { marks = [], refs = [] } = {}) {
+export function spots(cut, caps, { marks = [], refs = [], pins = [] } = {}) {
   const base = beats(cut, caps), flips = capFlips(caps), out = [];
   const snap = (t, a, b) => { const e = flips.map(f => f.end).filter(x => x > a + 1.5 && x < b - 1.5); if (!e.length) return t; const n = e.reduce((p, x) => (Math.abs(x - t) < Math.abs(p - t) ? x : p)); return Math.abs(n - t) <= 1.2 ? n : t; };
   const extra = [...marks.map(t => +t), ...refs.map(r => +r.at)].filter(Number.isFinite);
@@ -104,6 +105,7 @@ export function spots(cut, caps, { marks = [], refs = [] } = {}) {
     for (const t of extra) { if (!(t > b.start + 1.5 && t < b.end - 1.5)) continue; const x = snap(t, b.start, b.end); if (cuts.every(c => Math.abs(c - x) >= 1.5)) cuts.push(x); }
     // a B-roll slot from the plan is its own spot: a cut where it starts and where it ends, so no two slots share one
     for (const r of refs) { if (!r.slot) continue; for (const t of [+r.slot.start, +r.slot.end]) if (t > b.start + 0.4 && t < b.end - 0.4 && cuts.every(c => Math.abs(c - t) >= 0.4)) cuts.push(t); }
+    for (const t of pins) if (t > b.start + 0.2 && t < b.end - 0.2 && cuts.every(c => Math.abs(c - t) >= 0.2)) cuts.push(+t);
     const edges = [b.start, ...cuts.sort((p, q) => p - q), b.end];
     for (let k = 0; k + 1 < edges.length; k++) { const a = edges[k], z = edges[k + 1]; out.push({ start: r2(a), end: r2(z), seconds: r2(z - a), text: flips.length ? textIn(flips, a, z) : b.text, seg: b.n }); }
   }
@@ -112,6 +114,12 @@ export function spots(cut, caps, { marks = [], refs = [] } = {}) {
     if (s && !s.ref) s.ref = { label: r.label || 'B-roll', detail: r.detail || '', ...(r.seconds > 0 ? { seconds: +(+r.seconds).toFixed(2) } : {}), ...(r.what ? { what: String(r.what) } : {}), ...(r.slot ? { slot: r.slot } : {}) }; }
   for (const t of marks) { const s = out.find(x => Math.abs(x.start - t) < 1.6); if (s) s.mark = true; }
   return out.map(s => ({ n: s.n, start: s.start, end: s.end, seconds: s.seconds, text: s.text, seg: s.seg, ...(s.ref ? { ref: s.ref } : {}), ...(s.mark ? { mark: true } : {}) }));
+}
+// a clip placed by time t (seconds of the reel) for dur seconds: the spot it starts in, how far into that spot, and span when it runs
+// past the spot's end (one clip over the next spots, kit/studio/lane.mjs timing), so a long piece takes several clips at their own times
+export function placeAt(bts, t, dur) {
+  const b = bts.find(x => t >= x.start - 0.01 && t < x.end) || null; if (!b) return null;
+  return { beat: b.n, offset: r2(Math.max(0, t - b.start)), ...(dur > 0 && t + dur > b.end + 0.05 ? { span: true } : {}) };
 }
 // when the spots change (a spot added or removed, a new draft), move each filled slot and idea to the spot that now
 // holds the moment it was on, so nothing jumps to other words

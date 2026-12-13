@@ -51,8 +51,8 @@ export const TYPES = { testimonial: 'Testimonial', 'product-demo': 'Product demo
 const ROLE_TYPES = { proof: ['testimonial', 'product-demo'], tip: ['screen-recording', 'product-demo'], story: ['lifestyle'], other: ['lifestyle'] };
 
 export function mount({ ROOT, C, update, json, readBody, serveFile, CH, capturePage, chromeOk, refParts = () => [], askAgent = () => null, transcribe = null, wordsOf = () => null, energyOf = async () => null }) {
-  const jobState = (s, job = s.job) => { s.broll = s.broll || {}; const b = s.broll[job] = s.broll[job] || {}; b.slots = b.slots || {}; b.ideas = b.ideas || {}; b.asks = b.asks || []; b.gens = b.gens || []; b.marks = b.marks || []; b.raws = b.raws || []; b.cutins = b.cutins || []; b.skips = b.skips || {}; b.removed = b.removed || []; return b; };
-  const peek = (s, job = s.job) => ({ slots: {}, ideas: {}, asks: [], gens: [], marks: [], raws: [], cutins: [], skips: {}, removed: [], ...(((s.broll || {})[job]) || {}) });
+  const jobState = (s, job = s.job) => { s.broll = s.broll || {}; const b = s.broll[job] = s.broll[job] || {}; b.slots = b.slots || {}; b.ideas = b.ideas || {}; b.asks = b.asks || []; b.gens = b.gens || []; b.marks = b.marks || []; b.pins = b.pins || []; b.raws = b.raws || []; b.cutins = b.cutins || []; b.skips = b.skips || {}; b.removed = b.removed || []; return b; };
+  const peek = (s, job = s.job) => ({ slots: {}, ideas: {}, asks: [], gens: [], marks: [], pins: [], raws: [], cutins: [], skips: {}, removed: [], ...(((s.broll || {})[job]) || {}) });
   function draftOf(job, s = C.load()) {
     // leftover jobs/<job>/build from a previous edit must not drive the timeline once the footage changed
     if (job === s.job && !C.draftIsCurrent(s)) return null;
@@ -62,7 +62,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     const base = LANE.beats(cut, caps), len = base.length ? base[base.length - 1].end : 0;
     let refs = []; try { refs = (refParts(s, cut, job) || []).map(r => ({ ...r, at: r.frac != null ? +r.frac * len : +r.at, ...(r.fracLen != null ? { seconds: +(r.fracLen * len).toFixed(2) } : {}) })).filter(r => r.at >= 0 && r.at < len); } catch {}
     const j = peek(s, job);
-    return { cut, caps, beats: LANE.spots(cut, caps, { marks: j.marks, refs }), len };
+    return { cut, caps, beats: LANE.spots(cut, caps, { marks: j.marks, refs, pins: j.pins }), len };
   }
   const clipBrief = c => c && { id: c.id, name: c.name, source: c.source, kind: c.kind, type: c.type || null, raw: c.raw ? { text: c.raw.text, seconds: c.raw.seconds } : null, seconds: c.seconds, width: c.width, height: c.height, tags: c.tags, license: c.license, author: c.author, sourceUrl: c.sourceUrl,
     ...(c.run ? { run: { n: (c.run.clips || []).length, step: c.run.step, beat: c.run.beat } } : {}), rights: c.rights || 'mine', ...(c.rights === 'public-page' ? { check: 'Check that you may show it.' } : {}), thumb: c.thumb ? `/api/broll/file?id=${c.id}&thumb=1` : null, url: `/api/broll/file?id=${c.id}`, provider: c.provider || null, prompt: c.prompt || null };
@@ -496,6 +496,20 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     }
     if (p === '/api/broll/slot' && M === 'POST') {
       const b = await readBody(req);
+      // placed by time (at: seconds of the reel, take 3A 12-13): a spot starts exactly there (pins), and with dur the clip runs its own
+      // length over the spot's edge (span), so several clips go on one long piece at their own times with no word cuts
+      if (b.at != null && b.beat == null && !b.clear) {
+        const d = draftOf(s.job, s); if (!d) throw bad('make a draft first: the spots come from it');
+        const t = +b.at; if (!Number.isFinite(t) || t < 0 || t >= d.len) throw bad(`at: seconds into the reel, between 0 and ${d.len.toFixed(1)}`);
+        if (b.dur != null && !(+b.dur > 0)) throw bad('dur: seconds, more than 0');
+        if (!b.clip) throw bad('clip: the library clip to put at that time');
+        const cur = LANE.placeAt(d.beats, t); lockGuard(req, s, beatOk(s, cur.beat)); if (!BR.get(b.clip)) fill(s, cur.beat, b.clip); // a clip that cannot go in says why, before any spot changes
+        update(st => { const j = jobState(st), before = draftOf(st.job, st).beats; j.pins = [...j.pins.filter(x => Math.abs(x - t) > 0.05), +t.toFixed(2)].sort((x, y) => x - y).slice(0, 60);
+          const after = draftOf(st.job, st).beats; j.slots = LANE.remap(j.slots, before, after); j.ideas = LANE.remap(j.ideas, before, after); });
+        const s1 = C.load(), pl = LANE.placeAt(draftOf(s1.job, s1).beats, t, +b.dur || 0);
+        const v = fill(s1, pl.beat, b.clip, { ...b, offset: pl.offset, ...(b.span != null ? { span: b.span } : pl.span ? { span: true } : {}), by: b.by ? CH.prettyName(String(b.by)) : 'you' });
+        return json(res, 200, { broll: view(v), state: v, beat: pl.beat });
+      }
       if (b.clear && (b.all || b.beat == null)) lockGuardAll(req, s); else if (b.beat != null) lockGuard(req, s, beatOk(s, b.beat));
       if (b.clear && (b.all || b.beat == null)) {
         const v = update(st => {
@@ -533,7 +547,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       const t = +b.at; if (!Number.isFinite(t) || t <= 0 || t >= d.len) throw bad(`at: seconds into the reel, between 0 and ${d.len.toFixed(1)}`);
       const v = update(st => { const j = jobState(st), before = draftOf(st.job, st).beats;
         j.marks = b.remove ? j.marks.filter(x => Math.abs(x - t) > 1.6) : [...j.marks.filter(x => Math.abs(x - t) > 0.5), +t.toFixed(2)].sort((x, y) => x - y).slice(0, 60);
-        const after = LANE.spots(d.cut, d.caps, { marks: j.marks, refs: (refParts(st, d.cut) || []).map(r => ({ ...r, at: r.frac != null ? +r.frac * d.len : +r.at, ...(r.fracLen != null ? { seconds: +(r.fracLen * d.len).toFixed(2) } : {}) })) });
+        const after = LANE.spots(d.cut, d.caps, { marks: j.marks, pins: j.pins, refs: (refParts(st, d.cut) || []).map(r => ({ ...r, at: r.frac != null ? +r.frac * d.len : +r.at, ...(r.fracLen != null ? { seconds: +(r.fracLen * d.len).toFixed(2) } : {}) })) });
         j.slots = LANE.remap(j.slots, before, after); j.ideas = LANE.remap(j.ideas, before, after); });
       return json(res, 200, { broll: view(v), state: v });
     }
