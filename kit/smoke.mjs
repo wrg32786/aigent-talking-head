@@ -658,6 +658,9 @@ try {
   step('a full B-roll spot shows the part of a wide clip its region names (test/full-region.test.mjs; the check job skips it, no ffmpeg)', () => {
     const o = run(node, ['--test', join(dirname(KIT), 'test', 'full-region.test.mjs')], work); if (/(?:ℹ|#) skipped [1-9]/.test(o)) fail('it skipped here:\n' + o);
   });
+  step('a zoom-punch keeps the whole face in the frame, also near the edge (test/punch-on-face.test.mjs; the check job skips its renders, no ffmpeg)', () => {
+    const o = run(node, ['--test', join(dirname(KIT), 'test', 'punch-on-face.test.mjs')], work); if (/(?:ℹ|#) skipped [1-9]/.test(o)) fail('it skipped here:\n' + o);
+  });
   step('clip.py cut rules (tests/test_clip.py): first word kept, no mid-word end, short pieces joined, file order, already-cut files, retakes, fragments, list first, paged sheet', () => {
     const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
     run(py, [join(dirname(KIT), 'tests', 'test_clip.py')], work);
