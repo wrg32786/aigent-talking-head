@@ -1,0 +1,63 @@
+name: clean install
+
+# The member path on machines that never had Studio: GitHub's Windows and macOS runners run the installer as a member does
+# (install/install.ps1, install/install.sh, saying yes to the missing tools), then install/verify-install.mjs renders a spoken
+# take with npm run reel, reads the reel's tags, size, sound and length, and starts Studio from the launcher.
+# The repo is public, so these minutes are free. A real Mac's double-click pass stays a person's.
+on:
+  pull_request:
+    paths:
+      - 'install/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'requirements.txt'
+      - 'kit/setup.mjs'
+      - '.github/workflows/clean-install.yml'
+  schedule:
+    - cron: '17 9 * * 1' # Mondays 09:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clean-install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  member:
+    name: member install (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      # the installer clones this branch, as a member's clones main
+      AIGENT_REPO: ${{ github.event.pull_request.head.repo.clone_url || format('https://github.com/{0}', github.repository) }}
+      AIGENT_BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: install
+      - name: ffmpeg, as winget would install it (the runner image has no winget)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
+      - name: Install (Windows PowerShell, as a member)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File install\install.ps1 -Yes
+      - name: Install (macOS, as a member)
+        if: runner.os == 'macOS'
+        run: bash install/install.sh --yes
+      - name: Render a spoken take and start Studio
+        shell: bash
+        run: node install/verify-install.mjs "$HOME/aigent-talking-head"
+      - name: The installer's own check
+        if: always()
+        shell: bash
+        run: |
+          f="$( [ "$RUNNER_OS" = Windows ] && echo "$TEMP/aigent-check.log" || echo /tmp/aigent-check.log )"
+          if [ -f "$f" ]; then tail -n 40 "$f"; grep -q "CHECK PASS" "$f" || echo "::warning::npm run check did not pass on $RUNNER_OS (see the log above)"; else echo "::warning::no check log at $f"; fi
