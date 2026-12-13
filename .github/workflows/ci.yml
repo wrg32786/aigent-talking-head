@@ -12,6 +12,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  FFMPEG_BUILD: ffmpeg-n8.1-latest-linux64-gpl-8.1   # one pin for both jobs, so they share one ffmpeg cache
+
 jobs:
   check:
     name: check, contract, recipes
@@ -34,6 +37,28 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # the same ffmpeg as smoke (see there): the frame compares in npm run check read SSIM through it, and with none they
+      # could not judge a frame at all
+      - name: ffmpeg cache
+        uses: actions/cache@v4
+        with:
+          path: ~/ffmpeg
+          key: ${{ env.FFMPEG_BUILD }}-v1
+      - name: ffmpeg
+        timeout-minutes: 6
+        run: |
+          if [ ! -x ~/ffmpeg/bin/ffmpeg ]; then
+            mkdir -p ~/ffmpeg
+            if curl -fsSL --retry 3 --max-time 120 -o /tmp/ff.tar.xz "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/$FFMPEG_BUILD.tar.xz" \
+              && tar -xJf /tmp/ff.tar.xz -C ~/ffmpeg --strip-components=1 "$FFMPEG_BUILD/bin/ffmpeg" "$FFMPEG_BUILD/bin/ffprobe"; then
+              echo "static $FFMPEG_BUILD"
+            else
+              rm -rf ~/ffmpeg; echo "download failed, using apt"
+              sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+            fi
+          fi
+          [ -x ~/ffmpeg/bin/ffmpeg ] && echo "$HOME/ffmpeg/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/ffmpeg/bin:$PATH"; ffmpeg -hide_banner -version | head -1
       - run: npm ci
       - name: Self-test and copy lint
         run: npm run check
@@ -58,7 +83,6 @@ jobs:
     env:
       PYTHON: python
       HF_HUB_DISABLE_TELEMETRY: '1'
-      FFMPEG_BUILD: ffmpeg-n8.1-latest-linux64-gpl-8.1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
