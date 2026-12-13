@@ -22,6 +22,15 @@ W, H = 1080, 1920
 PATCH = 2.0
 
 
+def ffmpeg(args, what):
+    """ffmpeg's raw output; on failure the check stops with ffmpeg's own words (a bare CalledProcessError hid them, 12-13)"""
+    r = subprocess.run(['ffmpeg', '-v', 'error', *args], capture_output=True)
+    if r.returncode != 0:
+        why = r.stderr.decode('utf-8', 'replace').strip().splitlines()[-3:] or [f'exit {r.returncode}']
+        sys.exit(f"legibility: ffmpeg could not read {what} ({r.returncode}): {' / '.join(why)}")
+    return r.stdout
+
+
 def lum(rgb):
     c = rgb.astype(np.float32) / 255
     c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -98,9 +107,9 @@ def main():
         mf = cut.get('mask') if isinstance(cut.get('mask'), str) else (cut.get('mask') or {}).get('file') if isinstance(cut.get('mask'), dict) else None
         mf = os.path.join(build, mf) if mf else None
         if mf and os.path.exists(mf):  # a quarter of the size, as check() measures
-            mraw = subprocess.run(['ffmpeg', '-v', 'error', '-i', mf, '-vf', f'fps=24,scale={W // 4}:{H // 4},format=gray', '-f', 'rawvideo', '-'], capture_output=True, check=True).stdout
+            mraw = ffmpeg(['-i', mf, '-vf', f'fps=24,scale={W // 4}:{H // 4},format=gray', '-f', 'rawvideo', '-'], 'the person mask ' + mf)
             masks = np.frombuffer(mraw, np.uint8).reshape(-1, H // 4, W // 4)
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', reel, '-vf', f'fps=24:start_time=0,select=not(mod(n\\,{every})),scale={W}:{H}', '-vsync', 'vfr', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
+    raw = ffmpeg(['-i', reel, '-vf', f'fps=24:start_time=0,select=not(mod(n\\,{every})),scale={W}:{H}', '-fps_mode', 'vfr', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], 'the reel ' + reel)
     frames = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
     # the glitch hits on a cut (cut.json "hits", captions.js "glitchAt") scramble the picture on purpose: skip them
     hits = []
