@@ -44,7 +44,7 @@ def sample_lines(video, fps, until, first, stop):
     # Trim after fps so all workers share the original timeline's sampling grid.
     graph = sample_filter(fps) + f",trim=start_frame={first}:end_frame={stop},setpts=PTS-STARTPTS"
     cmd = ["ffmpeg", "-v", "error", "-t", str(until), "-i", video, "-vf", graph,
-           "-vsync", "0", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+           "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
     result = []
     with subprocess.Popen(cmd, stdout=subprocess.PIPE) as proc:
         for buf in iter(lambda: proc.stdout.read(W * H * 3), b""):
@@ -62,7 +62,7 @@ def read(video, fps, until, observed=None):
         det = framing.detector()
     except Exception:
         det = None
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-t", str(until), "-i", video, "-vf", sample_filter(fps), "-vsync", "0", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-t", str(until), "-i", video, "-vf", sample_filter(fps), "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
     rows, i, face = [], 0, None
     while True:
         buf = p.stdout.read(W * H * 3)

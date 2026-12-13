@@ -127,7 +127,7 @@ function flashCount(series, clock) {
 // The frames the flash count reads: ffmpeg args for raw 90 x 160 RGB, 43,200 bytes a frame (about 6 minutes at 30 fps in 512 MB).
 // kit/studio/render-review.mjs reads them the same way after every render.
 const FLASH_BYTES = 90 * 160 * 3;
-const flashArgs = file => ['-v', 'error', '-i', file, '-an', '-vf', 'scale=90:160:flags=area', '-vsync', '0', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'];
+const flashArgs = file => ['-v', 'error', '-i', file, '-an', '-vf', 'scale=90:160:flags=area', '-fps_mode', 'passthrough', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'];
 const flashOfRaw = (raw, clock) => flashCount(Array.from({ length: raw.length / FLASH_BYTES }, (_, i) => flashCells(raw.subarray(i * FLASH_BYTES, (i + 1) * FLASH_BYTES))), clock);
 function readFlashes(file, stats) {
   const r = spawnSync('ffmpeg', flashArgs(file), { maxBuffer: 512 << 20 });
