@@ -19,7 +19,7 @@ const bar = s => `color=c=black:s=270x480:r=24:d=${s},geq=lum='if(between(X\\,20
 ff('a.mp4', bar(4)); ff('short.mp4', bar(2)); ff('b.mp4', 'color=c=black:s=270x480:r=24:d=3');
 // the bar's place in each frame of a picture (its brightest column, at 270 wide), and how bright it is
 function bars(file, from, to) {
-  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', `select='between(n\\,${from}\\,${to})',scale=270:480,format=gray`, '-vsync', '0', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 26 }), px = 270 * 480, out = [];
+  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', `select='between(n\\,${from}\\,${to})',scale=270:480,format=gray`, '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 26 }), px = 270 * 480, out = [];
   for (let k = 0; k * px < raw.length; k++) { const col = new Array(270).fill(0); for (let y = 200; y < 280; y++) for (let x = 0; x < 270; x++) col[x] += raw[k * px + y * 270 + x]; const m = Math.max(...col); out.push({ x: col.indexOf(m), lum: m / 80 }); }
   return out;
 }
