@@ -325,9 +325,19 @@ try {
     try {
       let out = ''; const u3 = await new Promise((ok, bad) => { s3.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); s3.stderr.on('data', d => { out += d; }); s3.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
       const go = async (p, body = {}) => { const r = await fetch(u3 + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); assert.strictEqual(r.status, 202, await r.text()); };
-      await go('/api/draft'); await until(async () => ((await (await fetch(u3 + '/api/state')).json()).task || {}).status === 'done', 60000); await go('/api/render', { memory: 'anyway' });
-      const used = JSON.parse(readFileSync(join(ROOT, 'jobs', job, 'broll.json'), 'utf8')).inserts.map(x => x.clip); assert.strictEqual(used.length, 2); assert.strictEqual(used[0], ids[0], 'it stays'); assert.notStrictEqual(used[1], ids[1], 'the old card'); assert.strictEqual(BR.get(used[1]).card.paint, '[[],[]]');
+      await go('/api/draft'); await until(async () => ((await (await fetch(u3 + '/api/state')).json()).task || {}).status === 'done', 60000);
+      // Render now waits for a storyboard the agent made and the person signed (this fake draft has neither), so the cards are read
+      // where the board and Render both take them: the lane's plan Studio keeps beside the draft (build/storyboard/lane.json), once
+      // the cards are drawn again in the look of the reel (they are, after a draft, before anything waits on them)
+      const lane = () => { try { return JSON.parse(readFileSync(join(ROOT, 'jobs', job, 'build', 'storyboard', 'lane.json'), 'utf8')).inserts.map(x => x.clip); } catch { return []; } };
+      await until(async () => { await fetch(u3 + '/api/storyboard'); const u = lane(); return u.length === 2 && u[1] !== ids[1]; }, 60000).catch(() => {});
+      const used = lane(); assert.strictEqual(used.length, 2); assert.strictEqual(used[0], ids[0], 'it stays'); assert.notStrictEqual(used[1], ids[1], 'the old card'); assert.strictEqual(BR.get(used[1]).card.paint, '[[],[]]');
       assert.strictEqual((await (await fetch(u3 + '/api/state')).json()).state.broll[job].slots[2].cards[used[1]], 'from the plan', 'Swap knows which card it is, and does not offer it again');
+      // the draft the clean-up makes again redraws them too: the old card back on the spot, a clean-up, and it is drawn again
+      const put = await fetch(u3 + '/api/broll/slot', { method: 'POST', headers: { 'content-type': 'application/json', 'x-studio-page': '1' }, body: JSON.stringify({ beat: 2, clip: ids[1], place: 'full' }) }); assert.strictEqual(put.status, 200, await put.text());
+      mkdirSync(join(ROOT, 'jobs', job, 'clips'), { recursive: true }); writeFileSync(join(ROOT, 'jobs', job, 'clips', 'clips.json'), JSON.stringify({ clips: [] }));
+      await until(async () => { await fetch(u3 + '/api/storyboard'); return lane()[1] === ids[1]; }, 15000); await go('/api/cleanup', {}); await until(async () => ((await (await fetch(u3 + '/api/state')).json()).task || {}).status === 'done', 60000);
+      await until(async () => { await fetch(u3 + '/api/storyboard'); return lane()[1] !== ids[1]; }, 60000).catch(() => {}); assert.notStrictEqual(lane()[1], ids[1], 'the old card after the clean-up draft');
     } finally { s3.kill(); for (const x of [join('jobs', job), join('inbox', 'studio', job)]) rmSync(join(ROOT, x), { recursive: true, force: true }); }
   });
 } finally {

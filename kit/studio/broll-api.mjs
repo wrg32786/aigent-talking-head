@@ -262,10 +262,10 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   let flLeft = 0, flUntil = 0;
   // what is said in the draft of a video, on the reel's clock
   const saidIn = job => { try { const b = join(ROOT, 'jobs', String(job), 'build'); return SPK.timeline(JSON.parse(readFileSync(join(b, 'cut.json'), 'utf8')).segs, b); } catch { return []; } };
+  const redraw = job => { redrawn = repaint(job).catch(e => console.error('b-roll cards in the look of the reel: ' + e.message)); autoRun = autoRun.then(() => redrawn); return redrawn; }; // the cards drawn again in the look of the reel after every draft, both modes (a render waits for it); picking is autoPick's, gated only
   function autoPick(job) {
     { const s = C.load(), d = s.job === job && draftOf(job, s); if (d) update(st => { const j = jobState(st), r = BA.follow(j.slots, d.beats, saidIn(job)); if (r.moved.length) j.slots = r.slots; }); } // every shot stays on its words after a new cut
-    redrawn = repaint(job).catch(e => console.error('b-roll cards in the look of the reel: ' + e.message)); autoRun = autoRun.then(() => redrawn);
-    if (!autoOn() || C.load().noBroll) return autoRun; // the person said no B-roll for this video
+    redraw(job); if (!autoOn() || C.load().noBroll) return autoRun; // the person said no B-roll for this video
     autoRun = autoRun.then(async () => {
       const s = C.load(); if (s.job !== job || s.noBroll || !draftOf(job, s)) return;
       const ideas = pickIdeas(s, { auto: true }); if (ideas.length) saveIdeas(ideas, 'Studio');
@@ -599,5 +599,5 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     }
     return false;
   }
-  return { route, view, plan, peek, autoPick, redrawn: () => redrawn, cutins: s => peek(s).cutins.map(x => ({ ...x, c: BR.get(x.clip) })).filter(x => x.c && x.c.raw) };
+  return { route, view, plan, peek, autoPick, redraw, redrawn: () => redrawn, cutins: s => peek(s).cutins.map(x => ({ ...x, c: BR.get(x.clip) })).filter(x => x.c && x.c.raw) };
 }
