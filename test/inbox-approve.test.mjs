@@ -1,0 +1,53 @@
+// Storyboard sign-off from the AIgent Inbox (kit/studio/inbox-approve.mjs): only a Yes signed with the person's pinned key counts,
+// for the board as it was when the card was made. A key made here stands in for theirs; the pin file is a temp one.
+// Run: node --test test/inbox-approve.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const work = mkdtempSync(join(tmpdir(), 'inbox-approve-')), slug = '11111111-2222-4333-8444-555555555555', job = 'take-two';
+process.env.STUDIO_INBOX_PIN = join(work, 'inbox-pin.json');
+const IA = await import('../kit/studio/inbox-approve.mjs');
+const key = () => { const k = generateKeyPairSync('ed25519'); return { priv: k.privateKey, pub: k.publicKey.export({ format: 'jwk' }).x }; };
+const will = key(), fp = 'ABCD-0123-4567-89AB-CDEF-0123-4567-89AB';
+writeFileSync(process.env.STUDIO_INBOX_PIN, JSON.stringify({ [slug]: { version: 'v1', pub: will.pub, fp } }));
+const board = { signature: 'd22efcd65016ed70', cards: [1, 2, 3, 4, 5].map(n => ({ n, start: n - 1, end: n, said: 'line ' + n })) };
+const answer = (cards, o = {}, k = will) => {
+  const a = { decision: IA.decisionId(job, board.signature, cards), rev: 1, seat: 'pheme', kind: 'ship', word: true, q: 'Sign off the storyboard?', yes: `Studio signs off card${cards === 'all' ? 's: all' : ' ' + [].concat(cards).join(', ')}`, choice: 'Yes', text: '', at: Date.now(), fp, ...o };
+  return { ...a, sig: sign(null, Buffer.from(IA.signedText(slug, a), 'utf8'), k.priv).toString('base64url') };
+};
+const root = () => { const r = mkdtempSync(join(work, 'root-')); mkdirSync(join(r, 'jobs', job), { recursive: true }); return r; };
+const ready = r => Object.keys(JSON.parse(readFileSync(join(r, 'jobs', job, 'storyboard.ready.json'), 'utf8')).ready || {});
+
+test.after(() => rmSync(work, { recursive: true, force: true }));
+
+test('an unsigned answer is refused, however it reads', () => {
+  const { sig, fp: _, ...unsigned } = answer([5]);
+  assert.throws(() => IA.check({ slug, answer: unsigned, job, board }), /not signed/);
+});
+
+test('a Yes signed with their key signs off exactly the cards it names, once', () => {
+  const r = root(), a = answer([5]);
+  assert.deepEqual(IA.approve({ root: r, slug, answer: a, job, board }).cards.map(c => c.n), [5]);
+  assert.deepEqual(ready(r), ['5']);
+  assert.throws(() => IA.approve({ root: r, slug, answer: a, job, board }), /used already/, 'the same signed answer does not sign off twice');
+  assert.deepEqual(IA.approve({ root: r, slug, answer: answer('all'), job, board }).cards.length, 5, 'all names every card');
+});
+
+test('a storyboard changed since the card was made voids the answer', () => {
+  assert.throws(() => IA.check({ slug, answer: answer([5]), job, board: { ...board, signature: '0123456789abcdef' } }), /storyboard changed/);
+});
+
+test('a signature from another key is refused, and so is an answer changed after it was signed', () => {
+  assert.throws(() => IA.check({ slug, answer: answer([5], {}, key()), job, board }), /does not match their key/);
+  assert.throws(() => IA.check({ slug, answer: { ...answer([5]), decision: IA.decisionId(job, board.signature, 'all') }, job, board }), /does not match their key/, 'cards widened after signing');
+  assert.throws(() => IA.check({ slug, answer: answer([5], { choice: 'No' }), job, board }), /not Yes/);
+  assert.throws(() => IA.check({ slug, answer: answer([5], { fp: 'FFFF-0123-4567-89AB-CDEF-0123-4567-89AB' }), job, board }), /pinned key/);
+  assert.throws(() => IA.check({ slug, answer: answer([5], { at: Date.now() - 8 * 24 * 3600e3 }), job, board }), /older than a week/);
+  assert.throws(() => IA.check({ slug, answer: answer([5], { word: false }), job, board }), /word card/);
+  assert.throws(() => IA.check({ slug, answer: answer([9]), job, board }), /no card 9/);
+  assert.throws(() => IA.check({ slug, answer: answer([5]), job: 'other-video', board }), /open video is other-video/);
+});

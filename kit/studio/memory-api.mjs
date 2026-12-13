@@ -14,6 +14,7 @@ import * as RFX from './ref-effects.mjs';
 import * as FMT from './font-match.mjs';
 import * as PAL from './palettes.mjs';
 import * as SBR from './sb-ready.mjs';
+import * as IA from './inbox-approve.mjs';
 import { PY } from '../logo-fetch.mjs';
 const bad = (m, code = 400) => Object.assign(new Error(m), { code });
 
@@ -67,6 +68,15 @@ export function mount({ json, readBody, update, boardNow, publishBoard, beatsNow
       NOTES.log(s.job, { kind: 'signoff', text: `Looks good: ${say}`, message: m.id }, { chat: s.chat });
       update(x => { C.applyPatch(x, { reply: `Signed off ${say} (you said so in the chat).`, from: 'assistant', kind: 'action' }); });
       return json(res, 200, { ok: true, signed: want.map(c => c.n), signoff: SBR.summary(C.ROOT, s.job, boardNow(C.load()).cards) });
+    }
+    // a sign-off the person gave in the AIgent Inbox: only a Yes signed with their pinned key, for this board (kit/studio/inbox-approve.mjs)
+    if (p === '/api/storyboard/approve-signed' && M === 'POST') {
+      const b = await readBody(req), s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
+      if (!gated() && !board.presentedAt) throw bad('Show the current storyboard with its stills before approval.', 409);
+      const r = IA.approve({ root: C.ROOT, slug: b.slug, answer: b.answer, job: s.job, board }), say = r.all ? 'every storyboard card' : `storyboard card${r.cards.length === 1 ? '' : 's'} ${r.cards.map(c => c.n).join(', ')}`;
+      NOTES.log(s.job, { kind: 'signoff', text: `Looks good: ${say} (signed in the AIgent Inbox, ${b.answer.decision})` }, { chat: s.chat });
+      update(x => { C.applyPatch(x, { reply: `Signed off ${say} (your signed answer in the AIgent Inbox).`, from: 'assistant', kind: 'action' }); });
+      return json(res, 200, { ok: true, signed: r.cards.map(c => c.n), signoff: SBR.summary(C.ROOT, s.job, boardNow(C.load()).cards) });
     }
     // a drift from the plan the person chose on purpose: that one flag is waived with their message and why (kit/studio/sb-ready.mjs waive)
     if (p === '/api/storyboard/waive' && M === 'POST') {
