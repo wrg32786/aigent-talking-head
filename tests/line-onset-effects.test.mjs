@@ -31,7 +31,9 @@ try {
   await t('every planned effect, title and graphic on a said word starts one or two frames before that word is heard, never after it', () => {
     const P = BP.suggest({ ...C.defaultState(), job: 'onset-fx' }, beats).beats, edits = BP.editsOf({ beats: P }), fx = WE.fxOf(edits, words), caps = { flips: [] }; WE.applyCaptions(caps, edits, words);
     const placed = [...fx.map(x => ({ start: x.start, what: x.fx })), ...caps.flips.filter(f => f.wordEdit || f.mode === 7).map(f => ({ start: f.at ?? f.start, what: f.scene || f.text }))];
-    assert.ok(fx.length >= 1 && placed.length >= 4, JSON.stringify(placed)); // effects keep 6 s apart: one fits in these 8 s
+    // effects keep 6 s apart, so one fits in these 8 s, but Studio suggests a presenter effect only where it can draw one (effects/.venv, C.effectsReady):
+    // the CI runners have no renderer, so there it is the titles and graphics whose timing is checked
+    assert.ok((C.effectsReady() ? fx.length >= 1 : fx.length === 0) && placed.length >= 4, JSON.stringify({ renderer: C.effectsReady(), placed }));
     for (const p of placed) { const w = words.findIndex(x => Math.abs(x.start - p.start) < 0.002); assert.ok(w >= 0, `${p.what} at ${p.start} is on no word`); const o = onset[w].onset;
       assert.ok(p.start <= o + 0.001 && o - p.start <= 0.085, `${p.what} starts at ${p.start}, its word is heard at ${o}`); }
     for (const b of P) for (const f of b.fires) { assert.strictEqual(f.snap, 'onset', JSON.stringify(f)); const w = LG.onsetAt(words, b, f.at); assert.ok(w && words[w.i].word.toLowerCase().startsWith(String(f.say).split(' ')[0].toLowerCase().replace(/[^a-z0-9$]/g, '').slice(0, 3)), JSON.stringify([f, w])); }
