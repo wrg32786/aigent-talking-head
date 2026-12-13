@@ -3,7 +3,7 @@
 // Run: node --test test/render-reply.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { renderReply } from '../kit/studio/render-reply.mjs';
@@ -32,4 +32,18 @@ test('jobNotes: the spoken effects that use the cut-out are named; a job with no
   writeFileSync(join(root, 'jobs', 'j', 'spoken-fx.json'), JSON.stringify({ effects: [{ id: 'halo-ring', start: 1, end: 2 }, { id: 'comic-hit', start: 3, end: 4 }] }));
   const n = jobNotes(root, 'j', o);
   assert.equal(n.length, 2); assert.match(n[1], /\(Halo ring\)/); assert.doesNotMatch(n[1], /Comic hit/);
+});
+
+// Pheme 12-13, take 2 v7: the render opened with "cut out with Studio's light cutout, edges will be rough" while the cloud GPU made the
+// cutout (PR 278: the spoken effects take its best cutout when the cloud is set up)
+test('jobNotes: with the cloud set up, the cut-out effects are said to be cut out on the cloud GPU, not with the light cutout', t => {
+  const root = mkdtempSync(join(tmpdir(), 'render-notes-cloud-')); t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'kit')); mkdirSync(join(root, 'jobs', 'j'), { recursive: true });
+  writeFileSync(join(root, 'kit', 'spoken-fx.json'), JSON.stringify({ effects: [{ id: 'presenter-flicker', name: 'Presenter flicker', uses: ['cut-out'] }] }));
+  writeFileSync(join(root, 'jobs', 'j', 'spoken-fx.json'), JSON.stringify({ effects: [{ id: 'presenter-flicker', start: 1, end: 1.2 }] }));
+  const o = { mem: { needGB: 6, freeGB: 20 }, installed: true }, on = jobNotes(root, 'j', { ...o, cloud: true }), off = jobNotes(root, 'j', o);
+  assert.equal(on.length, 1); assert.match(on[0], /\(Presenter flicker\) are cut out on the cloud GPU with Studio's best cutout/); assert.doesNotMatch(on[0], /are cut out with Studio's light cutout/);
+  assert.equal(off.length, 1); assert.match(off[0], /\(Presenter flicker\) are cut out with Studio's light cutout/, 'without the cloud: as before');
+  const server = readFileSync(new URL('../kit/studio/server.mjs', import.meta.url), 'utf8');
+  assert.match(server, /RN\.jobNotes\(ROOT, s\.job, \{[^}]*cloud: require\('\.\.\/cloud\/backend\.cjs'\)\.pick\('setup'\)\.name === 'modal' \}\)/, 'the render asks with the cloud');
 });
