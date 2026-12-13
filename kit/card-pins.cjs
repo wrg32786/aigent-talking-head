@@ -121,8 +121,16 @@ function follow(jobDir, o = {}) { const r = remap(jobDir, o); return r.moved.len
 // a new hand change is saved on the cut now, which would make earlier ones look current there: not while their words cannot be read
 function followed(jobDir, o = {}) {
   const f = follow(jobDir, o);
-  if (f.unread && f.d.overrides.titles.length + f.d.overrides.captions.length + f.d.overrides.broll.length) throw new Error('the words of the new cut cannot be read yet, so your earlier hand changes cannot be placed on it, and a new one would mix with them. Try again in a moment (after the draft is done)');
+  if (f.unread && f.d.overrides.titles.length + f.d.overrides.captions.length + f.d.overrides.broll.length) throw new Error(!o.tl && wordless(path.join(jobDir, 'build'))
+    ? 'this cut has no words, so your earlier hand changes (each tied to the words said under it) cannot be placed on it, and a new one would mix with them. Clear them first, or keep them for a cut with words'
+    : 'the words of the new cut cannot be read yet, so your earlier hand changes cannot be placed on it, and a new one would mix with them. Try again in a moment (after the draft is done)');
   return f.d;
+}
+// every piece of the cut has had its words read and none was said (a silent video, B-roll only), as against words not read yet
+// (shortcut: words.json only; pieces whose words come from clips.json read as not yet, the older message)
+function wordless(build) {
+  try { const segs = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')).segs || [], W = JSON.parse(fs.readFileSync(path.join(build, 'words.json'), 'utf8')), of = s => W[path.basename(String(s.file || ''))];
+    return segs.length > 0 && segs.every(s => Array.isArray(of(s)) && !of(s).length); } catch { return false; }
 }
 function dismissLost(jobDir) { const d = read(jobDir); d.lost = []; return save(jobDir, d); }
 
@@ -157,11 +165,12 @@ function setOverride(jobDir, kind, e, o = {}) {
   return save(jobDir, d, true, o.cut);
 }
 function clearOverride(jobDir, kind, e, o = {}) {
-  const d = kind === 'motion' ? read(jobDir) : followed(jobDir, o);
+  const f = kind === 'motion' ? { d: read(jobDir) } : follow(jobDir, o), d = f.d; // taking a change back never needs the words: with none read, the others stay where they are shown
   if (kind === 'title' || kind === 'caption') { const r = range(e, kind), k = kind + 's'; d.overrides[k] = d.overrides[k].filter(o => !(kind === 'title' ? hits(o, r) : o.start === r.start && o.end === r.end)); }
   else if (kind === 'broll') d.overrides.broll = d.overrides.broll.filter(o => o.at !== r2(e.at));
   else if (kind === 'motion') { const t = d.overrides.motion[e.track]; if (t) { delete t[e.scene]; if (!Object.keys(t).length) delete d.overrides.motion[e.track]; } }
   else throw new Error('override kind: title, caption, broll or motion');
+  if (f.unread) { d.editedAt = Date.now(); return save(jobDir, d, false, o.cut); } // the others keep the cut they were made on, and follow their words once they can be read
   return save(jobDir, d, true, o.cut);
 }
 
