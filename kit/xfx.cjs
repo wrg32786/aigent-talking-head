@@ -31,9 +31,11 @@ const CUSTOM = {
     return `if(eq(PLANE,0),clip(${mx}+165*${g},0,235),${mx}+(128-${mx})*clip(1.2*${g},0,1))`;
   },
   // zooms into the outgoing shot and out of the incoming one with a radial blur (five samples toward the centre)
-  'zoom-blur': () => {
-    const q = '(1-P)', z = `if(lt(${q},0.5),1+1.3*pow(${q}*2,2),1+1.3*pow(2-${q}*2,2))`, sp = `(0.05*sin(PI*${q}))`;
-    const s = (src, j) => `${at(src, `W/2+(X-W/2)/((${z})*(1+${sp}*${j}))`, `H/2+(Y-H/2)/((${z})*(1+${sp}*${j}))`)}`;
+  // o.from, o.at: [x, y] where each zooms, as parts of the frame (punchAt at zoomOf below): the outgoing shot's face, the incoming one's;
+  // without, the frame's middle (take 2 v5, 12-12: a face right of centre slid half off the right edge in the blur)
+  'zoom-blur': (o = {}) => {
+    const q = '(1-P)', z = `if(lt(${q},0.5),1+1.3*pow(${q}*2,2),1+1.3*pow(2-${q}*2,2))`, sp = `(0.05*sin(PI*${q}))`, c = { a: o.from || [], b: o.at || [] };
+    const s = (src, j) => { const [x, y] = c[src], cx = x == null ? 'W/2' : `W*${x}`, cy = y == null ? 'H/2' : `H*${y}`; return at(src, `${cx}+(X-${cx})/((${z})*(1+${sp}*${j}))`, `${cy}+(Y-${cy})/((${z})*(1+${sp}*${j}))`); };
     const avg = src => `(${[0, 1, 2, 3, 4].map(j => s(src, j)).join('+')})/5`;
     return `if(lt(${q},0.5),${avg('a')},${avg('b')})`;
   },
@@ -95,7 +97,7 @@ const isCustom = m => m && typeof m === 'object' && CUSTOM[m.custom];
 function xfadeOpts(m, o = {}) {
   if (typeof m === 'string') return `transition=${m}`;
   if (!isCustom(m)) throw new Error('unknown drawn transition ' + JSON.stringify(m));
-  return `transition=custom:expr='${CUSTOM[m.custom]({ ribbon: m.ribbon, paper: o.paper, at: o.at })}'`;
+  return `transition=custom:expr='${CUSTOM[m.custom]({ ribbon: m.ribbon, paper: o.paper, at: o.at, from: o.from })}'`;
 }
 const label = m => typeof m === 'string' ? `ffmpeg xfade ${m}` : isCustom(m) ? `drawn ${m.custom} (xfade custom expression, kit/xfx.cjs)` : String(m);
 // where a zoom-punch zooms in (o.at), from the face track (build/facezone.json { fps, size, zones: [[x0, y0, x1, y1], ...] }), t0 to t1 in reel seconds.
@@ -109,4 +111,6 @@ function punchAt(fz, t0, t1 = t0 + 1, z = 1.38, m = 0.04) {
   const fit = (a, b, S) => { const lo = (b * z - S * (1 - m)) / (z - 1), hi = (a * z - S * m) / (z - 1), c = (a + b) / 2; return Math.min(S, Math.max(0, lo <= hi ? Math.min(hi, Math.max(lo, c)) : c)); };
   return [+(fit(box[0], box[2], W) / W).toFixed(3), +(fit(box[1], box[3], H) / H).toFixed(3)];
 }
-module.exports = { CUSTOM, xfadeOpts, isCustom, label, yuv, punchAt };
+// the deepest zoom of a transition, for punchAt's clamp: zoom-blur's 2.3 times its farthest blur sample's 1.2; else zoom-punch's 1.38
+const zoomOf = m => (isCustom(m) && m.custom === 'zoom-blur' ? 2.76 : 1.38);
+module.exports = { CUSTOM, xfadeOpts, isCustom, label, yuv, punchAt, zoomOf };
