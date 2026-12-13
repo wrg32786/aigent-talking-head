@@ -14,9 +14,10 @@ RETIME_KEYS = ('speed', 'retimed')   # cut.json per segment (kit/retime.py): the
 HIT_AFTER = 0.4   # seconds a shake or glitch hit moves the reel and not the base (kit/assemble.cjs shake)
 
 
-def model_of(cut):
+def model_of(cut, cloud=False):
+    """The quality the job named; nothing named is kit/mask.py's own default: best on the cloud GPU (take 2 v6, 12-13), else none."""
     m = cut.get('mask') if isinstance(cut.get('mask'), dict) else {}
-    return str(cut.get('maskModel') or m.get('model') or os.environ.get('MASK_MODEL') or '').lower()
+    return str(cut.get('maskModel') or m.get('model') or os.environ.get('MASK_MODEL') or ('best' if cloud else '')).lower()
 
 
 def windows(plan, n):
@@ -84,7 +85,10 @@ def frames(src, fmt, w, h):
 
 def take(reel, build, plan, W, H):
     cut = json.load(open(os.path.join(build, 'cut.json'), encoding='utf-8'))
-    model = model_of(cut)
+    sys.path.insert(0, KIT)
+    from cloud import cloud_env
+    cloud = cloud_env.provider()
+    model = model_of(cut, bool(cloud))
     if model not in CLOUD_MODELS:
         return {}, [f'the job\'s cutout is "{model or "default"}", not video or best']
     if any(k in s for s in cut.get('segs') or [] for k in RETIME_KEYS):
@@ -95,9 +99,7 @@ def take(reel, build, plan, W, H):
     sig, ids, hits = current(build, cut)
     if open(sigf, encoding='utf-8').read() != sig:
         return {}, ['base.mp4 is from an older cut than cut.json (base.sig differs)']
-    sys.path.insert(0, KIT)
-    from cloud import cloud_env
-    if not cloud_env.provider():
+    if not cloud:
         return {}, ['no cloud GPU (STUDIO_CLOUD=modal)']
     n = count(reel)
     want, why = frames_to_take(cut, ids, n, count(base), windows(plan, n), hits)
