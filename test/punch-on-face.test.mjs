@@ -1,32 +1,51 @@
 // A zoom-punch cut zooms in on the face, not the middle of the frame: take 2 v3 (12-12), frames 513-514, the punch on a
-// face right of centre pushed it past the right edge. kit/xfx.cjs zoom-punch takes a centre; kit/assemble.cjs gives it the
-// face at the cut (build/facezone.json). Run: node --test test/punch-on-face.test.mjs (needs ffmpeg; skips without it)
+// face right of centre pushed it past the right edge. kit/xfx.cjs zoom-punch takes a point (punchAt); kit/assemble.cjs gives it
+// the face of the shot it lands on (build/facezone.json), moved so the whole face stays inside the frame at the punch's 1.38.
+// Run: node --test test/punch-on-face.test.mjs (the renders need ffmpeg and skip without it; kit/smoke.mjs runs them where it is)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), XFX = createRequire(import.meta.url)('../kit/xfx.cjs');
 const FF = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
+// the face box of take 2's beat 8 (12-12): clipped at the right edge where the track read the punch itself, settled near the edge after it
+const CLIPPED = [707.9, 1208.2, 1080, 1727], SETTLED = [672.7, 1195, 1029.5, 1556.5], take2 = n => (n >= 8 && n <= 10 ? CLIPPED : SETTLED);
 
-test('a zoom-punch cut onto a face right of centre keeps the face inside the frame', { skip: !FF && 'no ffmpeg' }, () => {
+// a 1 s shot, then a zoom-punch cut onto a bright "face" (x0, y0, w, h in the 540-wide picture) with the face track given per 1/8 s
+function brightAtRightEdge(face, zone) {
   const dir = mkdtempSync(join(tmpdir(), 'th-punch-')), ff = a => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
   try {
     const tone = ['-f', 'lavfi', '-i', 'sine=f=220:r=48000', '-shortest', '-c:a', 'aac'];
     ff(['-f', 'lavfi', '-i', 'color=c=0x202020:s=540x960:r=24:d=1.5', ...tone, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', join(dir, 'head.mp4')]);
-    // the next shot: a bright "face" at x 700 to 1000 of the 1080-wide frame, right of centre
-    ff(['-f', 'lavfi', '-i', 'color=c=0x202020:s=540x960:r=24:d=1.5', ...tone, '-vf', 'drawbox=x=350:y=500:w=150:h=200:color=white:t=fill', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', join(dir, 'face.mp4')]);
-    writeFileSync(join(dir, 'facezone.json'), JSON.stringify({ fps: 8, size: [1080, 1920], zones: Array.from({ length: 24 }, () => [700, 1000, 1000, 1400, 1000]) }));
+    ff(['-f', 'lavfi', '-i', 'color=c=0x202020:s=540x960:r=24:d=1.5', ...tone, '-vf', `drawbox=x=${face[0]}:y=${face[1]}:w=${face[2]}:h=${face[3]}:color=white:t=fill`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', join(dir, 'face.mp4')]);
+    writeFileSync(join(dir, 'facezone.json'), JSON.stringify({ fps: 8, size: [1080, 1920], zones: Array.from({ length: 24 }, (_, n) => zone(n)) }));
     writeFileSync(join(dir, 'cut.json'), JSON.stringify({ segs: [{ file: 'head.mp4', in: 0, out: 1 }, { file: 'face.mp4', in: 0, out: 1, transition: 'zoom-punch' }], tail: 0, punch: false, beatSync: false, vignette: false }));
     execFileSync(process.execPath, [join(ROOT, 'kit', 'assemble.cjs'), 'out.mp4'], { cwd: dir, env: { ...process.env, NOSFX: '1', NOBED: '1', STUDIO_CLOUD: 'off' }, stdio: 'pipe' });
     // the right edge of the frame on the first frames of the punch, where it is closest: the face must not reach it
-    for (const n of [24, 25, 26]) {
-      const px = execFileSync('ffmpeg', ['-v', 'error', '-i', join(dir, 'out.mp4'), '-vf', `select=eq(n\\,${n}),crop=12:300:1068:1050,format=gray`, '-frames:v', '1', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 24 });
-      const bright = [...px].filter(v => v > 128).length;
-      assert.equal(bright, 0, `frame ${n}: ${bright} bright pixels at the right edge (the face was pushed out of the frame)`);
-    }
+    return [24, 25, 26].map(n => [...execFileSync('ffmpeg', ['-v', 'error', '-i', join(dir, 'out.mp4'), '-vf', `select=eq(n\\,${n}),crop=12:400:1068:1000,format=gray`, '-frames:v', '1', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 24 })].filter(v => v > 128).length);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+test('a zoom-punch cut onto a face right of centre keeps the face inside the frame', { skip: !FF && 'no ffmpeg on this machine' }, () => {
+  assert.deepEqual(brightAtRightEdge([350, 500, 150, 200], () => [700, 1000, 1000, 1400]), [0, 0, 0], 'bright pixels at the right edge on the first frames of the punch');
+});
+
+test('take 2 beat 8: a face near the edge, its track clipped at the cut, stays whole in the punch', { skip: !FF && 'no ffmpeg on this machine' }, () => {
+  // the face as it is in the shot: the settled box (the clipped one is the punch the track read)
+  assert.deepEqual(brightAtRightEdge([336, 598, 179, 181], take2), [0, 0, 0], 'bright pixels at the right edge on the first frames of the punch');
+});
+
+test('punchAt: the narrowest box near the cut, moved only as far as the frame needs', () => {
+  const fz = zone => ({ fps: 8, size: [1080, 1920], zones: Array.from({ length: 24 }, (_, n) => zone(n)) });
+  const [x, y] = XFX.punchAt(fz(take2), 1, 2), p = x * 1080, z = 1.38;
+  assert.ok(SETTLED[0] - (SETTLED[0] - p) * z >= 43 && p + (SETTLED[2] - p) * z <= 1080 - 43, `the settled face, zoomed about ${p}, is inside the frame by the margin`);
+  assert.ok(x > (SETTLED[0] + SETTLED[2]) / 2 / 1080, 'moved off the face middle towards the edge it is near');
+  assert.deepEqual(XFX.punchAt(fz(() => [400, 800, 680, 1100]), 1), [0.5, 0.495], 'a face in the middle is zoomed about its own middle');
+  assert.equal(XFX.punchAt(null, 1), undefined); assert.equal(XFX.punchAt({ zones: [] }, 1), undefined);
+  assert.ok(Math.abs(y * 1920 - (SETTLED[1] + SETTLED[3]) / 2) < 1, 'up and down it had room: its own middle');
 });
