@@ -3,7 +3,7 @@
 // colour tags, length and sound, and starts Studio from the launcher the installer made.
 // Run: node install/verify-install.mjs <the install folder>   (macOS or Windows: the system voice reads the clip)
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -40,6 +40,8 @@ const log = await run('npm', ['run', 'reel', '--', 'inbox/take.mp4', '--name', '
 const reel = (/\nReel: (.+?\.mp4)/.exec(log) || [])[1];
 assert.ok(reel && existsSync(reel.trim()), 'the reel run names no reel file that exists: ' + reel);
 const file = reel.trim(), len = +probe(file, ['-show_entries', 'format=duration']);
+// kit/legibility.py's frame read crashed on both runners with its ffmpeg error hidden (row 31942253): show that error here
+if (/legibility\.py/.test(log) || /Traceback/.test(log)) { const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', 'fps=24:start_time=0,select=not(mod(n\\,3)),scale=1080:1920', '-vsync', 'vfr', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { env, maxBuffer: 1 << 30 }); console.log(`    legibility's frame read: exit ${r.status} ${r.error || ''} stderr: ${String(r.stderr || '').slice(0, 800)}`); }
 const tags = probe(file, ['-select_streams', 'v:0', '-show_entries', 'stream=color_range,color_space,color_primaries,color_transfer']);
 const size = probe(file, ['-select_streams', 'v:0', '-show_entries', 'stream=width,height']), sound = probe(file, ['-select_streams', 'a:0', '-show_entries', 'stream=codec_name']);
 console.log(`    reel ${file}: ${len.toFixed(2)} s, ${size}, tags ${tags}, sound ${sound || 'none'}`);
