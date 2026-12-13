@@ -154,8 +154,9 @@ DESKTOP
   fi
 fi
 
+# a few seconds, not the developer suite (npm run check, which CI runs): Python packages, ffmpeg, a 3 s test reel, Studio
 say "Checking the install"
-PYTHON="$DIR/.venv/bin/python" npm run --silent check >/tmp/aigent-check.log 2>&1 && ok "CHECK PASS" || { warn "npm run check did not pass; see /tmp/aigent-check.log"; }
+PYTHON="$DIR/.venv/bin/python" node install/health.mjs "$DIR" || die "the install check did not pass: each FIX line above says what to do, then run this again"
 
 printf '\n\033[1;36mDone.\033[0m Double-click "Talking Head Studio" on your desktop, or run: %s/studio.sh\n' "$DIR"
 if [ "$OPEN" = 1 ] && [ -r /dev/tty ] && ask "Open Studio now?"; then exec "$DIR/studio.sh"; fi

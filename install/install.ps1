@@ -135,10 +135,11 @@ if (-not $NoShortcut) {
   Ok "Desktop: Talking Head Studio"
 }
 
+# a few seconds, not the developer suite (npm run check, which CI runs): Python packages, ffmpeg, a 3 s test reel, Studio
 Say 'Checking the install'
 $env:PYTHON = $vpy
-npm run --silent check *> (Join-Path $env:TEMP 'aigent-check.log')
-if ($LASTEXITCODE -eq 0) { Ok 'CHECK PASS' } else { Note "npm run check did not pass; see $env:TEMP\aigent-check.log" }
+& node install\health.mjs $Dir
+if ($LASTEXITCODE -ne 0) { Stop-Install 'the install check did not pass: each FIX line above says what to do, then run this again' }
 
 Write-Host "`nDone. Double-click 'Talking Head Studio' on your desktop, or run: $bat" -ForegroundColor Cyan
 if (-not $CI -and (Ask 'Open Studio now?')) { Start-Process -FilePath $bat -WorkingDirectory $Dir }

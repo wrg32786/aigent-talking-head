@@ -1,7 +1,8 @@
 name: clean install
 
 # The member path on machines that never had Studio: GitHub's Windows and macOS runners run the installer as a member does
-# (install/install.ps1, install/install.sh, saying yes to the missing tools), then install/verify-install.mjs renders a spoken
+# (install/install.ps1, install/install.sh, saying yes to the missing tools; the installer ends with install/health.mjs and
+# stops if it fails), then install/verify-install.mjs renders a spoken
 # take with npm run reel, reads the reel's tags, size, sound and length, and starts Studio from the launcher.
 # The repo is public, so these minutes are free. A real Mac's double-click pass stays a person's.
 on:
@@ -58,9 +59,7 @@ jobs:
       - name: Render a spoken take and start Studio
         shell: bash
         run: node install/verify-install.mjs "$HOME/aigent-talking-head"
-      - name: The installer's own check
+      - name: ffmpeg Studio uses
         if: always()
         shell: bash
-        run: |
-          f="$( [ "$RUNNER_OS" = Windows ] && echo "$TEMP/aigent-check.log" || echo /tmp/aigent-check.log )"
-          if [ -f "$f" ]; then tail -n 40 "$f"; grep -q "CHECK PASS" "$f" || echo "::warning::npm run check did not pass on $RUNNER_OS (see the log above)"; else echo "::warning::no check log at $f"; fi
+        run: cat "$HOME/aigent-talking-head/local/tools.json" 2>/dev/null; command -v ffmpeg; ffmpeg -hide_banner -version | head -1
