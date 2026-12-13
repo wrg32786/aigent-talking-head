@@ -53,3 +53,17 @@ test('a signature from another key is refused, and so is an answer changed after
   assert.throws(() => IA.check({ slug, answer: answer([9]), job, board }), /no card 9/);
   assert.throws(() => IA.check({ slug, answer: answer([5]), job: 'other-video', board }), /open video is other-video/);
 });
+
+// the routes are reached through the real server, not only the module: main 6ca6b643 answered both with 404 "no such
+// endpoint" because server.mjs sent only storyboard/approve and /waive on to the memory routes
+test('the real server answers both Inbox routes', async () => {
+  const { spawn } = await import('node:child_process'), { fileURLToPath } = await import('node:url');
+  const p = spawn(process.execPath, [fileURLToPath(new URL('../kit/studio/server.mjs', import.meta.url)), '--port', '0', '--no-open'], { env: { ...process.env, CI: '1', STUDIO_DIR: mkdtempSync(join(work, 'studio-')) } });
+  try {
+    const url = await new Promise((ok, bad) => { let out = ''; p.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); p.stderr.on('data', d => { out += d; }); p.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
+    for (const [path, init] of [['/api/storyboard/inbox-card?cards=5', {}], ['/api/storyboard/approve-signed', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slug, answer: answer([5]) }) }]]) {
+      const r = await fetch(url + path, init), j = await r.json();
+      assert.deepEqual([r.status, j.error], [409, 'there is no storyboard yet: draft first'], path);   // a fresh session has no board
+    }
+  } finally { p.kill(); }
+});

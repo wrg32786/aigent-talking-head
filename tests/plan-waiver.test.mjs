@@ -50,7 +50,7 @@ try {
   });
   await t('it is wired in: the agent\'s tool, the storyboard cards and the page', () => {
     const src = f => readFileSync(join(ROOT, f), 'utf8');
-    assert.ok(src('kit/studio/memory-tools.mjs').includes("name: 'waive_flag'") && src('kit/studio/server.mjs').includes('storyboard\\/(approve|waive)$'));
+    assert.ok(src('kit/studio/memory-tools.mjs').includes("name: 'waive_flag'") && src('kit/studio/server.mjs').includes('storyboard\\/(approve|waive|approve-signed|inbox-card)$'));
     assert.ok(src('kit/studio/storyboard.mjs').includes('SBR.marked(') && src('kit/studio/public/chat.html').includes('Kept as you chose'));
   });
   console.log(`\nplan waiver: ${n} tests passed`);
