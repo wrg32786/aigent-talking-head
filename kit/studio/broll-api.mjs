@@ -171,7 +171,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
         ...(o.box ? { box: { x: +o.box.x, y: +o.box.y, w: Math.max(0.15, +o.box.w) } } : prev.box && o.place === undefined ? { box: prev.box } : {}), ...((o.span ?? (prev.clip === clipId && prev.span)) ? { span: true } : {}), ...((o.plain ?? (prev.clip === clipId && prev.plain)) ? { plain: true } : {}), ...(o.footage ? { footage: o.footage } : {}), ...(o.alt ? { alt: o.alt } : {}), ...(o.stage ? { stage: o.stage } : {}), ...(o.research ? { research: o.research } : {}) };
       b.slots[n].at = +(bt.start + (b.slots[n].offset != null ? b.slots[n].offset : rs ? Math.max(0, +rs.start - bt.start) : 0.2)).toFixed(2);
       b.slots[n].anchor = BA.mark(b.slots[n], saidIn(s.job)); // the words it is put on: a new cut takes it along (kit/studio/broll-anchor.mjs)
-      { const rg = o.region ?? (prev.clip === clipId ? prev.region : null); if (rg) b.slots[n].region = rg; } // which part of a page the split shows (kit/page-card.mjs stripOf)
+      { const rg = o.region ?? (prev.clip === clipId ? prev.region : null); if (rg) b.slots[n].region = rg; } // which part of a page the split shows (kit/page-card.mjs stripOf), or of a video on a full spot (kit/assemble.cjs rgCrop)
       delete b.ideas[n];
     });
   }
