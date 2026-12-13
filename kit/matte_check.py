@@ -62,15 +62,29 @@ def check(matte, source, windows=None):
     frames = {"matte": n_m, "source": n_s, "ok": n_m == n_s}
     if not frames["ok"]:
         why.append(f"the matte has {n_m} frames and the picture {n_s}: frame n of one is not frame n of the other")
-    # align: the change of the matte from frame to frame against the change of the picture, at -1, 0 and +1 frames
+    # align: the change of the matte from frame to frame against the change of the picture, at -1, 0 and +1 frames, only between
+    # frames that both have the person: where the matte switches on or off (a title window's edges) its jump says nothing
+    # about its timing, and it read as a lag on a matte on its own frame (take 2 v8) or hid a real one
     S, Mq = _frames(source).astype(np.int16), M
     n = min(len(S), len(Mq))
-    pm = np.array([np.abs(S[i] - S[i - 1])[Mq[i] > 64].mean() if (Mq[i] > 64).any() else 0 for i in range(1, n)])
-    mm = np.array([np.abs(Mq[i] - Mq[i - 1]).mean() for i in range(1, n)])
+    has = [(Mq[i] > 127).mean() > 0.02 for i in range(n)]
+    runs, cur = [], []
+    for i in range(1, n):
+        if has[i] and has[i - 1]: cur.append(i)
+        elif cur: runs.append(cur); cur = []
+    if cur: runs.append(cur)
+    pairs, pm_all, mm_all = {lag: ([], []) for lag in (-1, 0, 1)}, [], []
+    for r in runs:
+        pm = [float(np.abs(S[i] - S[i - 1])[Mq[i] > 64].mean()) for i in r]
+        mm = [float(np.abs(Mq[i] - Mq[i - 1]).mean()) for i in r]
+        pm_all += pm; mm_all += mm
+        for lag in (-1, 0, 1):
+            pairs[lag][0].extend(mm[max(0, -lag): len(mm) - max(0, lag)]); pairs[lag][1].extend(pm[max(0, lag): len(pm) - max(0, -lag)])
+    pm, mm = np.array(pm_all), np.array(mm_all)
     align = {"ok": None, "lags": {}}
     if len(pm) > 12 and pm.std() > 0.3 and mm.std() > 0.05:
         for lag in (-1, 0, 1):
-            a, b = (mm[max(0, -lag): len(mm) - max(0, lag)], pm[max(0, lag): len(pm) - max(0, -lag)])
+            a, b = pairs[lag]
             align["lags"][str(lag)] = round(float(np.corrcoef(a, b)[0, 1]), 3)
         best = max(align["lags"], key=align["lags"].get)
         align.update(best=int(best), ok=best == "0")
