@@ -14,7 +14,8 @@ import { ahead } from './as-rendered.mjs';
 import * as BP from './board-preview.mjs';
 import * as NOTES from './notes.mjs';
 import * as SBR from './sb-ready.mjs';
-import { placeLane } from './as-rendered.mjs';
+import { placeLane, laneFile } from './as-rendered.mjs';
+import { goneClips } from './broll-run.mjs';
 const require = createRequire(import.meta.url);
 const SP = require('../spoken.cjs'), WE = require('../word-edits.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs'), CS = require('../cut-sense/index.cjs');
 
@@ -95,6 +96,7 @@ function boardOf(root, s, catalog) {
   let onWord = []; try { onWord = WE.fxOf(WE.read(jd), words, seconds + (cut.tail ?? 0.3)).map(x => ({ id: x.fx, ...x })); } catch {}
   const spokenPlan = rd(join(jd, 'spoken-fx.json')) || {};   // intro title, call to action and the list panel ride on the cards they start in
   const inserts = arr(cut.inserts).filter(x => typeof x.file === 'string' && x.file && isFinite(+x.at));
+  const gone = arr((rd(laneFile(build)) || {}).inserts).filter(x => isFinite(+x.at) && goneClips({ inserts: [x] }).length); // left out of the board and the render (applyLane): the card it starts on says so
   // kit/beats.py writes { tempo_bpm, beats: [seconds from the start of the reel], ... }; no file: no music grid yet
   const grid = (rd(join(build, 'beat-grid.json')) || {}).beats;
   const beatTimes = Array.isArray(grid) ? grid.map(Number).filter(t => t >= 0) : null;
@@ -143,6 +145,7 @@ function boardOf(root, s, catalog) {
       // the caption lines whose middle is in this card (kit/rules.cjs readCaptions): what a hand tweak can reword
       captions: capFlips.filter(f => (f.mode === 0 || f.mode === 1) && f.text && (f.start + f.end) / 2 >= a && (f.start + f.end) / 2 < b).slice(0, 12).map(f => ({ text: String(f.text), at: r2(f.start), end: r2(f.end) })),
       graphics: arr(ch.graphics).concat(arr(ch.cards)).filter(x => overlaps(+x.start, +(x.end ?? (+x.start + (+x.dur || 2))), a, b)).map(x => ({ kind: x.kind || x.type || 'graphic', text: x.text || x.title || x.label || null, at: r2(x.start) })),
+      ...(gone.some(x => +x.at >= a && +x.at < b) ? { missing: gone.filter(x => +x.at >= a && +x.at < b).flatMap(x => goneClips({ inserts: [x] })) } : {}),
       broll: br.concat(capFlips.filter(f => f.mode === 11 && f.src && overlaps(+f.start, +f.end, a, b)).map((f, k) => ({ at: r2(f.start), seconds: r2(f.end - f.start), place: 'card', name: basename(String(f.src)), thumb: thumb(root, s.job, `bc${i + 1}-${k}`, resolve(build, f.src), (+f.in || 0) + 0.5) }))), // a panel beside or under the head is drawn with the graphics
       extras: [
         ...(spokenPlan.intro && overlaps(+spokenPlan.intro.start, +spokenPlan.intro.end, a, b) ? [{ kind: 'intro title', text: [spokenPlan.intro.text, spokenPlan.intro.line2].filter(Boolean).join(' / '), at: r2(+spokenPlan.intro.start), seconds: r2(+spokenPlan.intro.end - +spokenPlan.intro.start) }] : []),
