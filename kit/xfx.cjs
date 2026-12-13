@@ -43,7 +43,7 @@ const CUSTOM = {
     return `(${[-1, -0.6, -0.2, 0.2, 0.6, 1].map(j => s(`(${j})`)).join('+')})/6`;
   },
   // a hard cut that lands close and snaps back to the full frame
-  // o.at: [x, y] of the face at the cut, as parts of the frame, so it zooms in on the face and not out of the frame (take 2, 12-12)
+  // o.at: [x, y] where it zooms in, as parts of the frame (punchAt below): on the face, with the whole face kept in the frame (take 2, 12-12)
   'zoom-punch': (o = {}) => { const z = '(1+0.38*pow(P,3))', [x, y] = o.at || []; return x == null ? at('b', `W/2+(X-W/2)/${z}`, `H/2+(Y-H/2)/${z}`) : at('b', `W*${x}+(X-W*${x})/${z}`, `H*${y}+(Y-H*${y})/${z}`); },
   // a hard cut that hits: the new shot shakes and settles
   shake: () => { const z = '(1+0.12*P)'; return at('b', `W/2+(X-W/2)/${z}+0.05*W*P*sin((1-P)*38)`, `H/2+(Y-H/2)/${z}+0.028*H*P*cos((1-P)*51)`); },
@@ -98,4 +98,15 @@ function xfadeOpts(m, o = {}) {
   return `transition=custom:expr='${CUSTOM[m.custom]({ ribbon: m.ribbon, paper: o.paper, at: o.at })}'`;
 }
 const label = m => typeof m === 'string' ? `ffmpeg xfade ${m}` : isCustom(m) ? `drawn ${m.custom} (xfade custom expression, kit/xfx.cjs)` : String(m);
-module.exports = { CUSTOM, xfadeOpts, isCustom, label, yuv };
+// where a zoom-punch zooms in (o.at), from the face track (build/facezone.json { fps, size, zones: [[x0, y0, x1, y1], ...] }), t0 to t1 in reel seconds.
+// The track can be read off a picture that already has the punch, so the face box is the narrowest in that time (the shot as it settles, take 2:
+// 707.9 to 1080 at the cut, 672.7 to 1029.5 settled). The point then moves as little as it must for the whole box, a margin m inside, to stay in the
+// frame at the punch's 1.38: about the face's own middle a face near the edge is pushed out (take 2 frame 513). undefined: no track, the frame's middle
+function punchAt(fz, t0, t1 = t0 + 1, z = 1.38, m = 0.04) {
+  const zs = fz && fz.zones, fps = (fz && fz.fps) || 8, [W, H] = (fz && fz.size) || [1080, 1920]; if (!zs || !zs.length) return undefined;
+  let box = null; for (let k = Math.max(0, Math.round(t0 * fps)); k <= Math.min(zs.length - 1, Math.round(t1 * fps)); k++) { const b = zs[k]; if (b && (!box || b[2] - b[0] < box[2] - box[0])) box = b; }
+  if (!box) return undefined;
+  const fit = (a, b, S) => { const lo = (b * z - S * (1 - m)) / (z - 1), hi = (a * z - S * m) / (z - 1), c = (a + b) / 2; return Math.min(S, Math.max(0, lo <= hi ? Math.min(hi, Math.max(lo, c)) : c)); };
+  return [+(fit(box[0], box[2], W) / W).toFixed(3), +(fit(box[1], box[3], H) / H).toFixed(3)];
+}
+module.exports = { CUSTOM, xfadeOpts, isCustom, label, yuv, punchAt };
