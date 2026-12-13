@@ -7,7 +7,7 @@
 // noises: short sounds no word sits on (80 ms to 0.3 s) inside the pauses of each kept clip, from the audio
 // (kit/cutpoints.cjs), with the add command that cuts each one.
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'); require('./tools.cjs'); // Studio's own ffmpeg first on PATH (local/tools.json)
 const CP = require('./cutpoints.cjs');
 const ROOT = path.dirname(__dirname);
 const fileOf = dir => path.join(dir, 'manual-cuts.json');

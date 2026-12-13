@@ -19,7 +19,7 @@
 // Only use it on content you have the rights to, and follow Instagram's terms.
 // Writes teardown/<name>/: Reel.md, teardown.md (what was detected and how sure), contact.jpg, videomd/ (rea-video's
 // package and report.html) or fallback.json.
-import { execFile, execFileSync, spawnSync, spawn } from 'child_process';
+import { execFile, execFileSync, spawnSync, spawn } from 'child_process'; import './tools.cjs'; // Studio's own ffmpeg first on PATH (local/tools.json)
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, readdirSync, statSync, rmSync } from 'fs';
 import { basename, dirname, join, resolve, relative, delimiter } from 'path';
 import { fileURLToPath } from 'url';

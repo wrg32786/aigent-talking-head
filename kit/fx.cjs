@@ -19,7 +19,7 @@
 //                {"fx": "spotlight", "start": 18, "end": 20, "sfx": "24-shimmer-sparkle-b"} ] }
 // Per-entry "captions": "off" hides captions for that window, "on" keeps them even for effects the catalog marks "off".
 // The effects of a job are drawn in the colors and fonts of its reel (kit/look.cjs). "color" on an entry goes over them.
-const { execFileSync } = require('child_process');
+const { execFileSync } = require('child_process'); require('./tools.cjs'); // Studio's own ffmpeg first on PATH (local/tools.json)
 const fs = require('fs');
 const path = require('path');
 

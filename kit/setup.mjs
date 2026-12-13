@@ -16,7 +16,7 @@ import { delimiter, dirname, join, resolve } from 'path';
 import { homedir } from 'os';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import * as STOCK from './studio/stock-key.mjs';
+import * as STOCK from './studio/stock-key.mjs'; import './tools.cjs'; // Studio's own ffmpeg first on PATH (local/tools.json)
 
 const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT);
 const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
@@ -57,7 +57,9 @@ export const sysFix = what => SYS[what][pm() || 'none'];
 // without libfreetype, so it has none; ffmpeg-full has it but is keg-only, so its bin has to go first on PATH. An older
 // Homebrew ffmpeg can also stop starting after ffmpeg-full upgrades x265; brew upgrade ffmpeg fixes that.
 // ffmpegState: 'ready' | 'missing' (not on PATH) | 'broken' (on PATH, does not start) | 'nodrawtext'
-const BREW_PATH = 'put "$(brew --prefix ffmpeg-full)/bin" first on PATH (ffmpeg-full is keg-only)';
+const BREW_PATH = 'run npm run setup:all again (Studio then uses ffmpeg-full by its own path; your PATH stays as it is)', TOOLS = createRequire(import.meta.url)('./tools.cjs');
+// Homebrew's ffmpeg-full is keg-only: Studio names it in its own local/tools.json (kit/tools.cjs), never the PATH or brew links
+function useBrewFull() { let pre = ''; try { pre = (run('brew', ['--prefix', 'ffmpeg-full'], { timeout: 20e3 }).stdout || '').trim(); } catch {} const ff = pre && join(pre, 'bin', 'ffmpeg'); if (!ff || !existsSync(ff)) return false; TOOLS.save(ff); return ffmpegState(true) === 'ready'; }
 // fresh: probe again. The same path can change state (brew upgrade ffmpeg repairs it in place), and Studio and the MCP
 // server are long-lived, so every setup check probes; only the fix text between checks reads the cache.
 let ffCache = null;
@@ -198,11 +200,12 @@ export function install({ yes = false, skip = [], log = console.log } = {}) {
   }, log)));
   res.push(skipIf('ffmpeg', () => step('ffmpeg and ffprobe', () => {
     if (has('ffmpeg')) return { result: 'ready' };
-    const ff = ffmpegState();
+    const ff = ffmpegState(), full = 'Studio uses Homebrew ffmpeg-full, named in local/tools.json; your PATH is unchanged';
+    if (pm() === 'brew' && useBrewFull()) return { result: 'installed', detail: full };
     // on PATH but broken or without drawtext: only a Mac with Homebrew has a safe one-line fix; ffmpeg-full still needs PATH after
     if (ff === 'broken' || (ff !== 'missing' && pm() !== 'brew')) return { result: 'needs you', detail: ffmpegFixFor(ff) };
     const r = trySystem('ffmpeg', yes, log);
-    return pm() === 'brew' && r.result === 'installed' ? { result: 'needs you', detail: `ffmpeg-full is installed: ${BREW_PATH}, then run this again` } : pm() === 'brew' && r.result === 'needs you' ? { ...r, detail: ffmpegFixFor(ff) } : r;
+    return pm() === 'brew' && r.result === 'installed' ? (useBrewFull() ? { result: 'installed', detail: full } : { result: 'failed', detail: 'ffmpeg-full is installed but has no drawtext filter: ' + ffmpegFixFor(ffmpegState(true)) }) : pm() === 'brew' && r.result === 'needs you' ? { ...r, detail: ffmpegFixFor(ff) } : r;
   }, log)));
   res.push(skipIf('chrome', () => step('Chrome', () => has('chrome') ? { result: 'ready' } : trySystem('chrome', yes, log), log)));
   res.push(skipIf('model', () => step(`Whisper model (${MODEL})`, () => {

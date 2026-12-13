@@ -12,7 +12,7 @@
 // Precedence when a reel is made: command-line flags > the Reel.md > the preset it names > built-in defaults.
 // After a draft, build/cut.json and build/captions.js are the source of truth: edit them and run --rebuild.
 'use strict';
-const fs = require('fs');
+const fs = require('fs'); require('./tools.cjs'); // Studio's own ffmpeg first on PATH (local/tools.json)
 const path = require('path');
 
 const KIT = __dirname, ROOT = path.dirname(KIT);

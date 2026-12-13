@@ -6,7 +6,7 @@
 // reel-vN-square-1x1.mp4. The frame follows your face and the captions, titles, graphics and b-roll are laid out again
 // inside it (kit/export-frame.cjs), from the build saved beside the reel. --crop makes the old plain crop instead.
 // Then check it: npm run verify -- <job> --export <name>
-import { execFileSync } from 'child_process';
+import { execFileSync } from 'child_process'; import './tools.cjs'; // Studio's own ffmpeg first on PATH (local/tools.json)
 import { existsSync, readdirSync, statSync, readFileSync } from 'fs';
 import { join, resolve, dirname, basename } from 'path';
 import { fileURLToPath } from 'url';

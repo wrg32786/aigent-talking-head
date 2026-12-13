@@ -20,7 +20,7 @@
 // Then: review the Graphics block (each line says why it was proposed), and make the reel with
 //   npm run reel -- --recipe jobs/<job>/Reel.md --clips jobs/<job>/clips --name <job> --force
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'); require('./tools.cjs'); // Studio's own ffmpeg first on PATH (local/tools.json)
 const RM = require('./reelmd.cjs'), S = require('./spoken.cjs'), CARDS = require('./cards.cjs');
 const KIT = __dirname, ROOT = path.dirname(KIT);
 

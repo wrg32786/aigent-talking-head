@@ -77,10 +77,11 @@ NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
 [ "$NODE_MAJOR" -ge 18 ] || die "Node.js $NODE_MAJOR is too old; install 18 or newer from https://nodejs.org"
 have npm || pkg_install node npm nodejs-npm npm || die "npm is missing; reinstall Node.js from https://nodejs.org"
 need ffmpeg "ffmpeg" ffmpeg ffmpeg ffmpeg ffmpeg "Install ffmpeg from https://ffmpeg.org/download.html"
-PY=""; for c in python3.12 python3.11 python3.10 python3; do if have "$c" && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then PY="$c"; break; fi; done
+# a Python the kit's packages have wheels for, 3.10 to 3.14 (PyAV 15 and CTranslate2 have none for 3.15 yet), by name first
+PY=""; for c in python3.12 python3.13 python3.11 python3.14 python3.10 python3; do if have "$c" && "$c" -c 'import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 14) else 1)' 2>/dev/null; then PY="$c"; break; fi; done
 if [ -z "$PY" ]; then
-  if [ -n "$PM" ] && ask "Python 3.10+ is missing. Install it with $PM?"; then pkg_install python@3.12 "python3 python3-venv" python3 python || true; have python3 && PY=python3; fi
-  [ -n "$PY" ] || die "Python 3.10 or newer is missing. Install it from https://www.python.org/downloads/"
+  if [ -n "$PM" ] && ask "Python 3.10 to 3.14 is missing (a newer one is not enough). Install it with $PM?"; then pkg_install python@3.12 "python3 python3-venv" python3 python || true; for c in python3.12 python3; do have "$c" && "$c" -c 'import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 14) else 1)' 2>/dev/null && { PY="$c"; break; }; done; fi
+  [ -n "$PY" ] || die "Python 3.10 to 3.14 is missing (a newer one does not have the packages yet). Install 3.12 from https://www.python.org/downloads/"
 fi
 ok "Python ($($PY --version 2>&1))"
 if [ "$PM" = apt ] && ! "$PY" -c 'import ensurepip' 2>/dev/null; then
@@ -153,8 +154,9 @@ DESKTOP
   fi
 fi
 
+# a few seconds, not the developer suite (npm run check, which CI runs): Python packages, ffmpeg, a 3 s test reel, Studio
 say "Checking the install"
-PYTHON="$DIR/.venv/bin/python" npm run --silent check >/tmp/aigent-check.log 2>&1 && ok "CHECK PASS" || { warn "npm run check did not pass; see /tmp/aigent-check.log"; }
+PYTHON="$DIR/.venv/bin/python" node install/health.mjs "$DIR" || die "the install check did not pass: each FIX line above says what to do, then run this again"
 
 printf '\n\033[1;36mDone.\033[0m Double-click "Talking Head Studio" on your desktop, or run: %s/studio.sh\n' "$DIR"
 if [ "$OPEN" = 1 ] && [ -r /dev/tty ] && ask "Open Studio now?"; then exec "$DIR/studio.sh"; fi

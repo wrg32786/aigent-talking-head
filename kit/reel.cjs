@@ -121,7 +121,7 @@
 // check (copy lint) -> render -> person mask when a title sits behind the head (effects venv) -> assemble.
 // It is a first draft. Review clips/clips.md and the reel, then edit build/cut.json or build/captions.js and run --rebuild.
 // Before you hand it over: npm run verify -- <name>
-const { execFileSync } = require('child_process');
+const { execFileSync } = require('child_process'); require('./tools.cjs'); // Studio's own ffmpeg first on PATH (local/tools.json)
 const fs = require('fs');
 const path = require('path');
 const R = require('./rules.cjs');

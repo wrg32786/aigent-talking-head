@@ -52,22 +52,24 @@ $nodeMajor = [int](node -p "process.versions.node.split('.')[0]")
 if ($nodeMajor -lt 18) { Stop-Install "Node.js $nodeMajor is too old; install 18 or newer from https://nodejs.org" }
 Need 'ffmpeg' 'ffmpeg' 'Gyan.FFmpeg' 'Install ffmpeg from https://ffmpeg.org/download.html and add it to PATH'
 $py = $null
-foreach ($c in @(@('py', '-3'), @('python'))) {
+# a Python the kit's packages have wheels for, 3.10 to 3.14 (PyAV 15 and CTranslate2 have none for 3.15 yet): py -3 alone
+# takes the newest one on the machine, so the supported ones are asked for by name first
+foreach ($c in @(@('py', '-3.12'), @('py', '-3.13'), @('py', '-3.11'), @('py', '-3.14'), @('py', '-3.10'), @('py', '-3'), @('python'))) {
   if (Have $c[0]) {
-    $args2 = @($c | Select-Object -Skip 1) + @('-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)')
+    $args2 = @($c | Select-Object -Skip 1) + @('-c', 'import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 14) else 1)')
     & $c[0] @args2 2>$null
     if ($LASTEXITCODE -eq 0) { $py = $c; break }
   }
 }
 if (-not $py) {
-  if ((Have 'winget') -and (Ask 'Python 3.10+ is missing. Install Python 3.12 with winget?')) {
+  if ((Have 'winget') -and (Ask 'Python 3.10 to 3.14 is missing (a newer one is not enough). Install Python 3.12 with winget?')) {
     winget install --id Python.Python.3.12 -e --accept-source-agreements --accept-package-agreements --silent | Out-Host
     Refresh-Path
-    if (Have 'py') { $py = @('py', '-3') }
+    if (Have 'py') { $py = @('py', '-3.12') }
   }
-  if (-not $py) { Stop-Install 'Python 3.10 or newer is missing. Install it from https://www.python.org/downloads/ (tick "Add to PATH").' }
+  if (-not $py) { Stop-Install 'Python 3.10 to 3.14 is missing (a newer one does not have the packages yet). Install 3.12 from https://www.python.org/downloads/ (tick "Add to PATH").' }
 }
-Ok "Python ($($py -join ' '))"
+Ok "Python ($($py -join ' '), $(& $py[0] @($py | Select-Object -Skip 1) --version 2>&1))"
 $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if ($chrome) { Ok "Chrome ($chrome)" } else { Note 'Chrome not found. Studio works in any browser, but rendering needs Chrome: https://www.google.com/chrome/ (or set CHROME_PATH).' }
 
@@ -133,10 +135,11 @@ if (-not $NoShortcut) {
   Ok "Desktop: Talking Head Studio"
 }
 
+# a few seconds, not the developer suite (npm run check, which CI runs): Python packages, ffmpeg, a 3 s test reel, Studio
 Say 'Checking the install'
 $env:PYTHON = $vpy
-npm run --silent check *> (Join-Path $env:TEMP 'aigent-check.log')
-if ($LASTEXITCODE -eq 0) { Ok 'CHECK PASS' } else { Note "npm run check did not pass; see $env:TEMP\aigent-check.log" }
+& node install\health.mjs $Dir
+if ($LASTEXITCODE -ne 0) { Stop-Install 'the install check did not pass: each FIX line above says what to do, then run this again' }
 
 Write-Host "`nDone. Double-click 'Talking Head Studio' on your desktop, or run: $bat" -ForegroundColor Cyan
 if (-not $CI -and (Ask 'Open Studio now?')) { Start-Process -FilePath $bat -WorkingDirectory $Dir }

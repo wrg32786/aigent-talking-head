@@ -10,7 +10,7 @@
 // page updates live. The Studio chat is its own channel (kit/studio/channel.mjs): answer page messages with studio_reply,
 // keep the terminal conversation in the terminal.
 // Built on the official MCP TypeScript SDK (@modelcontextprotocol/sdk, MIT). Logs go to stderr; stdout is the protocol.
-import {renderApproved} from './studio/render-tools.mjs';
+import {renderApproved} from './studio/render-tools.mjs'; import './tools.cjs'; // Studio's own ffmpeg first on PATH (local/tools.json)
 import { headRegion } from './studio/head-region.mjs';
 import { libraryTools } from './studio/editor-library.mjs';
 import { record } from './studio/consulted.mjs';

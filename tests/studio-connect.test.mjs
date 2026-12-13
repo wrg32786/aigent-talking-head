@@ -165,7 +165,7 @@ try {
     assert.ok(!/^Pexels key.*: run /.test(tellUser({ id: 'stock', label: 'Pexels key (stock footage)', fix: 'A free Pexels key lets Studio find sharp stock clips.' })));
     // an ffmpeg with no drawtext filter (Homebrew's plain formula) is not ready, and the fix names ffmpeg-full on a Mac
     const { ffmpegFixFor } = await import('../kit/setup.mjs');
-    assert.match(ffmpegFixFor('nodrawtext', 'brew'), /^brew install ffmpeg-full, then put "\$\(brew --prefix ffmpeg-full\)\/bin" first on PATH/);
+    assert.match(ffmpegFixFor('nodrawtext', 'brew'), /^brew install ffmpeg-full, then run npm run setup:all again \(Studio then uses ffmpeg-full by its own path; your PATH stays as it is\)/);
     assert.match(ffmpegFixFor('broken', 'brew'), /^brew upgrade ffmpeg/);
     assert.match(ffmpegFixFor('nodrawtext', 'apt'), /drawtext/);
     assert.strictEqual(ffmpegFixFor('ready', 'brew'), null);

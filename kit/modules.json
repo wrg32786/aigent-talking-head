@@ -230,6 +230,7 @@
     "kit/plan-fidelity/drawn.cjs": "Plan fidelity on the words as the overlay page draws them: the hero big above the head in its capitals, a list a list, every planned line with its words",
     "kit/split-cards.cjs": "Which titles a text card holds back: a page on the split only the title that was up before it, and the panel a title that comes with it keeps off",
     "kit/entrance.cjs": "How a big word comes on: a slam opaque from its first frame that settles from 1.16, and the gentle 1.22 overshoot, none on a script word",
+    "kit/tools.cjs": "Studio's own ffmpeg and ffprobe from local/tools.json, first on the PATH of every kit process (a Mac's keg-only ffmpeg-full), never the person's own PATH",
     "kit/matte_check.py": "The person matte read back after it is made: full range (nobody see-through), as many frames as the picture, on its own frame, and the head box on every frame",
     "kit/plan-fidelity/rendered.cjs": "Plan fidelity on the render's own frames: the face under a page on the split, a title half on a page, a title that stays on past its shot's cut, and what Studio puts right",
     "kit/plan-fidelity/refix.mjs": "The last step of a render: what the plan check of the render found and Studio can put right, put right, and the render made again once",
