@@ -20,7 +20,6 @@ import { spawn } from 'child_process';
 import { createHash, randomBytes } from 'crypto';
 import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, watchFile, writeFileSync } from 'fs';
 import { join, dirname, extname, basename, resolve, sep } from 'path';
-import { cp as cpAsync, copyFile as copyFileAsync } from 'fs/promises';
 import { createRequire } from 'module';
 import * as C from './core.mjs';
 import * as LLM from './llm.mjs';
@@ -1312,18 +1311,10 @@ function pump() {
         if (x.alone ? showAlone(st, x) : !st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && ['ready', ...C.REF_READING].includes(q.status))
           // a link pasted after an uploaded file is the newer ask, so it takes over from that file
           || (!x.local && x.id > st.reference.active && (st.reference.queue || []).some(q => q.id === st.reference.active && q.local))) useItem(st, x); });
-      // a copy from the bank is already banked: no new frame sheets or second listen
-      const done = (C.load().reference.queue || []).find(x => x.id === it.id); if (done) (hit ? Promise.resolve() : bankRecord(done)).catch(() => {}).then(() => REFMEM.remember(C.load(), done.id)).catch(e => console.error('reference memory: ' + e.message)).then(() => styleFrom(done));
+      const done = (C.load().reference.queue || []).find(x => x.id === it.id); if (done) (hit ? Promise.resolve() : bankRecord(done)).catch(() => {}).then(() => REFMEM.remember(C.load(), done.id)).catch(e => console.error('reference memory: ' + e.message)).then(() => styleFrom(done)); // a bank copy is banked already: no new frame sheets or second listen
       return { extracted: ex };
   };
-  if (hit) {
-    (async () => {
-      mkdirSync(dirname(file), { recursive: true }); await cpAsync(hit.dir, join(ROOT, out), { recursive: true, force: true }); await copyFileAsync(hit.video, file); // copies: removing it from this video never deletes the bank's
-      writeFileSync(join(ROOT, out, '.read-from'), hit.dir + '\n'); // its effect list and frame by frame read are another video's (kit/studio/ref-effects.mjs)
-      title = hit.title; finish();
-    })().catch(e => setItem(it.id, x => { if (x.status !== 'ready') { x.status = 'failed'; x.error = `It could not be copied from the teardown bank (${e.message}). Retry reads it again.`; } })).finally(() => setImmediate(pump));
-    return setImmediate(pump);
-  }
+  if (hit) { TB.copyInto(hit, ROOT, out, file).then(() => { title = hit.title; finish(); }).catch(e => setItem(it.id, x => { if (x.status !== 'ready') { x.status = 'failed'; x.error = `It could not be copied from the teardown bank (${e.message}). Retry reads it again.`; } })).finally(() => setImmediate(pump)); return setImmediate(pump); }
   try {
     runTask('reference', () => [...(it.local ? [] : [['kit/studio/fetch.mjs', [it.url, '--out', file, '--max-seconds', max, '--json']]]),
       (v => [TEARDOWN, [file, '--out', out, '--name', `studio-${tdJob(s)}-r${it.id}`, ...tdInstall(), '--reference-fps', String(C.effortOf(s).text), ...(process.env.STUDIO_TEARDOWN_ARGS ? process.env.STUDIO_TEARDOWN_ARGS.split(' ') : []), ...(v ? v.args : [])], v && v.env])(vlmOf())], finish, {

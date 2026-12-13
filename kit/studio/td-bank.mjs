@@ -10,7 +10,8 @@
 //   <slug>/cues.md        optional delivery cues per line (where to look, beats, gestures, framing)
 //   index.json            one row per teardown, newest first
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, readdirSync, renameSync } from 'fs';
-import { join, resolve } from 'path';
+import { join, resolve, dirname } from 'path';
+import { cp, copyFile, mkdir, writeFile } from 'fs/promises';
 import { spawn } from 'child_process';
 import { spawnSync } from 'child_process';
 import { stateDir } from './core.mjs';
@@ -104,6 +105,13 @@ export function reusable(root, url) {
   if (!m || !m.teardown || !m.video) return null;
   const dir = resolve(root, m.teardown), video = resolve(root, m.video);
   return existsSync(join(dir, 'Reel.md')) && existsSync(video) ? { slug, dir, video, title: m.title || null, seconds: m.seconds || null } : null;
+}
+
+// a reusable() hit copied into a new video: its teardown into out (under root) and its video to file. Copies, so removing it from the
+// video never deletes the bank's; .read-from says its effect list and frame by frame read are another video's (kit/studio/ref-effects.mjs)
+export async function copyInto(hit, root, out, file) {
+  await mkdir(dirname(file), { recursive: true }); await cp(hit.dir, join(root, out), { recursive: true, force: true }); await copyFile(hit.video, file);
+  await writeFile(join(root, out, '.read-from'), hit.dir + '\n');
 }
 
 // what the agent writes after reading the teardown and the frame sheets. script is the spoken lines only.

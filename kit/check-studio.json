@@ -1,6 +1,7 @@
 [
   "ai-first.test.mjs",
   "studio-local-security.test.mjs",
+  "bank-reuse.test.mjs",
   "authored-page.test.mjs",
   "authored-sound.test.mjs",
   "brand-mark-brush.test.mjs",
