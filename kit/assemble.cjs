@@ -63,7 +63,7 @@ const out = process.argv[2] || 'out.mp4';
 const SS = /^\d+x\d+$/.test(process.env.SAMPLE_SCALE || '') ? process.env.SAMPLE_SCALE.replace('x', ':') : null, SF = !!process.env.SAMPLE_FAST, MUTE = !!process.env.SAMPLE_MUTE;
 if (SF) delete C.overlay;
 // the finished video: smaller and quicker, or finer and slower (Studio's Effort switch, kit/studio/core.mjs)
-const ENC = { quick: ['-crf', '21', '-preset', 'veryfast'], best: ['-crf', '14', '-preset', 'slow'] }[process.env.REEL_EFFORT] || ['-crf', '17', '-preset', 'medium'], TAGS = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']; // one set of colour tags on every reel and Modal chunk, whatever its first frame had (chunks join with -c copy; shortcut: BT.709 assumed, a BT.601 take would need its own)
+const ENC = { quick: ['-crf', '21', '-preset', 'veryfast'], best: ['-crf', '14', '-preset', 'slow'] }[process.env.REEL_EFFORT] || ['-crf', '17', '-preset', 'medium'], TAGS = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'], TAG = ',setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709'; // TAG: ffmpeg 8 takes an encode's tags from its frames, so an untagged picture (the effects pass's) dropped the -color_trc and -color_primaries above; one set of colour tags on every reel and Modal chunk, whatever its first frame had (chunks join with -c copy; shortcut: BT.709 assumed, a BT.601 take would need its own)
 const KIT = __dirname;
 const R = require('./rules.cjs');
 const SFXPLAN = require('./sfx-plan.cjs');
@@ -74,7 +74,7 @@ const XFX = require('./xfx.cjs'), GLS = require('./gl-seams.cjs');
 const IG = require('./insert-gaps.cjs');
 // snap covering inserts onto the 24 fps grid and close 1-5 frame holes
 if (C.inserts && C.inserts.length) C.inserts = IG.snapInserts(C.inserts);
-const A = 'aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS';
+const A = 'aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS', SWS = 'sws_flags=bicubic+accurate_rnd+full_chroma_int;'; // SWS: every YUV <-> RGB step in a graph rounds exactly (a caption layer with alpha turns the reel RGBA; lut3d and curves work in RGB): the default scaler lost about a luma level each round trip, 3.5 on take 2's reel with effects (row 6386e5e6)
 // loudnorm leaves a hole of up to 0.1 s in the times about 3 s before its end; counting the samples closes it
 const LN = ',asetpts=N/SR/TB';
 // the trailing fps=24 matters: after setpts the link loses its frame rate and tpad then silently adds nothing
@@ -184,7 +184,7 @@ segs.forEach((s, i) => {
     // the end the next shot blends from: the frames that blend takes over before the cut, and its handle past the cut (else its last frame)
     if (next) { g.push(`[${v}]split[m${i}][t${i}]`, `[m${i}]trim=end_frame=${total - early(next)}[o${i}]`, `[t${i}]trim=start_frame=${total - (H ? early(next) : Math.max(1, early(next)))},setpts=PTS-STARTPTS,fps=24[e${i + 1}]`); v = `o${i}`; }
     if (SF) { f.push(...g); outs.push(`[${v}]`); }
-    else { const args = ['-v', 'error', '-y', ...clip.open, ...(tr ? ['-r', '24', '-i', `${PD}/${i}.h264`] : []), ...(tr && tr.seam ? ['-i', tr.seam.file] : []), '-filter_complex', g.join(';'), '-map', `[${v}]`, ...RAW, 'pipe:1', ...(next ? ['-map', `[e${i + 1}]`, ...RAW, `${PD}/${i + 1}.h264`] : [])];
+    else { const args = ['-v', 'error', '-y', ...clip.open, ...(tr ? ['-r', '24', '-i', `${PD}/${i}.h264`] : []), ...(tr && tr.seam ? ['-i', tr.seam.file] : []), '-filter_complex', SWS + g.join(';'), '-map', `[${v}]`, ...RAW, 'pipe:1', ...(next ? ['-map', `[e${i + 1}]`, ...RAW, `${PD}/${i + 1}.h264`] : [])];
       if (basePieces) basePieces.push({ args, handle: !!tr }); else execFileSync('ffmpeg', args, { stdio: ['ignore', all, 'inherit'] }); }
   }
   if (MUTE) return; // a picture sample (kit/studio/board-preview.mjs) has no sound: thrown away in the same graph, it cost the picture frames
@@ -213,8 +213,8 @@ else {
 }
 let vcur = 'g';
 if (BASEONLY) {
-  f.push(`[g]fps=24,trim=0:${LEN}[vo]`, `[ca]atrim=0:${LEN},aresample=48000[ao]`);
-  args.push('-filter_complex', f.join(';'), '-map', '[vo]', '-map', '[ao]', '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', out);
+  f.push(`[g]fps=24,trim=0:${LEN}${TAG}[vo]`, `[ca]atrim=0:${LEN},aresample=48000[ao]`);
+  args.push('-filter_complex', SWS + f.join(';'), '-map', '[vo]', '-map', '[ao]', '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', out);
   execFileSync('ffmpeg', args, { stdio: 'inherit' });
   console.log('wrote base', out, 'len', LEN);
   process.exit(0);
@@ -429,7 +429,7 @@ function shake(g, src) {
   return 'hv';
 }
 if (!C.overlay) vcur = shake(f, vcur);
-f.push(`[${vcur}]fps=24,trim=0:${LEN}${SS ? `,scale=${SS}` : ''}[vo]`);
+f.push(`[${vcur}]fps=24,trim=0:${LEN}${SS ? `,scale=${SS}` : ''}${TAG}[vo]`);
 
 // Sound: the locked set in kit/rules.cjs, plus pack hits from cut.json sfxHits (or sfx-hits.json).
 // Each sound's hit point (measured peak, or the cutoff for a riser) lands on the time given.
@@ -504,12 +504,12 @@ if (lbl.length || bed) {
 }
 if (!MUTE) f.push(`${mix.join('')}amix=inputs=${mix.length}:normalize=0:duration=first,atrim=0:${LEN},loudnorm=I=-14:TP=-1:LRA=11,aresample=48000${LN}[ao]`);
 const pre = C.overlay ? out.replace(/(\.[^.\\/]+)?$/, '.pre.mp4') : null;
-args.push('-filter_complex', f.join(';'), '-map', '[vo]', ...(MUTE ? [] : ['-map', '[ao]']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ENC), '-pix_fmt', 'yuv420p', ...TAGS, '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
+args.push('-filter_complex', SWS + f.join(';'), '-map', '[vo]', ...(MUTE ? [] : ['-map', '[ao]']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ENC), '-pix_fmt', 'yuv420p', ...TAGS, '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
 execFileSync('ffmpeg', args, { stdio: 'inherit' });
 if (pre) {
   const g = [`[0:v][1:v]overlay=format=auto:eof_action=pass${ovlEn}[o]`], v = shake(g, 'o');
-  g.push(`[${v}]fps=24,trim=0:${LEN}[vo]`);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', g.join(';'), '-map', '[vo]', ...(MUTE ? [] : ['-map', '0:a']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...ENC, '-pix_fmt', 'yuv420p', ...TAGS, '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
+  g.push(`[${v}]fps=24,trim=0:${LEN}${TAG}[vo]`);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', SWS + g.join(';'), '-map', '[vo]', ...(MUTE ? [] : ['-map', '0:a']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...ENC, '-pix_fmt', 'yuv420p', ...TAGS, '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
   fs.rmSync(pre, { force: true });
 }
 console.log('wrote', out, 'len', LEN);
