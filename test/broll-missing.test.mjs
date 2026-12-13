@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -46,6 +46,9 @@ test('Render on the real server says the clip is missing, with its time, instead
     assert.equal((await post('/api/draft')).status, 202);
     for (let i = 0; i < 300 && ((await (await fetch(url + '/api/state')).json()).task || {}).status !== 'done'; i++) await new Promise(r => setTimeout(r, 100));
     const plan = JSON.parse(readFileSync(join(ROOT, 'jobs', JOB, 'build', 'cut.json'), 'utf8')); assert.ok(plan, 'drafted');
+    // with the file there, Render goes on to its next check (here the storyboard stop): never refused for a missing clip
+    assert.ok(isAbsolute(BR.pathOf(clip)), 'the Vault hands out absolute paths, so the check does not depend on where Studio was started');
+    const ok = await (await post('/api/render')).json(); assert.doesNotMatch(String(ok.error || ''), /B-roll clip/, JSON.stringify(ok)); assert.ok(ok.error, 'stopped by a later check, not rendering: ' + JSON.stringify(ok));
     rmSync(BR.pathOf(clip)); assert.ok(!existsSync(BR.pathOf(clip)));
     const r = await post('/api/render'), j = await r.json();
     assert.equal(r.status, 409, JSON.stringify(j)); assert.match(j.error, /^The B-roll clip at \d+\.\d s is missing: gone\.mp4\. Put the file back or pick another clip there\.$/);
