@@ -59,6 +59,6 @@ export function check({ slug, answer: a, job, board, spent = [], now = Date.now(
 export function approve({ root, slug, answer, job, board, now = Date.now() }) {
   const spent = spentOf(root, job), r = check({ slug, answer, job, board, spent, now });
   const f = spentFile(root, job); writeFileSync(f + '.tmp', JSON.stringify([...spent, answer.sig])); renameSync(f + '.tmp', f);
-  for (const c of r.cards) SBR.setReady(root, job, c, true, now, { by: 'inbox', decision: answer.decision, fp: r.fp });
+  for (const c of r.cards) SBR.setReady(root, job, c, true, now, { by: 'inbox', decision: answer.decision, keyFp: r.fp }); // keyFp: never fp, the card's own (sb-ready status)
   return r;
 }

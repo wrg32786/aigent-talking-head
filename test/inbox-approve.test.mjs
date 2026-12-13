@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 const work = mkdtempSync(join(tmpdir(), 'inbox-approve-')), slug = '11111111-2222-4333-8444-555555555555', job = 'take-two';
 process.env.STUDIO_INBOX_PIN = join(work, 'inbox-pin.json');
-const IA = await import('../kit/studio/inbox-approve.mjs');
+const IA = await import('../kit/studio/inbox-approve.mjs'), SBR = await import('../kit/studio/sb-ready.mjs');
 const key = () => { const k = generateKeyPairSync('ed25519'); return { priv: k.privateKey, pub: k.publicKey.export({ format: 'jwk' }).x }; };
 const will = key(), fp = 'ABCD-0123-4567-89AB-CDEF-0123-4567-89AB';
 writeFileSync(process.env.STUDIO_INBOX_PIN, JSON.stringify({ [slug]: { version: 'v1', pub: will.pub, fp } }));
@@ -36,6 +36,16 @@ test('a Yes signed with their key signs off exactly the cards it names, once', (
   assert.deepEqual(ready(r), ['5']);
   assert.throws(() => IA.approve({ root: r, slug, answer: a, job, board }), /used already/, 'the same signed answer does not sign off twice');
   assert.deepEqual(IA.approve({ root: r, slug, answer: answer('all'), job, board }).cards.length, 5, 'all names every card');
+});
+
+// Pheme 12-13, take 2 v7: all nine signed cards read "changed since you checked it" and the signature was spent. The sign-off was
+// stored with the key's fingerprint over the card's own (setReady spreads how after fp), so no card could ever read ready
+test('a signed sign-off reads ready: the card keeps its own fingerprint, the key\'s is kept beside it', () => {
+  const r = root();
+  IA.approve({ root: r, slug, answer: answer([2, 3]), job, board });
+  assert.deepEqual(SBR.status(r, job, board.cards).filter(s => s.ready).map(s => s.n), [2, 3], 'both cards read ready');
+  const got = JSON.parse(readFileSync(join(r, 'jobs', job, 'storyboard.ready.json'), 'utf8')).ready['2'];
+  assert.equal(got.fp, SBR.cardFp(board.cards[1])); assert.equal(got.keyFp, fp); assert.equal(got.by, 'inbox');
 });
 
 test('a storyboard changed since the card was made voids the answer', () => {
