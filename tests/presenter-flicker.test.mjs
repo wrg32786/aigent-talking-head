@@ -216,3 +216,18 @@ nodeTest('a flickering B-roll counts three flashes, read from the enable that dr
   assert.match(FX.tooManyFlashes(job, neg(1.41)) || '', /^5 flashes/, '0.99 s before it: the same second');
   assert.equal(FX.tooManyFlashes(job, neg(1.4)), null, '1.00 s before it: a second of its own');
 });
+
+// Pheme 12-12 23:39 PT, take 2 v6: adding one presenter flicker changed the whole look. Studio turned off the opening fade and the vignette
+// (kit/reel.cjs --no-open-glitch --no-vignette) for any spoken effect, though only a reel that opens on its own intro title, or lists the
+// effects it names, needs that. A placed flicker is never said and never a row of the panel: the look stays as signed (v1 to v5)
+nodeTest('a lone placed flicker keeps the opening fade and the vignette; an intro title or a said effect turns them off', () => {
+  const said = FX.catalog().effects.find(e => e.said !== false).id, flick = { id: 'presenter-flicker', start: 2, end: 2.2 };
+  assert.equal(FX.opensOwnIntro({ effects: [flick] }), false, 'a placed flicker alone');
+  assert.equal(FX.opensOwnIntro({ effects: [flick, { ...flick, start: 4, end: 4.2, mode: 'negative' }], panel: { title: 'IN THIS VIDEO' } }), false, 'a panel with no said effect has no rows');
+  assert.equal(FX.opensOwnIntro({ effects: [flick, { id: said, start: 5, end: 6 }] }), true, 'a said effect: the effects reel');
+  assert.equal(FX.opensOwnIntro({ effects: [], intro: { text: 'Five tools' } }), true, 'an intro title');
+  assert.equal(FX.opensOwnIntro({}), false); assert.equal(FX.opensOwnIntro(null), false);
+  const server = readFileSync(join(ROOT, 'kit', 'studio', 'server.mjs'), 'utf8');
+  assert.match(server, /if \(SPFX\.opensOwnIntro\(JSON\.parse\(readFileSync\(join\(ROOT, 'jobs', s\.job, 'spoken-fx\.json'\), 'utf8'\)\)\)\) args\.push\('--no-open-glitch', '--no-vignette'\)/, 'the render step asks it');
+  assert.doesNotMatch(server, /\(sp\.effects \|\| \[\]\)\.length \|\| sp\.intro\) args\.push\('--no-open-glitch'/, 'never for any effect at all');
+});
