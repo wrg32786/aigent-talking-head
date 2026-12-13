@@ -45,16 +45,19 @@ def frames_to_take(cut, ids, n_reel, n_base, wins, hits=()):
 def same_picture(base, reel, matte=None):
     """Base and reel frame (BGR, 1080x1920) show the same picture: small and grey above the caption band, by median (titles
     over a part do not count); and, given the cutout, the person's own box above the caption band matches closely too,
-    which a frame or two of offset on a still room does not."""
-    g = lambda f, w, h: cv2.cvtColor(cv2.resize(f, (w, h), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY).astype(np.int16)
-    if float(np.median(np.abs(g(base, 54, 96) - g(reel, 54, 96))[10:60])) > 10:
+    which a frame or two of offset on a still room does not. A level the whole picture moves by is no difference: the effects
+    pass's reel (build/spoken-fx/fx-vN.mp4) sits 3.5 below the base on every pixel (take 2 v7, 12-13), so each difference is
+    taken from its own median first."""
+    g = lambda f, w, h: cv2.cvtColor(cv2.resize(f, (w, h), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY).astype(np.float32)
+    level = lambda d: np.abs(d - np.median(d))
+    if float(np.median(level(g(base, 54, 96) - g(reel, 54, 96))[10:60])) > 10:
         return False
     if matte is None:
         return True
     m = cv2.resize(matte, (270, 480), interpolation=cv2.INTER_AREA)[:300] > 127   # above the caption band (lower 3/8)
     if m.sum() < 200:
         return True   # no person above the band to compare
-    d = np.abs(g(base, 270, 480) - g(reel, 270, 480))[:300][m]
+    d = level((g(base, 270, 480) - g(reel, 270, 480))[:300][m])
     return float(np.percentile(d, 90)) <= 4   # measured 12-12: the same frame re-encoded 1.0 at most; a frame off 2-6 still, 8-21 moving
 
 

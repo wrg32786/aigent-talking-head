@@ -99,3 +99,21 @@ print(json.dumps(out + [on, off]))`, { MASK_MODEL: '' });
   assert.deepEqual(offCloud, ['the job\'s cutout is "default", not video or best'], 'without the cloud: refused, as before');
   assert.equal(py(`print(json.dumps(M.model_of({}, True)))`, { MASK_MODEL: 'video' }), 'video', 'MASK_MODEL wins over the default');
 });
+
+// Pheme 12-13, take 2 v7: the halo stayed. The effects pass's reel (build/spoken-fx/fx-v7.mp4) is the base 3.5 levels darker on every
+// pixel; the person check read that as a different picture on all six frames and kept the selfie matte. A level shift is no difference
+test('a reel the whole picture of which is a few levels darker or lighter is the same picture; a person a frame on still is not', { skip: !hasCv && 'needs a Python with numpy and OpenCV' }, () => {
+  const [darker, lighter, shiftedDarker] = py(`
+import numpy as np, cv2
+rng = np.random.default_rng(1)
+room = cv2.resize(rng.integers(0, 255, (48, 27, 3), dtype=np.uint8), (1080, 1920), interpolation=cv2.INTER_CUBIC)
+PERSON = cv2.resize(np.random.default_rng(2).integers(0, 255, (40, 20, 3), dtype=np.uint8), (400, 800), interpolation=cv2.INTER_NEAREST)
+base = room.copy(); base[300:1100, 340:740] = PERSON
+moved = room.copy(); moved[300:1100, 352:752] = PERSON
+matte = np.zeros((1920, 1080), np.uint8); matte[300:1100, 340:740] = 255
+shift = lambda f, v: np.clip(f.astype(np.int16) + v, 0, 255).astype(np.uint8)
+print(json.dumps([M.same_picture(base, shift(base, -5), matte), M.same_picture(base, shift(base, 6), matte), M.same_picture(base, shift(moved, -5), matte)]))`);
+  assert.equal(darker, true, 'the base 5 levels darker: the same picture');
+  assert.equal(lighter, true, 'the base 6 levels lighter: the same picture');
+  assert.equal(shiftedDarker, false, 'the person a frame on, darker too: still not');
+});
