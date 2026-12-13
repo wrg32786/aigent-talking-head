@@ -79,3 +79,23 @@ test('without the cloud, with another quality or with a base older than the cut,
   assert.match(readFileSync(join(FX, 'prep.py'), 'utf8'), /matte_src\.take\(SRC,B,/);
   assert.match(readFileSync(join(ROOT, 'kit', 'mask.py'), 'utf8'), /if os\.environ\.get\("MASK_KEEP_DONE"\) != "1": stretch\.cleanup\(\)/, 'the title windows\' stretches stay');
 });
+
+// Pheme 12-13 00:58 PT, take 2 v6: with the cloud on and Studio's quality Normal (no maskModel), model_of gave "" and take() kept the selfie
+// matte (a wide white halo), though kit/mask.py's own default on the cloud GPU is best. The cloud is stubbed here: nothing reaches Modal
+test('nothing named: best on the cloud GPU, none without it; a named quality always wins', { skip: !hasCv && 'needs a Python with numpy and OpenCV' }, () => {
+  const build = mkdtempSync(join(tmpdir(), 'fx-model-')); writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4' }] }));
+  const [named, cloudDefault, local, env, onCloud, offCloud] = py(`
+import os
+sys.path.insert(0, M.KIT)
+from cloud import cloud_env
+build = ${JSON.stringify(build)}
+out = [M.model_of({"maskModel": "fast"}, True), M.model_of({}, True), M.model_of({}), M.model_of({}, True)]
+cloud_env.provider = lambda: "modal"; on = M.take("reel.mp4", build, {"effects": []}, 64, 64)[1]
+cloud_env.provider = lambda: None; off = M.take("reel.mp4", build, {"effects": []}, 64, 64)[1]
+print(json.dumps(out + [on, off]))`, { MASK_MODEL: '' });
+  assert.equal(named, 'fast', 'a named quality wins on the cloud too'); assert.equal(cloudDefault, 'best'); assert.equal(local, '');
+  assert.equal(env, 'best');
+  assert.deepEqual(onCloud, ['no base.mp4 with its base.sig in the build'], 'on the cloud with nothing named: past the quality check (best)');
+  assert.deepEqual(offCloud, ['the job\'s cutout is "default", not video or best'], 'without the cloud: refused, as before');
+  assert.equal(py(`print(json.dumps(M.model_of({}, True)))`, { MASK_MODEL: 'video' }), 'video', 'MASK_MODEL wins over the default');
+});
