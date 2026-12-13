@@ -54,7 +54,8 @@ export async function assembleStage(stage, build, out, env = process.env) {
     await exec(py, [archive, 'pack', manifest, input]);
     // this Studio's kit, packed as a deploy packs it (kit/cloud/runtime.py): the cloud's result is used only when it ran the same code
     const kit = await exec(py, ['-c', 'import sys, tempfile, pathlib; sys.path.insert(0, sys.argv[1]); from runtime import pack; print(pack(pathlib.Path(sys.argv[2]), tempfile.mkdtemp())[1])', dirname(fileURLToPath(import.meta.url)), resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')]).then(r => r.stdout.trim(), () => '');
-    if (!await attempt(stage, input, result, kit ? { kit } : {}, env)) { const job = basename(dirname(resolve(build))); if (staleKit && basename(dirname(dirname(resolve(build)))) === 'jobs') NOTES.log(job, { kind: 'render', text: staleKit }); return false; }
+    if (!/^[a-f0-9]{64}$/.test(kit)) { console.warn(`Studio could not read its own kit to check the cloud against, so the ${stage} is made on this computer.`); return false; } // never the cloud unchecked
+    if (!await attempt(stage, input, result, { kit }, env)) { const job = basename(dirname(resolve(build))); if (staleKit && basename(dirname(dirname(resolve(build)))) === 'jobs') NOTES.log(job, { kind: 'render', text: staleKit }); return false; }
     await exec(py, [archive, 'result', result, dir]);
     const tmp = await mkdtemp(join(dirname(resolve(out)), '.assembled-'));
     try {

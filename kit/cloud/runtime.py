@@ -37,9 +37,10 @@ def pack(root, folder):
             info.uid = info.gid = info.mtime = 0
             info.uname = info.gname = ""
             data = src.read_bytes()
-            files.update(name.as_posix().encode() + b"\0" + hashlib.sha256(data).digest())
+            files.update(name.as_posix().encode() + b"\0" + hashlib.sha256(data if name.suffix in {".mp3",".wav"} else data.replace(b"\r\n",b"\n")).digest())
             tar.addfile(info,io.BytesIO(data))
-    # the digest is of the files, not of the gzip bytes, which another zlib can write differently: Studio packs its own kit to compare (kit/cloud/stages.mjs)
+    # the digest is of the files, not of the gzip bytes, which another zlib can write differently, and text is read with LF line ends, so a
+    # Windows clone (CRLF) and the WSL clone a deploy runs from (LF) agree: Studio packs its own kit to compare (kit/cloud/stages.mjs)
     return archive, files.hexdigest()
 
 def open_kit(digest, volume):

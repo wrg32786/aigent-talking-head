@@ -24,9 +24,16 @@ test('the answer names the kit; one that is not this Studio\'s is refused, sayin
   assert.equal(S.staleOf('base', '', 'box'), null, 'no kit of its own to compare (no git): as before');
 });
 
+const pack = root => spawnSync(PY, ['-c', 'import sys, tempfile, pathlib; sys.path.insert(0, sys.argv[1]); from runtime import pack; print(pack(pathlib.Path(sys.argv[2]), tempfile.mkdtemp())[1])', join(ROOT, 'kit', 'cloud'), root], { encoding: 'utf8' }).stdout.trim();
 test('the kit digest is of the files, the same on every pack', { skip: !PY && 'no Python 3.11 here' }, () => {
-  const pack = () => spawnSync(PY, ['-c', 'import sys, tempfile, pathlib; sys.path.insert(0, sys.argv[1]); from runtime import pack; print(pack(pathlib.Path(sys.argv[2]), tempfile.mkdtemp())[1])', join(ROOT, 'kit', 'cloud'), ROOT], { encoding: 'utf8' }).stdout.trim();
-  const a = pack(); assert.match(a, /^[a-f0-9]{64}$/); assert.equal(pack(), a);
+  const a = pack(ROOT); assert.match(a, /^[a-f0-9]{64}$/); assert.equal(pack(ROOT), a);
+});
+
+test('a Windows clone (CRLF) and an LF clone of one kit give one digest; a one-character change gives another', { skip: !PY && 'no Python 3.11 here' }, () => {
+  const clone = (name, text) => { const r = join(work, name); mkdirSync(join(r, 'kit'), { recursive: true }); writeFileSync(join(r, 'kit', 'a.cjs'), text); writeFileSync(join(r, 'kit', 'b.json'), '{"x": 1}\n');
+    for (const a of [['init', '-q'], ['-c', 'core.autocrlf=false', '-c', 'core.safecrlf=false', 'add', 'kit']]) assert.equal(spawnSync('git', a, { cwd: r }).status, 0); return pack(r); };
+  const crlf = clone('crlf', 'one\r\ntwo\r\n'), lf = clone('lf', 'one\ntwo\n'), other = clone('other', 'one\ntwo!\n');
+  assert.match(crlf, /^[a-f0-9]{64}$/); assert.equal(crlf, lf, 'the same kit with other line ends'); assert.notEqual(other, lf, 'one character changed');
 });
 
 test('a stage on the cloud: used when it ran this kit, made here when it did not, and said in the log', { skip: !PY && 'no Python 3.11 here' }, async () => {
@@ -52,6 +59,8 @@ test('a stage on the cloud: used when it ran this kit, made here when it did not
 
 test('the base assembly sends its kit and writes the refusal into the job\'s notes', () => {
   const src = readFileSync(join(ROOT, 'kit', 'cloud', 'assembly.mjs'), 'utf8');
-  assert.match(src, /attempt\(stage, input, result, kit \? \{ kit \} : \{\}, env\)/); assert.match(src, /NOTES\.log\(job, \{ kind: 'render', text: staleKit \}\)/);
+  assert.match(src, /attempt\(stage, input, result, \{ kit \}, env\)/); assert.match(src, /NOTES\.log\(job, \{ kind: 'render', text: staleKit \}\)/);
+  // with no digest of its own it never uses the cloud unchecked: it says so and makes it here
+  assert.match(src, /if \(!\/\^\[a-f0-9\]\{64\}\$\/\.test\(kit\)\) \{ console\.warn\(`Studio could not read its own kit to check the cloud against, so the \$\{stage\} is made on this computer\.`\); return false; \}/);
   assert.match(readFileSync(join(ROOT, 'kit', 'cloud', 'modal_stages.py'), 'utf8'), /return BOX \+ \(" kit " \+ os\.environ\["STUDIO_KIT_DIGEST"\] if stage in \{"base","sound","picture","preview"\}/);
 });
