@@ -3,7 +3,7 @@ import { renderEffects } from './render-effects.mjs';
 import { renderReply } from './render-reply.mjs';
 import { draftStyle, prepareBoard, drawingStatus } from './storyboard-export.mjs';
 import { referenceSpots } from './ref-spots.mjs';
-import { renderPreflight } from './render-preflight.mjs';
+import { renderPreflight } from './render-preflight.mjs'; import { goneClips } from './broll-run.mjs';
 import { gated } from './editor-mode.mjs';
 import { clipSteps } from '../book-gates/clip.mjs';
 import { reviseDraft, planLaneChange } from '../book-gates/revise.mjs';
@@ -557,7 +557,7 @@ function writePlanFile(s) {
   if (!s.videoPlan) { try { rmSync(join(ROOT, 'jobs', s.job, 'build', 'video-plan.json'), { force: true }); } catch {} return; }
   try { const d = join(ROOT, 'jobs', s.job, 'build'); mkdirSync(d, { recursive: true }); writeFileSync(join(d, 'video-plan.json'), JSON.stringify(planOf(s, C.catalog()), null, 1)); } catch (e) { console.error(e.message); }
 }
-const renderChecks = { needFor, checkTranscript: txGateErr, syncLane: laneNow };
+const renderChecks = { needFor, checkTranscript: txGateErr, syncLane: laneNow, laneGone: s => { try { return goneClips(BRL.plan(s, { dry: true })); } catch { return []; } } }; // a plan that cannot be read fails in renderSteps, out loud
 // the effects the last pass of a render puts on the picture: { fx, pinned }. fx is null when there are none
 const effectsAhead = (s, comp) => renderEffects(s, comp, env().effectsReady, readChoices);
 function renderSteps(s, memory) {

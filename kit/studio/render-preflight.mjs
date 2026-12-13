@@ -8,11 +8,13 @@ import { ROOT, effortOf } from './core.mjs';
 import { gated } from './editor-mode.mjs';
 import { requireBooks } from '../book-gates/studio.mjs';
 
-export function renderPreflight(s, master, choice, { needFor, checkTranscript, syncLane }) {
+export function renderPreflight(s, master, choice, { needFor, checkTranscript, syncLane, laneGone = () => [] }) {
   let memory;
   if (master) {
     const build = s.job && join(ROOT, 'jobs', s.job, 'build');
     if (!build || !existsSync(join(build, 'cut.json'))) throw Object.assign(new Error('make a draft first'), { code: 400 });
+    const gone = laneGone(s); // a B-roll clip whose file is gone would be left out without a word (kit/studio/broll-run.mjs goneClips)
+    if (gone.length) throw Object.assign(new Error(gone.join(' ')), { code: 409, gone });
     if (gated()) {
       checkTranscript(s, { render: true });
       syncLane(s);
