@@ -5,12 +5,13 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import rules from '../rules.cjs';
 import look from '../look.cjs';
-import { attempt } from './stages.mjs';
+import { attempt, staleKit } from './stages.mjs';
+import * as NOTES from '../studio/notes.mjs';
 const exec = promisify(execFile);
 const archive = fileURLToPath(new URL('./assembly_archive.py', import.meta.url));
 const settings = ['BASEONLY','SAMPLE_FAST','SAMPLE_MUTE','SAMPLE_SCALE','SPLIT_NO_MASK','SPLIT_AS_MASKED','REEL_EFFORT','NOSFX','NOBED','BEDVOL','BEDNOFADE','MASK_MODEL','OVL_OFF'];
@@ -51,7 +52,10 @@ export async function assembleStage(stage, build, out, env = process.env) {
     await writeFile(manifest, JSON.stringify({ spec, files: [...files] }));
     const input = join(dir, 'input'), result = join(dir, 'result'), py = env.PYTHON || 'python3';
     await exec(py, [archive, 'pack', manifest, input]);
-    if (!await attempt(stage, input, result, {}, env)) return false;
+    // this Studio's kit, packed as a deploy packs it (kit/cloud/runtime.py): the cloud's result is used only when it ran the same code
+    const kit = await exec(py, ['-c', 'import sys, tempfile, pathlib; sys.path.insert(0, sys.argv[1]); from runtime import pack; print(pack(pathlib.Path(sys.argv[2]), tempfile.mkdtemp())[1])', dirname(fileURLToPath(import.meta.url)), resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')]).then(r => r.stdout.trim(), () => '');
+    if (!/^[a-f0-9]{64}$/.test(kit)) { console.warn(`Studio could not read its own kit to check the cloud against, so the ${stage} is made on this computer.`); return false; } // never the cloud unchecked
+    if (!await attempt(stage, input, result, { kit }, env)) { const job = basename(dirname(resolve(build))); if (staleKit && basename(dirname(dirname(resolve(build)))) === 'jobs') NOTES.log(job, { kind: 'render', text: staleKit }); return false; }
     await exec(py, [archive, 'result', result, dir]);
     const tmp = await mkdtemp(join(dirname(resolve(out)), '.assembled-'));
     try {
