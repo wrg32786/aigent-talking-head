@@ -41,6 +41,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: install
+      - name: The Pythons on this machine
+        shell: bash
+        run: if command -v py >/dev/null; then py -0p; else ls /usr/local/bin/python3* /opt/homebrew/bin/python3* 2>/dev/null; python3 --version; fi
       - name: ffmpeg, as winget would install it (the runner image has no winget)
         if: runner.os == 'Windows'
         shell: pwsh
