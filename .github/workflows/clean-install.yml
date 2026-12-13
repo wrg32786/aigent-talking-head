@@ -62,4 +62,4 @@ jobs:
       - name: ffmpeg Studio uses
         if: always()
         shell: bash
-        run: cat "$HOME/aigent-talking-head/local/tools.json" 2>/dev/null; command -v ffmpeg; ffmpeg -hide_banner -version | head -1
+        run: cat "$HOME/aigent-talking-head/local/tools.json" 2>/dev/null || echo "no local/tools.json: Studio uses the ffmpeg on PATH"; command -v ffmpeg; ffmpeg -hide_banner -version | sed -n 1p
