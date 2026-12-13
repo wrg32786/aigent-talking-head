@@ -217,6 +217,18 @@ nodeTest('a flickering B-roll counts three flashes, read from the enable that dr
   assert.equal(FX.tooManyFlashes(job, neg(1.4)), null, '1.00 s before it: a second of its own');
 });
 
+// the backdrop word's flicker (Titus, PR 231 review, row 439d06a1): kit/spoken-fx.cjs BACKDROP_SEQ is what it counts, so it is read here from
+// what effects/fx_runner.py backdrop_letters draws on frames j = 0, 1, 2 ... after the word has risen: the frames it skips are gone, the ones
+// it inverts negative, the rest shown. Either side changed alone turns this red
+nodeTest('the backdrop word counts the states fx_runner.py draws', () => {
+  const py = readFileSync(join(ROOT, 'effects', 'fx_runner.py'), 'utf8'), set = re => JSON.parse('[' + (py.match(re) || [, ''])[1].replace(/,\s*$/, '') + ']');
+  const gone = set(/if j in \(([^)]*)\): return\s+# gone/), neg = set(/neg = j in \(([^)]*)\)/);
+  assert.ok(gone.length && neg.length, 'fx_runner.py backdrop_letters still has its gone and negative frames');
+  const drawn = ['shown', ...Array.from({ length: Math.max(...gone, ...neg) + 2 }, (_, j) => gone.includes(j) ? 'gone' : neg.includes(j) ? 'negative' : 'shown')];
+  assert.deepEqual(FX.BACKDROP_SEQ, drawn, 'the counted states are the drawn frames: ' + drawn.join(' '));
+  assert.equal(FX.flashesOf(FX.BACKDROP_SEQ), 3);
+});
+
 // Pheme 12-12 23:39 PT, take 2 v6: adding one presenter flicker changed the whole look. Studio turned off the opening fade and the vignette
 // (kit/reel.cjs --no-open-glitch --no-vignette) for any spoken effect, though only a reel that opens on its own intro title, or lists the
 // effects it names, needs that. A placed flicker is never said and never a row of the panel: the look stays as signed (v1 to v5)

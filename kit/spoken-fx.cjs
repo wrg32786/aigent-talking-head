@@ -310,7 +310,7 @@ function markMade(work, v, out) { let m = {}; try { m = JSON.parse(fs.readFileSy
 // a reel that opens on its own intro title, or names its effects (the effects reel), has no opening fade or vignette (kit/reel.cjs
 // --no-open-glitch --no-vignette). A placed effect (said: false, the presenter flicker) is neither: the look stays (take 2 v6, 12-12)
 const opensOwnIntro = plan => !!(plan && (plan.intro || (plan.effects || []).some(e => BY[e.id] && BY[e.id].said !== false)));
-module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords, flashes, flashesOf, FLICK_SEQ, BROLL_SEQ, tooManyFlashes, sourceFor, markMade, opensOwnIntro };
+module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords, flashes, flashesOf, FLICK_SEQ, BROLL_SEQ, BACKDROP_SEQ, tooManyFlashes, sourceFor, markMade, opensOwnIntro };
 
 if (require.main === module) {
   const { execFileSync } = require('child_process');
