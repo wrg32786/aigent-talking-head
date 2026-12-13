@@ -737,7 +737,7 @@ const wordsPending = s => { const rel = autoTake(s); return !!rel && ((s.tx || {
 // note: why the draft uses the whole take after all, one plain line for Review
 function draftIfWaiting(note) { const w = C.load().draftWaiting; if (!w) return; update(x => { delete x.draftWaiting; if (note) x.draftNote = note; }); if (w === 'agent' && DL.held(C.load())) return; try { beginDraft(undefined, undefined, w === 'auto'); } catch (e) { console.error('the waiting draft did not start: ' + e.message); } }
 function beginDraft(s = C.load(), d = draftSteps(s), auto = false) {
-  startDraft(d, () => { update(st => { st.drafted = { key: d.key, from: d.from, pieces: d.pieces || 0, ...(d.style ? {style:d.style} : {}), at: Date.now() }; delete st.draftStale; }); if (gated()) { BRL.autoPick(s.job); BD.checkDraft(s.job); } return { choices: !!readChoices(C.load()), note: DRAFT_DONE, from: d.from }; }).auto = auto;
+  startDraft(d, () => { update(st => { st.drafted = { key: d.key, from: d.from, pieces: d.pieces || 0, ...(d.style ? {style:d.style} : {}), at: Date.now() }; delete st.draftStale; }); if (gated()) { BRL.autoPick(s.job); BD.checkDraft(s.job); } else BRL.redraw(s.job); return { choices: !!readChoices(C.load()), note: DRAFT_DONE, from: d.from }; }).auto = auto;
   return d;
 }
 const wordsOf = rel => { const t = MEDIA.transcript(rel); return t ? t.words : null; };
