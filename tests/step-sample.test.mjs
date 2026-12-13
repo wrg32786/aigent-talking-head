@@ -200,9 +200,9 @@ if (POSIX) await ok('a sample is one small fast call; a full render makes each s
   const cut = { segs: [{ file: 'a.mp4', in: 0, out: 2 }, { file: 'a.mp4', in: 3, out: 5 }], tail: 0.3, punch: true, hits: [[2, 10]] };
   const full = assemble(join(TMP, 'asm'), cut), small = assemble(join(TMP, 'asm'), cut, { SAMPLE_SCALE: '360x640', SAMPLE_FAST: '1' });
   assert.deepStrictEqual([full.length, small.length], [3, 1]);
-  assert.ok(full[2].includes('-crf 17 -preset medium') && !full[2].includes('scale=360') && full[2].includes('trim=0:4.3[vo]'), 'the full size encode: ' + full[2].slice(-200));
+  assert.ok(full[2].includes('-crf 17 -preset medium') && !full[2].includes('scale=360') && full[2].includes('trim=0:4.3,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709[vo]'), 'the full size encode: ' + full[2].slice(-200));
   for (const [effort, enc] of [['quick', '-crf 21 -preset veryfast'], ['normal', '-crf 17 -preset medium'], ['best', '-crf 14 -preset slow']]) assert.ok(assemble(join(TMP, 'asm'), cut, { REEL_EFFORT: effort }).at(-1).includes(enc), effort + ' effort');
-  assert.ok(small[0].includes('trim=0:4.3,scale=360:640[vo]') && small[0].includes('-crf 30 -preset veryfast'));
+  assert.ok(small[0].includes('trim=0:4.3,scale=360:640,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709[vo]') && small[0].includes('-crf 30 -preset veryfast'));
   assert.ok(full[1].includes('-ss 3 -t 2.500 -i a.mp4') && small[0].includes('-ss 3 -t 2.500 -i a.mp4'), 'both seek: ' + full[1].slice(0, 200));
   // a silent picture sample (the storyboard previews) has no sound in its call: thrown away beside the picture, it took the picture's last frames with it
   assert.ok(!/anull|:a\]|\[ca\]/.test(assemble(join(TMP, 'asm'), cut, { SAMPLE_SCALE: '360x640', SAMPLE_FAST: '1', SAMPLE_MUTE: '1' })[0]));
