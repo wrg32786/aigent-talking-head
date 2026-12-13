@@ -87,7 +87,7 @@ def execute(stage, digest, opts, job, progress=None, extra_env=None):
         import shutil
         shutil.copyfile(result, "/data/" + job)
     volume.commit()
-    return BOX
+    return BOX + (" kit " + os.environ["STUDIO_KIT_DIGEST"] if stage in {"base","sound","picture","preview"} else "")  # the kit it ran, which Studio checks (kit/cloud/stages.mjs kitOf)
 
 @app.function(image=code(base), **resources)
 def media(stage, digest, opts, job):

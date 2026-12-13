@@ -26,6 +26,9 @@ execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0xf4f
 const PAGE = { id: 'page-skool', kind: 'image', file: 'items/page-skool/page.png', name: 'The AIgent Academy', source: 'capture', rights: 'public-page', from: { what: 'page', url: 'https://www.skool.com/the-aigent-academy' }, sourceUrl: 'https://www.skool.com/the-aigent-academy', width: 1080, height: 2600, tags: ['page', 'portrait'] };
 writeFileSync(join(LIB, 'vault.json'), JSON.stringify({ version: 1, items: [PAGE], trash: [] }));
 
+// "whatever place is asked" is the opt-in gated workflow (STUDIO_MODE=gated), here and in the Studio below; AI-first Studio, the default since 12-08,
+// keeps the place the agent asks for (lane.mjs placeFor), checked on its own at the end
+process.env.STUDIO_MODE = 'gated';
 const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_BROLL_LIBRARY: LIB, STUDIO_BROLL_AUTO: '', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', STUDIO_VLM: 'off', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', PEXELS_API_KEY: '', PIXABAY_API_KEY: '' };
 const srv = spawn(process.execPath, [join(KIT, 'studio/server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env }); let out = '';
 const url = await new Promise((yes, no) => { srv.stdout.on('data', d => { out += d; const m = /Studio: (http:\/\/127\.0\.0\.1:\d+)/.exec(out); if (m) yes(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => no(new Error(`server exited ${c}: ${out.slice(-800)}`))); });
@@ -52,6 +55,10 @@ try {
   await t('the render\'s insert of a page saved on full by an older session is the split too', async () => {
     const bt = [{ n: 1, start: 0, end: 12, seconds: 12, text: LINES.join(' ') }], x = LANE.inserts({ 1: { clip: PAGE.id, place: 'full' } }, bt, () => PAGE, c => c.file)[0];
     assert.deepStrictEqual([x.place, !!x.page], ['top', true]);
+  });
+  await t('AI-first Studio (the default) keeps the place the agent asks for on a page; with none asked a page is the split', async () => {
+    delete process.env.STUDIO_MODE;
+    try { assert.deepStrictEqual([LANE.placeFor(PAGE, 'full'), LANE.placeFor(PAGE, undefined)], ['full', 'top']); } finally { process.env.STUDIO_MODE = 'gated'; }
   });
   console.log(`\na page is a split screen: ${n} tests passed`);
 } finally {

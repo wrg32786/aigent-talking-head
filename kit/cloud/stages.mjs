@@ -43,9 +43,15 @@ export async function dispatch(name, choice, src, dst, options = {}, env = proce
     });
     const lines = createInterface({ input: proc.child.stdout });
     lines.on('line', line => { if (line === 'stage captions' || line === 'stage camera') progress?.(line.slice(6)); });
-    try { await proc; } finally { lines.close(); }
+    try { return (await proc).stdout; } finally { lines.close(); } // its last line is the stage's answer (kitOf)
   } finally { await rm(temp, { recursive: true, force: true }); }
 }
+// Modal's assembly stages answer "<box> kit <digest>": the kit code the deployed app runs (kit/cloud/modal_stages.py). An app deployed before
+// that answers no digest. A digest that is not this Studio's kit means the cloud would draw with older code (take 2, 12-12: a cloud deployed
+// before a fix drew the fault again), so its result is not used: the stage runs here and says why, once in the log and once in the job's notes
+export const kitOf = out => (String(out || '').match(/ kit ([a-f0-9]{64})\s*$/m) || [])[1] || null;
+export const staleOf = (name, want, out) => { const got = kitOf(out); return want && got !== want ? `The Studio cloud runs older code (${got ? got.slice(0, 12) : 'deployed before Studio checked'}; this Studio is ${want.slice(0, 12)}), so the ${name} was made on this computer. Set the cloud up again in Setup to send it this version.` : null; };
+export let staleKit = null; // the last refusal, for the caller's notes
 // Each part shares one source and writes its own numbered file. Wait for every writer before cleanup.
 export async function dispatchParts(name, choice, src, dir, options, env = process.env) {
   if (choice === 'modal') return dispatch(name, choice, src, dir, options, env);
@@ -61,7 +67,7 @@ export async function dispatchParts(name, choice, src, dir, options, env = proce
   if (failed) throw failed.reason;
 }
 export async function attempt(name, src, dst, options = {}, env = process.env, progress) {
-  const { name: choice, why } = backend.pick(name, env);
+  const { name: choice, why } = backend.pick(name, env); staleKit = null;
   if (choice === 'local') { console.info('Studio is processing here. ' + why); return false; }
   let temp;
   try {
@@ -72,12 +78,13 @@ export async function attempt(name, src, dst, options = {}, env = process.env, p
     }
     temp = await mkdtemp(join(dirname(dst), '.stage-'));
     const result = join(temp, basename(dst));
-    await dispatch(name, choice, src, result, options, env, progress);
+    const out = await dispatch(name, choice, src, result, options, env, progress);
+    if (choice === 'modal' && (staleKit = staleOf(name, options.kit, out))) throw Error('stale kit');
     if (!(await stat(result)).size) throw Error('Empty result');
     await rename(result, dst);
     return true;
   } catch {
-    console.warn((choice === 'modal' ? 'Modal' : 'The rented box') + ' did not return the ' + name + ' result. Studio is processing it here.');
+    console.warn(staleKit || (choice === 'modal' ? 'Modal' : 'The rented box') + ' did not return the ' + name + ' result. Studio is processing it here.');
     return false;
   } finally { if (temp) await rm(temp, { recursive: true, force: true }); }
 }
