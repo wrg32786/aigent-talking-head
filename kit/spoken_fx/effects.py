@@ -668,14 +668,14 @@ def frame(fr,i):
 
 def render(a,b,outp):
     import subprocess
-    cap=cv2.VideoCapture(SRC); cap.set(cv2.CAP_PROP_POS_FRAMES,a)
-    enc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','fast','-crf','17','-pix_fmt','yuv420p','-color_range','tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',outp],stdin=subprocess.PIPE)
+    dec=subprocess.Popen(['ffmpeg','-v','error','-i',SRC,'-vf',f'trim=start_frame={a},setpts=PTS-STARTPTS,scale={W}:{H}:flags=bicubic+accurate_rnd+full_chroma_int,format=rgb24','-f','rawvideo','-'],stdout=subprocess.PIPE,bufsize=10**8); n=W*H*3 # read with exact rounding: OpenCV's YUV to RGB lost about half a luma level a pass (row 6386e5e6); setparams below tags the frames, as ffmpeg 8 encodes tags from them
+    enc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709','-c:v','libx264','-preset','fast','-crf','17','-pix_fmt','yuv420p','-color_range','tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',outp],stdin=subprocess.PIPE)
     for i in range(a,b):
-        ok,bg=cap.read()
-        if not ok: break
-        if bg.shape[1]!=W or bg.shape[0]!=H: bg=cv2.resize(bg,(W,H))
-        enc.stdin.write(np.ascontiguousarray(frame(cv2.cvtColor(bg,cv2.COLOR_BGR2RGB),i)).tobytes())
+        buf=dec.stdout.read(n)
+        if len(buf)<n: break
+        enc.stdin.write(np.ascontiguousarray(frame(np.frombuffer(buf,np.uint8).reshape(H,W,3).copy(),i)).tobytes())
         if i%50==0: print('frame',i,'of',b,flush=True)
+    dec.stdout.close(); dec.kill(); dec.wait()
     enc.stdin.close(); enc.wait()
     if enc.returncode: raise SystemExit('ffmpeg failed')
 
