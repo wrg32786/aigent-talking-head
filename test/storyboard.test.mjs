@@ -83,9 +83,11 @@ test('a drafted job: cards, times, dead air, pace, beats, music and thumbnails',
   assert.deepEqual(b.music, { bed: 'bed-1', title: 'Test Bed', file: BED.file, beatSync: true, volume: 0.3 });
   assert.equal(b.preview, null);
 
-  // thumbnails: one per card and one for the B-roll, all real files under jobs/demo/build/storyboard/
+  // thumbnails: the B-roll's, a real file under jobs/demo/build/storyboard/. A card's is its first composited preview (kit/studio/board-preview.mjs,
+  // since 12-08; tests/storyboard-card-still.test.mjs), so with no previews built here every card's is null, with or without ffmpeg
+  assert.ok(b.cards.every(c => c.thumb === null), 'no previews built: no card thumb');
   if (haveFf) {
-    const thumbs = [c1.thumb, c2.thumb, c3.thumb, c1.broll[0].thumb];
+    const thumbs = [c1.broll[0].thumb];
     for (const t of thumbs) { assert.match(t, /^jobs\/demo\/build\/storyboard\/[\w-]+\.jpg$/); assert.ok(statSync(join(ROOT, t)).size > 0); }
     assert.deepEqual({ ...c1.broll[0], thumb: null }, { at: 0.5, seconds: 1, place: 'top', name: 'full.mp4', thumb: null });
     const made = allFiles(ROOT).filter(f => f.endsWith('.jpg'));
@@ -98,7 +100,6 @@ test('a drafted job: cards, times, dead air, pace, beats, music and thumbnails',
     assert.deepEqual(made.map(f => statSync(f).mtimeMs), before);
   } else {
     assert.ok(c1.broll[0] && c1.broll[0].name === 'full.mp4' && c1.broll[0].at === 0.5);
-    assert.ok(b.cards.every(c => c.thumb === null));
   }
 
   // a draft sample newer than the cut is the preview
