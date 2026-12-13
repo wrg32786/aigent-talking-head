@@ -21,6 +21,9 @@ try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); } catch { conso
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const TMP = mkdtempSync(join(tmpdir(), 'studio-read-on-land-'));
 process.env.STUDIO_DIR = join(TMP, 'core');
+// reading a take as it lands and holding a Draft for its clips is the opt-in gated workflow (kit/studio/server.mjs autoTake, since 12-08); the
+// Studios below run it, and the last case checks AI-first Studio, where a Draft does not wait
+process.env.STUDIO_MODE = 'gated';
 const C = await import('../kit/studio/core.mjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -171,6 +174,11 @@ try {
     await Q.api('/api/state', { asIs: true });
     await until(async () => (await Q.txOf(waits)) === null);
     writeFileSync(go, ''); Q.stop();
+  });
+  await t('AI-first Studio (the default): a Draft pressed when the take lands drafts at once, it does not wait for words', async () => {
+    const S = await studio('ai-first', { env: { STUDIO_MODE: '' } }); await S.upload('rol-take.mp4');
+    const d = await S.api('/api/draft', {}); assert.strictEqual(d.status, 202, JSON.stringify(d).slice(0, 300)); assert.deepStrictEqual([d.waiting, !!d.state.draftWaiting, d.task && d.task.kind], [undefined, false, 'draft']);
+    S.stop();
   });
   console.log(`\nstudio-read-on-land: ${n} passed`);
 } finally {
