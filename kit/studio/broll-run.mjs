@@ -6,7 +6,7 @@
 // skipped with a note. credits.txt lands next to the reel, or goes when the lane is empty.
 // applyLane does the same on objects, so the storyboard and the quick preview show what the render will make (as-rendered.mjs).
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'fs';
-import { dirname, join, relative, resolve, isAbsolute, sep } from 'path';
+import { basename, dirname, join, relative, resolve, isAbsolute, sep } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import * as PAGE from '../page-card.mjs';
@@ -31,6 +31,9 @@ export function joined(list) {
   }
   return out;
 }
+// a placed clip whose file is gone (moved, renamed or deleted outside Studio) is left out of the board, the quick preview and
+// the render alike, so the render says so first (take 2 card 7, 12-12: a renamed Vault item lost its B-roll everywhere, silently)
+export const goneClips = plan => ((plan && plan.inserts) || []).filter(x => !x.file || !existsSync(x.file)).map(x => `The B-roll clip at ${(+x.at).toFixed(1)} s is missing: ${basename(String(x.file || 'no file'))}. Put the file back or pick another clip there.`);
 // the lane's plan (kit/studio/broll-api.mjs plan) into cut, caps (or null) and rplan (plan.json, or null), in place
 export function applyLane({ cut, caps, rplan, plan, build }, log = () => {}) {
   const slots = (rplan && Array.isArray(rplan.broll) ? rplan.broll : []), skipped = new Set((plan.skipped || []).map(Number)), cards = [], state = {};
