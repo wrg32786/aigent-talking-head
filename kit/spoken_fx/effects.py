@@ -642,8 +642,7 @@ def fx20(fr,i,t,p):  # Dust away
 FLICK=('gone','negative','gone','negative'); FLICK_NEG=('negative','normal','negative','normal')  # FLICK_NEG: mode 'negative' on a placement (Will 12-11 20:25 PT), never the plate
 MODE={(NUM[x['id']],float(x['start'])):x.get('mode') for x in PLACED}
 def fx21(fr,i,t,p):  # Presenter flicker
-    i0=math.floor(S[21]*FPS); i0+=i0/FPS<S[21]  # the first frame that draws (frame() needs S<=t): a start between frames keeps all four (take 2 v6, 21.18 s)
-    j=i-i0; seq=FLICK_NEG if MODE.get((21,S[21]))=='negative' else FLICK
+    j=i-(f:=math.floor(S[21]*FPS))-(f/FPS<S[21]); seq=FLICK_NEG if MODE.get((21,S[21]))=='negative' else FLICK  # from the first frame that draws (frame(): S<=t), so a start between frames keeps all four (take 2 v6, 21.18 s)
     if not 0<=j<len(seq) or seq[j]=='normal': return fr
     m=mask(i)
     if seq[j]=='gone': return room_layer(fr,m)
