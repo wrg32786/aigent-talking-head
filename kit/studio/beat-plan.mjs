@@ -262,7 +262,8 @@ export function plan(s, beats, o = {}, saveSession = true) {
     P.drawAt = sameEdits ? (saved.drawAt ?? saved.at) : P.at;
     P.put = sameEdits ? saved.put : apply(s.job, P);
     NOTES.setPlan(s.job, P);
-    return { plan: P, next: 'Draft the storyboard and review its stills with the person.' };
+    // the lines come back with every answer, so a loop that rebuilds its decisions from the reply keeps them after the first round
+    return { lines: beats, plan: P, next: 'Draft the storyboard and review its stills with the person.' };
   }
   let eyes;
   try { eyes = planEyes(join(C.ROOT, 'jobs', s.job), s, beats); }
