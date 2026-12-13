@@ -51,19 +51,24 @@ test('the quick render tags its chunks the same way, so the rough and the final 
 // Take 2 v7 (row 6386e5e6): the reel with effects came out about 3.5 luma levels darker than its picture. A caption layer
 // with alpha makes ffmpeg draw the reel in RGBA, and its default scaler loses about one level on each YUV to RGB and back;
 // the effects pass's picture had no transfer or primaries tags, and ffmpeg 8 takes the encode's tags from the frames.
-const meanY = f => { const b = execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-frames:v', '36', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 28 }); let t = 0; for (const v of b) t += v; return t / b.length; };
-test('the effects path keeps the picture\'s levels and its tags through a caption layer with alpha', { skip: !FF && 'no ffmpeg' }, () => {
+const means = f => { const b = execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-frames:v', '36', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 28 }), t = [0, 0, 0]; for (let i = 0; i < b.length; i++) t[i % 3] += b[i]; return t.map(v => v / (b.length / 3)); };
+test('the effects path keeps the picture\'s levels, colours and tags through a caption layer with alpha', { skip: !FF && 'no ffmpeg' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'th-levels-')), ff = a => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
   try {
     // a skin-toned picture with grain, untagged in transfer and primaries as fx.py wrote it, and a clear caption frame
     ff(['-f', 'lavfi', '-i', 'color=c=0x9a6a52:s=540x960:r=24:d=2,noise=alls=40:allf=t', '-f', 'lavfi', '-i', 'sine=f=220:r=48000', '-shortest', '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_range', 'tv', '-c:a', 'aac', join(dir, 'head.mp4')]);
     ff(['-f', 'lavfi', '-i', 'color=c=black@0:s=1080x1920,format=rgba', '-frames:v', '1', join(dir, 'clear.png')]);
-    ff(['-i', join(dir, 'head.mp4'), '-vf', 'scale=1080:1920:flags=bicubic+accurate_rnd+full_chroma_int', '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_range', 'tv', '-c:a', 'copy', join(dir, 'base-fx.mp4')]);
-    writeFileSync(join(dir, 'cut.json'), JSON.stringify({ segs: [{ file: 'head.mp4', in: 0, out: 2 }], tail: 0, punch: false, beatSync: false, vignette: false, inserts: [], overlay: 'clear.png' }));
-    execFileSync(process.execPath, [join(ROOT, 'kit', 'assemble.cjs'), 'out.mp4'], { cwd: dir, env: { ...process.env, BASE: join(dir, 'base-fx.mp4'), NOSFX: '1', NOBED: '1', STUDIO_CLOUD: 'off' }, stdio: 'pipe' });
-    const a = meanY(join(dir, 'base-fx.mp4')), b = meanY(join(dir, 'out.mp4'));
-    assert.ok(Math.abs(b - a) < 0.5, `mean luma ${a.toFixed(2)} in, ${b.toFixed(2)} out (${(b - a).toFixed(2)})`);
-    const t = tags(join(dir, 'out.mp4'));
-    assert.deepEqual([...new Set(t)], ['tv,bt709,bt709,bt709'], 'every frame tagged tv / BT.709');
+    // the effects pass's picture tags its matrix; a picture with no tags at all (a phone clip, a generated one) must come out the same
+    // colours too, with the caption layer (the reel goes through RGBA) and without one (it stays YUV, so a wrong label shows)
+    ff(['-f', 'lavfi', '-i', 'color=c=0x9a6a52:s=540x960:r=24:d=2,noise=alls=40:allf=t', '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', join(dir, 'raw.mp4')]); // no tags at all
+    for (const [name, src, tagged, overlay] of [['matrix tagged, captions', 'head.mp4', ['-colorspace', 'bt709', '-color_range', 'tv'], 'clear.png'], ['untagged, captions', 'raw.mp4', [], 'clear.png'], ['untagged, no captions', 'raw.mp4', [], undefined]]) {
+      writeFileSync(join(dir, 'cut.json'), JSON.stringify({ segs: [{ file: 'head.mp4', in: 0, out: 2 }], tail: 0, punch: false, beatSync: false, vignette: false, inserts: [], overlay }));
+      ff(['-i', join(dir, src), '-vf', 'scale=1080:1920:flags=bicubic+accurate_rnd+full_chroma_int', '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', ...tagged, join(dir, 'base-fx.mp4')]);
+      execFileSync(process.execPath, [join(ROOT, 'kit', 'assemble.cjs'), 'out.mp4'], { cwd: dir, env: { ...process.env, BASE: join(dir, 'base-fx.mp4'), NOSFX: '1', NOBED: '1', STUDIO_CLOUD: 'off' }, stdio: 'pipe' });
+      // red, green and blue each within half a level: a range or matrix labelled wrong on the way moves them apart
+      const a = means(join(dir, 'base-fx.mp4')), b = means(join(dir, 'out.mp4'));
+      assert.ok(a.every((v, i) => Math.abs(b[i] - v) < 0.5), `${name}: mean R G B ${a.map(v => v.toFixed(2))} in, ${b.map(v => v.toFixed(2))} out`);
+      assert.deepEqual([...new Set(tags(join(dir, 'out.mp4')))], ['tv,bt709,bt709,bt709'], name + ': every frame tagged tv / BT.709');
+    }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
