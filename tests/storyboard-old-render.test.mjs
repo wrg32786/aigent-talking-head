@@ -1,6 +1,7 @@
-// The storyboard never shows or plays an older render as this draft's video (Will 2026-12-10 14:26 PT: "it is confusing
-// because I see the old render at top"): a plain banner says what it is, Quick render is the main button, the old video
-// is folded, and the cards do not play it. Runs the page's own drawBoard() and cardVid() from the served chat.html.
+// The storyboard never passes an older render off as this draft's video (Will 2026-12-10 14:26 PT: "it is confusing
+// because I see the old render at top"): its label says what it is and Quick render is the main button, and the cards do not
+// play it. The newest video itself stays on the stage, labelled rough or final, never folded or only in Files (Will 2026-12-13,
+// pick 2 and 11:59 PT: "i dont like it only in files"). Runs the page's own drawBoard() and cardVid() from the served chat.html.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -17,13 +18,20 @@ const draw = (preview, view = 'board') => runInNewContext(drawing + '\ndrawBoard
 });
 const old = {file: 'jobs/x/build/reel-fx-v1.mp4', kind: 'render', current: false, olderThan: 'the captions'};
 
-test('an older render than this draft: a banner worded from what it is, Quick render first, the old video folded away', () => {
-  const h = draw(old), [open] = h.split('<details>');
-  assert.ok(h.includes('This is your last render, from an older draft (the captions changed since).') && h.includes('No video of this draft yet: Quick render makes one.'));
-  assert.ok(open.includes('<button id="quick" class="acc"'), 'Quick render is the main button');
-  assert.ok(!open.includes('<video'), 'no video outside the fold');
-  assert.ok(/<summary>Watch it anyway<\/summary><div class="pv"><video src="jobs\/x\/build\/reel-fx-v1\.mp4"[^>]*preload="none"/.test(h));
-  assert.ok(draw({...old, kind: 'draft sample', olderThan: undefined}).includes('This is your last draft sample, from an older draft.'), 'a draft sample is not called a render');
+test('an older render than this draft: on the stage, labelled final, the banner says how old, Quick render first, no fold', () => {
+  const h = draw(old);
+  assert.ok(/^<div class="pv"><video src="jobs\/x\/build\/reel-fx-v1\.mp4" controls/.test(h), 'the newest video leads the storyboard: ' + h.slice(0, 120));
+  assert.ok(!h.includes('<details') && !h.includes('Watch it anyway'), 'not folded');
+  assert.ok(h.includes('<b>Final</b> · render, from an older draft (the captions changed since). Quick render makes one of this draft.'));
+  assert.ok(h.includes('<button id="quick" class="acc"'), 'Quick render is the main button');
+  assert.ok(draw({...old, kind: 'draft sample', olderThan: undefined}).includes('<b>Rough</b> · draft sample, from an older draft.'), 'a draft sample is rough, not called a render');
+  assert.ok(draw({...old, kind: 'quick render', current: true}).includes('<b>Rough</b> · quick render'), 'a quick render is rough');
+});
+
+test('a board that is not ready still shows the newest video, labelled', () => {
+  const h = runInNewContext(drawing + '\ndrawBoard()', {board: {ready: false, why: 'add a placement for SFX 15-glitch-digital-a at 1.8576 s', preview: old},
+    cmp: '', ts: String, fileUrl: String, esc: s => String(s), fontsHtml: () => '', motionHtml: () => '', cardEdit: () => '', firing: () => [], localStorage: {getItem: () => 'board'}});
+  assert.ok(/^<div class="pv"><video src="jobs\/x\/build\/reel-fx-v1\.mp4"/.test(h) && h.includes('<b>Final</b>') && h.includes('Storyboard: add a placement'), h.slice(0, 300));
 });
 
 test('the cards of a draft with an older render do not play it, in either view', () => {

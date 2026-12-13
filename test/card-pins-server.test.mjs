@@ -125,7 +125,7 @@ test('the page: hover and click play a card inside the draft, a stale draft is s
   for (const f of ['kit/studio/web/static/chat.html', 'kit/studio/public/chat.html']) {
     const h = readFileSync(join(ROOT, f), 'utf8');
     assert.match(h, /class="thumbbox"[^>]*data-start="\$\{c\.start\}" data-end="\$\{c\.end\}"/);
-    assert.match(h, /from an older draft\$\{b\.preview\.olderThan\?' \('\+esc\(b\.preview\.olderThan\)\+' changed since\)'/); assert.match(h, /v\.currentTime>=z-0\.03/); assert.match(h, /x-studio-page/);
+    assert.match(h, /from an older draft\$\{p\.olderThan\?' \('\+esc\(p\.olderThan\)\+' changed since\)'/); assert.match(h, /v\.currentTime>=z-0\.03/); assert.match(h, /x-studio-page/);
     assert.match(h, /const lost=\(b\.pins&&b\.pins\.lost\)\|\|\[\];if\(lost\.length\)h\+=`<div class="bar lostbar" role="status">.*could not follow the new cut\./, f + ': lost hand changes listed on the board');
     assert.match(h, /e\.target\.dataset\.lostok\)\)return;e\.target\.disabled=true;try\{await pinPost\(\{action:'dismiss-lost'\}\)/, f + ': Dismiss clears them');
     // the PR #148 redraw guard: no redraw while a clip plays or a note has text; editing by hand holds it too
