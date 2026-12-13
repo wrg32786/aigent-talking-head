@@ -45,7 +45,8 @@ test('a stage on the cloud: used when it ran this kit, made here when it did not
     'class _Vol:', '    def listdir(self, p): return [p]', '    def read_file(self, job): yield b"made on the cloud"', '    def remove_file(self, job): pass',
     'class Volume:', '    @staticmethod', '    def from_name(n): return _Vol()', ''].join('\n'));
   const src = join(work, 'input'); writeFileSync(src, 'the packed job');
-  const env = box => ({ ...process.env, STUDIO_CLOUD: 'modal', MODAL_TOKEN_ID: 'x', MODAL_TOKEN_SECRET: 'y', STUDIO_CLOUD_PYTHON: PY, PYTHONPATH: [join(work, 'fake'), process.env.PYTHONPATH].filter(Boolean).join(delimiter), FAKE_BOX: box });
+  // kit/check.mjs sets STUDIO_TEST, which makes modal_client.py exit before `import modal`; this run lets it through to the stand-in only
+  const env = box => ({ ...process.env, STUDIO_TEST: '1', STUDIO_TEST_CLOUD: '1', STUDIO_CLOUD: 'modal', MODAL_TOKEN_ID: 'x', MODAL_TOKEN_SECRET: 'y', STUDIO_CLOUD_PYTHON: PY, PYTHONPATH: [join(work, 'fake'), process.env.PYTHONPATH].filter(Boolean).join(delimiter), FAKE_BOX: box });
   const warn = console.warn, said = []; console.warn = m => said.push(m);
   try {
     const run = async (box, n) => { const dst = join(work, 'out' + n); return [await S.attempt('base', src, dst, { kit: A }, env(box)), existsSync(dst) ? readFileSync(dst, 'utf8') : null, S.staleKit]; };
