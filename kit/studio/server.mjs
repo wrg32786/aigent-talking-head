@@ -1270,7 +1270,7 @@ function addLinks(urls, { alone = false, style = null } = {}) {
   const added = [];
   update(st => {
     for (const url of list) {
-      const c = F.classify(url), miss = c.ok ? F.missingFor(c) : null;
+      const c = F.classify(url), miss = c.ok && !TB.reusable(ROOT, c.url || url) ? F.missingFor(c) : null; // a banked link needs no downloader
       added.push(enqueue(st, { ...(alone ? { alone: true } : {}), ...(style ? { style: { name: style } } : {}), url: c.url || url, site: c.site || null, via: c.via || null, status: c.ok && !miss ? 'queued' : 'failed', error: c.ok ? miss : c.error, hint: miss || null, fix: miss ? F.fixOf(miss) : null }));
     }
     C.syncRefFont(st); // Recreate or Copy the look with a link on its way: the older look is set aside now, so what you pick while it is read is yours
@@ -1295,13 +1295,13 @@ function pump() {
   const dir = refDir(s), file = it.local ? resolve(ROOT, it.file) : join(dir, `ref-${it.id}.mp4`), out = join('teardown', `studio-${tdJob(s)}-r${it.id}`);
   const max = String(+(process.env.STUDIO_REF_MAX_SECONDS || F.DEFAULT_MAX_SECONDS));
   let lastP = -1, title = null;
+  // a link the teardown bank read before is copied in, not downloaded or read again; Retry reads it again (fresh)
+  const hit = it.local || it.fresh ? null : TB.reusable(ROOT, it.url);
   // where the breakdown is (kit/studio/stages.mjs): kept on the item in the saved state, so a reload shows the same line
-  const run = STG.newRun(), stages = part => STG.view(run, { part, skip: it.local ? ['download'] : [] });
-  if (it.local) STG.feed(run, 'stage cuts', Date.now());
-  setItem(it.id, x => { x.status = it.local ? 'tearing' : 'downloading'; x.progress = 0; x.error = null; if (!it.local) x.file = file; x.out = out.split(sep).join('/'); x.stages = stages(it.local ? undefined : 0); });
-  try {
-    runTask('reference', () => [...(it.local ? [] : [['kit/studio/fetch.mjs', [it.url, '--out', file, '--max-seconds', max, '--json']]]),
-      (v => [TEARDOWN, [file, '--out', out, '--name', `studio-${tdJob(s)}-r${it.id}`, ...tdInstall(), '--reference-fps', String(C.effortOf(s).text), ...(process.env.STUDIO_TEARDOWN_ARGS ? process.env.STUDIO_TEARDOWN_ARGS.split(' ') : []), ...(v ? v.args : [])], v && v.env])(vlmOf())], () => {
+  const run = STG.newRun(), stages = part => STG.view(run, { part, skip: it.local || hit ? ['download'] : [] });
+  if (it.local || hit) STG.feed(run, 'stage cuts', Date.now());
+  setItem(it.id, x => { x.status = it.local || hit ? 'tearing' : 'downloading'; x.progress = 0; x.error = null; if (!it.local) x.file = file; x.out = out.split(sep).join('/'); x.stages = stages(it.local || hit ? undefined : 0); if (hit) { x.bank = hit.slug; x.title = x.title || hit.title; x.seconds = x.seconds || hit.seconds; } });
+  const finish = () => {
       const recipe = join(ROOT, out, 'Reel.md');
       if (!existsSync(recipe)) throw new Error('teardown wrote no Reel.md');
       const ex = C.extract(recipe);
@@ -1311,9 +1311,13 @@ function pump() {
         if (x.alone ? showAlone(st, x) : !st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && ['ready', ...C.REF_READING].includes(q.status))
           // a link pasted after an uploaded file is the newer ask, so it takes over from that file
           || (!x.local && x.id > st.reference.active && (st.reference.queue || []).some(q => q.id === st.reference.active && q.local))) useItem(st, x); });
-      const done = (C.load().reference.queue || []).find(x => x.id === it.id); if (done) bankRecord(done).catch(() => {}).then(() => REFMEM.remember(C.load(), done.id)).catch(e => console.error('reference memory: ' + e.message)).then(() => styleFrom(done));
+      const done = (C.load().reference.queue || []).find(x => x.id === it.id); if (done) (hit ? Promise.resolve() : bankRecord(done)).catch(() => {}).then(() => REFMEM.remember(C.load(), done.id)).catch(e => console.error('reference memory: ' + e.message)).then(() => styleFrom(done)); // a bank copy is banked already: no new frame sheets or second listen
       return { extracted: ex };
-    }, {
+  };
+  if (hit) { TB.copyInto(hit, ROOT, out, file).then(() => { title = hit.title; finish(); }).catch(e => setItem(it.id, x => { if (x.status !== 'ready') { x.status = 'failed'; x.error = `It could not be copied from the teardown bank (${e.message}). Retry reads it again.`; } })).finally(() => setImmediate(pump)); return setImmediate(pump); }
+  try {
+    runTask('reference', () => [...(it.local ? [] : [['kit/studio/fetch.mjs', [it.url, '--out', file, '--max-seconds', max, '--json']]]),
+      (v => [TEARDOWN, [file, '--out', out, '--name', `studio-${tdJob(s)}-r${it.id}`, ...tdInstall(), '--reference-fps', String(C.effortOf(s).text), ...(process.env.STUDIO_TEARDOWN_ARGS ? process.env.STUDIO_TEARDOWN_ARGS.split(' ') : []), ...(v ? v.args : [])], v && v.env])(vlmOf())], finish, {
       step: i => { if (i === 1 && !it.local) { STG.feed(run, 'stage cuts', Date.now()); setItem(it.id, x => { x.status = 'tearing'; x.progress = 100; x.stages = stages(); }); } },
       line: l => {
         toolsNote(l);
@@ -1717,7 +1721,7 @@ async function api(req, res, u) {
     const b = await readBody(req), id = +b.id, s = C.load(), it = (s.reference.queue || []).find(x => x.id === id);
     if (!it) return json(res, 404, { error: `no reference ${id}` });
     if (b.action === 'use') { if (it.status !== 'ready') return json(res, 400, { error: 'that reference is not broken down yet' }); update(st => { const x = st.reference.queue.find(q => q.id === id); delete x.note; useItem(st, x); RFX.carry(st); }); }
-    else if (b.action === 'retry') { if (['downloading', 'tearing'].includes(it.status)) return json(res, 409, { error: 'it is running' }); setItem(id, x => { x.status = 'queued'; x.error = null; x.progress = 0; delete x.stages; if (x.local) return; const c = F.classify(x.url); const miss = c.ok ? F.missingFor(c, F.tools({ fresh: true })) : c.error; if (miss) { x.status = 'failed'; x.error = miss; } }); setImmediate(pump); }
+    else if (b.action === 'retry') { if (['downloading', 'tearing'].includes(it.status)) return json(res, 409, { error: 'it is running' }); setItem(id, x => { x.status = 'queued'; x.error = null; x.progress = 0; delete x.stages; if (x.local) return; x.fresh = true; const c = F.classify(x.url); const miss = c.ok ? F.missingFor(c, F.tools({ fresh: true })) : c.error; if (miss) { x.status = 'failed'; x.error = miss; } }); setImmediate(pump); }
     else if (b.action === 'remove') {
       const refTask = refTasks.get(id);
       if (refTask && refTask.status === 'running') { refTask.cancel = true; refTask.proc && refTask.proc.kill('SIGTERM'); }
