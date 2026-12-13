@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {author} from '../kit/studio/authored-plan.mjs';
 import {editsOf} from '../kit/studio/beat-plan.mjs';
 import Words from '../kit/word-edits.cjs';
-import {eventsOf} from '../kit/studio/storyboard-export.mjs';
+import {eventsOf, creditsFor} from '../kit/studio/storyboard-export.mjs';
 import Sounds from '../kit/sfx-plan.cjs';
 
 test('the shutter on a word and the timed whoosh on a seam survive a rebuild at their peaks', t => {
@@ -52,4 +52,17 @@ test('a transition-owned sound follows the actual seam and an older plan recover
   Words.applyToBuild(build);
   const cut=JSON.parse(readFileSync(join(build,'cut.json')));
   assert.deepEqual(cut.sfxHits.map(h=>[h.id,h.t]),[['17-camera-shutter',3],['05-whoosh-fast',2]]);
+});
+
+test('a sound the render moved onto the beat keeps its plan credit, inside the beat window only', () => {
+  // take 2 v8: the plan put the glitch at 1.92 s, beat sync moved it to 1.8576 s, and the storyboard hid behind
+  // "add a placement for SFX 15-glitch-digital-a at 1.8576 s" until a new draft
+  const credit = {skill:'kit/type-sense/index.cjs',why:'Mark the change.',source:'transition:slats'};
+  const placements = [{kind:'SFX',id:'sfx:15-glitch-digital-a',at:1.92,...credit},{kind:'SFX',id:'sfx:15-glitch-digital-a',at:2.4,...credit}];
+  const ev = at => ({kind:'SFX',id:'15-glitch-digital-a',start:at,at});
+  assert.equal(creditsFor(ev(1.8576),null,placements,new Set()).length,0,'off the beat sync, a moved sound is not the planned one');
+  const used = new Set(), a = creditsFor(ev(1.8576),null,placements,used,0.12), b = creditsFor(ev(2.45),null,placements,used,0.12);
+  assert.equal(a.length,1); assert.ok(used.has(placements[0]),'the nearest placement, 1.92 s');
+  assert.equal(b.length,1); assert.ok(used.has(placements[1]),'the next sound takes the one left, 2.4 s');
+  assert.equal(creditsFor(ev(1.6),null,placements,new Set(),0.12).length,0,'further than the window: still asks for a placement');
 });

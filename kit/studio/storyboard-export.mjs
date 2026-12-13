@@ -60,9 +60,12 @@ export function eventsOf({flips,cut,cuts,effects,shots = []}) {
   return events.sort((a,b) => a.start-b.start);
 }
 // External tools can place two unrelated items on one spoken line. Match them individually.
-function creditsFor(event, beat, placements, used) {
-  const at = event.at ?? event.start;
-  const timed = placements.filter(p => p.kind === event.kind && (p.kind === 'SFX' ? p.id.replace(/^sfx:/,'') : p.id) === event.id && p.at != null && Math.abs(p.at-at) < 0.006);
+// win: the cut's beat window when beat sync is on (kit/beats.cjs applySync moves a sound onto the beat by up to that much), else 0
+export function creditsFor(event, beat, placements, used, win = 0) {
+  const at = event.at ?? event.start, same = p => p.kind === event.kind && (p.kind === 'SFX' ? p.id.replace(/^sfx:/,'') : p.id) === event.id;
+  let timed = placements.filter(p => same(p) && p.at != null && Math.abs(p.at-at) < 0.006);
+  // a sound the render moved onto the beat is still the one planned there: the nearest unused one within the window (take 2 v8, 1.92 to 1.8576)
+  if (!timed.length && event.kind === 'SFX' && win > 0) timed = placements.filter(p => same(p) && p.at != null && !used.has(p) && Math.abs(p.at-at) <= win+0.006).sort((a,b) => Math.abs(a.at-at)-Math.abs(b.at-at)).slice(0,1);
   if (timed.length) { timed.forEach(p => used.add(p)); return timed.map(creditOf); }
   const placed = (beat?.placements || []).filter(p => p.kind === event.kind && (p.kind === 'SFX' ? p.id.replace(/^sfx:/,'') : p.id) === event.id && p.at == null);
   if (placed.length === 1 && !used.has(placed[0])) { used.add(placed[0]); return placed.map(creditOf); }
@@ -100,8 +103,8 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
   const refs = (s.reference?.queue || []).filter(r => !r.alone && r.status !== 'failed').map(r => r.id);
   if (!refs.length && !s.reference?.queue?.length && s.reference?.extracted) refs.push(s.reference.active ?? 'active');
   const {trail,missing,nudges} = consultation(dir,plan,refs);
-  if (missing.length) return {editorMode:"ai-first",ready:false,job:s.job,why:missing.join(' '),missing,nudges,consulted:trail};
-  if (s.draftStale || (s.drafted?.style && s.drafted.style !== draftStyle(s)) || (plan.drawAt ?? plan.at) > (s.drafted?.at || 0) || ['word-edits.json','card-edits.json'].some(name => { const f = join(dir,name); return existsSync(f) && statSync(f).mtimeMs > (s.drafted?.at || 0)+1; })) return {editorMode:"ai-first",ready:false,why:'Draft the current storyboard edits.'};
+  if (missing.length) return {editorMode:"ai-first",ready:false,job:s.job,why:missing.join(' '),missing,nudges,consulted:trail,preview:board.preview};
+  if (s.draftStale || (s.drafted?.style && s.drafted.style !== draftStyle(s)) || (plan.drawAt ?? plan.at) > (s.drafted?.at || 0) || ['word-edits.json','card-edits.json'].some(name => { const f = join(dir,name); return existsSync(f) && statSync(f).mtimeMs > (s.drafted?.at || 0)+1; })) return {editorMode:"ai-first",ready:false,why:'Draft the current storyboard edits.',preview:board.preview};
   const revision = createHash('sha256').update(JSON.stringify([board.signature,board.changedAt,plan.at,plan.beats,plan.whole,plan.skills,s.footage,s.clips,s.drafted,draftStyle(s),refs,board.music,board.motion,board.events])).digest('hex');
   const used = new Set();
   const placements = plan.beats.flatMap(b => b.placements || []);
@@ -111,13 +114,13 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
     const events = board.events.filter(e => (i === 0 || e.start >= c.start) && (i === board.cards.length-1 || e.start < board.cards[i+1].start)).map(e => {
       const at = e.at ?? e.start;
       const origin = plan.beats.find(b => b.start <= at && at < b.end) || beat;
-      const attributions = creditsFor(e,origin,placements,used);
+      const attributions = creditsFor(e,origin,placements,used,board.snapWindow || 0);
       if (!attributions.length) missing.push('On beat '+(origin?.n || c.n)+', add a placement for '+e.kind+' "'+e.id+'" at '+at+' s with skill, source and why.');
       return {...e,attributions};
     });
     return {...c,...(beat && creditOf(beat)),plain:beat?.plain,choices:beat?.fires || [],placements:beat?.placements || [],events,revision};
   });
-  if (missing.length) return {editorMode:'ai-first',ready:false,why:missing.join(' '),missing,nudges,consulted:trail};
+  if (missing.length) return {editorMode:'ai-first',ready:false,why:missing.join(' '),missing,nudges,consulted:trail,preview:board.preview}; // the newest video shows on the stage while the board waits (Will 12-13: never only in Files)
   for (const c of cards) c.unmatchedPlacements = c.placements.filter(p => !used.has(p));
   const result = {...board,nudges,editorMode:"ai-first",changedAt:Math.max(board.changedAt,plan.at),cards,events:cards.flatMap(c => c.events),consulted:trail};
   const manifestFile = join(out,'plan.json');

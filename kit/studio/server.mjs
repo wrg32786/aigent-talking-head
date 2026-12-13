@@ -413,7 +413,7 @@ function boardNow(s, publish = false) {
   const board = draftBoard(s);
   if (gated()) return board;
   if (!board.ready) return {...board,editorMode:'ai-first'};
-  if (!currentDraftSource(s)) return {ready:false, editorMode:'ai-first', why:'Draft the selected footage and lines first.'};
+  if (!currentDraftSource(s)) return {ready:false, editorMode:'ai-first', why:'Draft the selected footage and lines first.', preview:board.preview}; // the newest video stays on the stage
   return prepareBoard(ROOT,s,board,NOTES.read(s.job).plan,{publish});
 }
 const estimateNow = (s, b = boardNow(s)) => { try { return b.ready ? EST.estimate(s, b) : null; } catch (e) { console.error('render estimate: ' + e.message); return null; } };
