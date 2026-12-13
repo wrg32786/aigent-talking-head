@@ -43,7 +43,8 @@ try {
   await t('with no room past the out point the cut is hard, and the log says so', () => {
     const { log, frames: f } = render('short', 'short.mp4');
     assert.ok(f.slice(4).every(x => x.lum < 30), 'black from the cut on: ' + JSON.stringify(f));
-    assert.match(log, /cut at 2\.00 s: no picture past the shot before for a crossfade, so a hard cut/);
+    // the log names the file, how much it lacks and the fix (kit/handles.cjs shortage, since 12-08)
+    assert.match(log, /cut at 2\.00 s: hard cut\. short\.mp4 needs 0\.500 s more after the out point\. Move the out point to 1\.500 s or earlier\./);
   });
   await t('a timing taken back brings every seam back, and the seams it made plain are named', () => {
     const SEC = require('../kit/sections.cjs'), cut = { transitionsWhen: 'hook-cta', segs: [{ in: 0, out: 1, section: 'hook' }, { in: 1, out: 2, section: 'body', transition: 'crossfade' }, { in: 2, out: 3, section: 'body', transition: 'whip' }, { in: 3, out: 4, section: 'cta', transition: 'zoom' }] };
@@ -54,7 +55,10 @@ try {
   await t('Studio blends a single take at its hook and call to action only, unless the person asks for every cut', async () => {
     const C = await import('../kit/studio/core.mjs'), tw = s => { const a = C.compose(s).args, i = a.indexOf('--transitions-when'); return i < 0 ? null : a[i + 1]; };
     const one = { ...C.defaultState(), job: 'blend-one', footage: ['inbox/studio/blend-one/take.mp4'] }, two = { ...C.defaultState(), job: 'blend-two', footage: ['inbox/studio/blend-two/a.mp4', 'inbox/studio/blend-two/b.mp4'] };
-    assert.strictEqual(tw(one), 'hook-cta'); assert.strictEqual(tw(two), 'topic', 'two takes: where the topic or the take changes');
+    // AI-first Studio (the default since 12-08) decides no timing by itself: the agent or the person sets it. The old opt-in (STUDIO_MODE=gated) still does
+    assert.deepStrictEqual([tw(one), tw(two)], [null, null], 'AI-first: nothing decided for them');
+    const was = process.env.STUDIO_MODE; process.env.STUDIO_MODE = 'gated';
+    try { assert.strictEqual(tw(one), 'hook-cta'); assert.strictEqual(tw(two), 'topic', 'two takes: where the topic or the take changes'); } finally { if (was === undefined) delete process.env.STUDIO_MODE; else process.env.STUDIO_MODE = was; }
     assert.deepStrictEqual(C.applyPatch(one, { transitionsWhen: 'every-cut' }).errs, []); assert.strictEqual(one.transitionsWhen, 'every-cut'); assert.strictEqual(tw(one), null, 'every cut is what the engine does by itself');
   });
   console.log(`\n${n} blend tests passed`);
