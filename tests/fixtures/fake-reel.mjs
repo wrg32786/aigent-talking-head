@@ -16,7 +16,8 @@ const next = () => 'reel-v' + (1 + readdirSync(dir).filter(f => /^reel-v\d+\.mp4
 if (a.includes('--rebuild')) {
   const src = readFileSync(join(build, 'src.txt'), 'utf8'); copyFileSync(src, join(dir, next()));
 } else {
-  const src = resolve(ROOT, a[0]); if (!existsSync(src)) { console.error('no such clip ' + a[0]); process.exit(1); }
+  // a draft from the cut clips (--clips <dir>, after a clean-up) takes the take of the draft before it
+  const src = a[0] === '--clips' && existsSync(join(build, 'src.txt')) ? readFileSync(join(build, 'src.txt'), 'utf8') : resolve(ROOT, a[0]); if (!existsSync(src)) { console.error('no such clip ' + a[0]); process.exit(1); }
   if (a.includes('--draft')) {
     writeFileSync(join(build, 'src.txt'), src);
     // three beats with caption words, so the b-roll lane has slots (tests/studio-broll.e2e.mjs)

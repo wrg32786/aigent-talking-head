@@ -333,6 +333,11 @@ try {
       await until(async () => { await fetch(u3 + '/api/storyboard'); const u = lane(); return u.length === 2 && u[1] !== ids[1]; }, 60000).catch(() => {});
       const used = lane(); assert.strictEqual(used.length, 2); assert.strictEqual(used[0], ids[0], 'it stays'); assert.notStrictEqual(used[1], ids[1], 'the old card'); assert.strictEqual(BR.get(used[1]).card.paint, '[[],[]]');
       assert.strictEqual((await (await fetch(u3 + '/api/state')).json()).state.broll[job].slots[2].cards[used[1]], 'from the plan', 'Swap knows which card it is, and does not offer it again');
+      // the draft the clean-up makes again redraws them too: the old card back on the spot, a clean-up, and it is drawn again
+      const put = await fetch(u3 + '/api/broll/slot', { method: 'POST', headers: { 'content-type': 'application/json', 'x-studio-page': '1' }, body: JSON.stringify({ beat: 2, clip: ids[1], place: 'full' }) }); assert.strictEqual(put.status, 200, await put.text());
+      mkdirSync(join(ROOT, 'jobs', job, 'clips'), { recursive: true }); writeFileSync(join(ROOT, 'jobs', job, 'clips', 'clips.json'), JSON.stringify({ clips: [] }));
+      await until(async () => { await fetch(u3 + '/api/storyboard'); return lane()[1] === ids[1]; }, 15000); await go('/api/cleanup', {}); await until(async () => ((await (await fetch(u3 + '/api/state')).json()).task || {}).status === 'done', 60000);
+      await until(async () => { await fetch(u3 + '/api/storyboard'); return lane()[1] !== ids[1]; }, 60000).catch(() => {}); assert.notStrictEqual(lane()[1], ids[1], 'the old card after the clean-up draft');
     } finally { s3.kill(); for (const x of [join('jobs', job), join('inbox', 'studio', job)]) rmSync(join(ROOT, x), { recursive: true, force: true }); }
   });
 } finally {
