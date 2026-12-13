@@ -100,7 +100,7 @@ import * as GA from './grade-ask.mjs';
 
 const require = createRequire(import.meta.url);
 const PINS = require('../card-pins.cjs'), RP = require('../render-priority.cjs');
-const SNAP = require('../snapshots.cjs');
+const SNAP = require('../snapshots.cjs'), SPFX = require('../spoken-fx.cjs');
 const K = require('../packs.cjs');
 const MC = require('../memcheck.cjs');
 const { ROOT, KIT, STUDIO } = C;
@@ -567,8 +567,8 @@ function renderSteps(s, memory) {
   const args = ['--rebuild', '--name', s.job, '--json', ...(gated() ? ['--studio-book-gate'] : [])], EF = C.effortOf(s);
   const mask = memory === 'light' ? 'mediapipe' : EF.mask;
   if (mask) args.push('--mask', mask);
-  // a reel with spoken effects opens on its own intro title: no glitch hit on frame 0 (kit/reel.cjs --no-open-glitch)
-  try { const sp = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')); if ((sp.effects || []).length || sp.intro) args.push('--no-open-glitch', '--no-vignette'); } catch {}
+  // a reel with an intro title or said effects opens on its own intro: no glitch hit on frame 0, no vignette; a lone placed flicker keeps the look
+  try { if (SPFX.opensOwnIntro(JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')))) args.push('--no-open-glitch', '--no-vignette'); } catch {}
   if (comp.lockString && comp.lockString !== s.lockedAtDraft) args.push('--lock', comp.lockString);
   if (C.MOTIONS.includes(s.pace && s.pace.motion)) args.push('--motion', s.pace.motion);
   { const c = C.titleColors(s.reference); if (c) args.push('--title-colors', c); } // colours switched after the draft
