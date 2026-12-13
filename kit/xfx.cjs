@@ -43,7 +43,8 @@ const CUSTOM = {
     return `(${[-1, -0.6, -0.2, 0.2, 0.6, 1].map(j => s(`(${j})`)).join('+')})/6`;
   },
   // a hard cut that lands close and snaps back to the full frame
-  'zoom-punch': () => { const z = '(1+0.38*pow(P,3))'; return at('b', `W/2+(X-W/2)/${z}`, `H/2+(Y-H/2)/${z}`); },
+  // o.at: [x, y] of the face at the cut, as parts of the frame, so it zooms in on the face and not out of the frame (take 2, 12-12)
+  'zoom-punch': (o = {}) => { const z = '(1+0.38*pow(P,3))', [x, y] = o.at || []; return x == null ? at('b', `W/2+(X-W/2)/${z}`, `H/2+(Y-H/2)/${z}`) : at('b', `W*${x}+(X-W*${x})/${z}`, `H*${y}+(Y-H*${y})/${z}`); },
   // a hard cut that hits: the new shot shakes and settles
   shake: () => { const z = '(1+0.12*P)'; return at('b', `W/2+(X-W/2)/${z}+0.05*W*P*sin((1-P)*38)`, `H/2+(Y-H/2)/${z}+0.028*H*P*cos((1-P)*51)`); },
   // the old shot tears away from the top down: a fibrous edge made once, a paper core along it, the sheet lifting on a growing shadow (kit/torn-paper.cjs)
@@ -94,7 +95,7 @@ const isCustom = m => m && typeof m === 'object' && CUSTOM[m.custom];
 function xfadeOpts(m, o = {}) {
   if (typeof m === 'string') return `transition=${m}`;
   if (!isCustom(m)) throw new Error('unknown drawn transition ' + JSON.stringify(m));
-  return `transition=custom:expr='${CUSTOM[m.custom]({ ribbon: m.ribbon, paper: o.paper })}'`;
+  return `transition=custom:expr='${CUSTOM[m.custom]({ ribbon: m.ribbon, paper: o.paper, at: o.at })}'`;
 }
 const label = m => typeof m === 'string' ? `ffmpeg xfade ${m}` : isCustom(m) ? `drawn ${m.custom} (xfade custom expression, kit/xfx.cjs)` : String(m);
 module.exports = { CUSTOM, xfadeOpts, isCustom, label, yuv };

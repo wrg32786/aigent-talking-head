@@ -132,6 +132,8 @@ const all = own && !basePieces && fs.openSync(ALL, 'w'), seen = {}, outs = [];
 const colours = f => (seen[f] ??= (() => { try { return execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_range,color_space', '-of', 'csv=p=0', f]).toString().trim().split('\n')[0]; } catch { return 'unknown'; } })());
 const recolour = f => { const a = colours(segs[0].file), m = { bt709: 'bt709', smpte170m: 'smpte170m', bt470bg: 'bt470', bt2020nc: 'bt2020' }[a.split(',')[1]]; return colours(f) === a || !m || /unknown/.test(a + colours(f)) ? '' : `,scale=out_range=${a.split(',')[0]}:out_color_matrix=${m}`; };
 
+let FZ = null; try { FZ = JSON.parse(fs.readFileSync('facezone.json', 'utf8')); } catch {} // your face per moment (build/facezone.json): the split layouts below, and where a zoom-punch cut zooms in
+const faceAt = t => { const z = FZ && FZ.zones && FZ.zones[Math.min(FZ.zones.length - 1, Math.max(0, Math.round(t * (FZ.fps || 8))))], [w, h] = (FZ && FZ.size) || [1080, 1920]; return z ? [+((z[0] + z[2]) / 2 / w).toFixed(3), +((z[1] + z[3]) / 2 / h).toFixed(3)] : undefined; };
 segs.forEach((s, i) => {
   // the end runs on the take's own picture (kit/take-end.cjs "more"); only what it does not have is the last frame held
   const last = i === segs.length - 1, runOn = last ? Math.min(+s.more || 0, tail) : 0, H = HDL[i] || 0, clip = part(s.file, s.in, s.out + runOn + H / 24), n = SF ? inp(...clip.open) : 0;
@@ -179,7 +181,7 @@ segs.forEach((s, i) => {
     const g = [`[${n}:v]trim=${clip.cut},${V}${exact},${fit}${lut}${zf}${segFinish}${fadeIn ? `,fade=t=in:st=0:d=${fadeIn}` : ''}${tp.length ? `,tpad=${tp.join(':')}` : ''}${SF ? '' : recolour(s.file)}[v${i}]`];
     let v = `v${i}`;
     if (tr) { g.push(`[${SF ? `e${i}` : '1:v'}]${V},tpad=stop=${Math.ceil(tr.d * 24)}:stop_mode=clone,settb=AVTB[p${i}]`, `[${v}]fps=24,format=yuv420p,tpad=start=${early(tr)}:start_mode=clone,settb=AVTB[q${i}]`); tr.seam = tr.gl ? GLS.seam({ tr, i, open: [...clip.open, '-r', '24', '-i', `${PD}/${i}.h264`], g, dir: PD, skip: SF ? 'a quick sample' : basePieces ? 'a cloud assembly' : '' }) : null; // a gl shader's frames, else the fade
-      g.push(tr.seam ? `[2:v]fps=24,format=yuv420p,settb=AVTB[s${i}];[q${i}]trim=start_frame=${tr.seam.n},setpts=PTS-STARTPTS[r${i}];[s${i}][r${i}]concat=n=2:v=1:a=0[x${i}]` : `[p${i}][q${i}]xfade=${XFX.xfadeOpts(tr.m, { paper: tr.paper })}:duration=${tr.d}:offset=0[x${i}]`); v = `x${i}`; }
+      g.push(tr.seam ? `[2:v]fps=24,format=yuv420p,settb=AVTB[s${i}];[q${i}]trim=start_frame=${tr.seam.n},setpts=PTS-STARTPTS[r${i}];[s${i}][r${i}]concat=n=2:v=1:a=0[x${i}]` : `[p${i}][q${i}]xfade=${XFX.xfadeOpts(tr.m, { paper: tr.paper, at: faceAt(TL.segs[i].start) })}:duration=${tr.d}:offset=0[x${i}]`); v = `x${i}`; }
     // the end the next shot blends from: the frames that blend takes over before the cut, and its handle past the cut (else its last frame)
     if (next) { g.push(`[${v}]split[m${i}][t${i}]`, `[m${i}]trim=end_frame=${total - early(next)}[o${i}]`, `[t${i}]trim=start_frame=${total - (H ? early(next) : Math.max(1, early(next)))},setpts=PTS-STARTPTS,fps=24[e${i + 1}]`); v = `o${i}`; }
     if (SF) { f.push(...g); outs.push(`[${v}]`); }
@@ -295,7 +297,6 @@ if (panelsOn) {
 // stays just under the seam. Both follow your face per moment (build/facezone.json), "faceY" when there is none.
 // "frameStyle": "box" on a framed insert is the head-over-box look: your picture in a square box with a blue outline and
 // eight handles, and the cut-out person over it, so the head, hair and a raised hand spill over its top edge (kit/split.cjs).
-let FZ = null; try { FZ = JSON.parse(fs.readFileSync('facezone.json', 'utf8')); } catch {}
 const bands = [];
 if (splitIns.length && splitMask) {
   if (pmPerson) { const pi = inp('-i', pmPerson); f.push(`[${pi}:v]format=bgra,scale=1080:1920,setsar=1,fps=24,setpts=PTS-STARTPTS${slide(true)}[pq0]`); }
@@ -407,7 +408,7 @@ const chromeFile = g => {
   } else { f.push(`[${vcur}][ins${k}]overlay=${slides ? `x='${sl('0', 'x')}':y='${sl(String(FR ? FR.y0 : 0), 'y')}':eval=frame` : `0:${FR ? FR.y0 : 0}`}:eof_action=pass:${on}[vi${k}]`); vcur = `vi${k}`; }
   // the transition is made from the picture under the B-roll and the B-roll, and laid over both for as long as it runs
   for (const e of EDGE) {
-    const C0 = 'format=yuv420p,setsar=1,fps=24,settb=AVTB', t0 = e.side === 'in' ? a0 : a0 + d - e.td, o = XFX.xfadeOpts(e.m), l = `${e.side}${k}`;
+    const C0 = 'format=yuv420p,setsar=1,fps=24,settb=AVTB', t0 = e.side === 'in' ? a0 : a0 + d - e.td, o = XFX.xfadeOpts(e.m, e.side === 'out' ? { at: faceAt(a0 + d) } : {}), l = `${e.side}${k}`;
     if (e.side === 'in') f.push(`[u${l}]${C0}[xa${l}]`, `[ie${l}]${C0}[xb${l}]`, `[xa${l}][xb${l}]xfade=${o}:duration=${e.td.toFixed(4)}:offset=${a0.toFixed(4)}[xo${l}]`);
     else f.push(`[u${l}]trim=start=${(t0 - 0.01).toFixed(4)},setpts=PTS-STARTPTS,${C0}[xa${l}]`, `[ie${l}]${C0}[xb${l}]`, `[xb${l}][xa${l}]xfade=${o}:duration=${e.td.toFixed(4)}:offset=${(d - e.td).toFixed(4)},setpts=PTS+${a0}/TB[xo${l}]`);
     f.push(`[${vcur}][xo${l}]overlay=0:0:eof_action=pass:enable='between(t,${(t0 - 0.01).toFixed(4)},${(t0 + e.td - 0.03).toFixed(4)})'[xv${l}]`); vcur = `xv${l}`;
