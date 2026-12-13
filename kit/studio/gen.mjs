@@ -90,6 +90,13 @@ export function check(r, settings, env = process.env) {
   return { ...r, kind, model, seconds: r.seconds ? +r.seconds : (a.seconds ? a.seconds[0] : null), aspect: r.aspect || '9:16' };
 }
 const base = id => KEYS.baseOf(KEYS.byId(id));
+// a follow-up address from a provider's answer gets the key only on the provider's own site (its configured base). Off it, Studio's own
+// path to the same thing when the API documents one, else nothing is sent (the key never goes where an answer points)
+function own(id, u, fallback = null) {
+  let ok = false; try { ok = new URL(String(u)).origin === new URL(base(id)).origin; } catch { /* no address or not one */ }
+  if (ok) return String(u); if (fallback) return fallback;
+  throw bad(`${nameOf(id)} named a follow-up address outside its own site, so your key was not sent there and nothing was made.`, 502);
+}
 const hfBody = q => ({ prompt: q.prompt, ...(q.kind === 'video' ? { duration: q.seconds >= 10 ? 10 : 5, aspect_ratio: q.aspect } : { aspect_ratio: q.aspect, resolution: '1080p' }) });
 async function jfetch(url, o, key, fetchImpl) {
   const r = await fetchImpl(url, o); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
@@ -151,7 +158,7 @@ export async function run(r, settings, { env = process.env, fetchImpl = fetch, o
     if (q.provider === 'higgsfield') {
       const h = { Authorization: 'Key ' + key, 'content-type': 'application/json', 'Idempotency-Key': r.id || id };
       const j = await jfetch(`${base('higgsfield')}/${q.model}`, { method: 'POST', headers: h, body: JSON.stringify(hfBody(q)) }, key, fetchImpl);
-      const su = j.status_url || `${base('higgsfield')}/requests/${j.request_id}/status`;
+      const su = own('higgsfield', j.status_url, j.request_id ? `${base('higgsfield')}/requests/${encodeURIComponent(j.request_id)}/status` : null);
       for (;;) {
         const s = await jfetch(su, { headers: { Authorization: 'Key ' + key } }, key, fetchImpl); onStatus(s.status);
         if (s.status === 'completed') { url = (s.video && s.video.url) || (s.images && s.images[0] && s.images[0].url); break; }
@@ -171,15 +178,16 @@ export async function run(r, settings, { env = process.env, fetchImpl = fetch, o
     } else if (q.provider === 'replicate') {
       const [owner, name] = q.model.split('/'); if (!owner || !name) throw bad('Replicate model: owner/name');
       let j = await jfetch(`${base('replicate')}/v1/models/${owner}/${name}/predictions`, { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'content-type': 'application/json', Prefer: 'wait' }, body: JSON.stringify({ input: { prompt: q.prompt, aspect_ratio: q.aspect, ...(q.seconds && q.kind === 'video' ? { duration: q.seconds } : {}) } }) }, key, fetchImpl);
-      while (!['succeeded', 'failed', 'canceled'].includes(j.status)) { if (Date.now() - t0 > timeoutMs) throw bad('Replicate timed out', 504); await sleep(pollMs); j = await jfetch(j.urls.get, { headers: { Authorization: 'Bearer ' + key } }, key, fetchImpl); onStatus(j.status); }
+      while (!['succeeded', 'failed', 'canceled'].includes(j.status)) { if (Date.now() - t0 > timeoutMs) throw bad('Replicate timed out', 504); await sleep(pollMs); j = await jfetch(own('replicate', (j.urls || {}).get, j.id ? `${base('replicate')}/v1/predictions/${encodeURIComponent(j.id)}` : null), { headers: { Authorization: 'Bearer ' + key } }, key, fetchImpl); onStatus(j.status); }
       if (j.status !== 'succeeded') throw bad(`Replicate: ${j.status}`, 502); url = Array.isArray(j.output) ? j.output[0] : j.output;
     } else if (q.provider === 'studio') {
       return await studioRun(q, r.imageFile, join(dir, id), env, wanLimitMs);
     } else if (q.provider === 'fal') {
       const h = { Authorization: 'Key ' + key, 'content-type': 'application/json' };
       const j = await jfetch(`${base('fal')}/${q.model}`, { method: 'POST', headers: h, body: JSON.stringify({ prompt: q.prompt, aspect_ratio: q.aspect, ...(q.seconds && q.kind === 'video' ? { duration: String(q.seconds) } : {}) }) }, key, fetchImpl);
-      for (;;) { const s = await jfetch(j.status_url, { headers: h }, key, fetchImpl); onStatus(s.status); if (s.status === 'COMPLETED') break; if (Date.now() - t0 > timeoutMs) throw bad('fal timed out', 504); await sleep(pollMs); }
-      const o = await jfetch(j.response_url, { headers: h }, key, fetchImpl); url = (o.video && o.video.url) || (o.images && o.images[0] && o.images[0].url) || (o.image && o.image.url);
+      const su = own('fal', j.status_url), ru = own('fal', j.response_url);
+      for (;;) { const s = await jfetch(su, { headers: h }, key, fetchImpl); onStatus(s.status); if (s.status === 'COMPLETED') break; if (Date.now() - t0 > timeoutMs) throw bad('fal timed out', 504); await sleep(pollMs); }
+      const o = await jfetch(ru, { headers: h }, key, fetchImpl); url = (o.video && o.video.url) || (o.images && o.images[0] && o.images[0].url) || (o.image && o.image.url);
     }
     if (!url && !b64) throw bad('the provider finished without a file', 502);
     if (url && !/^https?:\/\//.test(url)) throw bad('the provider sent a file link that is not http(s)', 502);

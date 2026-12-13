@@ -9,6 +9,7 @@
   "brand-mark-brush.test.mjs",
   "fx-runner-patches.test.mjs",
   "lucide-icons.test.mjs",
+  "gen-followup-origin.test.mjs",
   "hyperframes.test.mjs",
   "render-frames.test.mjs",
   "frame-closeups.test.mjs",
