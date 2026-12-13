@@ -16,7 +16,7 @@ const will = key(), fp = 'ABCD-0123-4567-89AB-CDEF-0123-4567-89AB';
 writeFileSync(process.env.STUDIO_INBOX_PIN, JSON.stringify({ [slug]: { version: 'v1', pub: will.pub, fp } }));
 const board = { signature: 'd22efcd65016ed70', cards: [1, 2, 3, 4, 5].map(n => ({ n, start: n - 1, end: n, said: 'line ' + n })) };
 const answer = (cards, o = {}, k = will) => {
-  const a = { decision: IA.decisionId(job, board.signature, cards), rev: 1, seat: 'pheme', kind: 'ship', word: true, q: 'Sign off the storyboard?', yes: `Studio signs off card${cards === 'all' ? 's: all' : ' ' + [].concat(cards).join(', ')}`, choice: 'Yes', text: '', at: Date.now(), fp, ...o };
+  const a = { decision: IA.decisionId(job, board.signature, cards), rev: 1, seat: 'pheme', kind: 'ship', word: true, ...IA.cardText(job, cards), choice: 'Yes', text: '', at: Date.now(), fp, ...o };
   return { ...a, sig: sign(null, Buffer.from(IA.signedText(slug, a), 'utf8'), k.priv).toString('base64url') };
 };
 const root = () => { const r = mkdtempSync(join(work, 'root-')); mkdirSync(join(r, 'jobs', job), { recursive: true }); return r; };
@@ -31,6 +31,7 @@ test('an unsigned answer is refused, however it reads', () => {
 
 test('a Yes signed with their key signs off exactly the cards it names, once', () => {
   const r = root(), a = answer([5]);
+  assert.deepEqual(IA.card(job, board, [5]), { id: a.decision, q: a.q, yes: a.yes, word: true }, 'the card Studio gives agents to post is the one it accepts');
   assert.deepEqual(IA.approve({ root: r, slug, answer: a, job, board }).cards.map(c => c.n), [5]);
   assert.deepEqual(ready(r), ['5']);
   assert.throws(() => IA.approve({ root: r, slug, answer: a, job, board }), /used already/, 'the same signed answer does not sign off twice');
@@ -44,6 +45,7 @@ test('a storyboard changed since the card was made voids the answer', () => {
 test('a signature from another key is refused, and so is an answer changed after it was signed', () => {
   assert.throws(() => IA.check({ slug, answer: answer([5], {}, key()), job, board }), /does not match their key/);
   assert.throws(() => IA.check({ slug, answer: { ...answer([5]), decision: IA.decisionId(job, board.signature, 'all') }, job, board }), /does not match their key/, 'cards widened after signing');
+  assert.throws(() => IA.check({ slug, answer: answer([5], { decision: IA.decisionId(job, board.signature, 'all') }), job, board }), /does not name the cards/, 'a card that reads card 5 but carries the id .all, signed as it was');
   assert.throws(() => IA.check({ slug, answer: answer([5], { choice: 'No' }), job, board }), /not Yes/);
   assert.throws(() => IA.check({ slug, answer: answer([5], { fp: 'FFFF-0123-4567-89AB-CDEF-0123-4567-89AB' }), job, board }), /pinned key/);
   assert.throws(() => IA.check({ slug, answer: answer([5], { at: Date.now() - 8 * 24 * 3600e3 }), job, board }), /older than a week/);

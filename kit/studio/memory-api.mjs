@@ -70,6 +70,12 @@ export function mount({ json, readBody, update, boardNow, publishBoard, beatsNow
       return json(res, 200, { ok: true, signed: want.map(c => c.n), signoff: SBR.summary(C.ROOT, s.job, boardNow(C.load()).cards) });
     }
     // a sign-off the person gave in the AIgent Inbox: only a Yes signed with their pinned key, for this board (kit/studio/inbox-approve.mjs)
+    // the Inbox card that asks for that sign-off, in Studio's words (id, q, yes) for the board as it is now: ?cards=5,6 or none for all
+    if (p === '/api/storyboard/inbox-card' && M === 'GET') {
+      const s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
+      const q = u.searchParams.get('cards'), cards = !q || q === 'all' ? 'all' : q.split(',').map(n => board.cards.find(c => c.n === +n) ? +n : (() => { throw bad(`no card ${n}`, 404); })());
+      return json(res, 200, IA.card(s.job, board, cards));
+    }
     if (p === '/api/storyboard/approve-signed' && M === 'POST') {
       const b = await readBody(req), s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
       if (!gated() && !board.presentedAt) throw bad('Show the current storyboard with its stills before approval.', 409);

@@ -7,7 +7,7 @@
 // In: the Inbox slug, the answer doc, the open job and its storyboard.
 // Out: the cards signed off, or an error saying why not.
 import { createPublicKey, verify } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import * as SBR from './sb-ready.mjs';
@@ -22,6 +22,11 @@ export const pinFile = () => process.env.STUDIO_INBOX_PIN || join(homedir(), '.a
 const pinOf = slug => { try { const p = JSON.parse(readFileSync(pinFile(), 'utf8'))[slug]; return p && typeof p.pub === 'string' && typeof p.fp === 'string' ? p : null; } catch { return null; } };
 // the id of an Inbox card that asks the person to sign off cards of this board: sb.<job>.<board signature>.<cards: 5, 1-3-5 or all>
 export const decisionId = (job, signature, cards) => `sb.${job}.${signature}.${cards === 'all' ? 'all' : [].concat(cards).join('-')}`;
+// the words of that card, which Studio owns: the Inbox page shows q and yes, not the id, so the Yes he signs names the cards it signs off
+export const cardText = (job, cards) => { const all = cards === 'all', list = all ? [] : [].concat(cards).map(Number);
+  return { q: `Sign off the storyboard of ${job}?`, yes: `Studio signs off ${all ? 'every storyboard card' : `storyboard card${list.length === 1 ? '' : 's'} ${list.join(', ')}`} of ${job}, as the board is now.` }; };
+// the whole card an agent posts in the Inbox for these cards of this board
+export const card = (job, board, cards) => ({ id: decisionId(job, board.signature, cards), ...cardText(job, cards), word: true });
 const spentFile = (root, job) => join(root, 'jobs', job, 'inbox-signed.json');
 const spentOf = (root, job) => { try { return JSON.parse(readFileSync(spentFile(root, job), 'utf8')); } catch { return []; } };
 
@@ -46,13 +51,14 @@ export function check({ slug, answer: a, job, board, spent = [], now = Date.now(
   if (m[1] !== job) no(`the card is for ${m[1]}, and the open video is ${job}`);
   if (m[2] !== board.signature) no('the storyboard changed since the card was made, so ask again on the board as it is now');
   const cards = m[3] === 'all' ? board.cards : m[3].split('-').map(n => board.cards.find(c => c.n === +n) || no(`there is no card ${n}`));
+  if (a.yes !== cardText(job, m[3] === 'all' ? 'all' : m[3].split('-')).yes) no('the Yes they signed does not name the cards the card id signs off (post the card with Studio\'s words: storyboard_signoff_card)');
   return { cards, all: m[3] === 'all', fp: pin.fp };
 }
 
 // check, then sign the cards off and spend the signature (one signed answer signs off once)
 export function approve({ root, slug, answer, job, board, now = Date.now() }) {
   const spent = spentOf(root, job), r = check({ slug, answer, job, board, spent, now });
-  writeFileSync(spentFile(root, job), JSON.stringify([...spent, answer.sig]));
+  const f = spentFile(root, job); writeFileSync(f + '.tmp', JSON.stringify([...spent, answer.sig])); renameSync(f + '.tmp', f);
   for (const c of r.cards) SBR.setReady(root, job, c, true, now, { by: 'inbox', decision: answer.decision, fp: r.fp });
   return r;
 }
