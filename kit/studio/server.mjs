@@ -1,4 +1,4 @@
-import { typeOf, fileHeaders } from './file-headers.mjs';
+import { typeOf, fileHeaders } from './file-headers.mjs'; import '../tools.cjs'; // Studio's own ffmpeg first on PATH (local/tools.json)
 import { renderEffects } from './render-effects.mjs';
 import { renderReply } from './render-reply.mjs';
 import { draftStyle, prepareBoard, drawingStatus } from './storyboard-export.mjs';

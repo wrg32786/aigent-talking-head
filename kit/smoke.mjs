@@ -10,7 +10,7 @@
 // a face-tracking camera effect (locked-on) and a captions-off effect (checklist) on the one-command reel.
 // The synthetic clip has no face, so this proves the pipeline runs and falls back cleanly, not detection quality.
 // --keep leaves the work folder in place and prints its path.
-import { execFileSync, spawn } from 'child_process';
+import { execFileSync, spawn } from 'child_process'; import './tools.cjs'; // Studio's own ffmpeg first on PATH (local/tools.json)
 import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, statSync, existsSync, rmSync, readdirSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';

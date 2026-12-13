@@ -27,7 +27,7 @@
 //   Copy lint: the same check as `npm run check`.
 // Exit 1 on any failure. Then READ every still: titles readable and behind the head only, pills legible, punch frames
 // framed, end card clean. A probe proves the file is right; your eye on the stills proves it looks right.
-import { execFileSync, spawnSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process'; import './tools.cjs'; // Studio's own ffmpeg first on PATH (local/tools.json)
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync, statSync } from 'fs';
 import { join, resolve, dirname, basename, parse } from 'path';
 import { fileURLToPath } from 'url';

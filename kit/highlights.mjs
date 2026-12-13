@@ -3,7 +3,7 @@
 // Transcribes locally with the kit's Whisper (.venv), splits on sentence ends (never mid-word or mid-sentence),
 // and scores up to N complete moments with a reason and start time. An agent can replace those scores (applyScores);
 // the local rules are the fallback. Studio and the MCP tools share this file.
-import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'fs'; import './tools.cjs'; // Studio's own ffmpeg first on PATH (local/tools.json)
 import { dirname, join, resolve, basename, isAbsolute } from 'path';
 import { fileURLToPath } from 'url';
 import { spawnSync } from 'child_process';

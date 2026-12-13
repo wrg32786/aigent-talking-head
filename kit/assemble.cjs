@@ -50,7 +50,7 @@
 // Effects pass (kit/fx.cjs drives these): BASEONLY=1 writes just the graded cut with the voice (no overlay, hits,
 // sfx or bed) for the effects to draw on. BASE=<file> then uses that file as the picture instead of the segments,
 // with the audio still built from the segments. OVL_OFF="a-b,c-d" hides the caption overlay in those output windows.
-const { execFileSync } = require('child_process');
+const { execFileSync } = require('child_process'); require('./tools.cjs'); // Studio's own ffmpeg first on PATH (local/tools.json)
 const fs = require('fs');
 const path = require('path');
 // the look comes from kit/look.cjs alone: LOOK for the whole reel, .look on each shot and B-roll clip. C is the edit

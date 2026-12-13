@@ -6,7 +6,7 @@
 // hype words) in captions, titles or the script; a repeated or unknown title entrance; more than 7 titles; an unknown
 // transition, sound or film-finish name. Warnings: flicker on a middle title, a sound on every cut, more than 2 big punches, a possible
 // forced triad, the script shape (40-55 words, 15-20 s; over 25 s cut a middle sentence), and beat-sync on with no bed.
-import { execFileSync } from 'child_process';
+import { execFileSync } from 'child_process'; import './tools.cjs'; // Studio's own ffmpeg first on PATH (local/tools.json)
 import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { coverage, loadMenu, showcaseHas, sourceCatalogIds } from './menu.mjs';
 import { checkContract } from './contract.mjs';
