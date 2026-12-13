@@ -37,6 +37,7 @@ try {
     const said = s => F.plainSaid(`ERROR: [youtube] abc: ${s} ${M}`, 'yt-dlp');
     for (const s of ['Sign in to confirm you are not a bot', 'Private video', 'Video unavailable', 'HTTP Error 429: Too Many Requests', 'Unsupported URL', 'something new']) assert.ok(!said(s).includes(M), said(s));
     assert.match(said('HTTP Error 403: Forbidden'), /403/, 'the whole-download fallback keys on 403');
+    assert.match(said('Forbidden'), /403|Forbidden/i, 'and on a bare Forbidden, as main did');
     assert.match(said('You have requested merging of multiple formats but ffmpeg is not installed'), /ffmpeg/, 'and on ffmpeg');
     assert.strictEqual(F.plainSaid('', 'instaloader'), 'instaloader could not download it');
   });
