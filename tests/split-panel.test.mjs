@@ -94,7 +94,9 @@ if (hasFf) t('a render: no shadow on the head, the shadow stays on the room, a 1
     const lum = p => 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2], white = p => p.every(v => v > 200), red = p => p[0] > 170 && p[1] < 80 && p[2] < 80;
     // item 18: just under the seam the head is as bright as a little further down (past the shadow), the room beside it is darker
     const head = lum(px(1, 540, 964)), headLow = lum(px(1, 540, 1012)), room = lum(px(1, 100, 964)), roomLow = lum(px(1, 100, 1012));
-    assert.ok(Math.abs(head - headLow) <= 3, `the shadow crosses the head (${head.toFixed(1)} against ${headLow.toFixed(1)})`);
+    // measured against the shadow's own depth on the room, not a fixed number: the encoder alone moves the head 2 to 3.5 (ffmpeg 8.1.1 here
+    // 80.1 against 82.4, CI's 8.1 build 81.1 against 84.4) while the shadow takes about 27 off the room; a shadow over the head takes as much
+    assert.ok(Math.abs(head - headLow) < (roomLow - room) / 4, `the shadow crosses the head (${head.toFixed(1)} against ${headLow.toFixed(1)}; the room ${room.toFixed(1)} against ${roomLow.toFixed(1)})`);
     assert.ok(room < roomLow - 12, `the shadow is gone from the room (${room.toFixed(1)} against ${roomLow.toFixed(1)})`);
     // item 21: whole: the clip's own edges are in the panel, sharp, its lower edge on the seam, a blurred copy above
     assert.ok(white(px(1, 8, 660)) && white(px(1, 1068, 660)), 'whole: the left and right edges of the clip are on screen');
