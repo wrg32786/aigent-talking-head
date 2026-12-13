@@ -95,6 +95,17 @@ export async function recordAsync(a) {
   return record({ ...a, slug, frames });
 }
 
+// a link this bank read before, with its teardown (Reel.md) and video still on disk: a new video copies them in, nothing is
+// downloaded or read again (take 3A 12-13: six banked links were read again, 15 minutes and more). null when not reusable.
+export function reusable(root, url) {
+  if (!url) return null;
+  const own = slugOf(url), slug = existsSync(join(bankDir(), own, 'meta.json')) ? own : (index().find(r => r.url === url) || {}).slug;
+  const m = okSlug(slug) ? readJson(join(bankDir(), slug, 'meta.json'), null) : null;
+  if (!m || !m.teardown || !m.video) return null;
+  const dir = resolve(root, m.teardown), video = resolve(root, m.video);
+  return existsSync(join(dir, 'Reel.md')) && existsSync(video) ? { slug, dir, video, title: m.title || null, seconds: m.seconds || null } : null;
+}
+
 // what the agent writes after reading the teardown and the frame sheets. script is the spoken lines only.
 export function save(slug, { breakdown, script, cues, title } = {}) {
   if (!okSlug(slug)) throw Object.assign(new Error('unknown teardown: ' + slug), { code: 400 });
