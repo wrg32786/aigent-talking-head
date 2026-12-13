@@ -216,3 +216,32 @@ nodeTest('a flickering B-roll counts three flashes, read from the enable that dr
   assert.match(FX.tooManyFlashes(job, neg(1.41)) || '', /^5 flashes/, '0.99 s before it: the same second');
   assert.equal(FX.tooManyFlashes(job, neg(1.4)), null, '1.00 s before it: a second of its own');
 });
+
+// Pheme 12-12 23:30 PT, take 2 v6: a flicker placed at 21.18 s drew one negative of two. A frame draws only from the start on (S <= t), and
+// fx21 counted its four from round(start * fps): frame 508 (21.167 s) is that round but before the start, so the first of the four was lost
+nodeTest('a start between two frames: all four from the first frame at or after it, in both modes', { skip: (!PY && 'no Python with numpy, OpenCV and Pillow') || (!FF && 'no ffmpeg') }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'presenter-flicker-off-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const starts = [0.51, 2.01]; // 12.24 and 48.24 frames at 24 a second: frames 12 and 48 are before the start, 13 and 49 the first drawn
+  writeFileSync(join(dir, 'plan.json'), JSON.stringify({ effects: [{ id: 'presenter-flicker', start: 0.51, end: 0.71 }, { id: 'presenter-flicker', start: 2.01, end: 2.21, mode: 'negative' }] }));
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=black:s=64x64:r=24', '-frames:v', '80', '-pix_fmt', 'yuv420p', join(dir, 'src.mp4')]);
+  const py = `
+import os, sys, json, math, numpy as np, cv2
+W, H = 1080, 1920
+work = sys.argv[1]
+m = np.zeros((H // 4, W // 4), np.uint8); m[120:400, 80:190] = 255
+np.save(os.path.join(work, 'masks.npy'), np.repeat(m[None], 80, 0)); np.save(os.path.join(work, 'faces.npy'), np.zeros((80, 4), np.float32))
+cv2.imwrite(os.path.join(work, 'plate.png'), np.full((H, W, 3), (90, 160, 40), np.uint8))
+os.environ.update(SPOKEN_FX_WORK=work, SPOKEN_FX_SRC=os.path.join(work, 'src.mp4'), SPOKEN_FX_PLAN=os.path.join(work, 'plan.json'))
+sys.path.insert(0, ${JSON.stringify(join(ROOT, 'kit', 'spoken_fx'))}); import effects as E
+fr = np.full((H, W, 3), 128, np.uint8); fr[480:1600, 320:760] = (200, 60, 30)
+out = []
+for s in ${JSON.stringify(starts)}:
+    i0 = math.floor(s * E.FPS); out.append([E.frame(fr.copy(), i)[1000, 540].tolist() for i in range(i0, i0 + 6)])
+print(json.dumps(out))`;
+  writeFileSync(join(dir, 'draw.py'), py);
+  const r = spawnSync(PY, [join(dir, 'draw.py'), dir], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr.slice(-800));
+  const [def, neg] = JSON.parse(r.stdout.trim().split('\n').pop()), person = [200, 60, 30], plate = [40, 160, 90], negative = person.map(v => 255 - v);
+  assert.deepEqual(def, [person, plate, negative, plate, negative, person], 'the default at 0.51 s: the frame before the start untouched, then gone, negative, gone, negative, back');
+  assert.deepEqual(neg, [person, negative, person, negative, person, person], 'negative only at 2.01 s: both negatives drawn');
+});
