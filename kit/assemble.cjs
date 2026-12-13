@@ -275,6 +275,7 @@ if (panelsOn) {
     vcur = 'gph';
   }
 }
+const rgCrop = (s, place) => { const r = place === 'full' && Array.isArray(s.region) && s.region.length === 4 ? s.region.map(Number) : null; return r && r[2] > r[0] && r[3] > r[1] ? `crop=iw*${(r[2] - r[0]).toFixed(4)}:ih*${(r[3] - r[1]).toFixed(4)}:iw*${r[0].toFixed(4)}:ih*${r[1].toFixed(4)},` : ''; }; // "region": [x0, y0, x1, y1] on a full video insert (fill_slot region), the part of the clip it shows as shares; the frame fills from inside it
 // b-roll inserts: "inserts": [{"file": "../broll/typing.mov", "at": 12.3, "dur": 1.5, "in": 0, "bw": true}] in cut.json.
 // Adjacent covering inserts (full, top, frame) are snapped to 24 fps and meet on the same frame so the talking head
 // cannot flash through a 1-3 frame hole (kit/insert-gaps.cjs). keepGap: true leaves a planned gap.
@@ -317,7 +318,7 @@ const chromeFile = g => {
   const [W, H] = g ? [g.panel.w, g.panel.h] : place === 'pip' ? [pw, ph] : [1080, FR ? FR.h : 1920];
   const clip = part(s.file, i0, i0 + d), n = still ? inp('-loop', '1', '-framerate', '24', '-t', (d + 0.5).toFixed(3), '-i', s.file) : inp(...clip.open);
   const fit = still ? `scale=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2}:force_original_aspect_ratio=increase,crop=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2},zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24`
-    : `crop='min(iw,ih*${W}/${H})':'min(ih,iw*${H}/${W})',scale=${W}:${H}`;
+    : `${rgCrop(s, place)}crop='min(iw,ih*${W}/${H})':'min(ih,iw*${H}/${W})',scale=${W}:${H}`;
   const exact = IG.padFilter(d);
   const head = still ? `[${n}:v]${V}` : `[${n}:v]trim=${clip.cut},${V},${exact}`;
   let src = `${head},${fit}`;
