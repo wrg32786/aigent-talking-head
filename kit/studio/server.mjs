@@ -1843,7 +1843,7 @@ async function api(req, res, u) {
     const s = s0; neededErr(s);
     const r = renderSteps(s, b.memory), xs = exportSteps(s, combo, fin);
     // a render with a worse cutout than the full one is told to the person first (in the chat, by Studio) and kept in the task log
-    const notes = RN.jobNotes(ROOT, s.job, { mem: MC.preflight(), choice: b.memory, hasMaskTitles: mem.needed, installed: RN.fullMaskInstalled() });
+    const notes = RN.jobNotes(ROOT, s.job, { mem: MC.preflight(), choice: b.memory, hasMaskTitles: mem.needed, installed: RN.fullMaskInstalled(), cloud: require('../cloud/backend.cjs').pick('setup').name === 'modal' });
     if (notes.length) update(st => { C.applyPatch(st, { reply: notes.join(' '), from: 'assistant', kind: 'action' }); });
     const reply = renderReply({ exports: fin, plan: xs.plan, notes, fx: r.fx, effects: r.effects }); // before the render starts: a throw here starts nothing
     const est = estimateNow(s), began = Date.now();

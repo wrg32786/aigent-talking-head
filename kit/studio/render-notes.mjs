@@ -13,8 +13,9 @@ export function fullMaskInstalled(env = process.env) {
 }
 
 // mem: kit/memcheck.cjs check() ({ needGB, freeGB, ok }); choice: the memory option the render was asked with
-// (front | light | anyway | undefined); cutoutFx: names of planned effects that cut the person out (Halo ring, ...)
-export function maskNotes({ mem, choice, cutoutFx = [], hasMaskTitles = false, installed = true }) {
+// (front | light | anyway | undefined); cutoutFx: names of planned effects that cut the person out (Halo ring, ...); cloud: the cloud GPU
+// is set up (kit/cloud/backend.cjs pick), so those effects take its best cutout (kit/spoken_fx/matte_src.py) where it matches the picture
+export function maskNotes({ mem, choice, cutoutFx = [], hasMaskTitles = false, installed = true, cloud = false }) {
   const out = [], need = mem && mem.needGB, free = mem && mem.freeGB, short = mem && need != null && free != null && free < need;
   const why = short ? `this machine is low on memory (the full cutout needs about ${need} GB free and ${free} GB is free)` : (!installed ? 'the full cutout model is not installed on this machine' : null);
   if (hasMaskTitles && choice === 'front') out.push(`Heads up before this render: ${why || 'you picked no cutout'}, so titles go in front of you instead of behind you.`);
@@ -22,7 +23,8 @@ export function maskNotes({ mem, choice, cutoutFx = [], hasMaskTitles = false, i
   else if (hasMaskTitles && choice === 'anyway') out.push(`Heads up before this render: ${why || 'the full cutout is heavy'}, and it is running the full cutout anyway, so it may stop partway for low memory.`);
   if (cutoutFx.length) {
     const names = cutoutFx.slice(0, 6).join(', ') + (cutoutFx.length > 6 ? ' and more' : '');
-    out.push(`The effects that go behind or around you (${names}) are cut out with Studio's light cutout, so their edges around you will be rough${why ? `: ${why}` : ''}${short || !installed || need === 0 ? '' : `. The full cutout needs about ${need != null ? need : 8.8} GB free`}${installed ? '' : (short ? ', and its model is not installed here' : '')}.`);
+    if (cloud) out.push(`The effects that go behind or around you (${names}) are cut out on the cloud GPU with Studio's best cutout. A frame where it cannot match your picture keeps the light cutout, with rough edges there.`);
+    else out.push(`The effects that go behind or around you (${names}) are cut out with Studio's light cutout, so their edges around you will be rough${why ? `: ${why}` : ''}${short || !installed || need === 0 ? '' : `. The full cutout needs about ${need != null ? need : 8.8} GB free`}${installed ? '' : (short ? ', and its model is not installed here' : '')}.`);
   }
   return out;
 }
