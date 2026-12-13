@@ -28,6 +28,9 @@ ff = ("-c:v", "ffv1", "-pix_fmt", "gray")
 enc(out + "/src.mp4", src, gray=False, extra=("-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"))
 enc(out + "/good.mkv", mat, extra=ff); enc(out + "/late.mkv", [mat[0]] + mat[:-1], extra=ff)
 enc(out + "/tv.mkv", [(16 + m.astype(np.float32) * (219 / 255)).astype(np.uint8) for m in mat], extra=ff); enc(out + "/short.mkv", mat[:-6], extra=ff)
+# a title window in the middle: the matte only there, off before and after (kit/mask.py clears frames outside the windows)
+win = lambda ms: [m if 14 <= i <= 56 else np.zeros_like(m) for i, m in enumerate(ms)]
+enc(out + "/windowed.mkv", win(mat), extra=ff); enc(out + "/windowed-late.mkv", win([mat[0]] + mat[:-1]), extra=ff)
 `);
   execFileSync(PY, [join(work, 'gen.py'), work]);
   const check = m => JSON.parse(execFileSync(PY, [join(ROOT, 'kit', 'matte_check.py'), join(work, `${m}.mkv`), join(work, 'src.mp4')]).toString().trim().split('\n').pop());
@@ -39,6 +42,12 @@ enc(out + "/tv.mkv", [(16 + m.astype(np.float32) * (219 / 255)).astype(np.uint8)
   });
   t('a matte one frame late fails: it moves one frame after the picture', () => {
     const c = check('late'); assert.strictEqual(c.ok, false); assert.strictEqual(c.align.best, -1); assert.match(c.why.join(' '), /moves one frame after the picture/);
+  });
+  // take 2 v8 (12-13): a matte on its own frame but only inside title windows read "one frame after the picture": the frame it
+  // switches off paired with the picture's last change before it. The window edges are no evidence of a lag either way.
+  t('a good matte inside a title window only is on its own frame; a late one there still fails', () => {
+    const c = check('windowed'); assert.deepStrictEqual([c.ok, c.align.best, c.why], [true, 0, []], JSON.stringify(c.align));
+    const l = check('windowed-late'); assert.strictEqual(l.align.best, -1, JSON.stringify(l.align)); assert.match(l.why.join(' '), /moves one frame after the picture/);
   });
   t('a matte short of frames fails: frame n of one is not frame n of the other', () => { const c = check('short'); assert.deepStrictEqual([c.ok, c.frames.matte, c.frames.source], [false, 66, 72]); });
   t('the head box on every frame comes from the matte: the top of the person and its sides', () => {
