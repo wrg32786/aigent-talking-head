@@ -62,6 +62,17 @@ function maskWindows(had, heads) {
   return out.map(([a, b]) => a.toFixed(2) + '-' + b.toFixed(2)).join(',');
 }
 
+// the words of each scene on the wall behind you (kit/exports.cjs wallScene), where the 9:16 layout pass measured them
+// (layout.json), with 40 px round them: the window keeps them in the frame for the scene's span (kit/facewindow.cjs keep)
+function wallKeeps(layout, flips) {
+  const els = (layout && layout.elements) || [], out = [];
+  for (const f of (flips || []).filter(X.wallScene)) {
+    const e = els.find(x => x.mode === 39 && Math.abs(+x.start - +f.start) < 0.05), b = e && e.box;
+    if (b && b.y1 - b.y0 < 1900) out.push({ from: +f.start, to: +f.end, y0: Math.max(0, b.y0 - 40), y1: Math.min(1920, b.y1 + 40) });
+  }
+  return out;
+}
+
 // the face track of a picture made here, as read (never the shifted copy in facezone.json: a second run would shift it again)
 const RAW = 'face.raw.json';
 function make({ jobDir, src, name, reel, out, base = null, masks = null, python = process.env.PYTHON || 'python3', env = {}, log = console.log, keep = false } = {}) {
@@ -108,7 +119,8 @@ function make({ jobDir, src, name, reel, out, base = null, masks = null, python 
       fz = JSON.parse(fs.readFileSync(fzNew, 'utf8'));
     } catch (e) { log(`note: no face track (${String(e.message).split('\n')[0]}); the ${P.w}x${P.h} frame stays in one place`); }
   }
-  const tr = FW.track(fz || { fps: 8, zones: [] }, { h: P.h, len: LEN, cuts: R.timeline(cut).seams, fallback: P.y0 });
+  let walls = []; try { walls = wallKeeps(JSON.parse(fs.readFileSync(path.join(src, 'layout.json'), 'utf8')), R.readCaptions(path.join(src, 'captions.js')).flips); } catch {}
+  const tr = FW.track(fz || { fps: 8, zones: [] }, { h: P.h, len: LEN, cuts: R.timeline(cut).seams, fallback: P.y0, keep: walls });
   cut.frame = { name, w: P.w, h: P.h, y0: fixedY, expr: tr.expr(), safe: { ...P.safe } };
   fs.writeFileSync(path.join(dir, 'cut.json'), JSON.stringify(cut, null, 1));
   const st = tr.stats;
@@ -164,4 +176,4 @@ function make({ jobDir, src, name, reel, out, base = null, masks = null, python 
   return { name, file: out, dir, size: `${P.w}x${P.h}`, label: P.use || P.label, seconds: +END.toFixed(2), window: st, layout, faceHits: FC ? FC.overlapMoments : null, textClashes: TC ? TC.clashFrames : null, masks: !!mk };
 }
 
-module.exports = { make, picKey, lenOf, splitZones, maskWindows };
+module.exports = { make, picKey, lenOf, splitZones, maskWindows, wallKeeps };

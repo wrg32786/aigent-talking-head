@@ -110,6 +110,27 @@ t('the person mask is made again only when the frame puts a title behind the hea
   assert.strictEqual(maskWindows(had, []), null);
   assert.strictEqual(maskWindows([], [[2, 3]]), '1.90-3.10', 'no 9:16 mask windows: only the frame\'s own');
 });
+
+// a scene with words on the wall behind you (take 3A 12-14: WEBSITE over the head in the Feed): the window keeps its words in
+// the frame for the scene's span, the face still inside; shots that do not meet the span are untouched
+t('keep: the window holds a wall scene\'s words in the frame for its span, the face still inside', () => {
+  const fz = mk(8, () => face(800)), h = 1350, cuts = [2, 4, 6], keep = [{ from: 2.5, to: 3.5, y0: 108, y1: 704 }];
+  const a = FW.track(fz, { h, len: 8, cuts }), b = FW.track(fz, { h, len: 8, cuts, keep }), at = s => Math.round(s * 24);
+  assert.ok(a.y(at(3)) > 108, 'without keep the window sits lower: ' + a.y(at(3)));
+  assert.ok(b.y(at(3)) <= 108, 'with keep the window top is at the words: ' + b.y(at(3)));
+  assert.ok(b.y(at(3)) + h >= 800 + 360, 'the face stays inside');
+  for (const s of [1, 5, 7]) assert.strictEqual(b.y(at(s)), a.y(at(s)), 'a shot that does not meet the span is the same at ' + s + ' s');
+});
+
+t('wallScene and wallKeeps: only a full-frame scene with words behind you, at its 9:16 box', () => {
+  const { wallScene } = X, { wallKeeps } = require('../kit/export-frame.cjs');
+  const wall = { start: 3.92, end: 5.02, mode: 39, layer: 'behind', html: '<div class="l2">website</div>', w: 1, h: 1 }, matte = { ...wall, start: 5.04, html: '<div class="gold"></div>' };
+  assert.strictEqual(wallScene(wall), true); assert.strictEqual(wallScene(matte), false, 'no words');
+  assert.strictEqual(wallScene({ ...wall, layer: 'front' }), false, 'in front'); assert.strictEqual(wallScene({ ...wall, w: 0.5 }), false, 'not full-frame');
+  const layout = { elements: [{ mode: 39, start: 3.92, box: { x0: 228, y0: 148, x1: 960, y1: 664 } }, { mode: 39, start: 5.04, box: { x0: 0, y0: 0, x1: 1080, y1: 1920 } }] };
+  assert.deepStrictEqual(wallKeeps(layout, [wall, matte]), [{ from: 3.92, to: 5.02, y0: 108, y1: 704 }]);
+});
+
 t('file names and plain labels', () => {
   assert.strictEqual(path.basename(X.outName('/j/reel-v1.mp4', 'feed45')), 'reel-v1-feed-4x5.mp4');
   assert.strictEqual(path.basename(X.outName('/j/reel-v3.mp4', 'square')), 'reel-v3-square-1x1.mp4');
