@@ -42,7 +42,7 @@ async function main() {
   try {
     const list = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: ROOT }).toString().split('\0').filter(f => f && existsSync(join(ROOT, f)) && !lstatSync(join(ROOT, f)).isSymbolicLink()); // a link points at this machine (effects/.venv)
     writeFileSync(join(job, 'files.txt'), list.join('\n'));
-    execFileSync('tar', ['-czf', join(job, 'repo.tar.gz'), '-C', ROOT, '-T', join(job, 'files.txt')]);
+    execFileSync('tar', ['-czf', 'repo.tar.gz', '-C', ROOT, '-T', 'files.txt'], { cwd: job }); // relative: Git's GNU tar reads C:\ as a remote host
     writeFileSync(join(job, 'job.json'), JSON.stringify({ repo: 'repo.tar.gz', groups }));
     const t0 = Date.now();
     const r = spawnSync(PY, [join(HERE, 'providers.py'), 'shards', job], { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' });

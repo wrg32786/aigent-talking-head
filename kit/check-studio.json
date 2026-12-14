@@ -20,6 +20,7 @@
   "plate-cutaways.test.mjs",
   "reference-layout-brush.test.mjs",
   "storyboard-motion.test.mjs",
+  "tar-relative.test.mjs",
   "fx-name-list.test.mjs",
   "storyboard-prune.test.mjs",
   "transition-brush.test.mjs",
