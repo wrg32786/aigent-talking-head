@@ -40,10 +40,12 @@ export function consultation(dir, plan, references = []) {
   else if (!pages.some(r => r.total)) missing.push('Page through the whole effects library: studio_effect_index with no q from offset 0 until next is null.');
   else {
     // Will wants the whole library looked through every video: every unfiltered page from 0 to total must have been read.
-    const total = Math.max(...pages.map(r => r.total || 0)), read = new Set();
+    // A full pass of the library as it was then still counts after new effects merge: a later look at its first page
+    // must not reopen an approved board (take 3A 12-14: 483 read, then one page at 487, and the render was refused).
+    const totals = pages.map(r => r.total || 0).filter(Boolean), total = Math.max(...totals), read = new Set();
     for (const r of pages) for (let i = r.offset; i < r.offset + (r.seen || 0); i++) read.add(i);
     let next = 0; while (read.has(next)) next++;
-    if (next < total) missing.push('Page through the whole effects library: studio_effect_index with no q and offset '+next+' (you have seen '+read.size+' of '+total+').');
+    if (next < Math.min(...totals)) missing.push('Page through the whole effects library: studio_effect_index with no q and offset '+next+' (you have seen '+read.size+' of '+total+').');
   }
   if (plan?.authored && !plan.skills?.length) missing.push('List the relevant skill ids in studio_plan_video.skills.');
   if (!trail.some(r => r.kind === 'skill')) missing.push('Read a relevant editing skill with studio_read_skill.');

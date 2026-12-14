@@ -428,7 +428,7 @@ function previewsNow(s,b) {
 function sbSummary(s) { const b = boardNow(s); return b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null; }
 function sbGateErr(s) {
   if (!SBR.gateOn() || gated() && (s.clips || !s.job)) return;
-  const sum = s.job && C.draftIsCurrent(s) && sbSummary(s), msg = SBR.gateMessage(sum);
+  const b = s.job && C.draftIsCurrent(s) && boardNow(s), sum = b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null, msg = SBR.gateMessage(sum, b && b.why);
   if (msg) throw Object.assign(new Error(msg), { code: 409, storyboard: sum });
 }
 const piecesJobs = new Map();
