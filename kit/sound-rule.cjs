@@ -4,8 +4,9 @@
 // (the plain one, the effects copy, the sizes, the cloud's sound), asks this module about each cue before it goes in, and what it mixed is kept
 // beside the video. The render check reads that record of the mix: a cue the ask does not allow is flagged before the video is handed over.
 //   rule(cut)       'none', 'cuts' or 'all'; ofAsk(s.sound) the same from Studio's choice
-//   allows(r, cue)  none takes every added sound out (the voice, the music and a clip's own sound stay); cuts takes the clicks, pops and typing on
-//                   phrases out, but the ones they placed
+//   allows(r, cue)  none takes every added sound out but one the person named (a word-edits sound, kit/word-edits.cjs named: take 3A, 12-13: Will's
+//                   click on JOIN went with the rest); the voice, the music and a clip's own sound stay. cuts takes the clicks, pops and typing
+//                   on phrases out, but the ones they placed
 //   fromOf(event)   where a cue came from, in words: cut, look, reference, sound map, effect <name>, placed
 //   record(...)     <video>.sounds.json: the rule, what was mixed, what was left out and why
 //   rows(...)       the judge's "sounds" row
@@ -20,10 +21,11 @@ const SAY = { none: 'no sounds', cuts: 'sounds on cuts only', all: 'sounds on' }
 const stricter = (a, b) => ORDER[Math.max(ORDER.indexOf(a), ORDER.indexOf(b))];
 const rule = cut => (cut && cut.locks && cut.locks.sfx === false ? 'none' : cut && cut.sfxClicks === false ? 'cuts' : 'all');
 const ofAsk = snd => ({ off: 'none', cuts: 'cuts' }[(snd || {}).sfx] || 'all');
-const allows = (r, c) => r === 'all' || (r === 'cuts' && (!!c.mine || !CLICKS.has(c.kind)));
+const named = c => !!(c.named || (c.p && c.p.named));
+const allows = (r, c) => r === 'all' || (r === 'none' ? named(c) : (!!c.mine || !CLICKS.has(c.kind)));
 // a cue event of kit/assemble.cjs: a sound of the locked set on a cut or word (k), or a pack sound (p) with where it came from
 const fromOf = e => (e.k ? 'cut' : e.p.fx ? `effect ${typeof e.p.fx === 'string' ? e.p.fx : ''}`.trim() : e.p.look ? 'look' : e.p.ref ? 'reference' : e.p.auto ? 'sound map' : 'placed');
-const cueOf = (e, why) => ({ t: +(+e.t).toFixed(3), id: e.k || e.p.id, kind: e.kind, from: fromOf(e), ...(e.mine ? { mine: true } : {}), ...(why ? { why } : {}) });
+const cueOf = (e, why) => ({ t: +(+e.t).toFixed(3), id: e.k || e.p.id, kind: e.kind, from: fromOf(e), ...(e.mine ? { mine: true } : {}), ...(named(e) ? { named: true } : {}), ...(why ? { why } : {}) });
 const fileOf = video => String(video).replace(/\.[^./\\]+$/, '') + '.sounds.json';
 // the record of a mix, beside the video it made. left: [[events, why]]
 function record(video, r, mixed, left = []) {

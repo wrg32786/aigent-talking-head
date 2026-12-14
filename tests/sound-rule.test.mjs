@@ -27,7 +27,8 @@ try {
     assert.strictEqual(SR.rule({ locks: { sfx: false }, sfxClicks: false }), 'none', 'the stricter one');
     assert.strictEqual(SR.ofAsk({ sfx: 'off' }), 'none'); assert.strictEqual(SR.ofAsk({ sfx: 'cuts' }), 'cuts'); assert.strictEqual(SR.ofAsk({ sfx: 'on' }), 'all');
     const sparkle = { kind: 'shimmer', from: 'effect moody' }, pop = { kind: 'pop', from: 'sound map' }, mine = { kind: 'pop', from: 'placed', mine: true };
-    assert.ok(!SR.allows('none', sparkle) && !SR.allows('none', mine), 'no sounds is none at all');
+    assert.ok(!SR.allows('none', sparkle) && !SR.allows('none', mine), 'no sounds: none of the added ones');
+    assert.ok(SR.allows('none', { kind: 'click', from: 'placed', mine: true, named: true }), 'but a sound the person named stays (take 3A: the click on JOIN)');
     assert.ok(SR.allows('cuts', sparkle) && !SR.allows('cuts', pop) && SR.allows('cuts', mine), 'on cuts only: the clicks and pops on phrases go, the ones they placed stay');
     assert.ok(SR.allows('all', pop));
   });
@@ -65,6 +66,13 @@ try {
     assert.ok(/sound rule \(no sounds\): 4 sounds left out/.test(none.log), none.log);
     const cuts = mix(cutOf({ sfxClicks: false }), 'cuts.mp4');
     assert.deepStrictEqual(cuts.rec.mixed.map(c => c.from).sort(), ['cut', 'effect moody', 'effect moody'], 'on cuts only: the look\'s pop on a phrase goes');
+  });
+  t('no sounds keeps a sound the person named by its word (take 3A, 12-13: the click on JOIN was left out with the rest)', () => {
+    const named = mix(cutOf({ locks: { sfx: false }, sfxHits: [{ id: '11-pop-sticker', t: 1, look: true }, { id: '33-ui-mouse-click', t: 2.4, named: true, wordEdit: true }] }), 'named.mp4');
+    assert.deepStrictEqual(named.rec.mixed.map(c => [c.id, c.from, !!c.named]), [['33-ui-mouse-click', 'placed', true]], JSON.stringify(named.rec));
+    assert.ok(named.rec.left.every(c => !c.named) && named.rec.left.length === 4, 'the cut whoosh, the look pop and the sparkles still go: ' + JSON.stringify(named.rec.left));
+    assert.ok(named.peak(2.3, 2.7) > 300, `the click is heard: ${named.peak(2.3, 2.7)}`);
+    assert.strictEqual(SR.rows({ video: join(d, 'named.mp4'), cut: cutOf({ locks: { sfx: false } }), ask: { sfx: 'off' } })[0].ok, true, 'and the render check does not flag it');
   });
   t('the render check flags a cue the ask does not allow, from the mix of the video, with its time and source', () => {
     assert.ok(typeof SR.rows === 'function', 'kit/sound-rule.cjs rows');
