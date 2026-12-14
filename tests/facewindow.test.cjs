@@ -101,6 +101,15 @@ t('a Feed or square version runs as long as a reel (180 s) and ends on a word, n
   assert.strictEqual(X.endOf('feed45', 190, [[100, 160], [165, 185]]), 180, 'the last word before it ended long ago: it ends at the limit');
   const a = X.ffmpegArgs('feed45', 'in.mp4', 'out.mp4', 190, { words }); assert.strictEqual(a[a.indexOf('-t') + 1], '179.25');
 });
+// a title the Feed layout puts behind the head where the 9:16 mask has no cut-out (take 3A 12-14: "anytime" from 20.65 s, the
+// 9:16 mask ends at 20.81 s, so it drew in front of him): the mask is made again over both sets of windows, else nothing is redone
+t('the person mask is made again only when the frame puts a title behind the head outside the 9:16 mask windows', () => {
+  const { maskWindows } = require('../kit/export-frame.cjs'), had = [[0.36, 1.87], [3.82, 6.31], [19.19, 20.81]];
+  assert.strictEqual(maskWindows(had, [[20.65, 21.83]]), '0.36-1.87,3.82-6.31,19.19-21.93');
+  assert.strictEqual(maskWindows(had, [[19.4, 20.6], [4, 6]]), null, 'windows the 9:16 mask already covers ask for nothing');
+  assert.strictEqual(maskWindows(had, []), null);
+  assert.strictEqual(maskWindows([], [[2, 3]]), '1.90-3.10', 'no 9:16 mask windows: only the frame\'s own');
+});
 t('file names and plain labels', () => {
   assert.strictEqual(path.basename(X.outName('/j/reel-v1.mp4', 'feed45')), 'reel-v1-feed-4x5.mp4');
   assert.strictEqual(path.basename(X.outName('/j/reel-v3.mp4', 'square')), 'reel-v3-square-1x1.mp4');
