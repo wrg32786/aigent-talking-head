@@ -25,7 +25,9 @@ try {
     { start: 10.2, end: 12, text: '9', sub: 'dollars a month', mode: 13, x: 0.85, y: 0.9 }, 
     // locks set on the 9:16 (take 3A 12-14): above the Feed's safe top, on the chest, and one the Feed framing lands on the cap
     T(12.2, 'UP TOP', { lock: { at: [0.5, 0.13] } }), T(14.2, 'ON THE CHEST', { lock: { at: [0.5, 0.7] }, layer: 'front' }), T(16.2, 'HATS', { lock: { at: [0.5, 0.328], width: 0.35 }, layer: 'front' }),
-    T(18.2, 'Cancel|anytime', { key: 'anytime', build: 'word', phrase: true, hold: true, lock: { at: [0.5, 0.38], width: 0.5 }, layer: 'front' })];
+    T(18.2, 'Cancel|anytime', { key: 'anytime', build: 'word', phrase: true, hold: true, lock: { at: [0.5, 0.38], width: 0.5 }, layer: 'front' }),
+    // a scene with words on the wall behind you: drawn at its 9:16 layout, moving with you (WEBSITE in take 3A's Feed, 12-14)
+    { start: 20.0, end: 20.9, mode: 39, html: '<div class="w">WALL WORD</div>', css: '.w{position:absolute;left:0;top:40vw;width:100%;font:900 16vw sans-serif;color:#fff;text-align:center}', seconds: 1, x: 0, y: 0, w: 1, h: 1, layer: 'behind' }];
   const land = flips.map(f => +(f.start + 0.3).toFixed(2)), rest = flips.map(f => +(f.start + 1.1).toFixed(2)), at = [...new Set([...land, ...rest])]; // as it lands (a slam lands lower, then rises), and once it is in place
   writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
   writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'kinetic', fonts: 'theme', titleLayer: 'front', exportFrame: F, faceTrack: { fps: 8, zones }, faceTop: face[1], faceBottom: face[3], flips }) + ';\n');
@@ -53,6 +55,13 @@ try {
     const f = join(d, 'stills', 't18.70.png'), px = existsSync(f) ? execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-vf', 'alphaextract,format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 23 }) : null;
     let bottom = -1; if (px) for (let y = 1919; y >= 0 && bottom < 0; y--) for (let x = 300; x < 780; x++) if (px[y * 1080 + x] > 40) { bottom = y; break; }
     const e = el('Cancel|anytime'); assert.ok(bottom > face[1] + 4, `"anytime" ink ends at y ${bottom}, the brow line is ${face[1] - 8}; at rest it ends at ${Math.round(e.final.y1)}`);
+  });
+  t('a scene with words on the wall behind you keeps its 9:16 layout in the Feed, moved with you', () => {
+    if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) return console.log('skip: no ffmpeg for the frame read');
+    execFileSync(process.execPath, [join(KIT, 'render.mjs'), '21', '20.5'], { cwd: d, env: { ...process.env, THEME: 'aigent' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const f = join(d, 'stills', 't20.50.png'), px = existsSync(f) ? execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-vf', 'alphaextract,format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 23 }) : null;
+    let top = -1; if (px) for (let y = 0; y < 1920 && top < 0; y++) for (let x = 0; x < 1080; x++) if (px[y * 1080 + x] > 40) { top = y; break; }
+    assert.ok(top >= 0 && Math.abs(top - (0.4 * 1080 - SLIDE)) < 80, `the wall words start at y ${top}; at their 9:16 place moved with you they start near ${0.4 * 1080 - SLIDE}, laid out again in the frame near ${F.y0 + 0.4 * 1080}`);
   });
   console.log(`\n${n} 4:5 re-layout tests passed`);
 } finally { if (!process.env.KEEP) rmSync(d, { recursive: true, force: true }); else console.log('kept', d); }

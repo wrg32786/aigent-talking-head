@@ -34,7 +34,7 @@ function want(z, h) {
 // the range of window tops that keep the face zone itself inside the frame (with a small edge)
 const insideRange = (z, h) => [Math.max(0, z[3] - h * (1 - EDGE)), Math.min(H - h, z[1] - h * EDGE)];
 
-function track(fz, { h, len, cuts = [], fps = FPS, fallback = null } = {}) {
+function track(fz, { h, len, cuts = [], fps = FPS, fallback = null, keep = [] } = {}) {
   if (!(h > 0 && h < H)) throw new Error('facewindow: h must be under 1920');
   const N = Math.max(1, Math.round(len * fps)), zf = (fz && +fz.fps) || 8, zones = (fz && Array.isArray(fz.zones) ? fz.zones : []);
   const fb = clamp(fallback != null ? +fallback : (H - h) / 2, 0, H - h);
@@ -72,6 +72,15 @@ function track(fz, { h, len, cuts = [], fps = FPS, fallback = null } = {}) {
     }
     shots.push(sh);
   }
+  // keep: a box this frame must show for a span (the words of a scene on the wall behind you, kit/export-frame.cjs): every shot
+  // that meets the span has its window top no lower than the box top and its bottom no higher than the box bottom, the face
+  // still inside first
+  for (const kp of keep) for (const s of shots) {
+    if (!(+kp.to * fps > s.n0 && +kp.from * fps < s.n1)) continue;
+    let lo = 0; for (let i = Math.ceil(s.n0 / fps * zf); i <= Math.floor((s.n1 - 1) / fps * zf) && i < zones.length; i++) if (zones[i]) lo = Math.max(lo, insideRange(zones[i], h)[0]);
+    const f = v => clamp(Math.max(lo, +kp.y1 - h, Math.min(v, +kp.y0)), 0, H - h);
+    if (s.keys) s.keys = s.keys.map(([n, v]) => [n, f(v)]); else if (s.hold != null) s.hold = f(s.hold);
+  }
   // a shot with no face keeps the window where the shot before it left it (or where the next one starts)
   const startOf = s => (s.keys ? s.keys[0][1] : s.hold), endOf = s => (s.keys ? s.keys[s.keys.length - 1][1] : s.hold);
   for (let k = 0; k < shots.length; k++) if (shots[k].hold == null && !shots[k].keys) shots[k].hold = k ? endOf(shots[k - 1]) : null;
@@ -98,6 +107,7 @@ function track(fz, { h, len, cuts = [], fps = FPS, fallback = null } = {}) {
     while (m.e > 0) {
       let bad = false;
       for (let n = Math.max(0, m.n - m.e); n < Math.min(N, m.n + m.e) && !bad; n++) { const z = zAt(n); if (!z) continue; const [lo, hi] = insideRange(z, h); if (lo <= hi && (y(n) < lo - 2 || y(n) > hi + 2)) bad = true; }
+      for (const kp of keep) for (let n = Math.max(0, m.n - m.e, Math.ceil(+kp.from * fps)); n < Math.min(N, m.n + m.e, Math.floor(+kp.to * fps)) && !bad; n++) if (y(n) > +kp.y0 + 2 || y(n) + h < +kp.y1 - 2) bad = true; // nor the words of a wall scene still up
       if (!bad) break; m.e = Math.floor(m.e / 2);
     }
   }

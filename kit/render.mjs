@@ -49,12 +49,13 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
   { const assets = {}, VID = /\.(mp4|mov|m4v|webm|mkv)$/i, url = f => pathToFileURL(f).href;
     // scenes (mode 39, kit/scenes.cjs): drawn once to clear PNG frames at their box's size with the Make card renderer
     // (kit/broll-make.mjs), cached by what they draw in build/gfx/scene-<hash>/, then played frame by frame
-    { const SC = createRequire(import.meta.url)('./scenes.cjs'), jobs = [], keys = [];
+    { const SC = createRequire(import.meta.url)('./scenes.cjs'), WALL = createRequire(import.meta.url)('./exports.cjs').wallScene, jobs = [], keys = [];
       for (const [i, f] of (CAP.flips || []).entries()) {
         if (f.mode !== 39 || !f.html) continue;
         // a full-frame scene on a 4:5 or 1:1 version (captions.js exportFrame, reframed) is drawn at that frame's size, so
-        // its HTML lays itself out again instead of being cropped (kit/overlay.html places it on the frame)
-        const XF = CAP.exportFrame && CAP.exportFrame.reframed ? CAP.exportFrame : null, fullScene = (+f.w || 1) >= 0.98 && (+f.h || 1) >= 0.98;
+        // its HTML lays itself out again instead of being cropped (kit/overlay.html places it on the frame); a scene with words on
+        // the wall behind you keeps its 9:16 layout and moves with you (kit/exports.cjs wallScene)
+        const XF = CAP.exportFrame && CAP.exportFrame.reframed ? CAP.exportFrame : null, fullScene = (+f.w || 1) >= 0.98 && (+f.h || 1) >= 0.98 && !WALL(f);
         const page = SC.page(f, f.text, W), w = Math.round((+f.w || 1) * 1080), h = XF && fullScene ? Math.round(+XF.h) : Math.round((+f.h || 1) * 1920), secs = +f.seconds || 2;
         const dir = join(ROOT, 'gfx', 'scene-' + createHash('sha1').update(JSON.stringify([page, w, h, secs])).digest('hex').slice(0, 16));
         const done = existsSync(join(dir, 'done')) && existsSync(join(dir, 'words.json')) ? readdirSync(dir).filter(x => x.endsWith('.png')).sort().map(x => join(dir, x)) : null;
