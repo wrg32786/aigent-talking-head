@@ -107,7 +107,7 @@ function Stock({ beat, V, fill, openKeys }) {
   const [res, setRes] = useState(null), [busy, setBusy] = useState(false), [adding, setAdding] = useState(null);
   useEffect(() => setQ((beat.idea && beat.idea.query) || queryOf(beat.text)), [beat.n]);
   if (!on.length) return <div className="bpanel" id="bp-stock"><p className="fine">Stock search needs your free Pexels key (or Pixabay). It stays on this computer.</p><Button id="stock-keys" size="sm" variant="secondary" label="Add a key" onClick={openKeys} /></div>;
-  const search = async () => { setBusy(true); try { const j = await api(`/api/broll/stock?provider=${prov}&q=${encodeURIComponent(q)}&orientation=${ori}${max ? '&max=' + max : ''}`); setRes(j.results); } catch {} setBusy(false); };
+  const search = async () => { setBusy(true); try { const j = await api(`/api/broll/stock?provider=${prov}&q=${encodeURIComponent(q)}&orientation=${ori}${max ? '&max=' + max : ''}`, undefined, undefined, false, { 'x-studio-page': '1' }); setRes(j.results); } catch {} setBusy(false); };
   const add = async it => { setAdding(it.id); try { const j = await api('/api/broll/stock/add', { provider: prov, item: it, beat: beat.n }); fill(null, j); } catch {} setAdding(null); };
   return <div className="bpanel" id="bp-stock">
     <form className="row" onSubmit={e => { e.preventDefault(); search(); }}>

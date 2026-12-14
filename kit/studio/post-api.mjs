@@ -11,6 +11,7 @@ import * as POST from './post.mjs';
 import * as S from './settings.mjs';
 import * as SZ from './sizes.mjs';
 import { resolve } from 'path';
+import { ownCall, NOT_OWN } from './own-call.mjs';
 
 export function mount({ ROOT, C, json, readBody }) {
   let cache = null; const sends = new Map(); let seq = 0;
@@ -19,7 +20,7 @@ export function mount({ ROOT, C, json, readBody }) {
   async function handle(p, M, u, req, res) {
     try {
       if (p === '/api/post' && M === 'GET') return json(res, 200, POST.status({ job: C.load().job }));
-      if (p === '/api/post/channels' && M === 'GET') return json(res, 200, await channels(u.searchParams.has('fresh')));
+      if (p === '/api/post/channels' && M === 'GET') return !ownCall(req) ? json(res, 403, { error: NOT_OWN }) : json(res, 200, await channels(u.searchParams.has('fresh'))); // it spends a Buffer call (kit/studio/own-call.mjs)
       if (p === '/api/post/check' && M === 'POST') {
         const b = await readBody(req), s = C.load(), rel = b.reel || POST.reelsOf(s.job)[0];
         const info = rel ? POST.probe(resolve(ROOT, rel)) : null, all = (await channels()).channels, ids = [].concat(b.channels || []);

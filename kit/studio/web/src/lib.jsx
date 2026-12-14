@@ -33,8 +33,8 @@ const SHOW = { oneword: 'One word, serif', 'one-word': 'One word, big', hormozi:
 export const showName = id => SHOW[id] || String(id || '').replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase());
 export { STEPS, STEP_LABEL, STEP_ALIAS, stepOf, stepName, stepShort, viewOf, STEP_LAYERS, LAYER_STEP, LAYER_LABEL, layerOf, menuStep, nextStep, matchChips } from './steps.js';
 // a request that may not exist on an older server (the saved looks): null instead of a toast when it fails
-export async function quiet(path, body) {
-  try { const r = await fetch(path, { method: body === undefined ? 'GET' : 'POST', headers: body !== undefined ? { 'content-type': 'application/json' } : {}, body: body !== undefined ? JSON.stringify(body) : undefined }); if (!r.ok) return null; return await r.json(); } catch { return null; }
+export async function quiet(path, body, headers = {}) {
+  try { const r = await fetch(path, { method: body === undefined ? 'GET' : 'POST', headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers }, body: body !== undefined ? JSON.stringify(body) : undefined }); if (!r.ok) return null; return await r.json(); } catch { return null; }
 }
 export const SITE = { youtube: 'YouTube', 'youtube-shorts': 'Shorts', tiktok: 'TikTok', x: 'X', vimeo: 'Vimeo', instagram: 'Instagram', file: 'File', other: 'Link' };
 export const STATUS = { queued: 'Waiting', downloading: 'Downloading', tearing: 'Breaking down', ready: 'Ready', failed: 'Failed', cancelled: 'Cancelled' };

@@ -92,7 +92,7 @@ function Compose({ hidden, part, setPart, st, s, reload, V }) {
   const [mode, setMode] = useState('draft'), [due, setDue] = useState(''), [confirm, setConfirm] = useState(false), [url, setUrl] = useState('');
   const [job, setJob] = useState(null), [result, setResult] = useState(null);
   const loaded = useRef(false);
-  const loadChs = fresh => api('/api/post/channels' + (fresh ? '?fresh=1' : '')).then(j => { setChs(j.channels); setErr(''); }).catch(e => setErr(String(e.message || e)));
+  const loadChs = fresh => api('/api/post/channels' + (fresh ? '?fresh=1' : ''), undefined, undefined, false, { 'x-studio-page': '1' }).then(j => { setChs(j.channels); setErr(''); }).catch(e => setErr(String(e.message || e)));
   useEffect(() => { if (!hidden && !loaded.current) { loaded.current = true; loadChs(); } }, [hidden]);
   useEffect(() => { if (!st.reels.includes(reel)) setReel(st.reels[0]); }, [st.reels.join()]);
   // per-channel warnings: length, shape, caption limits (the server measures the reel)

@@ -16,6 +16,7 @@ import * as LIVE from './preview.mjs';
 import * as MEDIA from './media.mjs';
 import * as OF from '../overlay-files.mjs';
 import { copiesStyle } from './reference.mjs';
+import { ownCall, NOT_OWN } from './own-call.mjs'; // a sample starts a render: the page's or the agent's ask only
 
 const require = createRequire(import.meta.url);
 const R = require('../rules.cjs');
@@ -215,7 +216,7 @@ function overlayFile({ ROOT, C }, s, name) {
 export async function route(ctx, p, M, u, req, res) {
   if (M !== 'GET' || !p.startsWith('/api/sample')) return false;
   const { C, json, serveFile } = ctx;
-  if (p === '/api/sample') { const at = u.searchParams.get('at'); json(res, 200, sampleOf(ctx, C.load(), String(u.searchParams.get('step') || 'start'), at != null && at !== '' && isFinite(+at) ? +at : null)); return true; }
+  if (p === '/api/sample') { if (!ownCall(req)) { json(res, 403, { error: NOT_OWN }); return true; } const at = u.searchParams.get('at'); json(res, 200, sampleOf(ctx, C.load(), String(u.searchParams.get('step') || 'start'), at != null && at !== '' && isFinite(+at) ? +at : null)); return true; }
   let m = p.match(/^\/api\/sample\/file\/([0-9a-f]{20})\.mp4$/);
   if (m) { const f = files.get(m[1]); if (f && existsSync(f)) serveFile(req, res, f); else json(res, 404, { error: 'not found' }); return true; }
   m = p.match(/^\/api\/sample\/overlay\/([a-z]+\.(?:html|js|css))$/);

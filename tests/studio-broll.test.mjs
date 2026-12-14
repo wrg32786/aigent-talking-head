@@ -152,8 +152,8 @@ try {
     assert.ok(BR.search('laptop').some(x => x.id === c.id)); assert.ok(BR.search('pexels').length >= 1);
   });
   await t('stock over the server: needs a job-free search, add puts the clip on a beat', async () => {
-    const st = await req('/api/broll/stock?provider=pexels&q=laptop&orientation=landscape'); assert.strictEqual(st.status, 200); assert.deepStrictEqual(st.j.results.map(x => x.id), ['102']);
-    const nok = await req('/api/broll/stock?provider=pexels&q='); assert.strictEqual(nok.status, 400);
+    const st = await req('/api/broll/stock?provider=pexels&q=laptop&orientation=landscape', undefined, { 'x-studio-page': '1' }); assert.strictEqual(st.status, 200); assert.deepStrictEqual(st.j.results.map(x => x.id), ['102']);
+    const nok = await req('/api/broll/stock?provider=pexels&q=', undefined, { 'x-studio-page': '1' }); assert.strictEqual(nok.status, 400);
   });
   await t('lane: beats come from the draft segments and caption words; timing, placements and inserts', async () => {
     const cut = JSON.parse(readFileSync(join(jobDir, 'build', 'cut.json'), 'utf8')), g = {}; new Function('window', readFileSync(join(jobDir, 'build', 'captions.js'), 'utf8'))(g);
