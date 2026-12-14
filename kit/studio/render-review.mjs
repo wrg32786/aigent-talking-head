@@ -5,6 +5,7 @@
 // Before a render there is the look at a draft (reviewDraft): the storyboard previews next to each reference's frames, and what is
 // wrong on them, so the agent fixes it before the person sees the storyboard. Saved in jobs/<job>/review/draft.json.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
+import { netWhy } from './keys.mjs';
 import { execFile, execFileSync } from 'child_process';
 import { promisify } from 'util';
 import { basename, dirname, join } from 'path';
@@ -164,7 +165,7 @@ export async function review(s, { measured, scoreCard, historyDir, automatic = f
   let assessment;
   if (prediction && !measured) {
     try { measured = JUDGE.labelOf(s, reel) ? JUDGE.saved(s, name) : await JUDGE.judge(s, { on: 'render' }); }
-    catch (e) { assessment = { scorecard: null, calibration: { recorded: false, required: true, reason: e.message } }; }
+    catch (e) { assessment = { scorecard: null, calibration: { recorded: false, required: true, reason: e.ours ? e.message : `the judge stopped (${netWhy(e)})` } }; } // only the judge's own words reach the record
   }
   assessment ??= assessRender({ job: s.job, file, prediction, frames, sheets: S.map(x => x.file).filter(Boolean),
     judge: measured, inserts: cut.inserts || [], revision: [source.size, source.mtimeMs].join('/'), historyDir, scoreCard });

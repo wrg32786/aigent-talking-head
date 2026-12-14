@@ -100,7 +100,7 @@ function own(id, u, fallback = null) {
 const hfBody = q => ({ prompt: q.prompt, ...(q.kind === 'video' ? { duration: q.seconds >= 10 ? 10 : 5, aspect_ratio: q.aspect } : { aspect_ratio: q.aspect, resolution: '1080p' }) });
 async function jfetch(url, o, key, fetchImpl) {
   const r = await fetchImpl(url, o); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
-  if (!r.ok) throw bad(r.status === 401 || r.status === 403 ? 'The provider did not accept the key. Check it in Settings.' : r.status === 402 ? 'The provider says the account is out of credits (402).' : r.status === 429 ? 'The provider says too many requests (429).' : `The provider answered ${r.status}: ${KEYS.scrub((j && (j.detail || j.error && (j.error.message || j.error))) || t, key)}`, 502);
+  if (!r.ok) throw bad(r.status === 401 || r.status === 403 ? 'The provider did not accept the key. Check it in Settings.' : r.status === 402 ? 'The provider says the account is out of credits (402).' : r.status === 429 ? 'The provider says too many requests (429).' : `The provider answered ${r.status}.`, 502);
   return j || {};
 }
 // what it would cost, from the provider when it says (Higgsfield), else a stated rule or "unknown"

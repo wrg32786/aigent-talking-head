@@ -7,6 +7,7 @@
 // (measuring a video against its original frame by frame is an idea from HyperFrames, looking at every cut of a render
 //  before anyone sees it one from browser-use/video-use; the code is ours)
 import { execFile } from 'child_process';
+import { netWhy } from './keys.mjs'; // a failure the judge did not word itself is shown as the local network's code, never its text
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
 import { basename, dirname, join, resolve } from 'path';
 import { promisify } from 'util';
@@ -27,7 +28,7 @@ const require = createRequire(import.meta.url), R = require('../rules.cjs'), SP 
 const BookJudge = require('../book-gates/judge-policy.cjs'), Holds = require('../book-gates/broll-hold.cjs');
 const GP = require('../grade-pick.cjs'); // the grade they picked, measured on the video's own frames (lap5e)
 const SR = require('../sound-rule.cjs'); // the sound ask, on the record of the video's own mix (lap5f)
-const bad = (m, code = 400) => Object.assign(new Error(m), { code }), read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
+const bad = (m, code = 400) => Object.assign(new Error(m), { code, ours: true }), read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 const r2 = x => +(+x).toFixed(2), clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`, mean = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0), mid = l => { const s = [...l].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
 // late, early: seconds between a word said and the word on screen. cta: seconds the word of the ask stands there. key: the same
 // for any other big word. cut: how far a cut may sit from where the reference has it. The pairs are ours as a share of theirs
@@ -257,5 +258,5 @@ if (process.argv[1] && resolve(process.argv[1]) === ME) {
       const reviewed = await review(s, { measured: j, automatic: true });
       console.log(reviewed.calibration.report || reviewed.calibration.reason);
     }
-    console.log(`judge: ${j.video} ${j.open ? `has ${j.open} open flags` : 'passes every check'}`); } catch (e) { console.log('judge: not checked (' + e.message + ')'); } // a render never fails because it could not be judged
+    console.log(`judge: ${j.video} ${j.open ? `has ${j.open} open flags` : 'passes every check'}`); } catch (e) { console.log('judge: not checked (' + (e.ours ? e.message : netWhy(e)) + ')'); } // a render never fails because it could not be judged
 }

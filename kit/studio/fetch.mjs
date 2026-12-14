@@ -30,6 +30,10 @@ export const INSTALL = {
 };
 const FIX_OF = { ytdlp: 'ytdlp', instaloader: 'instaloader', ffmpeg: 'ffmpeg' };
 // the fix id behind one of the messages above (an error line may carry a prefix such as "download failed: ")
+// what a downloader printed, said in our own words: the site's text never reaches the page, a log or the disk (as PR 189 does for
+// providers). The words the fallbacks key on stay in them: ffmpeg, a status number
+const SAID = [[/sign in to confirm|not a bot|confirm your age|age.?restrict/i, () => 'the site wants a signed-in viewer for this video, so it refused'], [/private/i, () => 'that video is private'], [/HTTP Error (\d{3})/i, m => `the site answered ${m[1]}`], [/forbidden/i, () => 'the site answered 403 (forbidden)'], [/unavailable|removed|not available|does not exist|no video/i, () => 'that video is not available'], [/rate.?limit|too many requests|login required|please wait/i, () => 'the site is limiting downloads right now; try again later'], [/unsupported url/i, () => 'that link is not one the downloader knows'], [/ffmpeg/i, () => 'the partial download needs ffmpeg'], [/timed? ?out|connection|network|resolve/i, () => 'the site did not answer']];
+export const plainSaid = (text, who) => { const t = String(text || ''); for (const [re, say] of SAID) { const m = re.exec(t); if (m) return say(m); } return `${who} could not download it`; };
 export const fixOf = msg => { const k = Object.keys(INSTALL).find(k => String(msg || '').includes(INSTALL[k])); return k ? FIX_OF[k] : null; };
 
 // what a link is, before anything is downloaded
@@ -90,9 +94,9 @@ function trim(file, max) {
 
 async function direct(url, out, say) {
   const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(10 * 60e3) });
-  if (!r.ok) throw new Error(`the server said ${r.status} ${r.statusText}`);
+  if (!r.ok) throw new Error(`the server said ${r.status}`); // its status number only: the reason text is the far side's
   const type = r.headers.get('content-type') || '', len = +(r.headers.get('content-length') || 0);
-  if (type && !/^(video\/|application\/octet-stream|binary\/)/.test(type)) throw new Error(`that link is a ${type.split(';')[0]} page, not a video file`);
+  if (type && !/^(video\/|application\/octet-stream|binary\/)/.test(type)) throw new Error('that link is a web page or another kind of file, not a video file');
   if (len > MAX_BYTES) throw new Error('that file is over 1 GB');
   const w = createWriteStream(out); let got = 0, last = -1;
   for await (const chunk of r.body) {
@@ -128,7 +132,7 @@ function ytdlp(url, out, max, say, sections = true, anon = false) {
     p.on('error', e => bad(e));
     p.on('close', code => {
       if (buf) line(buf);
-      if (code !== 0) { const m = (err.split('\n').filter(x => /ERROR/.test(x)).pop() || err.trim().split('\n').pop() || `yt-dlp exited ${code}`).replace(/^ERROR:\s*/, ''); return bad(new Error(m)); }
+      if (code !== 0) { const m = (err.split('\n').filter(x => /ERROR/.test(x)).pop() || err.trim().split('\n').pop() || `yt-dlp exited ${code}`).replace(/^ERROR:\s*/, ''); return bad(new Error(plainSaid(m, 'yt-dlp'))); }
       if (!file || !existsSync(file)) { const f = readdirSync(dirname(out)).find(x => x.startsWith(basename(base) + '.') && !x.endsWith('.part')); file = f ? join(dirname(out), f) : null; }
       if (!file) return bad(new Error('yt-dlp finished but saved no video'));
       if (resolve(file) !== resolve(out)) renameSync(file, out);
@@ -141,7 +145,7 @@ function instagram(c, out, say) {
   say(`fetching Instagram post ${c.id} anonymously (instaloader, no login)`);
   const r = spawnSync(PY, [join(KIT, 'ig_fetch.py'), c.id, dir], { encoding: 'utf8' });
   const f = (r.stdout || '').trim().split(/\r?\n/).pop();
-  if (r.status !== 0 || !f || !existsSync(f)) { rmSync(dir, { recursive: true, force: true }); throw new Error(((r.stderr || '').trim().split('\n').pop() || 'Instagram download failed') + ' Nothing was logged in to.'); }
+  if (r.status !== 0 || !f || !existsSync(f)) { rmSync(dir, { recursive: true, force: true }); throw new Error(plainSaid((r.stderr || '').trim().split('\n').pop(), 'instaloader') + '. Nothing was logged in to.'); }
   renameSync(f, out); rmSync(dir, { recursive: true, force: true });
   return { title: `Instagram ${c.id}` };
 }
