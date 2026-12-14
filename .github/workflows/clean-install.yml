@@ -4,7 +4,8 @@ name: clean install
 # (install/install.ps1, install/install.sh, saying yes to the missing tools; the installer ends with install/health.mjs and
 # stops if it fails), then install/verify-install.mjs renders a spoken
 # take with npm run reel, reads the reel's tags, size, sound and length, and starts Studio from the launcher.
-# The repo is public, so these minutes are free. A real Mac's double-click pass stays a person's.
+# The repo is public, so these minutes are free. On macOS the desktop launcher is then opened as Finder opens a double-click
+# (open, through LaunchServices), so nobody needs a Mac for that pass; what only a person sees (a window, a prompt) stays theirs.
 on:
   pull_request:
     paths:
@@ -59,6 +60,22 @@ jobs:
       - name: Render a spoken take and start Studio
         shell: bash
         run: node install/verify-install.mjs "$HOME/aigent-talking-head"
+      - name: Double-click the desktop launcher (macOS, as Finder opens it)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          L="$HOME/Desktop/Talking Head Studio.command"
+          test -x "$L" || { echo "no launcher on the desktop"; exit 1; }
+          if curl -sf http://127.0.0.1:4757/api/state >/dev/null; then echo "something already answers on 4757, so this step proves nothing"; exit 1; fi
+          if xattr -p com.apple.quarantine "$L" >/dev/null 2>&1; then echo "the launcher is quarantined, so macOS would ask before it runs"; exit 1; fi
+          open "$L"
+          for i in $(seq 1 120); do
+            if curl -sf http://127.0.0.1:4757/api/state >/dev/null; then echo "DOUBLE-CLICK PASS: Studio answered on 4757 ${i} s after open"; break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:4757/api/state >/dev/null || { echo "Studio did not answer within 120 s of the double-click"; exit 1; }
+          pgrep -fl "Google Chrome|Safari|Chromium" | head -3 || echo "no browser process seen"
+          pkill -f "kit/studio/server.mjs" || true
       - name: ffmpeg Studio uses
         if: always()
         shell: bash
