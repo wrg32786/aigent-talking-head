@@ -68,6 +68,7 @@ function fxFileOf(job) {
 
 // a full-frame scene with words that sits behind you (a wall projection): part of the picture, so a 4:5 or 1:1 version draws it
 // at its 9:16 layout moving with you, and keeps its words in the frame (kit/export-frame.cjs, kit/render.mjs, kit/overlay.html WALL)
-const wallScene = f => !!f && f.mode === 39 && f.layer === 'behind' && (+f.w || 1) >= 0.98 && (+f.h || 1) >= 0.98 && /[\p{L}\p{N}]/u.test(String(f.html || '').replace(/<(style|script)[\s\S]*?<\/\1>|<[^>]*>/gi, ' ') + String(f.text || ''));
+const gd = (v, d) => (v != null && v !== '' && !isNaN(+v) ? +v : d); // read as kit/overlay.html gd reads it (mode 39 has no graphics.json defaults)
+const wallScene = f => !!f && f.mode === 39 && f.layer === 'behind' && gd(f.w, 1) >= 0.98 && gd(f.h, 1) >= 0.98 && /[\p{L}\p{N}]/u.test(String(f.html || '').replace(/<(style|script)[\s\S]*?<\/\1>|<[^>]*>/gi, ' ') + String(f.text || ''));
 
 module.exports = { EX, NAMES, REFRAMED, FILE_RE, get, isReframed, fixedY, frameOf, safeRect, ffmpegArgs, endOf, wordsOf, suffixOf, outName, parseList, fileInfo, fxFileOf, wallScene };

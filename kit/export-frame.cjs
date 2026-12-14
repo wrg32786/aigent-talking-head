@@ -150,15 +150,19 @@ function make({ jobDir, src, name, reel, out, base = null, masks = null, python 
     // a title this frame puts behind your head where the 9:16 mask has no cut-out would draw in front of you: the mask is made
     // again here over both sets of windows, the 9:16's cached mattes reused (kit/mask.py), and the frame uses it
     if (mk) {
-      let heads = [], had = [], mj = {}; try { heads = require('./head-front.cjs').windows(JSON.parse(fs.readFileSync(path.join(dir, 'layout.json'), 'utf8')), LEN); } catch {}
+      let heads = [], had = null, mj = {}; try { heads = require('./head-front.cjs').windows(JSON.parse(fs.readFileSync(path.join(dir, 'layout.json'), 'utf8')), LEN); } catch {}
       try { mj = JSON.parse(fs.readFileSync(path.join(mdir, path.basename(spec.file || 'mask.mkv').replace(/\.mkv$/, '.json')), 'utf8')); had = (mj.windows || []).map(w => w.window); } catch {}
-      const win = maskWindows(had, heads), fxPy = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+      // without the 9:16 mask's own windows (no mask.json) a new mask would cover the frame's windows only and lose the 9:16's
+      if (heads.length && !had) log('note: a title here may go behind your head where the 9:16 person mask has no cut-out; that mask says nothing of its windows (no mask.json), so it is used as it is');
+      const win = had ? maskWindows(had, heads) : null, fxPy = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
       if (win && !fs.existsSync(fxPy)) log('note: a title here goes behind your head where the 9:16 person mask has no cut-out, and the mask is not set up (npm run effects:setup), so it shows in front');
       else if (win) {
         const model = spec.model || mj.model, args = [path.join(KIT, 'mask.py'), BASE, 'mask.mkv', '--windows', win, '--cache', path.join(mdir, 'maskcache'), ...(fs.existsSync(path.join(dir, 'frame-ids.json')) ? ['--ids', 'frame-ids.json'] : []), ...(model ? ['--model', model] : []), ...(pr ? ['--person', 'person.mkv'] : [])];
         log(`${name}: the person mask is made again over ${win} (a title goes behind your head where the 9:16 mask has none)`);
-        execFileSync(fxPy, args, { cwd: dir, stdio: 'inherit', env: { ...process.env, ...env, PYTHONUTF8: '1' } });
-        cut.mask = 'mask.mkv'; if (pr) cut.person = 'person.mkv'; fs.writeFileSync(path.join(dir, 'cut.json'), JSON.stringify(cut, null, 1));
+        try {
+          execFileSync(fxPy, args, { cwd: dir, stdio: 'inherit', env: { ...process.env, ...env, PYTHONUTF8: '1' } });
+          cut.mask = 'mask.mkv'; if (pr) cut.person = 'person.mkv'; fs.writeFileSync(path.join(dir, 'cut.json'), JSON.stringify(cut, null, 1));
+        } catch (e) { log(`note: the person mask could not be made again (${String(e.message).split('\n')[0]}); the 9:16 mask is used, so a title here may show in front of you`); }
       }
     }
   }
