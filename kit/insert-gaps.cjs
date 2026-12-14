@@ -51,6 +51,7 @@ function snapInserts(inserts, o = {}) {
     const both = isFull(A) && isFull(B);
     if (hole < 0 || hole > maxGap || (hole === 0 && !both)) continue;
     const startA = frameOf(+A.at, fps);
+    if (A.playTo == null) A.playTo = +(+(A.in || 0) + +A.dur).toFixed(6); // the source ends where planned; kit/assemble.cjs holds its last frame over the hole (a clip's baked outro showed, take 3A 12-14)
     A.dur = timeOf(startB - startA + (both ? 1 : 0), fps);
   }
   return list;

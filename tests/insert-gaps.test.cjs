@@ -144,4 +144,30 @@ test('two adjacent full-screen clips assemble with no talking-head gap frames', 
   }
 });
 
+test('a closed hole holds the earlier clip\'s last planned frame, never plays on into its source (take 3A frame 361: a baked slide-out showed)', () => {
+  const out = IG.snapInserts([{ file: 'a.mp4', at: 0.5, dur: 0.8, in: 0.25, place: 'top' }, { file: 'b.mp4', at: 1.5, dur: 0.6, place: 'top' }]);
+  assert.equal(IG.frameOf(+out[0].at + +out[0].dur), IG.frameOf(1.5), 'the hole is closed');
+  assert.equal(IG.frameOf(+out[0].playTo), IG.frameOf(0.25 + 0.8), 'the source still ends where it was planned');
+  if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) { console.log('skip the held-frame render (no ffmpeg)'); return; }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'th-hold-'));
+  const ff = (args) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args], { encoding: 'utf8' }); if (r.status !== 0) throw new Error((r.stderr || r.stdout || ('ffmpeg exit ' + r.status)).trim()); };
+  try {
+    ff(['-f', 'lavfi', '-i', 'color=c=0x2a2a2a:s=1080x1920:r=24:d=3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(dir, 'head.mp4')]);
+    // white for its planned 0.8 s, then black: what plays past the planned end shows as a dark frame
+    ff(['-f', 'lavfi', '-i', 'color=c=white:s=1080x1920:r=30:d=3', '-vf', "drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill:enable='gte(t,0.8)'", '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(dir, 'outro.mp4')]);
+    ff(['-f', 'lavfi', '-i', 'color=c=white:s=1080x1920:r=24:d=3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(dir, 'card.mp4')]);
+    fs.writeFileSync(path.join(dir, 'cut.json'), JSON.stringify({
+      segs: [{ file: 'head.mp4', in: 0, out: 3, fadeIn: 0, zoom: 1, punchX: 0.5, punchY: 0.5 }], tail: 0, punch: false, beatSync: false, vignette: false,
+      inserts: [{ file: 'outro.mp4', at: 0.5, dur: 0.8, in: 0, place: 'full' }, { file: 'card.mp4', at: 1.5, dur: 0.6, in: 0, place: 'full' }]
+    }));
+    execFileSync(process.execPath, [path.join(__dirname, '..', 'kit', 'assemble.cjs'), 'out.mp4'], { cwd: dir, env: { ...process.env, NOSFX: '1', NOBED: '1', STUDIO_CLOUD: 'off' }, stdio: 'pipe' });
+    const mid = FC.measure(path.join(dir, 'out.mp4')).filter(f => f.t >= 0.5 - 1e-6 && f.t <= 2.08 + 1e-6);
+    assert.ok(mid.length >= 36, 'expected frames across both clips, got ' + mid.length);
+    const dark = mid.filter(f => f.y < 140);
+    assert.equal(dark.length, 0, 'the source played past its planned end at ' + dark.map(f => f.t.toFixed(3) + 's Y=' + f.y.toFixed(1)).join(', '));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 if (passed && !process.exitCode) console.log(passed + ' ok');
