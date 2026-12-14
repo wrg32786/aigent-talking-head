@@ -116,6 +116,20 @@ def align_plate(user,ref,hole):
     sh=q.mean(0)-np.float32([W/2,H/2]); sc=float(np.sqrt(area/(W*H)))
     return res,{'inliers':int(inl.sum()),'matches':len(good),'shift':[round(float(sh[0])),round(float(sh[1]))],'scale':round(sc,3),'covered':round(float(cov.mean()),3),'diffBefore':round(err0,1),'diffAfter':round(err1,1)}
 
+def room_frames(S,K):
+    """the sampled frames whose room (the pixels most samples show empty) is the take's room. A frame of another picture (a full B-roll
+    cutaway, the end card) has no person in it, so all of it would count as room: take 1 (12-11) showed its end card inside his silhouette
+    on the gone frames (258d297c). Compared on 1/8-size copies; a frame whose room differs by more than max(18, 3x the median) is left out"""
+    if len(S)<4: return S,K
+    sm=np.stack([cv2.resize(f,(W//8,H//8),interpolation=cv2.INTER_AREA) for f in S]).astype(np.int16)
+    km=np.stack([cv2.resize(k.astype(np.uint8),(W//8,H//8),interpolation=cv2.INTER_NEAREST) for k in K]).astype(bool)
+    room=km.mean(0)>0.8
+    if room.sum()<50: return S,K
+    d=np.abs(sm[:,room]-np.median(sm[:,room],axis=0)).mean(axis=(1,2)); keep=d<=max(18.0,3*float(np.median(d)))
+    if keep.sum()<4: return S,K
+    if (~keep).any(): print(f'plate: {int((~keep).sum())} of {len(S)} sampled frames show another picture (a cutaway or a card), left out',flush=True)
+    return S[keep],K[keep]
+
 def temporal(src,masks,every=0.36):
     # per-pixel median of the sampled frames where the person is clearly not on that pixel; hole = never seen empty
     cap=cv2.VideoCapture(src); fps=cap.get(cv2.CAP_PROP_FPS) or 25; step=max(1,int(round(fps*every))); S=[]; K=[]
@@ -127,7 +141,7 @@ def temporal(src,masks,every=0.36):
         if bgr.shape[:2]!=(H,W): bgr=cv2.resize(bgr,(W,H))
         m=cv2.dilate(np.asarray(masks[i]),np.ones((9,9),np.uint8))     # keep the soft edge of the person out of the plate
         S.append(bgr); K.append(cv2.resize(m,(W,H))<20)
-    S=np.stack(S); K=np.stack(K); need=min(3,len(S))                   # one stray "empty" sample is a mask dropout, not the room
+    S,K=room_frames(np.stack(S),np.stack(K)); need=min(3,len(S))                   # one stray "empty" sample is a mask dropout, not the room
     plate=np.zeros((H,W,3),np.uint8); hole=np.zeros((H,W),np.uint8)
     for y0 in range(0,H,120):
         s=S[:,y0:y0+120].astype(np.float32); k=K[:,y0:y0+120]; h=k.sum(0)<need
