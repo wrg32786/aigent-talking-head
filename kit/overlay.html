@@ -1595,7 +1595,7 @@ function sceneWords(c,t,i){const W=gxa(c).words;if(!W)return;ctx.save();ctx.glob
 function sceneG(c,t){if(NOROOM(c))return;const o=c[4];if(DRAWS[o.draw])return DRAWS[o.draw](c,t);const a=gxa(c),fr=a.frames||[];if(!fr.length)return;const dt=t-c[0];let i=Math.floor(o.soft?dt/Math.max(.1,gdur(c))*fr.length:dt*(a.fps||24)+1e-6);i=o.loop&&!o.soft?((i%fr.length)+fr.length)%fr.length:Math.min(fr.length-1,Math.max(0,i));
  if(window.__rec)return sceneWords(c,t,i);const im=gimg(fr[i]);if(!im||!im.naturalWidth)return;ctx.save();ctx.globalAlpha*=o.hold?1:1-gOut(c,t,.2);if(o.soft){ctx.globalAlpha*=.4*cl(dt/.6);ctx.filter='blur(34px)'}if(XFULL(c))ctx.drawImage(im,0,+EXPF.y0||0,1080,+EXPF.h);else ctx.drawImage(im,gd(c,'x',0)*1080,gd(c,'y',0)*1920,gd(c,'w',1)*1080,gd(c,'h',1)*1920);ctx.restore()}
 // a full-frame scene on a 4:5 or 1:1 version of the reel (exportFrame.reframed): render.mjs drew it at that frame's size
-const XFULL=c=>!!(EXPF&&EXPF.reframed&&gd(c,'w',1)>=.98&&gd(c,'h',1)>=.98);
+const XFULL=c=>!!(XREF&&gd(c,'w',1)>=.98&&gd(c,'h',1)>=.98);
 const GDRAW={11:screenCard,12:lowerThird,13:statCallout,14:checklist,15:quoteCard,16:highlight,17:stepCounter,18:versus,19:iconBadge,20:stickerPop,21:priceTag,22:ctaCard,23:codeCard,
  24:dataChart,25:chapterCard,26:logoBug,27:channelBug,28:terminalSession,29:newsStrap,30:ticker,31:splitFlap,32:featureCards,33:releasePill,34:ctaButton,35:hudCallout,36:flashCard,37:keywordCaption,38:numberPop};
 // fast moves (the first 0.42 s and the exit) are drawn with motion blur
@@ -1630,7 +1630,7 @@ const LAYOUT=new Map();let RAW=false;
 const BXP=32,MSC=document.createElement('canvas');MSC.width=270+2*BXP;MSC.height=480+2*BXP;const MSX=MSC.getContext('2d',{willReadFrequently:true});let MSO=0;
 // the app the reel is posted on is the frame (the look's safeFrame, kit/safe-areas through reel.cjs), and a 9:16 export leaves no less room
 // than it (kit/safe-fit.cjs), so the same pass keeps every element clear of that app's bars and buttons
-const EXPF=SafeFit.frame(CAP.exportFrame,LOOK.safeFrame),COLB=SafeFit.column(EXPF); // COLB: the app's buttons, which words that find their own spots keep clear of
+const EXPF=SafeFit.frame(CAP.exportFrame,LOOK.safeFrame),COLB=SafeFit.column(EXPF),XREF=!!(EXPF&&EXPF.reframed); // COLB: the app's buttons, which words that find their own spots keep clear of. XREF: a 4:5 or 1:1 version with its own framing, where a lock moves with the picture and a title the framing lands on the head goes behind it (take 3A 12-14)
 // the face zone a moved caption or title never moves further into: from the hairline to below the chin on a typical
 // 9:16 talking head (reel.cjs measures yours into faceTop and faceBottom when the person mask is set up)
 const FACEZ={x0:200,x1:880,y0:CAP.faceTop||400,y1:CAP.faceBottom||1180};
@@ -1706,8 +1706,8 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  const live=(a,b)=>a.s<b.e-.04&&b.s<a.e-.04;
  // HEAD IN FRONT is for what stands on the picture: not a ring, and nothing that stands on a graphic or under one that fills the frame, which is drawn over the person
  const HFOK=x=>HFPL&&!x.takeover&&x.c[4].build!=='ring'&&!els.some(o=>o!==x&&o.kind==='graphic'&&!BACKSC(o.c)&&live(o,x)&&(o.takeover||inter(o.box,x.box)));
- for(const x of els)if(LOCKED(x.c)){x.raw=lockedInk(x.c)||x.raw;x.xf=lockXf(AuthoredLayout.titleLock(x.c[4],x.raw),x.raw);x.box=xfBox(x.raw,x.xf);x.action='locked';
-  if(x.kind==='title'&&!(CAP.authoredPlan&&x.c[4].layer==='behind'&&(x.c[4].lock||x.c[4].authoredBox))){const dy=SplitCards.edge(x.box,PANELS.filter(p=>live(p,x)).map(p=>p.split),R,faceSpan(x.s,x.e));if(dy){x.xf.dy+=dy;x.box=xfBox(x.raw,x.xf)}}}
+ for(const x of els)if(LOCKED(x.c)){x.raw=lockedInk(x.c)||x.raw;x.xf=lockXf(AuthoredLayout.titleLock(x.c[4],x.raw),x.raw);x.box=xfBox(x.raw,x.xf);x.action='locked';if(XREF&&!x.takeover){const SL=CAP.exportFrame.slide;if(SL&&SL.d.length){x.xf.dy-=+SL.d[Math.min(SL.d.length-1,Math.max(0,Math.round(x.s*SL.fps)))]||0;x.box=xfBox(x.raw,x.xf)}}
+  if(x.kind==='title'&&!(CAP.authoredPlan&&x.c[4].layer==='behind'&&(x.c[4].lock||x.c[4].authoredBox))){const dy=SplitCards.edge(x.box,PANELS.filter(p=>live(p,x)).map(p=>p.split),R,faceSpan(x.s,x.e));if(dy){x.xf.dy+=dy;x.box=xfBox(x.raw,x.xf)}}if(XREF&&!x.takeover){const Z=x.kind==='title'&&faceSpan(x.s,x.e),ey=Z&&Z.y0+(Z.y1-Z.y0)*HeadFront.LIMIT.eyes,up=Z&&(x.box.y0+x.box.y1)/2<(Z.y0+Z.y1)/2,k=fitInto(x.box,up?{...R,y1:Math.max(R.y0+40,ey-M)}:R,x.smin);if(k){x.xf={...x.xf,s:+(x.xf.s*k.s).toFixed(3),dx:x.xf.dx+k.dx,dy:x.xf.dy+k.dy};x.box=xfBox(x.raw,x.xf)}}} /* a lock set on the 9:16 moves with you into a 4:5 or 1:1 frame, then into its safe area; a title that stood above your face stays above your eyes (take 3A 12-14) */
  // 1. export frame and safe areas, every element but a full-frame takeover
  // a graphic is never slid onto the eyes: it shrinks, goes to the other side or under the chin, else it is left out and the report says so (kit/safe-fit.cjs offFace)
  for(const x of els){if((!EXPF&&x.smin<=1)||x.takeover||OWNP(x.c)||DECO(x.c)||LOCKED(x.c))continue;const k0=fitInto(x.raw,R,x.smin),k=k0&&x.kind==='graphic'?offEyes(x,k0,R):k0;if(k0&&!k){x.hide=[[x.s,x.e]];x.action='face-veto';continue}if(k){x.xf=k;x.box=xfBox(x.raw,k);x.action='safe-area'}}
@@ -1826,7 +1826,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  }
  for(const x of els){const land=x.kind==='title'&&x.c.entr==='slam'?SafeFit.land(x.box,R,TSY-TY):null;if(x.xf||x.hide.length||land!=null&&land<TSY-TY)LAYOUT.set(x.c,{xf:x.xf,hide:x.hide,land});if(x.texts)x.rep={texts:x.texts};
   // HEAD IN FRONT: the words of a title that lie on the head where it ended up go under the person. A line with a brush word goes as one, a title whose words stand apart word by word
-  if(!CAP.authoredPlan&&HFON&&HFOK(x)&&x.kind==='title'&&!(LOCKED(x.c)&&x.c[4].layer==='front')){const c=x.c,W=headWords(x,x.xf),Z=headZones(x),on=W.filter(w=>HeadFront.plan([w],Z).on);
+  if((XREF||!CAP.authoredPlan)&&HFON&&HFOK(x)&&x.kind==='title'&&(XREF||!(LOCKED(x.c)&&x.c[4].layer==='front'))){const c=x.c,W=XREF&&LOCKED(c)?phLay(c,OWNP(c)?c[4].build:placeOf(c[4])).toks.map(q=>({i:q.i,text:q.txt,box:x.box,from:x.s,to:x.e})):headWords(x,x.xf),Z=headZones(x),on=XREF&&LOCKED(c)&&HeadFront.plan(W,Z,LOOK.behindMax).move?[]:W.filter(w=>HeadFront.plan([w],Z).on); /* a lock is weighed where it stands, as one (its words' own places are the unlocked layout's), and stays in front, as set, where the head would hide too much of it */
    if(on.length){const P=HeadFront.plan(W,Z,LOOK.behindMax);c.hfo=c.layer!=='behind';c.hf=new Set((OWNP(c)?on:W).map(w=>w.i));c.layer='behind';x.rep={...(x.rep||{}),head:{share:P.share,...(P.why?{why:P.why,word:P.word}:{})}}}}
   REPORT.push({kind:x.kind,mode:x.c[3],start:x.s,end:x.c[1],text:String(x.c[2]||'').slice(0,40),action:x.action,takeover:x.takeover,box:x.raw,final:x.box,hide:x.hide,...(x.xf?{move:{dx:x.xf.dx,dy:x.xf.dy,s:x.xf.s}}:{}),...(x.c.gone?{gone:x.c.gone}:{}),...(x.c.side?{place:x.c.side}:{}),...(x.rep||{})})}}
 window.__layout=()=>({export:EXPF&&EXPF!==LOOK.safeFrame?EXPF.name||'custom':null,safe:SafeFit.report(EXPF,LOOK.safeFrame,REPORT),face:FACEZ,faceTrack:!!FTRK,faceSafe:FACESAFE,elements:REPORT});
