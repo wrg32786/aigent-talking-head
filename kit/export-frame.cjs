@@ -112,8 +112,10 @@ function make({ jobDir, src, name, reel, out, base = null, masks = null, python 
   fs.writeFileSync(path.join(dir, 'window.json'), JSON.stringify({ name, w: P.w, h: P.h, fixedY, fps: tr.fps, stats: st, shots: tr.shots, moves: tr.moves, ramps: tr.ramps, c0: tr.c0, expr: cut.frame.expr }, null, 1) + '\n');
   if (hasCaps) {
     const caps = repoint(R.readCaptions(path.join(src, 'captions.js')), src, dir, copied);
-    caps.exportFrame = X.frameOf(name);
+    const was = caps.faceTrack; caps.exportFrame = X.frameOf(name);
     if (shifted) caps.faceTrack = { fps: fz.fps, zones: splitZones(shifted, cut, { mask: !!mk, frame }) }; else delete caps.faceTrack;
+    // how far you moved up on the canvas, 8 times a second: the 9:16 face against this frame's (a split lays you out on its own), else the window's move. A lock set on the 9:16 moves with you (kit/overlay.html)
+    const zf = 8, same = was && caps.faceTrack && +was.fps === zf && +caps.faceTrack.fps === zf; caps.exportFrame.slide = { fps: zf, d: Array.from({ length: Math.ceil(LEN * zf) + 1 }, (_, i) => { const a = same && was.zones[i], b = same && caps.faceTrack.zones[i]; return Math.round(a && b ? a[1] - b[1] : tr.y(Math.min(tr.n - 1, Math.round(i / zf * tr.fps))) - fixedY); }) };
     if (mk) delete caps.personMask; else caps.personMask = false;
     writeCaps(capF, caps);
     // 3. the overlay, laid out for this frame
