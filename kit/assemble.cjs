@@ -315,7 +315,7 @@ const chromeFile = g => {
   const pw = Math.round((+s.pipW || 460) / 2) * 2, ph = Math.round(pw * 9 / 32) * 2;
   // full b-roll fills the frame it is shown in: the whole reel, or the 4:5 or 1:1 window
   const [W, H] = g ? [g.panel.w, g.panel.h] : place === 'pip' ? [pw, ph] : [1080, FR ? FR.h : 1920];
-  const clip = part(s.file, i0, i0 + d), n = still ? inp('-loop', '1', '-framerate', '24', '-t', (d + 0.5).toFixed(3), '-i', s.file) : inp(...clip.open);
+  const clip = part(s.file, i0, Math.min(i0 + d, +s.playTo || Infinity)), n = still ? inp('-loop', '1', '-framerate', '24', '-t', (d + 0.5).toFixed(3), '-i', s.file) : inp(...clip.open);
   const fit = still ? `scale=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2}:force_original_aspect_ratio=increase,crop=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2},zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24`
     : `${rgCrop(s, place)}crop='min(iw,ih*${W}/${H})':'min(ih,iw*${H}/${W})',scale=${W}:${H}`;
   const exact = IG.padFilter(d);
