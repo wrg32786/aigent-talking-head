@@ -61,6 +61,53 @@ print(json.dumps(out))`;
   assert.ok(Object.values(got).every(([, b]) => b.join() === grey.join()), 'the room never changes');
 });
 
+// a title over the person stays as drawn while they flicker (take 1, 12-11: '$' of '$9' inverted and ghosted at frames 530-533, 3688537c): the
+// spoken pass draws on the finished reel, so kit/spoken_fx/keep_ink.py puts the front overlay's ink (build/ovl) back over gone and negative frames
+nodeTest('a title over the person stays as drawn through the flicker; without the overlay frames it flickers with them', { skip: (!PY && 'no Python with numpy, OpenCV and Pillow') || (!FF && 'no ffmpeg') }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'flicker-ink-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, 'plan.json'), JSON.stringify({ effects: [{ id: 'presenter-flicker', start: 2, end: 2.2 }] }));
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=black:s=64x64:r=24', '-frames:v', '80', '-pix_fmt', 'yuv420p', join(dir, 'src.mp4')]);
+  const py = `
+import os, sys, json, numpy as np, cv2
+W, H = 1080, 1920
+work, ovl = sys.argv[1], sys.argv[2]
+m = np.zeros((H // 4, W // 4), np.uint8); m[120:400, 80:190] = 255
+np.save(os.path.join(work, 'masks.npy'), np.repeat(m[None], 80, 0)); np.save(os.path.join(work, 'faces.npy'), np.zeros((80, 4), np.float32))
+cv2.imwrite(os.path.join(work, 'plate.png'), np.full((H, W, 3), (90, 160, 40), np.uint8))
+if ovl != '-':
+    os.makedirs(ovl, exist_ok=True)
+    for i in range(40, 60):
+        o = np.zeros((H, W, 4), np.uint8); o[650:750, 450:550] = (0, 255, 255, 255); cv2.imwrite(os.path.join(ovl, f'{i:04d}.png'), o)  # yellow title ink, BGRA
+    os.environ['SPOKEN_FX_OVERLAY'] = ovl
+os.environ.update(SPOKEN_FX_WORK=work, SPOKEN_FX_SRC=os.path.join(work, 'src.mp4'), SPOKEN_FX_PLAN=os.path.join(work, 'plan.json'))
+sys.path.insert(0, ${JSON.stringify(join(ROOT, 'kit', 'spoken_fx'))}); import effects as E
+fr = np.full((H, W, 3), 128, np.uint8); fr[480:1600, 320:760] = (200, 60, 30); fr[650:750, 450:550] = (255, 255, 0)  # the reel: the title already on it
+title, person = (700, 500), (1000, 540)
+out = {}
+for i in range(47, 54):
+    o = E.frame(fr.copy(), i); out[i - 48] = [o[title].tolist(), o[person].tolist()]
+print(json.dumps(out))`;
+  writeFileSync(join(dir, 'draw.py'), py);
+  const draw = ovl => { const r = spawnSync(PY, [join(dir, 'draw.py'), dir, ovl], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr.slice(-800)); return JSON.parse(r.stdout.trim().split('\n').pop()); };
+  const yellow = [255, 255, 0], person = [200, 60, 30], plate = [40, 160, 90], negative = person.map(v => 255 - v);
+  const kept = draw(join(dir, 'ovl'));
+  assert.ok(Object.values(kept).every(([a]) => a.join() === yellow.join()), 'the title stays yellow on every frame: ' + JSON.stringify(kept));
+  assert.deepEqual(Object.fromEntries(Object.entries(kept).map(([j, [, b]]) => [j, b])), { '-1': person, 0: plate, 1: negative, 2: plate, 3: negative, 4: person, 5: person }, 'the person still flickers');
+  const bare = draw('-');
+  assert.notDeepEqual(bare[0][0], yellow, 'with no overlay frames the title goes with the person (the old way), so the check above can fail');
+});
+
+nodeTest('overlayFor: the build\'s overlay frames only while that build made the reel (same render-sig.json)', t => {
+  const job = mkdtempSync(join(tmpdir(), 'overlay-for-')); t.after(() => rmSync(job, { recursive: true, force: true }));
+  mkdirSync(join(job, 'build', 'ovl'), { recursive: true }); mkdirSync(join(job, 'reel-v2.build'), { recursive: true });
+  writeFileSync(join(job, 'build', 'ovl', '0000.png'), 'x'); writeFileSync(join(job, 'build', 'render-sig.json'), '{"cut":"a"}');
+  writeFileSync(join(job, 'reel-v2.build', 'render-sig.json'), '{"cut":"a"}');
+  assert.equal(FX.overlayFor(job, 2), join(job, 'build', 'ovl'));
+  writeFileSync(join(job, 'reel-v2.build', 'render-sig.json'), '{"cut":"b"}');
+  assert.equal(FX.overlayFor(job, 2), null, 'a later draft: its titles are not this reel\'s');
+  assert.equal(FX.overlayFor(job, 3), null, 'no build kept for that reel');
+});
+
 nodeTest('a flickering title counts too: two blinks from its first blink, so a title and a presenter flicker in one second are refused (Titus 12-11)', t => {
   const R = createRequire(import.meta.url)('../kit/rules.cjs');
   assert.deepEqual(R.TITLE_BLINKS, [9, 11], 'the title hides on frames 9 and 11 of its first half second at 24 a second: two blinks');
