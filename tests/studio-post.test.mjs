@@ -168,7 +168,7 @@ try {
     r = await req('/api/post/host/test', { host: 'cloudinary' }); assert.strictEqual(r.j.ok, false); assert.match(r.j.error, /cloud name/);
   });
   await t('channels: read from Buffer, with each network\'s limits', async () => {
-    const r = await req('/api/post/channels'); assert.strictEqual(r.status, 200);
+    const r = await req('/api/post/channels', undefined, { 'x-studio-page': '1' }); assert.strictEqual(r.status, 200);
     assert.deepStrictEqual(r.j.channels.map(c => c.service), ['instagram', 'facebook', 'youtube', 'linkedin']);
     assert.strictEqual(r.j.channels[1].rules.max, 90); assert.strictEqual(r.j.channels[0].name, 'AIgent IG');
   });

@@ -29,7 +29,7 @@ export function StepSample({ step, s, at = null, big = false, fallback = null })
   const video = useRef(null), frame = useRef(null);
   // ask on every step and every change; while one is being made, ask again each second
   useEffect(() => { let live = true, timer = 0;
-    const ask = () => quiet(`/api/sample?step=${step}${at != null ? `&at=${at}` : ''}`).then(j => { if (!live) return; setX(j);
+    const ask = () => quiet(`/api/sample?step=${step}${at != null ? `&at=${at}` : ''}`, undefined, { 'x-studio-page': '1' }).then(j => { if (!live) return; setX(j);
       if (j && j.status === 'ready') setShown(j); else if (j && (j.status === 'missing' || !j.url)) setShown(null);
       if (j && (j.status === 'building' || j.status === 'stale')) timer = setTimeout(ask, 1000); });
     ask(); return () => { live = false; clearTimeout(timer); };

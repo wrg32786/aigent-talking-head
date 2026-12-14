@@ -89,7 +89,7 @@ export async function searchStock(provider, { query, orientation, min, max, page
       : `${base}/api/videos/?key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&per_page=${Math.max(3, Math.min(200, perPage))}&page=${page}&safesearch=true`;
     const r = await fetchImpl(url, { headers: provider === 'pexels' ? { Authorization: key } : {} });
     if (!r.ok) throw Object.assign(new Error(r.status === 429 ? `${p.name} rate limit reached. Try again later.` : r.status === 401 || r.status === 403 ? `${p.name} did not accept the key (${r.status}). Check it in Settings.` : `${p.name} answered ${r.status}`), { code: 502 });
-    const j = await r.json();
+    const j = await r.json().catch(() => { throw Object.assign(new Error(`${p.name} sent an answer Studio could not read`), { code: 502 }); }); // never its text
     items = provider === 'pexels' ? (j.videos || []).map(v => ({ provider, id: String(v.id), url: v.url, thumb: v.image, duration: v.duration, width: v.width, height: v.height,
       author: v.user ? { name: v.user.name, url: v.user.url } : null, title: words(v.url).filter(w => w !== 'video').join(' '),
       files: (v.video_files || []).filter(f => /mp4/.test(f.file_type || 'mp4')).map(f => ({ link: f.link, width: f.width, height: f.height, quality: f.quality })) }))

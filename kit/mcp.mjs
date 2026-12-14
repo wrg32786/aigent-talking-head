@@ -203,7 +203,7 @@ Studio.checkWords((s, p) => (p.from === Channel.prettyName(agentName()) ? frameG
 const seen = (extra = {}) => { try { Channel.touch({ name: clientName, ...extra }); } catch {} };
 const studioPort = a => a.port || +(process.env.STUDIO_PORT || 4757);
 async function studioGet(a, path, init) {
-  let r; try { r = await fetch(`http://127.0.0.1:${studioPort(a)}${path}`, init); }
+  let r; try { r = await fetch(`http://127.0.0.1:${studioPort(a)}${path}`, { ...init, headers: { 'x-studio-agent': '1', ...(init && init.headers) } }); } // the agent's own call (kit/studio/own-call.mjs)
   catch { throw new Error(`Studio is not running on port ${studioPort(a)}. Start it with studio_start (or npm run studio:agent).`); }
   const j = await r.json(); if (!r.ok) throw new Error(j.error || `Studio said ${r.status}`); return j;
 }

@@ -15,6 +15,7 @@
   "render-frames.test.mjs",
   "state-save-race.test.mjs",
   "frame-closeups.test.mjs",
+  "own-call.test.mjs",
   "head-region-brush.test.mjs",
   "reference-layout-brush.test.mjs",
   "storyboard-motion.test.mjs",

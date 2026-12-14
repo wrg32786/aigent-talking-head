@@ -18,7 +18,7 @@ import * as VAPI from './vault-api.mjs';
 import { check as checkArgs } from './vault-schema.mjs';
 import { gated } from './editor-mode.mjs';
 import {planLaneHolds} from '../book-gates/retime-inserts.mjs';
-import * as LANE from './lane.mjs';
+import * as LANE from './lane.mjs'; import { ownCall, NOT_OWN } from './own-call.mjs';
 import * as GEN from './gen.mjs';
 import * as MAKE from './broll-make.mjs';
 import * as S from './settings.mjs';
@@ -466,7 +466,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       const prev = peek(C.load()).slots[bt.n], nx = FILL.landLate(prev, r.item.id);
       const v = fill(C.load(), bt.n, r.item.id, { by: b.by ? CH.prettyName(String(b.by)) : 'Your agent', why: b.why || `Found for "${b.query || ''}".`, alt: nx.alt, stage: 'research', research: 'done' });
       return json(res, 200, { placed: true, beat: bt.n, license: r.license, credit: r.credit, broll: view(v) }); }
-    if (p === '/api/broll/stock' && M === 'GET') return json(res, 200, { provider: q('provider'), results: await BR.searchStock(q('provider'), { query: q('q'), orientation: q('orientation'), min: q('min') != null && q('min') !== '' ? +q('min') : null, max: q('max') != null && q('max') !== '' ? +q('max') : null, page: +(q('page') || 1) }) });
+    if (p === '/api/broll/stock' && M === 'GET') return !ownCall(req) ? json(res, 403, { error: NOT_OWN }) : json(res, 200, { provider: q('provider'), results: await BR.searchStock(q('provider'), { query: q('q'), orientation: q('orientation'), min: q('min') != null && q('min') !== '' ? +q('min') : null, max: q('max') != null && q('max') !== '' ? +q('max') : null, page: +(q('page') || 1) }) });
     if (p === '/api/broll/stock/add' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await BR.downloadStock(b.provider, b.item); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place, by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
     if (p === '/api/broll/make' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await makeCard(b.spec || {}); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place, by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
     if (p === '/api/broll/capture' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await captureClip(String(b.url || ''), { phone: b.phone ?? b.place === 'full', find: b.find, without: b.without }); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place || 'pip', by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
