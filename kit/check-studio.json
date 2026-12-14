@@ -13,6 +13,7 @@
   "hyperframes.test.mjs",
   "provider-prose.test.mjs",
   "render-frames.test.mjs",
+  "state-save-race.test.mjs",
   "frame-closeups.test.mjs",
   "head-region-brush.test.mjs",
   "reference-layout-brush.test.mjs",

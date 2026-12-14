@@ -22,7 +22,7 @@ import * as NOTES from './notes.mjs';
 import * as CN from './chat-notes.mjs';
 import * as TASTE from './color-taste.mjs';
 import { hearCuts } from './plan-use.mjs';
-import * as GA from './grade-ask.mjs';
+import * as GA from './grade-ask.mjs'; import { writeWhole } from './atomic-write.mjs';
 
 const require = createRequire(import.meta.url);
 const SA = require('../safe-areas/index.cjs');
@@ -184,7 +184,7 @@ export function save(s) {
   autoName(s); try { NOTES.track(s); } catch (e) { console.error('notes: ' + e.message); }
   s.rev = (s.rev || 0) + 1; s.updated = new Date().toISOString();
   if (s.chat.length > 200) s.chat = s.chat.slice(-200);
-  const tmp = statePath() + '.tmp'; writeFileSync(tmp, JSON.stringify(s, null, 2)); renameSync(tmp, statePath());
+  writeWhole(statePath(), JSON.stringify(s, null, 2)); // a tmp of its own per write, a busy rename tried again (kit/studio/atomic-write.mjs)
   return s;
 }
 
@@ -753,7 +753,7 @@ export function videoSession(s) { const o = {}; for (const [k, v] of Object.entr
 export function saveVideo(s) {
   if (!s.job || !JOB_RE.test(s.job)) return null;
   mkdirSync(videosDir(), { recursive: true });
-  const f = videoPath(s.job), tmp = f + '.tmp'; writeFileSync(tmp, JSON.stringify(videoSession(s), null, 2)); renameSync(tmp, f);
+  const f = videoPath(s.job); writeWhole(f, JSON.stringify(videoSession(s), null, 2)); // as save() does
   return f;
 }
 export function savedVideo(job) { try { return JOB_RE.test(job) ? JSON.parse(readFileSync(videoPath(job), 'utf8')) : null; } catch { return null; } }
