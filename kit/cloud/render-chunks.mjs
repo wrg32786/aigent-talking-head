@@ -15,7 +15,7 @@ import { spawn, execFileSync } from 'child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
-import { basename, dirname, extname, join, resolve } from 'path';
+import { basename, dirname, extname, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), KIT = dirname(HERE), FPS = 24, STEP = 6; // 6 frames: 1/4 s
@@ -112,7 +112,7 @@ const link = (src, dst) => { mkdirSync(dirname(dst), { recursive: true }); try {
 export function makeChunk(S) {
   const dir = S.dir, at = n => join(S.root, n), t0 = String(S.a / FPS), n = String(S.b - S.a), t = Date.now(); // t0: a whole 1/4 s, written exactly
   mkdirSync(dir, { recursive: true });
-  execFileSync('tar', ['-xf', at(S.tar)], { cwd: dir });
+  execFileSync('tar', ['-xf', relative(dir, at(S.tar))], { cwd: dir }); // a tar archive path is always relative: Git's GNU tar on Windows reads C:\ as a remote host
   ff(['-ss', t0, '-i', at(S.base), '-frames:v', n, '-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', '-pix_fmt', 'yuv420p', 'base.mkv'], dir);
   for (const [k, f] of Object.entries(S.masks)) ff(['-ss', t0, '-i', at(f), '-frames:v', n, '-c:v', 'ffv1', `${k}.mkv`], dir);
   const cutS = (Date.now() - t) / 1000;
@@ -150,7 +150,7 @@ export function stage(build, cut, env, chunks, job) {
     for (const key of Object.keys(masks)) c[key] = key + '.mkv';
     c.inserts = c.inserts.map(s => { const src = resolve(B, s.file); if (!names.has(src)) names.set(src, put(src, `ins/${names.size}${extname(src)}`)); return { ...s, file: names.get(src) }; });
     mkdirSync(stg, { recursive: true });
-    execFileSync('tar', ['-chf', join(job, `c${k}.tar`), '-C', stg, '.']); upload.push(`c${k}.tar`);
+    execFileSync('tar', ['-chf', `c${k}.tar`, '-C', stg, '.'], { cwd: job }); upload.push(`c${k}.tar`); // relative, in job: an absolute C:\ path failed every Windows render (12-13)
     const t0 = a / FPS, rows = faces && faces.fps ? Math.round(t0 * faces.fps) : 0;
     return { k, a, b, tar: `c${k}.tar`, base, masks, cut: c, faces: faces && { ...faces, zones: (faces.zones || []).slice(rows) },
       env: { ...Object.fromEntries(ENV.pass.filter(e => env[e]).map(e => [e, env[e]])), ...(env.OVL_OFF ? { OVL_OFF: movedWindows(env.OVL_OFF, t0, b / FPS) } : {}) } };
