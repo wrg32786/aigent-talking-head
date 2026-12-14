@@ -309,8 +309,11 @@ function markMade(work, v, out) { let m = {}; try { m = JSON.parse(fs.readFileSy
 
 // a reel that opens on its own intro title, or names its effects (the effects reel), has no opening fade or vignette (kit/reel.cjs
 // --no-open-glitch --no-vignette). A placed effect (said: false, the presenter flicker) is neither: the look stays (take 2 v6, 12-12)
+// the front overlay frames of reel v (build/ovl) for kit/spoken_fx/keep_ink.py, only while build/ is the build that made it (same render-sig.json
+// as reel-vN.build); a later draft's overlay would put the wrong titles back. null: none, and titles over the person flicker with them
+const overlayFor = (job, v) => { const d = path.join(job, 'build', 'ovl'); try { return fs.existsSync(path.join(d, '0000.png')) && fs.readFileSync(path.join(job, 'build', 'render-sig.json'), 'utf8') === fs.readFileSync(path.join(job, `reel-v${v}.build`, 'render-sig.json'), 'utf8') ? d : null; } catch { return null; } };
 const opensOwnIntro = plan => !!(plan && (plan.intro || (plan.effects || []).some(e => BY[e.id] && BY[e.id].said !== false)));
-module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords, flashes, flashesOf, FLICK_SEQ, BROLL_SEQ, BACKDROP_SEQ, tooManyFlashes, sourceFor, markMade, opensOwnIntro };
+module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords, flashes, flashesOf, FLICK_SEQ, BROLL_SEQ, BACKDROP_SEQ, tooManyFlashes, sourceFor, markMade, opensOwnIntro, overlayFor };
 
 if (require.main === module) {
   const { execFileSync } = require('child_process');
@@ -330,7 +333,8 @@ if (require.main === module) {
   const work = path.join(job, 'build', 'spoken-fx'), out = path.join(job, `reel-fx-v${v}.mp4`), tmp = path.join(work, `out-v${v}.mp4`), plain = path.join(job, `reel-v${v}.mp4`);
   fs.mkdirSync(work, { recursive: true });
   const src = sourceFor(job, v); // the effects pass's reel (kept for every redraw), else the plain reel
-  try { execFileSync(PY, [run, '--in', src, '--plan', fileOf(job), '--out', tmp, '--work', work], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } }); }
+  const ovl = overlayFor(job, v); if (!ovl) console.log(`note: no overlay frames of reel-v${v} here (a later draft replaced them), so a title over the person changes with a presenter flicker`);
+  try { execFileSync(PY, [run, '--in', src, '--plan', fileOf(job), '--out', tmp, '--work', work], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1', ...(ovl ? { SPOKEN_FX_OVERLAY: ovl } : {}) } }); }
   catch (e) { die(`The spoken effects render failed (${e.status == null ? e.message : 'exit ' + e.status}). The reel without them is jobs/${name}/reel-v${v}.mp4.`); }
   if (!fs.existsSync(tmp) || !fs.statSync(tmp).size) die('The spoken effects render wrote no video.');
   fs.renameSync(tmp, out); // only a finished file gets the name the outputs list shows

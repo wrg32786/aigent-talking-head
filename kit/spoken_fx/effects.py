@@ -1,6 +1,6 @@
 # The 21 spoken effects (kit/spoken-fx.json) drawn on a 1080x1920 video at the times in a plan (jobs/<job>/spoken-fx.json).
 # Loaded by run.py with SPOKEN_FX_WORK (masks.npy, faces.npy, plate.png from prep.py), SPOKEN_FX_SRC (the video) and SPOKEN_FX_PLAN.
-import os, sys, json, math, random, numpy as np, cv2
+import os, sys, json, math, random, numpy as np, cv2; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import keep_ink as INK  # titles stay over a flicker (keep_ink.py)
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
 WORK=os.environ['SPOKEN_FX_WORK']; SRC=os.environ['SPOKEN_FX_SRC']; PLAN=json.load(open(os.environ['SPOKEN_FX_PLAN'],encoding='utf-8'))
@@ -645,8 +645,8 @@ def fx21(fr,i,t,p):  # Presenter flicker
     j=i-(f:=math.floor(S[21]*FPS))-(f/FPS<S[21]); seq=FLICK_NEG if MODE.get((21,S[21]))=='negative' else FLICK  # from the first frame that draws (frame(): S<=t), so a start between frames keeps all four (take 2 v6, 21.18 s)
     if not 0<=j<len(seq) or seq[j]=='normal': return fr
     m=mask(i)
-    if seq[j]=='gone': return room_layer(fr,m)
-    a=cv2.GaussianBlur(m,(0,0),1.0)[...,None]; return (fr*(1-a)+(255-fr.astype(np.float32))*a).astype(np.uint8)
+    if seq[j]=='gone': return INK.keep(room_layer(fr,m),fr,i)
+    a=cv2.GaussianBlur(m,(0,0),1.0)[...,None]; return INK.keep((fr*(1-a)+(255-fr.astype(np.float32))*a).astype(np.uint8),fr,i)
 FX={1:fx1,2:fx2,3:fx3,4:fx4,5:fx5,6:fx6,7:fx7,8:fx8,9:fx9,10:fx10,11:fx11,12:fx12,13:fx13,14:fx14,15:fx15,16:fx16,17:fx17,18:fx18,19:fx19,20:fx20,21:fx21}
 
 def frame(fr,i):
