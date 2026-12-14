@@ -674,7 +674,7 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:p
      if(dec)return put(ring[Math.floor(hsh(sd+k.i*131+j*17,Math.floor(tt*20))*ring.length)],0,.8);
      const p=cl(dt/(lock(j)-k.a)),N=6+2*j,pos=N*(1-Math.pow(1-p,3)),j0=Math.floor(pos),fr=pos-j0,H=k.size*1.05,gl=q=>q>=N?ch:ring[((ring.indexOf(ch)-(N-q))%ring.length+ring.length)%ring.length],sm=Math.min(.5,(1-p)*(1-p)*1.2)*H;
      ctx.save();ctx.beginPath();ctx.rect(cx-cw,l.top-k.size*.06,cw*3,l.asc+l.desc+k.size*.12);ctx.clip();for(const [g,off] of[[gl(j0),-fr*H],[gl(j0+1),(1-fr)*H]])for(let b=-1;b<=1;b++)put(g,off+b*sm*.5,b?.3:1);ctx.restore()})}
-   else if(!fx&&k.key&&dt<1&&!set&&!(OWNP(c)&&pl)){const z=faceAt(t);if(z&&k.y<=z.y0+8){const m=ctx.getTransform(),y=((ctx===MSX?(z.y0-8)*.25+MSO:z.y0-8)-m.f)/m.d;ctx.beginPath();ctx.rect(-2000,-4000,5000,y+4000);ctx.clip()} // a word that comes up from below rises from the brow line, not across the face
+   else if(!fx&&k.key&&dt<1&&!set&&!(OWNP(c)&&pl)){const z=faceAt(t),m=ctx.getTransform(),dv=v=>ctx===MSX?v*.25+MSO:v;if(z&&k.y*m.d+m.f<=dv(z.y0+8)){const y=(dv(z.y0-8)-m.f)/m.d;ctx.beginPath();ctx.rect(-2000,-4000,5000,y+4000);ctx.clip()} // a word that comes up from below rises from the brow line (both read where it is drawn, after a layout move), not across the face
     const h={txt:k.txt,size:k.size,x:k.x+k.w/2,y:k.y,w:k.w,asc:k.asc};ctx.fillStyle=col; // the key word comes in with the title's entrance
     aura(o,col,k.size);heroEnter(c.entr,h,0,dt)}
    else rise();
