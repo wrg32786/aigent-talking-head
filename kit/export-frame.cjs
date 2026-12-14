@@ -50,6 +50,18 @@ function splitZones(fz, cut, { mask, frame }) {
   return zones;
 }
 
+// the windows the person mask must cover for this frame: null when the 9:16 mask's windows (had) already hold every window
+// this frame's layout puts a title behind the head in (heads, kit/head-front.cjs windows); else all of them, padded 0.1 s
+// and merged, as kit/mask.py's --windows ("a-b,c-d")
+function maskWindows(had, heads) {
+  const pad = ([a, b]) => [Math.max(0, +a - 0.1), +b + 0.1], ok = ([a, b]) => (had || []).some(([p, q]) => p <= a + 1e-6 && q >= b - 1e-6);
+  const miss = (heads || []).map(pad).filter(w => !ok(w));
+  if (!miss.length) return null;
+  const all = [...(had || []).map(([a, b]) => [+a, +b]), ...miss].sort((x, y) => x[0] - y[0]), out = [];
+  for (const w of all) { const l = out[out.length - 1]; if (l && w[0] <= l[1]) l[1] = Math.max(l[1], w[1]); else out.push([...w]); }
+  return out.map(([a, b]) => a.toFixed(2) + '-' + b.toFixed(2)).join(',');
+}
+
 // the face track of a picture made here, as read (never the shifted copy in facezone.json: a second run would shift it again)
 const RAW = 'face.raw.json';
 function make({ jobDir, src, name, reel, out, base = null, masks = null, python = process.env.PYTHON || 'python3', env = {}, log = console.log, keep = false } = {}) {
@@ -123,6 +135,20 @@ function make({ jobDir, src, name, reel, out, base = null, masks = null, python 
     let lj = {}; try { lj = JSON.parse(fs.readFileSync(path.join(dir, 'layers.json'), 'utf8')); } catch {}
     const want = lj.panels === 'behind' ? 'ovlp/%04d.png' : undefined;
     if (cut.panels !== want) { if (want) cut.panels = want; else { delete cut.panels; delete cut.headMask; } fs.writeFileSync(path.join(dir, 'cut.json'), JSON.stringify(cut, null, 1)); }
+    // a title this frame puts behind your head where the 9:16 mask has no cut-out would draw in front of you: the mask is made
+    // again here over both sets of windows, the 9:16's cached mattes reused (kit/mask.py), and the frame uses it
+    if (mk) {
+      let heads = [], had = [], mj = {}; try { heads = require('./head-front.cjs').windows(JSON.parse(fs.readFileSync(path.join(dir, 'layout.json'), 'utf8')), LEN); } catch {}
+      try { mj = JSON.parse(fs.readFileSync(path.join(mdir, path.basename(spec.file || 'mask.mkv').replace(/\.mkv$/, '.json')), 'utf8')); had = (mj.windows || []).map(w => w.window); } catch {}
+      const win = maskWindows(had, heads), fxPy = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+      if (win && !fs.existsSync(fxPy)) log('note: a title here goes behind your head where the 9:16 person mask has no cut-out, and the mask is not set up (npm run effects:setup), so it shows in front');
+      else if (win) {
+        const model = spec.model || mj.model, args = [path.join(KIT, 'mask.py'), BASE, 'mask.mkv', '--windows', win, '--cache', path.join(mdir, 'maskcache'), ...(fs.existsSync(path.join(dir, 'frame-ids.json')) ? ['--ids', 'frame-ids.json'] : []), ...(model ? ['--model', model] : []), ...(pr ? ['--person', 'person.mkv'] : [])];
+        log(`${name}: the person mask is made again over ${win} (a title goes behind your head where the 9:16 mask has none)`);
+        execFileSync(fxPy, args, { cwd: dir, stdio: 'inherit', env: { ...process.env, ...env, PYTHONUTF8: '1' } });
+        cut.mask = 'mask.mkv'; if (pr) cut.person = 'person.mkv'; fs.writeFileSync(path.join(dir, 'cut.json'), JSON.stringify(cut, null, 1));
+      }
+    }
   }
   // 4. picture, masks, b-roll and sound, then 5. the frame cut out of it
   const full = path.join(dir, 'full.mp4');
@@ -138,4 +164,4 @@ function make({ jobDir, src, name, reel, out, base = null, masks = null, python 
   return { name, file: out, dir, size: `${P.w}x${P.h}`, label: P.use || P.label, seconds: +END.toFixed(2), window: st, layout, faceHits: FC ? FC.overlapMoments : null, textClashes: TC ? TC.clashFrames : null, masks: !!mk };
 }
 
-module.exports = { make, picKey, lenOf, splitZones };
+module.exports = { make, picKey, lenOf, splitZones, maskWindows };
