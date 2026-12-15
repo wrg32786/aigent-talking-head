@@ -54,11 +54,11 @@ test('with the cloud off the same steps run here, in order, and the first failur
 test('the switch: off unless asked, and only the steps from the reel on go', async t => {
   const { steps } = await import('../kit/cloud/whole.mjs'), { d, put } = studio(t); put('jobs/a/build/cut.json', {}); put('modal.toml', '[p]\n');
   const list = [['kit/studio/broll-run.mjs', ['apply']], ['kit/reel.cjs', ['--rebuild'], { A: '1' }], ['kit/fx.cjs', []]], env = { STUDIO_CLOUD: 'modal', MODAL_CONFIG_PATH: join(d, 'modal.toml'), STUDIO_STAGES_CONFIG: join(d, 'none.json') };
-  assert.deepEqual(steps(d, 'a', list, env), list); assert.deepEqual(steps(d, 'a', list, { ...env, STUDIO_WHOLE_RENDER: 'on', STUDIO_CLOUD: 'off' }), list, 'a cloud that is off stays off');
-  const got = steps(d, 'a', list, { ...env, STUDIO_WHOLE_RENDER: 'on' });
+  assert.deepEqual(steps(d, 'a', list, false, env), list); assert.deepEqual(steps(d, 'a', list, true, { ...env, STUDIO_CLOUD: 'off' }), list, 'a cloud that is off stays off');
+  assert.deepEqual(steps(d, 'a', list, true, { ...env, MODAL_CONFIG_PATH: join(d, 'none.toml') }), list, 'nor with no Modal account'); assert.deepEqual(steps(d, 'a', list, true, { ...env, STUDIO_WHOLE_RENDER: 'off' }), list);
+  const got = steps(d, 'a', list, true, env);
   assert.deepEqual(got.map(s => s[0]), ['kit/studio/broll-run.mjs', 'kit/cloud/whole.mjs']);
   assert.deepEqual(JSON.parse(readFileSync(join(d, got[1][1][3]), 'utf8')), list.slice(1));
-  put('cloud.json', { whole: true }); assert.equal(steps(d, 'a', list, { ...env, STUDIO_STAGES_CONFIG: join(d, 'cloud.json') }).length, 2, 'or saved in the cloud setup');
 });
 
 test('Cancel reaches the program that talks to the cloud, and nothing starts after it', { skip: process.platform === 'win32' && 'Windows ends the programs itself' }, async t => {
@@ -66,4 +66,33 @@ test('Cancel reaches the program that talks to the cloud, and nothing starts aft
   const steps = join(d, 'steps.json'); writeFileSync(steps, JSON.stringify([[relative(ROOT, f), []], [relative(ROOT, f), []]]));
   const p = spawn(process.execPath, [join(ROOT, 'kit', 'cloud', 'whole.mjs'), '--name', 'a', '--steps', steps], { env: { ...process.env, STUDIO_CLOUD: 'off' } }); let out = ''; p.stdout.on('data', b => { out += b; if (/up/.test(String(b))) p.kill('SIGTERM'); });
   assert.equal(await new Promise(ok => p.on('close', ok)), 143); assert.equal(out.match(/up/g).length, 1); assert.match(out, /told/);
+});
+
+const PY = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+test('the program that talks to the cloud, start to finish with a stand-in for Modal: only new files are sent, the answer and its files come home', { skip: spawnSync(PY, ['-c', 'pass']).status !== 0 && 'needs Python' }, t => {
+  const { d, put } = studio(t); put('a.tar.gz', 'tar'); put('big.mp4', 'B'.repeat(50)); put('old.mp4', 'old');
+  put('job.json', { id: 'x1', key: 'k', name: 'a', root: d, steps: [], tars: [{ sha: 'h1', file: join(d, 'a.tar.gz') }], files: [{ path: 'jobs/a/big.mp4', sha: 'h2', mtime: 1, file: join(d, 'big.mp4') }, { path: 'jobs/a/old.mp4', sha: 'h3', mtime: 1, file: join(d, 'old.mp4') }, { path: 'jobs/a/reel-v1.mp4', empty: true }] });
+  const code = `import sys, json, types; from unittest.mock import MagicMock
+sent, asked = [], []
+class Up:
+    def __enter__(s): return s
+    def __exit__(s, *a): pass
+    def put_file(s, f, to): sent.append(to)
+class Vol:
+    def iterdir(s, p, recursive): return [types.SimpleNamespace(path='blobs/h3')]
+    def batch_upload(s, force): return Up()
+    def read_file_into_fileobj(s, p, f): f.write(b'reel')
+def gen(job):
+    asked.append(job); yield {'line': 'cloud: step 1 of 1'}
+    yield {'code': 0, 'files': [{'path': 'jobs/a/reel-v2.mp4', 'sha': 'h9', 'size': 4, 'mtime': 2}, {'path': 'jobs/a/big.mp4', 'sha': 'h2', 'size': 50, 'mtime': 2}], 'gone': [], 'secs': {'all': 1}, 'cpu': 32, 'gib': 64}
+modal = MagicMock(); modal.Volume.from_name.return_value = Vol()
+bridge = types.ModuleType('modal_bridge'); bridge.own_fn = lambda m, n: types.SimpleNamespace(remote_gen=gen)
+sys.modules.update(modal=modal, modal_bridge=bridge); sys.path.insert(0, sys.argv[1])
+import whole_client as W
+W.main(sys.argv[2]); print(json.dumps([sent, asked[0]['tars'], asked[0]['files']]))`;
+  const r = spawnSync(PY, ['-c', code, join(ROOT, 'kit', 'cloud'), join(d, 'job.json')], { encoding: 'utf8', env: { ...process.env, STUDIO_TEST: '1', STUDIO_TEST_CLOUD: '1', PYTHONDONTWRITEBYTECODE: '1' } }); assert.equal(r.status, 0, r.stderr);
+  const [sent, tars, files] = JSON.parse(r.stdout.trim().split('\n').pop()); assert.match(r.stdout, /step 1 of 1/);
+  assert.deepEqual([sent.sort(), tars, files[0]], [['/blobs/h1', '/blobs/h2'], ['h1'], { path: 'jobs/a/big.mp4', sha: 'h2', mtime: 1 }], 'a file that is there is not sent again, and no path of this computer goes along');
+  const end = JSON.parse(readFileSync(join(d, 'job.json.result.json'), 'utf8')); assert.equal(end.up_mb, 0); assert.equal(end.code, 0); assert.ok('down_s' in end);
+  assert.equal(readFileSync(join(d, 'job.json.out', 'h9'), 'utf8'), 'reel'); assert.ok(!existsSync(join(d, 'job.json.out', 'h2')), 'what came back unchanged is not fetched');
 });

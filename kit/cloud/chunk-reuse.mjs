@@ -25,10 +25,13 @@ export function tarSum(f) {
 }
 
 // the picture's packets, hashed as they are in the file (nothing is decoded), and the hash of the stretch a chunk reads: from the keyframe at or
-// before its first frame to the next keyframe at or after its last (the picture has closed groups, kit/assemble.cjs BASEONLY)
+// before its first frame to the next keyframe at or after its last (the picture has closed groups, kit/assemble.cjs BASEONLY). Without the headers
+// a keyframe can carry (NAL 6 to 9): a join writes them into the copied parts of the effects' picture (effects/fx_windows.py); they are in head
 export function packets(f) {
-  const out = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_packets', '-show_data_hash', 'md5', '-show_entries', 'packet=pts_time,flags,data_hash:stream=extradata_hash', '-of', 'json', f], { maxBuffer: 1 << 28 }), j = JSON.parse(out);
-  return { head: (j.streams[0] || {}).extradata_hash || '', rows: j.packets.map(p => ({ n: Math.round(+p.pts_time * FPS), key: p.flags.startsWith('K'), sum: p.data_hash })) };
+  const opt = { maxBuffer: 1 << 28, encoding: 'utf8' }, j = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_data_hash', 'md5', '-show_entries', 'packet=pts_time,flags:stream=extradata_hash', '-of', 'json', f], opt));
+  const sums = execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-map', '0:v:0', '-c', 'copy', '-bsf:v', 'filter_units=remove_types=6-9', '-f', 'framehash', '-hash', 'md5', '-'], opt).split(/\r?\n/).filter(l => l && l[0] !== '#').map(l => l.split(',').pop().trim());
+  if (sums.length !== j.packets.length) throw Error(`${sums.length} hashes for ${j.packets.length} packets`);
+  return { head: (j.streams[0] || {}).extradata_hash || '', rows: j.packets.map((p, i) => ({ n: Math.round(+p.pts_time * FPS), key: p.flags.startsWith('K'), sum: sums[i] })) };
 }
 export function stretch({ head, rows }, a, b) {
   const keys = rows.filter(r => r.key).map(r => r.n), from = Math.max(...keys.filter(k => k <= a)), to = Math.min(Infinity, ...keys.filter(k => k >= b));

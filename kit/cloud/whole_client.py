@@ -38,18 +38,18 @@ def main(path):
     print(f"cloud: {up / 1048576:.0f} MB up in {up_s:.0f} s, {len(need) - len(new)} files were there already", flush=True)
     call = {**job, "tars": [r["sha"] for r in job["tars"]], "files": [{k: v for k, v in r.items() if k != "file"} for r in job["files"]]}
     end = None
-    up = threading.Event()
+    began = threading.Event()
 
     def line():  # 12-15: no 32-core machine was free for minutes, and nothing said so
         for s in range(30, WAIT + 1, 30):
-            if up.wait(30):
+            if began.wait(30):
                 return
             print(f"cloud: waiting for a free cloud machine ({s} s)", flush=True)
         print("cloud: no cloud machine came free", flush=True)
         os._exit(3)  # Modal drops the call by itself when this program is gone
     threading.Thread(target=line, daemon=True).start()
     for ev in fn.remote_gen(call):
-        up.set()
+        began.set()
         if "line" in ev:
             print(ev["line"], flush=True)
         else:

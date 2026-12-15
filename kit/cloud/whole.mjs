@@ -53,12 +53,13 @@ export function pick(root, name) {
   return { code, mine, empty };
 }
 
-// is the whole render on? STUDIO_WHOLE_RENDER=on|off, else "whole": true in the saved cloud setup (kit/cloud/backend.cjs configFile). Off unless asked
-export const on = (env = process.env) => (env.STUDIO_WHOLE_RENDER ? env.STUDIO_WHOLE_RENDER === 'on' : backend.saved(env).whole === true) && backend.pick('setup', env).name === 'modal';
+// is the whole render on? STUDIO_WHOLE_RENDER=on|off, else what the person chose in Settings (asked). Off unless asked, and only with Modal set up
+export const ready = (env = process.env) => backend.pick('setup', env).name === 'modal';
+export const on = (asked, env = process.env) => (env.STUDIO_WHOLE_RENDER ? env.STUDIO_WHOLE_RENDER === 'on' : asked === true) && ready(env);
 // a render's steps as Studio runs them: from the reel on they go to the cloud as one step. What is before it (B-roll, repository media) reads
 // this computer's libraries and stays here
-export function steps(root, name, list, env = process.env) {
-  const i = list.findIndex(([s]) => s === 'kit/reel.cjs'); if (i < 0 || !on(env)) return list;
+export function steps(root, name, list, asked, env = process.env) {
+  const i = list.findIndex(([s]) => s === 'kit/reel.cjs'); if (i < 0 || !on(asked, env)) return list;
   const f = join('jobs', name, 'build', 'whole-steps.json'); writeFileSync(join(root, f), JSON.stringify(list.slice(i)));
   return [...list.slice(0, i), ['kit/cloud/whole.mjs', ['--name', name, '--steps', f]]];
 }

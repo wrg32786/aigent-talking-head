@@ -37,6 +37,9 @@ test('the second and third pass make only the chunks that changed, and the pictu
 test('a stretch of the picture is its own packets, and a tar is its files, whatever the order', { skip }, () => {
   const a = packets(join(B, 'base.mp4')), b = packets(join(B, 'base-fx.mp4'));
   assert.equal(stretch(a, 0, 72), stretch(b, 0, 72)); assert.notEqual(stretch(a, 168, 216), stretch(b, 168, 216)); assert.notEqual(stretch(a, 0, 72), stretch(a, 72, 144));
+  // cut at its keyframes and joined again with -c copy, as the effects' picture is (effects/fx_windows.py): the same picture, with headers in its packets
+  ff('-i', 'base.mp4', '-map', '0:v', '-c', 'copy', '-f', 'segment', '-segment_frames', '72,144', '-reset_timestamps', '1', 'p%d.mp4'); writeFileSync(join(B, 'p.txt'), "ffconcat version 1.0\n" + [0, 1, 2].map(k => `file 'p${k}.mp4'\nduration 3\n`).join(''));
+  ff('-f', 'concat', '-safe', '0', '-i', 'p.txt', '-c', 'copy', 'joined.mp4'); const j = packets(join(B, 'joined.mp4')); for (const [x, y] of [[0, 72], [72, 144], [144, 216]]) assert.equal(stretch(j, x, y), stretch(a, x, y), `frames ${x} to ${y} of the joined picture`);
   const t = join(d, 't'); mkdirSync(join(t, 'ovl'), { recursive: true }); writeFileSync(join(t, 'ovl', 'a'), 'one'); writeFileSync(join(t, 'ovl', 'b'), 'x'.repeat(700));
   const tar = (...f) => { execFileSync('tar', ['-cf', 't.tar', ...f], { cwd: t }); return tarSum(join(t, 't.tar')); };
   const s = tar('ovl/a', 'ovl/b'); assert.equal(tar('ovl/b', 'ovl/a'), s); writeFileSync(join(t, 'ovl', 'b'), 'x'.repeat(699) + 'y'); assert.notEqual(tar('ovl/a', 'ovl/b'), s);

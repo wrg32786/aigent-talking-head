@@ -257,7 +257,7 @@ const t0 = Date.now(), frames = list.length * passes.length;
 const captured = MODE === 'auto' && !again && await FC.cloudCapture({ page: p, times: list, passes, name, root: ROOT, only, warm: () => FC.warm(p, only ? list : FC.warmTimes(DUR)) });
 const pages = [{ p, fast: false }];
 if (!captured && MODE !== 'screenshot') {
-  const want = only ? 1 : process.env.RENDER_PAGES ? FC.pickPages() : Math.min(FC.pickPages(), Math.max(1, Math.floor(list.length / 48)));
+  const want = only ? 1 : process.env.RENDER_PAGES && !again ? FC.pickPages() : Math.min(FC.pickPages(), Math.max(1, Math.floor(list.length / 48)));
   for (let k = 1; k < want; k++) {
     try {
       const q = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
@@ -270,18 +270,18 @@ if (!captured && MODE !== 'screenshot') {
   const why = await Promise.all(pages.map(x => FC.install(x.p, W)));
   why.forEach((w, k) => { pages[k].fast = !w; if (w) console.warn('note: fast frame capture is off (' + w + '); using screenshots'); });
 }
-if (!captured) await Promise.all(pages.map(x => FC.warm(x.p, only ? list : FC.warmTimes(DUR))));
+// each page draws a stretch of its own, so it warms up on that stretch only (with 8 pages that warmed up on the whole reel, 55 s of 76 went there)
+const part = pages.map((_, k) => [k, k + 1].map(n => Math.floor(n * list.length / pages.length))), near = ([a, b]) => FC.warmTimes(DUR).filter(t => t >= list[a] - 0.2 && t <= list[b - 1] + 0.2);
+if (!captured) await Promise.all(pages.map((x, k) => FC.warm(x.p, only || again ? list : near(part[k]))));
+const ready = (Date.now() - t0) / 1000;
 const startedFast = pages.some(x => x.fast), fellBack = new Set();
 const shot = async (pg, dir, ts, ks, layer) => { for (let j = 0; j < ts.length; j++) { await pg.p.evaluate(([t, l]) => window.seek(t, l), [ts[j], layer]); await pg.p.screenshot({ path: join(dir, name(ks[j])), omitBackground: true }); } };
 let i = captured ? list.length : 0;
 for (const [d, layer] of captured ? [] : passes) {
   const dir = join(ROOT, d); if (!only && !again) rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-  // a queue of short runs of frames; each page takes the next run when it is free
-  const runs = []; for (let k = 0; k < list.length; k += FC.BATCH) runs.push([...Array(Math.min(FC.BATCH, list.length - k)).keys()].map(j => k + j));
-  let nextRun = 0;
-  await Promise.all(pages.map(async pg => {
-    while (nextRun < runs.length) {
-      const ks = runs[nextRun++], ts = ks.map(k => list[k]);
+  await Promise.all(pages.map(async (pg, n) => {
+    for (let a = part[n][0], end = part[n][1]; a < end; a += FC.BATCH) { // in short runs of frames
+      const ks = [...Array(Math.min(FC.BATCH, end - a)).keys()].map(j => a + j), ts = ks.map(k => list[k]);
       if (pg.fast) {
         try {
           if (FAIL_AT >= 0 && ks.some(k => k >= FAIL_AT)) throw new Error('RENDER_CAPTURE_FAIL_AT test');
@@ -301,7 +301,7 @@ for (const [d, layer] of captured ? [] : passes) {
   i = list.length;
 }
 const secs = (Date.now() - t0) / 1000;
-console.log(`capture: ${frames} frames in ${secs.toFixed(1)} s (${(frames / Math.max(secs, 0.001)).toFixed(0)} fps), ${captured ? 'cloud Chromium' : startedFast ? (fellBack.size ? 'in-page PNG, then screenshots' : 'in-page PNG') : 'screenshots'}, ${pages.length} page${pages.length === 1 ? '' : 's'}`);
+console.log(`capture: ${frames} frames in ${secs.toFixed(1)} s (${(frames / Math.max(secs, 0.001)).toFixed(0)} fps), ${captured ? 'cloud Chromium' : startedFast ? (fellBack.size ? 'in-page PNG, then screenshots' : 'in-page PNG') : 'screenshots'}, ${pages.length} page${pages.length === 1 ? '' : 's'}${captured ? '' : `, ${ready.toFixed(1)} s of it getting ready`}`);
 // Chrome saves a fully opaque frame (a colour card) as an RGB PNG inside an otherwise RGBA sequence, and ffmpeg can drop
 // those frames when the pixel format changes mid-sequence (the card vanished from some renders). Rewrite them as RGBA.
 if (!only) {
