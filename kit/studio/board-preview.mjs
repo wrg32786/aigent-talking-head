@@ -94,6 +94,9 @@ export function momentsOf(card, flips, inserts) {
 const PLAIN = new Set(['cut', 'match-cut', 'glitch']);
 export const movesOf = (cut, cards) => cards.flatMap(c => (c.cuts || []).filter(x => !PLAIN.has(x.transition)).map(x => { const s = R.timeline(cut).segs.find(g => Math.abs(g.start - x.at) < 0.06), d = x.dur || (x.kind === 'scene' ? +((s && s.s.transitionDur) || (R.xfadeMode(x.transition) || {}).seconds || 0.3) : 0.35); return { n: c.n, at: x.at, t: r3(x.at + (x.kind === 'broll out' ? -d / 2 : d / 2) - (x.lead || 0)), tx: x.transition }; })).slice(0, 24);
 
+// ffmpeg's select for a list of frames. ffmpeg refuses a plain sum of 101 terms (its parser goes 100 deep), so the sum is in groups of 50: good to 2,500 frames
+export const selectOf = frames => { const groups = []; for (let i = 0; i < frames.length; i += 50) groups.push(`(${frames.slice(i, i + 50).map(n => `eq(n,${n})`).join('+')})`); return `select='${groups.join('+')}'`; };
+
 // cards: [{ n, start, end, cuts, effects }]
 async function make(build, cards) {
   const sig = sigOf(build), dir = join(build, 'storyboard'), tmp = join(dir, 'tmp'); rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });
@@ -107,7 +110,7 @@ async function make(build, cards) {
     ...movesOf(cut, cards).map((m, i) => ({ ...m, k: 'x' + i, mark: `${m.tx} ${clock(m.at)}` })), ...probes];
   // the picture at each of them
   const last = Math.round(P.len * 24) - 1, frame = t => Math.max(0, Math.min(last, Math.round(t * 24))), want = [...new Set(shots.map(s => frame(s.t)))].sort((a, b) => a - b);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', P.picture, '-vf', `select='${want.map(n => `eq(n,${n})`).join('+')}'`, '-fps_mode', 'passthrough', join(tmp, 'p%03d.png')]);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', P.picture, '-vf', selectOf(want), '-fps_mode', 'passthrough', join(tmp, 'p%03d.png')]);
   for (const s of shots) s.picture = join(tmp, `p${String(want.indexOf(frame(s.t)) + 1).padStart(3, '0')}.png`);
   // and the words on it
   const od = P.dir, py = existsSync(FXPY) ? FXPY : PY, env = { ...process.env, PYTHONUTF8: '1' }; for (const d of ['stills-front', 'stills-titles', 'stills-panels']) rmSync(join(od, d), { recursive: true, force: true });
