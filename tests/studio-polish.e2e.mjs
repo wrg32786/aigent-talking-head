@@ -92,7 +92,8 @@ try {
     await pg.click('#footage-link-hint'); await pg.waitForSelector('.hint-panel');
     assert.ok(/Private links need a login/.test(await pg.textContent('.hint-panel')));
     if (shots) { await pg.waitForTimeout(300); const b = await pg.locator('#footage-link-box').boundingBox(); await pg.screenshot({ path: join(shots, 'hint.png'), clip: { x: b.x + b.width - 420, y: b.y - 10, width: 430, height: b.height + 130 } }); }
-    await pg.keyboard.press('Escape'); await pg.waitForFunction(() => !document.querySelector('.hint-panel'));
+    // this stopped at 60 s on the runner now and then, and the cause is not known: say what the panel and the focus were
+    await pg.keyboard.press('Escape'); await pg.waitForFunction(() => !document.querySelector('.hint-panel')).catch(async e => { console.log('  stopped: ' + JSON.stringify(await pg.evaluate(() => { const p = document.querySelector('.hint-panel'), a = document.activeElement; return { panel: p && p.outerHTML.slice(0, 300), animations: p && p.getAnimations({ subtree: true }).map(x => [x.animationName || x.transitionProperty, x.playState, x.currentTime]), focus: a && (a.id || a.tagName), visible: document.visibilityState, hasFocus: document.hasFocus() }; }))); throw e; });
   });
 
   await t('the step rises in, and not with reduced motion', async () => {

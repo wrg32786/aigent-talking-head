@@ -116,6 +116,8 @@ try {
     mkdirSync(join(ROOT, 'jobs', JOB), { recursive: true }); copyFileSync(TAKE, join(ROOT, 'jobs', JOB, 'reel-v1.mp4'));
     await asCurrentDraft(api, ROOT, STATE, JOB);
     await open(pg, '#step=render'); await pg.waitForSelector('#s-render:not([hidden])');
+    // this stopped at 60 s on the runner now and then, and the cause is not known: say what the server and the page held
+    await pg.waitForSelector('#compare-fold').catch(async e => { const j = await api('/api/state'), s = j.state; console.log('  stopped: ' + JSON.stringify({ outputs: j.outputs, current: j.currentOutputs, job: s.job, drafted: s.drafted, stale: s.draftStale, combo: j.combo && [j.combo.from, j.combo.key], task: j.task && [j.task.kind, j.task.status, (j.task.lines || []).slice(-2)], rev: s.rev, reel: readFileSync(join(ROOT, 'jobs', JOB, 'reel-v1.settings.json'), 'utf8'), page: await pg.evaluate(() => [location.hash, document.querySelector('#toast')?.textContent, document.querySelector('#render-status')?.textContent]) })); throw e; });
     await pg.click('#compare-fold > summary'); await pg.waitForSelector('#comment-start');
     // the seek slider's max is 0 until the reel's metadata loads, so seeking too early leaves the playhead at 0 and Mark the end does nothing
     await until(() => pg.evaluate(() => { const v = document.querySelector('#compare .cmp-pane.build video'), r = document.querySelector('#cmp-seek'); return v && v.readyState >= 1 && v.duration > 4 && Number.isFinite(v.duration) && r && +r.max > 4; }));
