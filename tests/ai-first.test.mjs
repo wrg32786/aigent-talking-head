@@ -201,6 +201,9 @@ test('a render does not take back the sign-off of the board it was made from (th
   // a card already changed since its check when the render starts stays reopened: the render signs only what was signed
   draft(); b.sign(); b.put('build/broll.mp4','another B-roll file'); was = SBR.renderStarted(C.ROOT,b.job,b.cards()); rendered();
   assert.deepEqual(SBR.renderEnded(C.ROOT,b.job,b.cards(),was),[1]); assert.deepEqual(SBR.status(C.ROOT,b.job,b.cards()).map(x => x.why),[null,'changed since you checked it']);
+  // a B-roll or effect pick made in the session while it ran reaches the lane file: that is theirs to check too
+  draft(); b.sign(); was = SBR.renderStarted(C.ROOT,b.job,b.cards()); b.put('build/storyboard/lane.json',{inserts:[{file:'broll.mp4',at:2.6,dur:1,in:0,place:'top'}]}); rendered();
+  assert.deepEqual(SBR.renderEnded(C.ROOT,b.job,b.cards(),was),[]); assert.deepEqual(b.ready(),[false,false]);
   draft(); b.sign(); was = SBR.renderStarted(C.ROOT,b.job,b.cards()); SBR.addNote(C.ROOT,b.job,b.cards()[0],'make the whoosh softer',Date.now() + 1000); rendered();
   assert.deepEqual(SBR.renderEnded(C.ROOT,b.job,b.cards(),was),[1,2]); assert.deepEqual(SBR.status(C.ROOT,b.job,b.cards()).map(x => x.why),['you wrote under it after checking it',null]);
 });

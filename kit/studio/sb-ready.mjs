@@ -111,9 +111,11 @@ export function setReady(root, job, card, on, now = Date.now(), how = {}) {
 // A render writes files the board is read from: the B-roll lane into cut.json, snapped to a cut on a word; a click on a word placed again; the
 // arc a title travels, measured on the base. That is not the person's change, so it takes back no sign-off of the board the render was made
 // from. renderStarted notes the signed cards and the person's edits (the edit files and the plan); renderEnded signs those cards again with what
-// the render left, unless an edit changed while it ran. A note written meanwhile stays open (status).
-// shortcut: a change made in the session itself during a render (a B-roll pick in the chat) is signed with it; watch the session's edits when one is seen.
-const EDITS = ['word-edits.json', 'card-edits.json', 'spoken-fx.json', 'motion.json', 'cleanup.json'];
+// the render left, unless an edit changed while it ran. A note written meanwhile stays open (status). A pick made in the session while it ran
+// (a B-roll or effect pick in the chat) reaches the board through the lane and ahead files, which only the session writes while a render runs
+// (laneNow waits for it): written before the end, they count as an edit; after it, they reopen the cards they touch (later reads the board
+// without writing them).
+const EDITS = ['word-edits.json', 'card-edits.json', 'spoken-fx.json', 'motion.json', 'cleanup.json', 'build/storyboard/lane.json', 'build/storyboard/ahead.json'];
 const editsOf = (root, job) => { const f = n => { try { return readFileSync(join(root, 'jobs', job, n), 'utf8'); } catch { return null; } }, notes = f('notes.json');
   let plan = null; try { plan = JSON.parse(notes).plan ?? null; } catch {} return hashOf([...EDITS.map(f), plan]); };
 export function renderStarted(root, job, cards) {
@@ -127,7 +129,8 @@ export function renderEnded(root, job, cards, was) {
   if (again.length) save(root, job, d);
   return again;
 }
-// the runTask end hook of a render made from board b (the one the gate checked); later() reads the board the render left, or nothing
+// the runTask end hook of a render made from board b (the one the gate checked); later() reads the board the render left, or nothing, without
+// writing the session's lane and effects into it first
 export function keepSigned(root, job, b, later) {
   const was = b && b.ready && job ? renderStarted(root, job, b.cards) : null;
   return () => { if (!was) return; const n = later(); if (n && n.ready) renderEnded(root, job, n.cards, was); };

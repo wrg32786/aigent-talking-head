@@ -405,12 +405,12 @@ function laneNow(s, finished = false) {
   try { const { fx } = effectsAhead(s, C.compose(s, { refPack: refPackName(s) })); changed = keepAhead(build, { size: SIZES.exportArg(s), effects: fx ? fx.plan.effects : [], safe: s.safe }) || changed; } catch (e) { console.error('the render ahead of the storyboard: ' + e.message); }
   if (changed && gated()) planLaneChange(s);
 }
-function draftBoard(s) {
-  laneNow(s);
+function draftBoard(s, lane = true) { // lane false: the board as the files stand, no pick from the session written in first
+  if (lane) laneNow(s);
   return storyboardOf(ROOT, s, C.catalog());
 }
-function boardNow(s, publish = false) {
-  const board = draftBoard(s);
+function boardNow(s, publish = false, lane = true) {
+  const board = draftBoard(s, lane);
   if (gated()) return board;
   if (!board.ready) return {...board,editorMode:'ai-first'};
   if (!currentDraftSource(s)) return {ready:false, editorMode:'ai-first', why:'Draft the selected footage and lines first.', preview:board.preview}; // the newest video stays on the stage
@@ -1616,7 +1616,7 @@ async function api(req, res, u) {
     const selection = bites ? await biteSelection(s, ids, b.path) : s.cut;
     const keep = selectCuts(s, selection, ids), plain = b.only === 'file', master = !gated() && !plain;
     renderPreflight(s, master, b.memory, renderChecks);
-    const end = master ? SBR.keepSigned(ROOT, s.job, sbGateErr(s), () => C.load().job === s.job && boardNow(C.load())) : null; // the board stays signed through what the render writes itself
+    const end = master ? SBR.keepSigned(ROOT, s.job, sbGateErr(s), () => C.load().job === s.job && boardNow(C.load(), false, false)) : null; // the board stays signed through what the render writes itself
     const r = cutSteps(s, selection.source, keep), kind = bites ? 'bites' : 'cuts';
     const steps = plain ? r.steps.filter(x => x[1][0] === 'extract') : [...(master ? renderSteps(s, b.memory).steps : []), ...r.steps];
     runTask(kind, () => steps, () => ({ [kind]: r.plan.map(x => ({ ...x, outputs: C.outputsOf({ job: x.job }) })), copiedTo: plain ? [] : copyRenders(r.plan.flatMap(x => C.outputsOf({ job: x.job }).slice(0, 1))) }), { end });
@@ -1837,7 +1837,7 @@ async function api(req, res, u) {
     if (!fin.reel && !combo.pieces.length) return json(res, 400, { error: 'keep a clip on the Cut step first, or turn the reel back on' });
     const master = fin.reel || (!gated() && fin.clips);
     const mem = renderPreflight(s0, master, b.memory, renderChecks);
-    if (!gated() && master) sb = sbGateErr(s0); const end = SBR.keepSigned(ROOT, s0.job, sb, () => C.load().job === s0.job && boardNow(C.load())); // the board stays signed through what the render writes itself
+    if (!gated() && master) sb = sbGateErr(s0); const end = SBR.keepSigned(ROOT, s0.job, sb, () => C.load().job === s0.job && boardNow(C.load(), false, false)); // the board stays signed through what the render writes itself
     if (!fin.reel) {
       txGateErr(s0, { render: true }); // clips are cut from the words too: same transcript sign-off as the reel
       const x = exportSteps(s0, combo, fin);
