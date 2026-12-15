@@ -186,7 +186,8 @@ function applySync(cut, captions, grid, opts = {}) {
     next.sfx = sfx;
   }
   if (Array.isArray(next.sfxHits)) {
-    next.sfxHits = next.sfxHits.map(h => ({ ...h, t: snap(+h.t, times, win).t }));
+    // a sound pinned to a word or a moment (kit/word-edits.cjs) stays there: the board shows that time, and a click belongs to what it clicks
+    next.sfxHits = next.sfxHits.map(h => (h.wordEdit ? h : { ...h, t: snap(+h.t, times, win).t }));
   }
   if (Array.isArray(next.hits)) {
     next.hits = next.hits.map(([t, a]) => [snap(+t, times, win).t, a]);
