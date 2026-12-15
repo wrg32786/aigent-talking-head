@@ -93,6 +93,7 @@ import * as BEATS from './beat-plan.mjs';
 import { remoteReader } from '../cloud/teardown.mjs';
 import { bankReads } from '../cloud/bank-reads.mjs';
 import { warmReference } from '../cloud/stages.mjs';
+import * as WHOLE from '../cloud/whole.mjs';
 import * as REFMEM from './ref-memory.mjs';
 import { mount as mountMemory } from './memory-api.mjs';
 import * as MCPH from './mcp-http.mjs';
@@ -1851,7 +1852,7 @@ async function api(req, res, u) {
     if (notes.length) update(st => { C.applyPatch(st, { reply: notes.join(' '), from: 'assistant', kind: 'action' }); });
     const reply = renderReply({ exports: fin, plan: xs.plan, notes, fx: r.fx, effects: r.effects }); // before the render starts: a throw here starts nothing
     const est = estimateNow(s), began = Date.now();
-    runTask('render', () => [...r.steps, ...xs.steps], out => { if (est && !xs.steps.length) EST.learn(est.planned, (Date.now() - began) / 1000); const st = C.load(), outputs = C.outputsOf(st), effectsCutout = RN.cutoutNote(out); if (effectsCutout) update(x => { C.applyPatch(x, { reply: effectsCutout, from: 'studio', kind: 'action' }); }); saveSettings(st); NOTES.log(st.job, { kind: 'render', text: `Rendered ${basename(outputs[0] || '')}. ${JUDGE.inWords(JUDGE.labelOf(st, outputs[0] || 'x')).replace(/^./, c => c.toUpperCase())}.` }); judgedNote(st, outputs[0]); const cuts = xs.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })); return { outputs, cuts, plain: xs.plain || [], copiedTo: copyRenders([...outputs, ...cuts.flatMap(y => y.outputs.slice(0, 1))]), fx: r.fx, effects: r.effects, effectsCutout }; }, { notes, end });
+    runTask('render', () => [...WHOLE.steps(ROOT, s.job, r.steps), ...xs.steps], out => { if (est && !xs.steps.length) EST.learn(est.planned, (Date.now() - began) / 1000); const st = C.load(), outputs = C.outputsOf(st), effectsCutout = RN.cutoutNote(out); if (effectsCutout) update(x => { C.applyPatch(x, { reply: effectsCutout, from: 'studio', kind: 'action' }); }); saveSettings(st); NOTES.log(st.job, { kind: 'render', text: `Rendered ${basename(outputs[0] || '')}. ${JUDGE.inWords(JUDGE.labelOf(st, outputs[0] || 'x')).replace(/^./, c => c.toUpperCase())}.` }); judgedNote(st, outputs[0]); const cuts = xs.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })); return { outputs, cuts, plain: xs.plain || [], copiedTo: copyRenders([...outputs, ...cuts.flatMap(y => y.outputs.slice(0, 1))]), fx: r.fx, effects: r.effects, effectsCutout }; }, { notes, end });
     return json(res, 202, { ...view(C.load()), ...reply }); // after the start, so the view shows the render running
   }
   // the quick render: the whole draft small and rough, made to look at, so no storyboard sign-off (Will 12-12); only Render waits for it

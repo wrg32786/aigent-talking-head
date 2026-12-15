@@ -27,6 +27,7 @@ function reachable(name, env, config) {
   return ok;
 }
 function pick(stage, env = process.env, config = saved(env), detected = {}) {
+  if (env.STUDIO_INSIDE) return { name: 'local', why: 'The whole render is on a cloud machine already' }; // kit/cloud/modal_whole.py
   const mode = String(env.STUDIO_CLOUD || config.backend || 'auto').toLowerCase();
   const remote = env.STUDIO_REMOTE || config.remote;
   let modal = detected.modal ?? (fs.existsSync(env.MODAL_CONFIG_PATH || path.join(os.homedir(), '.modal.toml')) || !!(env.MODAL_TOKEN_ID && env.MODAL_TOKEN_SECRET));

@@ -14,7 +14,7 @@
 import { spawn, execFileSync } from 'child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
-import { tmpdir } from 'os';
+import { cpus, tmpdir } from 'os';
 import { basename, dirname, extname, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -198,6 +198,19 @@ export async function localRun(job) {
   return { chunks: per, upload_s: 0, up_bytes: 0, down_bytes: 0 };
 }
 
+// the chunks side by side on this machine's own cores: a whole render that runs on one large cloud machine (kit/cloud/modal_whole.py)
+export async function sideBySide(job, _len, at = Math.max(1, Math.floor(cpus().length / 3))) {
+  const { chunks } = JSON.parse(readFileSync(join(job, 'job.json'), 'utf8')), out = join(job, 'out'), per = [], left = [...chunks];
+  mkdirSync(out, { recursive: true });
+  const one = S => new Promise((ok, no) => {
+    const t = Date.now(), dir = join(job, 'w' + S.k), spec = join(job, `s${S.k}.json`); writeFileSync(spec, JSON.stringify({ ...S, root: job, dir }));
+    const p = spawn(process.execPath, [fileURLToPath(import.meta.url), '--chunk', spec], { stdio: ['ignore', 'ignore', 'pipe'] }); let e = ''; p.stderr.on('data', d => { e = (e + d).slice(-1500); });
+    p.on('error', no); p.on('close', c => { if (c) return no(new Error(`chunk ${S.k}: ${e}`)); renameSync(join(dir, 'out.mp4'), join(out, `${S.k}.mp4`)); per.push({ k: S.k, secs: (Date.now() - t) / 1000 }); ok(); });
+  });
+  await Promise.all(Array.from({ length: Math.min(at, left.length) }, async () => { while (left.length) await one(left.shift()); }));
+  return { chunks: per, upload_s: 0, up_bytes: 0, down_bytes: 0 };
+}
+
 // what the containers cost at list price: each container from its start (or from this render's call, when it was still
 // up from the last one) to its last chunk, plus its idle wait (scale-down), its cores and memory; and the chunks sent back
 export function bill(r) {
@@ -246,11 +259,11 @@ async function main() {
   const i = process.argv.indexOf('--chunk');
   if (i > 0) { makeChunk(JSON.parse(readFileSync(process.argv[i + 1], 'utf8'))); return 0; }
   const out = resolve(process.argv[2] || 'out.mp4'), backend = createRequire(import.meta.url)('./backend.cjs');
-  const choice = backend.pick('picture');
+  const inside = !!process.env.STUDIO_INSIDE, choice = inside ? { name: 'this cloud machine' } : backend.pick('picture');
   if (choice.name === 'local') { console.log('Studio is rendering here. ' + choice.why); return 2; }
   const useStages = choice.name === 'remote' || backend.saved(process.env).backend || process.env.STUDIO_STAGES_APP || ENV.pass.some(k => k.startsWith('SAMPLE_') && process.env[k]);
   try {
-    const run = useStages ? (await import('./picture.mjs')).picture : cloudRun;
+    const run = inside ? sideBySide : useStages ? (await import('./picture.mjs')).picture : cloudRun;
     const r = await render({ out, run });
     if (r.skipped) { console.log(`cloud: the final picture is made here: ${r.skipped}`); return 2; }
     if (r.usd === null) console.log(`Studio finished ${r.chunks} picture chunks on ${choice.name} in ${r.wall_s} s.`);

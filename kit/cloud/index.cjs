@@ -23,6 +23,8 @@ function status(py, env = process.env) {
 // set up) and to any cloud error, and the picture is then made here as before
 function renderChunks(out, env = process.env) {
   if (env.STUDIO_CLOUD === 'off') return false;
+  // a whole render on a cloud machine (kit/cloud/modal_whole.py): the same time chunks, side by side on its own cores
+  if (env.STUDIO_INSIDE) return !!env.BASE && !env.BASEONLY && !env.SAMPLE_SCALE && !env.SAMPLE_FAST && !env.SAMPLE_MUTE && spawnSync(process.execPath, [path.join(__dirname, 'render-chunks.mjs'), out], { stdio: 'inherit', env: { ...env, STUDIO_BASE_PIECES: '' } }).status === 0;
   const backend = require('./backend.cjs');
   const stage = env.BASEONLY ? 'base' : env.SAMPLE_SCALE === '64x114' && env.BASE ? 'sound' : 'preview';
   if (stage === 'preview' && !env.BASE && !env.SAMPLE_FAST && !env.SAMPLE_SCALE && !env.SAMPLE_MUTE) return false;
