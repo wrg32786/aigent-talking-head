@@ -16,7 +16,7 @@ const s = stylex.create({
   name: { fontWeight: 600, overflowWrap: 'anywhere' },
   menu: { position: 'absolute', top: 12, right: 12 },
   row: { display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' },
-  input: { padding: 6, borderRadius: 8, borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border)', backgroundColor: 'transparent', color: 'inherit', font: 'inherit', width: '100%', boxSizing: 'border-box' },
+  input: { padding: 6, borderRadius: 8, borderWidth: 1, borderStyle: 'solid', borderColor: 'light-dark(var(--border), var(--field-line))', backgroundColor: 'transparent', color: 'inherit', font: 'inherit', width: '100%', boxSizing: 'border-box' },
   h: { marginTop: 18, marginBottom: 8, fontSize: 14 },
 });
 // the card's own class kept beside StyleX's (a className before the spread would be replaced)

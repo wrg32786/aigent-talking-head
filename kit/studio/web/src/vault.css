@@ -5,7 +5,7 @@
 .vault { position: relative; width: min(1040px, 100%); height: min(760px, 100%); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--glass-edge); border-radius: var(--radius-lg); color: var(--foreground); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); }
 .vault-h { display: flex; align-items: center; gap: 12px; padding: 14px 16px 14px 20px; border-bottom: 1px solid var(--border); }
 .vault-t { flex: 1 1 auto; min-width: 0; } .vault-t h2 { margin: 0; font-size: 17px; } .vault-t .fine { margin: 2px 0 0; }
-#vault-search, #vault-link, .chip-in { min-height: 34px; border-radius: 999px; border: 1px solid var(--input); background: var(--background); color: var(--foreground); padding: 4px 14px; font: inherit; font-size: 14px; }
+#vault-search, #vault-link, .chip-in { min-height: 34px; border-radius: 999px; border: 1px solid var(--field-line); background: var(--background); color: var(--foreground); padding: 4px 14px; font: inherit; font-size: 14px; }
 #vault-search { width: min(260px, 40%); }
 .vault-b { flex: 1; overflow-y: auto; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 12px; }
 .vault-addrow .fine, .vault-line { margin: 0; }

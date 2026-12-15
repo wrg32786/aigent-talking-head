@@ -6073,6 +6073,10 @@
   }
 
   @layer priority2 {
+    .xuv0v9i {
+      border-color: light-dark(var(--border), var(--field-line));
+    }
+
     .x1io3bm2 {
       border-color: var(--border);
     }

@@ -10,7 +10,7 @@ Taste judgment in this pass draws on unslop by Damir Sokolovsky ([@heydamir](htt
 
 - **Product.** A local editor that turns a person's talking-head footage into a short ready to post. Captions stay off the face. B-roll follows what they said.
 - **Character.** Editorial, nocturnal, exact.
-- **World.** A late-night edit bay: Plinth-dark surfaces, Paper-cream light, ember only as room light, teal only as instrument light.
+- **World.** A late-night edit bay: darkroom surfaces (cool neutral greys), Paper-cream light, ember only as room light, teal only as instrument light.
 - **Moments.** Two places carry the colour and the craft: the footage (or the live camera) as a stage on Start and Recording, and the Look tiles on Picture, which already show a real talking head in each style. Chrome stays quiet around them.
 - **Signature.** One Sofia Extra Condensed title with a short teal rule, once per screen, not on every subsection. The product's own tell is typography that never covers a face.
 
@@ -25,12 +25,13 @@ These are not taste. Do not relax them for a bolder title or a denser layout.
 - Keys stay on this machine. No analytics. Buffer stays drafts. No auto-posting.
 - In repo mode, B-roll never goes full screen, never shows plain text, never shows README text.
 - JetBrains Mono stays on instrument readouts (job names, timers, status). It does not go on headlines.
-- Keep the wordmark, Plinth `#0b0907`, Paper `#f1e8dc`, teal (`#5cf9e2` / `#0b8168`), ember as light, Hanken Grotesk and Sofia Sans Extra Condensed. Quiet the glow and the extra uppercase sections; do not strip the brand.
+- Keep the wordmark, the darkroom base `#0e0f11`, Paper `#f1e8dc` for the light theme, teal (`#5cf9e2` / `#0b8168`), ember as light, Hanken Grotesk and Sofia Sans Extra Condensed. Quiet the glow and the extra uppercase sections; do not strip the brand.
 
 ## Colour and type
 
 - Dark theme is the native one. Light theme is the same world in daylight, not a second product.
-- Primary actions are a solid fill, no gradient and no coloured glow. On dark: Paper with Plinth text. On light: solid teal `#0b8168` with white text. Teal as a glow or a 28px halo is out.
+- Dark is the darkroom set: base `#0e0f11`, surface `#141518`, raised `#1c1e22`, video mat `#1e1e1e` (a true grey behind every picture and video), hairline `rgba(255, 255, 255, 0.09)`, field edge `#6a6d74` (inputs, selects and text boxes only: 3:1 on every dark surface), text `#ece9e4`, muted text `#9a9da3`. They live in `studio.css` and `theme.js`; the chat page (`static/chat.html`) declares the same values in its own `:root`.
+- Primary actions are a solid fill, no gradient and no coloured glow. On dark: the text colour `#ece9e4` as the fill, with base `#0e0f11` text. On light: solid teal `#0b8168` with white text. Teal as a glow or a 28px halo is out.
 - One accent per screen. Teal marks the selected step, the selected mode or Look, or the one number that matters. Connect agent, Vault and quiet chrome do not also wear the accent.
 - Display face: Sofia Sans Extra Condensed, then Arial Narrow, then sans-serif. Never Impact, even as a fallback. Impact must not ship in a video either.
 - Body face: Hanken Grotesk. Instrument face: JetBrains Mono.
