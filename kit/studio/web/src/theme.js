@@ -1,10 +1,10 @@
-// The AIgent theme for Astryx (MIT, Meta). Extends Astryx Neutral and swaps in the AIgent brand palette
-// (AIgent Brand Guide tokens.css): Plinth for dark, Paper (the brand cream) for light, one accent each.
+// The AIgent theme for Astryx (MIT, Meta). Extends Astryx Neutral and swaps in the AIgent palette: the darkroom
+// neutrals for dark (docs/DESIGN.md), Paper (the brand cream) for light, one accent each.
 // The same values are Studio's own tokens in studio.css, so Astryx parts and Studio parts match. Pairs are [light, dark].
 import { defineTheme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 
-const ink = { bg: '#0b0907', fg: '#f1e8dc', card: '#15110e', muted: '#211b16', mutedFg: '#a39585', accent: '#5cf9e2', accentText: '#5cf9e2' };
+const ink = { bg: '#0e0f11', fg: '#ece9e4', card: '#141518', muted: '#1c1e22', mutedFg: '#9a9da3', accent: '#5cf9e2', accentText: '#5cf9e2' };
 // accentText: on cream the brand teal is for fills and rings; small teal text uses the brand's accent-hi so it clears 4.5:1
 const paper = { bg: '#f1e8dc', fg: '#0b0907', card: '#ffffff', muted: '#e6ded2', mutedFg: '#6b5f53', accent: '#0b8168', accentText: '#086553' };
 const pair = k => [paper[k], ink[k]];
@@ -32,9 +32,9 @@ export const aigentTheme = defineTheme({
     '--color-icon-accent': pair('accent'),
     '--color-icon-primary': pair('fg'),
     '--color-icon-secondary': pair('mutedFg'),
-    '--color-on-accent': ['#ffffff', '#0b0907'],
-    '--color-border': ['rgba(11,9,7,.12)', 'rgba(241,232,220,.12)'],
-    '--color-border-emphasized': ['rgba(11,9,7,.24)', 'rgba(241,232,220,.2)'],
+    '--color-on-accent': ['#ffffff', ink.bg],
+    '--color-border': ['rgba(11,9,7,.12)', 'rgba(255,255,255,.09)'],
+    '--color-border-emphasized': ['rgba(11,9,7,.24)', 'rgba(255,255,255,.16)'],
     '--color-success': ['#276a17', 'oklch(76% 0.13 150)'],
     '--color-error': ['#b02e23', 'oklch(72% 0.15 27)'],
     '--color-text-success': ['#276a17', 'oklch(76% 0.13 150)'],

@@ -29,5 +29,5 @@ test('a card over a B-roll clip whose file is gone says so; a card whose clip is
 });
 
 test('the board page shows the sentence on the card', () => {
-  for (const f of ['kit/studio/web/static/chat.html', 'kit/studio/public/chat.html']) assert.match(readFileSync(join(ROOT, f), 'utf8'), /for\(const m of c\.missing\|\|\[\]\)tags\.push\(`<span class="tag" style="background:#3a1f24" role="status">\$\{esc\(m\)\}<\/span>`\)/, f);
+  for (const f of ['kit/studio/web/static/chat.html', 'kit/studio/public/chat.html']) assert.match(readFileSync(join(ROOT, f), 'utf8'), /for\(const m of c\.missing\|\|\[\]\)tags\.push\(`<span class="tag" style="background:var\(--bad-bg\)" role="status">\$\{esc\(m\)\}<\/span>`\)/, f);
 });
