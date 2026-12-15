@@ -30,7 +30,7 @@ These are not taste. Do not relax them for a bolder title or a denser layout.
 ## Colour and type
 
 - Dark theme is the native one. Light theme is the same world in daylight, not a second product.
-- Dark is the darkroom set: base `#0e0f11`, surface `#141518`, raised `#1c1e22`, video mat `#1e1e1e` (a true grey behind every picture and video), hairline `rgba(255, 255, 255, 0.09)`, text `#ece9e4`, muted text `#9a9da3`. They live in `studio.css` and `theme.js`; the chat page (`static/chat.html`) declares the same values in its own `:root`.
+- Dark is the darkroom set: base `#0e0f11`, surface `#141518`, raised `#1c1e22`, video mat `#1e1e1e` (a true grey behind every picture and video), hairline `rgba(255, 255, 255, 0.09)`, field edge `#6a6d74` (inputs, selects and text boxes only: 3:1 on every dark surface), text `#ece9e4`, muted text `#9a9da3`. They live in `studio.css` and `theme.js`; the chat page (`static/chat.html`) declares the same values in its own `:root`.
 - Primary actions are a solid fill, no gradient and no coloured glow. On dark: the text colour `#ece9e4` as the fill, with base `#0e0f11` text. On light: solid teal `#0b8168` with white text. Teal as a glow or a 28px halo is out.
 - One accent per screen. Teal marks the selected step, the selected mode or Look, or the one number that matters. Connect agent, Vault and quiet chrome do not also wear the accent.
 - Display face: Sofia Sans Extra Condensed, then Arial Narrow, then sans-serif. Never Impact, even as a fallback. Impact must not ship in a video either.

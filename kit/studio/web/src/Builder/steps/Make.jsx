@@ -11,7 +11,7 @@ const fine = st => { const p = stylex.props(st); return { ...p, className: ['fin
 const s = stylex.create({
   box: { display: 'grid', gap: 10, padding: 14, borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border)', backgroundColor: 'var(--card)' },
   row: { display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' },
-  input: { padding: 8, borderRadius: 8, borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border)', backgroundColor: 'transparent', color: 'inherit', font: 'inherit', minWidth: 220 },
+  input: { padding: 8, borderRadius: 8, borderWidth: 1, borderStyle: 'solid', borderColor: 'light-dark(var(--border), var(--field-line))', backgroundColor: 'transparent', color: 'inherit', font: 'inherit', minWidth: 220 },
   label: { display: 'block', fontSize: 13, marginBottom: 4 },
   go: { marginTop: 16 },
   h: { margin: 0, fontSize: 14 },

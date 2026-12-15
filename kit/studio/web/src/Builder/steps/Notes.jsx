@@ -9,7 +9,7 @@ import { NOTE_LINES } from '../../../../wizards.mjs';
 // examples that add a line, the plan so far with Change on each row (opens only that step, then comes back here), and
 // All options: every layer's tiles, as the classic steps show them.
 const s = stylex.create({
-  area: { width: '100%', minHeight: 110, padding: 10, borderRadius: 10, borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'inherit', font: 'inherit', resize: 'vertical', boxSizing: 'border-box' },
+  area: { width: '100%', minHeight: 110, padding: 10, borderRadius: 10, borderWidth: 1, borderStyle: 'solid', borderColor: 'light-dark(var(--border), var(--field-line))', backgroundColor: 'var(--card)', color: 'inherit', font: 'inherit', resize: 'vertical', boxSizing: 'border-box' },
   label: { display: 'block', fontWeight: 600, marginBottom: 6 },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   rows: { display: 'grid', gap: 6, marginTop: 18, marginBottom: 0, paddingInline: 0, listStyle: 'none' },

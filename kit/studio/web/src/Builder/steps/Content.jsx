@@ -13,7 +13,7 @@ import { REPO_RE } from '../../../../wizard/plan.mjs';
 // the mode on with no link yet; clearing every link keeps the mode on so you can add one. Turn the toggle off to leave.
 const s = stylex.create({
   list: { display: 'grid', gap: 10, marginTop: 14 },
-  input: { width: '100%', padding: 8, borderRadius: 10, borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border)', backgroundColor: 'var(--card)', color: 'inherit', font: 'inherit', boxSizing: 'border-box' },
+  input: { width: '100%', padding: 8, borderRadius: 10, borderWidth: 1, borderStyle: 'solid', borderColor: 'light-dark(var(--border), var(--field-line))', backgroundColor: 'var(--card)', color: 'inherit', font: 'inherit', boxSizing: 'border-box' },
   bad: { borderColor: 'var(--danger, #e5484d)' },
   h: { fontSize: 14, marginTop: 18, marginBottom: 8 },
   row: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
