@@ -96,17 +96,15 @@ try {
     // the live preview is the real overlay, and it follows the tile you point at
     await pg.waitForSelector('#build-live[data-ready]', { timeout: 15000 });
     const k0 = await pg.getAttribute('#build-live', 'data-key');
+    // loading or ready, the preview is as wide: 36 px more put the tiles beside it on another row, the page jumped 480 px and a click landed next to its button
+    await pg.evaluate(() => { const f = document.querySelector('#build-live'); window.__wide = new Set(); new ResizeObserver(() => window.__wide.add(Math.round(f.getBoundingClientRect().width))).observe(f); });
     await pg.hover('#build-look [data-opt="oneword"]'); await pg.waitForFunction(k => document.querySelector('#build-live').dataset.key !== k, k0);
     const t0 = Date.now(); await pg.waitForSelector('#build-live[data-ready]', { timeout: 15000 }); console.log(`  (live preview ready ${Date.now() - t0} ms after the change)`);
+    assert.deepStrictEqual(await pg.evaluate(() => [...window.__wide]), [216], 'the preview changed its width while it loaded');
     assert.ok(await pg.$eval('#build-live iframe', f => !!f.contentWindow.__ready && typeof f.contentWindow.seek === 'function'));
     await pg.click('#build-next'); await pg.waitForSelector('#build-in');
     await pg.click('#build-in [data-opt="cascade"]'); await pg.waitForFunction(async () => ((await (await fetch('/api/state')).json()).state.picks.captionEntrance || {}).allow?.[0] === 'cascade');
-    await pg.click('#build-next:enabled');
-    try { await pg.waitForSelector('#build-titles-on', {timeout:8000}); }
-    catch (error) {
-      if (!await pg.isVisible('#build-in')) throw error;
-      await pg.click('#build-next:enabled'); await pg.waitForSelector('#build-titles-on');
-    }
+    await pg.click('#build-next'); await pg.waitForSelector('#build-titles-on');
     await pg.click('#build-te [data-opt="type"]'); await pg.waitForSelector('#build-te [data-opt="type"][aria-checked="true"]');
     await pg.click('#build-next'); await pg.waitForSelector('#build-pc');
     assert.ok(await pg.$('#build-place svg rect[stroke-dasharray], #build-place svg title'), 'the zone map marks the face');
