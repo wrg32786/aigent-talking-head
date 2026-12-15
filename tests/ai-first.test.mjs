@@ -297,6 +297,8 @@ test('the homework check asks the editor to page through the whole effects libra
 });
 
 test('a board that is not ready says why at render, not "make a storyboard"', () => {
-  assert.match(SBR.gateMessage(null, 'Page through the whole effects library: studio_effect_index with no q and offset 483 (you have seen 483 of 487).'), /^The storyboard is not ready: Page through the whole effects library/);
+  assert.strictEqual(SBR.gateMessage(null, 'Page through the whole effects library: studio_effect_index with no q and offset 483 (you have seen 483 of 487).'),
+    'The storyboard is not ready: Page through the whole effects library: studio_effect_index with no q and offset 483 (you have seen 483 of 487). Then have the person approve it before rendering.');
+  assert.match(SBR.gateMessage(null, 'Draft the current storyboard edits'), /edits\. Then have the person approve it before rendering\.$/, 'a why with no full stop gets one');
   assert.match(SBR.gateMessage(null), /Make a storyboard/);
 });
