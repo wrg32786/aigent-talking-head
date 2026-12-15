@@ -58,7 +58,7 @@ const mock = http.createServer((req, res) => {
 await new Promise(r => mock.listen(0, '127.0.0.1', r)); mockUrl = `http://127.0.0.1:${mock.address().port}`;
 
 const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_BROLL_LIBRARY: LIB, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', PEXELS_API_KEY: '', PIXABAY_API_KEY: '', HF_API_KEY_ID: '', HF_API_KEY_SECRET: '',
-  STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_BROLL_AUTO: '0', STUDIO_API_BASE_PEXELS: mockUrl, STUDIO_API_BASE_HIGGSFIELD: mockUrl };
+  STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', FAKE_REEL_MEASURES: '1', STUDIO_BROLL_AUTO: '0', STUDIO_API_BASE_PEXELS: mockUrl, STUDIO_API_BASE_HIGGSFIELD: mockUrl };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 let out = '';
 const url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
@@ -216,6 +216,8 @@ try {
     const places = cut.inserts.map(x => x.place).sort(); assert.ok(places.includes('top') && places.includes('full'), JSON.stringify(cut.inserts));
     assert.ok(cut.inserts.every(x => existsSync(join(ROOT, 'jobs', JOB, 'build', x.file))), 'paths resolve from build/');
     const cr = readFileSync(join(ROOT, 'jobs', JOB, 'credits.txt'), 'utf8'); assert.ok(/Ana Lens/.test(cr) && /Videos provided by Pexels/.test(cr) && /generated with Higgsfield/.test(cr), cr);
+    // what the render wrote itself (the lane, a title's arc) takes back no sign-off: the board it was made from renders again as it is (row b406da83)
+    const sb = await until(async () => { const x = await api('/api/storyboard'); return x.drawing ? null : x; }, 60e3); assert.ok(sb.signoff && sb.signoff.allReady, JSON.stringify({ why: sb.why, open: sb.signoff && sb.signoff.open }).slice(0, 600));
   });
   await t('Settings links to Connectors; the phone layout fits', async () => {
     await pg.click('#open-settings'); await pg.waitForSelector('#settings-keys'); assert.ok(/Pexels/.test(await pg.textContent('#keys-summary')));

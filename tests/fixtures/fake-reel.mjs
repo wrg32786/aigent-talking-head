@@ -15,6 +15,9 @@ mkdirSync(build, { recursive: true }); appendFileSync(join(dir, 'fake-reel.log')
 const next = () => 'reel-v' + (1 + readdirSync(dir).filter(f => /^reel-v\d+\.mp4$/.test(f)).length) + '.mp4';
 if (a.includes('--rebuild')) {
   const src = readFileSync(join(build, 'src.txt'), 'utf8'); copyFileSync(src, join(dir, next()));
+  // FAKE_REEL_MEASURES=1: what the real engine writes back on a render, as kit/placing.cjs does for a title's arc measured on the base
+  if (process.env.FAKE_REEL_MEASURES === '1') { const f = join(build, 'captions.js'), text = readFileSync(f, 'utf8'), caps = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)), t = (caps.flips || []).find(x => x && x.mode === 7);
+    if (t) { t.arc = [[0, 1257], [8, 1250]]; writeFileSync(f, 'window.CAPTIONS = ' + JSON.stringify(caps) + ';\n'); } }
 } else {
   // a draft from the cut clips (--clips <dir>, after a clean-up) takes the take of the draft before it
   const src = a[0] === '--clips' && existsSync(join(build, 'src.txt')) ? readFileSync(join(build, 'src.txt'), 'utf8') : resolve(ROOT, a[0]); if (!existsSync(src)) { console.error('no such clip ' + a[0]); process.exit(1); }
