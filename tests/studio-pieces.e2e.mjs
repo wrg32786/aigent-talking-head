@@ -18,6 +18,7 @@ import { chromium } from 'playwright-core';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { findChrome } from '../kit/chrome.mjs';
+import { stopAndClean } from './fixtures/stop.mjs';
 import { patient } from './fixtures/patient.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -47,7 +48,7 @@ const upload = async (kind, f, name) => (await fetch(`${url}/api/upload?kind=${k
 const until = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('timed out'); await wait(150); } };
 const waitTask = async (ms = 6 * 60e3) => { await wait(400); return until(async () => { const v = await api('/api/state'); return v.task && v.task.status !== 'running' ? v : null; }, ms); };
 const log = job => { try { return readFileSync(join(ROOT, 'jobs', job, 'fake-reel.log'), 'utf8'); } catch { return ''; } };
-const cleanJobs = () => { rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 }); };
+const MADE = [join(ROOT, 'jobs', JOB), join(ROOT, 'inbox', 'studio', JOB)];
 // a fresh load of a link: via about:blank, because a new hash alone does not reload the page
 const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#stepper'); };
 const theme = async (pg, th) => { await pg.evaluate(x => localStorage.setItem('studio.theme', x), th); await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#main .step:not([hidden])'); };
@@ -173,7 +174,7 @@ try {
   });
 } finally {
   try { await client?.close(); } catch {}
-  await browser.close(); srv.kill(); cleanJobs();
+  await browser.close(); await stopAndClean(srv, MADE);
   rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
 }
 console.log(`\n${n} studio pieces e2e tests passed`);

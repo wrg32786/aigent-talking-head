@@ -18,6 +18,7 @@ import { chromium } from 'playwright-core';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { findChrome } from '../kit/chrome.mjs';
+import { stopAndClean } from './fixtures/stop.mjs';
 import { patient } from './fixtures/patient.mjs';
 import { readAllFrames } from './fixtures/read-frames.mjs'; // the agent reads a render's frames before it replies
 
@@ -57,7 +58,7 @@ const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(u
 const onStep = (pg, st) => pg.waitForFunction(x => document.querySelector('main').dataset.step === x, st);
 const toStep = async (pg, st) => { await pg.click(`#stepper button[data-step="${st}"]`); await onStep(pg, st); };
 const openMake = async pg => { if (!(await pg.isVisible('#exp-reel'))) await pg.click('#make-fold > button'); await pg.waitForSelector('#exp-reel', { state: 'visible' }); };
-const cleanJobs = () => { for (const d of [JOB, `${JOB}-c1`, `${JOB}-c2`, `${JOB}-c3`]) rmSync(join(ROOT, 'jobs', d), { recursive: true, force: true, maxRetries: 5 }); rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true, maxRetries: 5 }); };
+const MADE = [...[JOB, `${JOB}-c1`, `${JOB}-c2`, `${JOB}-c3`].map(d => join(ROOT, 'jobs', d)), join(ROOT, 'inbox', 'studio', JOB)];
 
 const browser = patient(await chromium.launch({ executablePath: findChrome(), args: ['--no-sandbox'] }));
 let client;
@@ -221,7 +222,7 @@ try {
   // bounded: on CI a close could hang after every test passed and smoke stopped the run at 360 s (1.27.3)
   const capped = p => Promise.race([p.catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
   if (client) await capped(client.close());
-  await capped(browser.close()); srv.kill('SIGKILL'); cleanJobs(); rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
+  await capped(browser.close()); await stopAndClean(srv, MADE); rmSync(STATE, { recursive: true, force: true, maxRetries: 5 });
 }
 // like the other Studio e2e tests: a child the server started can hold a pipe open, so leave once the results are in
 process.exit(0);
