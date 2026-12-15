@@ -56,8 +56,8 @@ export function Builder({ s: st, CAT, V: appV, apply, patch, go, page, setPage }
   // a move made with the browser's Back or a typed link (not open) forgets the way back to Your notes too
   const viaOpen = useRef(false);
   useEffect(() => { setHover(null); setSaveErr(''); if (!viaOpen.current) setRet(null); viaOpen.current = false; }, [page]);
-  // focus the new screen's heading after a move inside the builder, not on first load
-  useEffect(() => { window.__buildFocus = false; if (!moved.current) return; window.scrollTo({ top: 0 }); const h = head.current; if (h) h.focus({ preventScroll: true }); }, [page, !!view]);
+  // focus the new screen's heading after a move inside the builder, not on first load. The heading is there once the steps and the plan both are, in either order
+  useEffect(() => { window.__buildFocus = false; if (!moved.current) return; window.scrollTo({ top: 0 }); const h = head.current; if (h) h.focus({ preventScroll: true }); }, [page, !!(steps && view)]);
   // keepRet: a Change link from Your notes (its Next comes back there); any other move forgets it
   const open = (p, keepRet = false) => { moved.current = true; viaOpen.current = true; if (!keepRet) setRet(null); setPage(p); history.replaceState(null, '', '#build=' + p); };
   // A choice shows at once; choices made while one is saving wait in a queue (choices of the same kind merge, so only
