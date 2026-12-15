@@ -219,6 +219,20 @@ try {
     // what the render wrote itself (the lane, a title's arc) takes back no sign-off: the board it was made from renders again as it is (row b406da83)
     const sb = await until(async () => { const x = await api('/api/storyboard'); return x.drawing ? null : x; }, 60e3); assert.ok(sb.signoff && sb.signoff.allReady, JSON.stringify({ why: sb.why, open: sb.signoff && sb.signoff.open }).slice(0, 600));
   });
+  await t('render: a B-roll pick made while it runs is not signed with it; the card it lands on opens again', async () => {
+    const board = async () => until(async () => { const x = await api('/api/storyboard'); return x.drawing ? null : x; }, 60e3);
+    assert.ok((await board()).signoff.allReady, 'signed after the last render');
+    const hold = join(ROOT, 'jobs', JOB, 'build', 'hold-render'); writeFileSync(hold, '1');
+    try {
+      const r = await api('/api/render', {}); assert.ok(!r.error, r.error);
+      await until(async () => { const v = await api('/api/state'); return v.task && v.task.status === 'running' && v.task.kind === 'render'; });
+      const pick = await api('/api/broll/slot', { beat: 2, place: 'full' }); assert.ok(!pick.error, pick.error);
+    } finally { rmSync(hold, { force: true }); }
+    const v = await waitTask(); assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task && v.task.lines.slice(-5)));
+    const sb = await board(), open = sb.signoff.open || [];
+    assert.ok(!sb.signoff.allReady && open.length && open.every(o => o.why === 'changed since you checked it'), JSON.stringify(sb.signoff).slice(0, 600));
+    await approveBoard(url, env); // signed again for the steps after this one
+  });
   await t('Settings links to Connectors; the phone layout fits', async () => {
     await pg.click('#open-settings'); await pg.waitForSelector('#settings-keys'); assert.ok(/Pexels/.test(await pg.textContent('#keys-summary')));
     await pg.keyboard.press('Escape'); await wait(300);

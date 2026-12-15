@@ -14,6 +14,8 @@ const name = opt('name'), dir = join(ROOT, 'jobs', name), build = join(dir, 'bui
 mkdirSync(build, { recursive: true }); appendFileSync(join(dir, 'fake-reel.log'), a.join(' ') + '\n');
 const next = () => 'reel-v' + (1 + readdirSync(dir).filter(f => /^reel-v\d+\.mp4$/.test(f)).length) + '.mp4';
 if (a.includes('--rebuild')) {
+  // build/hold-render: the render waits (up to 30 s) while the test does something in the middle of it
+  for (let i = 0; existsSync(join(build, 'hold-render')) && i < 300; i++) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
   const src = readFileSync(join(build, 'src.txt'), 'utf8'); copyFileSync(src, join(dir, next()));
   // FAKE_REEL_MEASURES=1: what the real engine writes back on a render, as kit/placing.cjs does for a title's arc measured on the base
   if (process.env.FAKE_REEL_MEASURES === '1') { const f = join(build, 'captions.js'), text = readFileSync(f, 'utf8'), caps = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)), t = (caps.flips || []).find(x => x && x.mode === 7);
