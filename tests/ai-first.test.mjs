@@ -285,4 +285,20 @@ test('the homework check asks the editor to page through the whole effects libra
   record(dir,'studio_effect_index',{offset:100},{total:250,items:Array(100).fill({})});
   record(dir,'studio_effect_index',{offset:200},{total:250,items:Array(50).fill({})});
   assert.ok(!consultation(dir,{}).missing.some(x => x.includes('whole effects library')));
+  // take 3A, 12-14: the library grew to 254 after the pass, one more look at its first page must not undo the pass (the approved board stopped rendering)
+  record(dir,'studio_effect_index',{},{total:254,items:Array(100).fill({})});
+  assert.ok(!consultation(dir,{}).missing.some(x => x.includes('whole effects library')));
+  // a pass that never finished still asks for the rest, of the library as it is now
+  const part = mkdtempSync(join(tmpdir(),'aifirst-pages-'));
+  t.after(() => rmSync(part, {recursive:true, force:true}));
+  record(part,'studio_effect_index',{},{total:250,items:Array(100).fill({})});
+  record(part,'studio_effect_index',{},{total:254,items:Array(100).fill({})});
+  assert.match(consultation(part,{}).missing.find(x => x.includes('whole effects library')),/offset 100 .*100 of 254/);
+});
+
+test('a board that is not ready says why at render, not "make a storyboard"', () => {
+  assert.strictEqual(SBR.gateMessage(null, 'Page through the whole effects library: studio_effect_index with no q and offset 483 (you have seen 483 of 487).'),
+    'The storyboard is not ready: Page through the whole effects library: studio_effect_index with no q and offset 483 (you have seen 483 of 487). Then have the person approve it before rendering.');
+  assert.match(SBR.gateMessage(null, 'Draft the current storyboard edits'), /edits\. Then have the person approve it before rendering\.$/, 'a why with no full stop gets one');
+  assert.match(SBR.gateMessage(null), /Make a storyboard/);
 });

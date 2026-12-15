@@ -125,9 +125,10 @@ export function summary(root, job, cards) {
 // a cutaway that shows somebody's video, or titles that all stand still, is no text nobody can read: the agent passes these words on
 const KIND = { blob: 'letters that ran together', name: 'a name that is not written the way they write it', stack: 'lines of a title that do not hold together', still: 'a cutaway with something in it that does not belong there', motion: 'titles that stand still', unplanned: 'a title that is not in the plan they said yes to', brush: 'a brush word that covers what it lies on', head: 'a word that lies on the head, or is hidden behind it', plan: 'something drawn another way than the plan they said yes to' };
 export const textMessage = sum => `The storyboard is not ready: ${sum.text.length === 1 ? 'one place has' : `${sum.text.length} places have`} ${sum.text.every(p => p.check === sum.text[0].check) && KIND[sum.text[0].check] || (sum.text.some(p => ['still', 'motion', 'unplanned', 'plan'].includes(p.check)) ? 'something to fix first' : 'text nobody can read')}. ${sum.text.slice(0, 8).map(p => `Card ${p.n}, ${clock(p.at)}: ${p.what}`).join('. ')}${sum.text.length > 8 ? `. And ${sum.text.length - 8} more` : ''}. Tell them in plain words what is still off and how you would fix it (each "fix" says how), and fix it all in your next draft when they say go: one draft for each go. Nothing renders until it is fixed${sum.text.some(p => WAIVE.includes(p.check)) ? ', or, for a drift from the plan they chose on purpose ("keep it", "small letters for now"), waived: waive_flag with their message and why' : ''}.`;
-export function gateMessage(sum) {
+// why: what the board itself says when it is not ready (prepareBoard: homework, a draft behind the edits), said first; the approval line stays
+export function gateMessage(sum, why = null) {
   if ((!sum || !sum.total) && gated()) return null;
-  if (!sum || !sum.total) return 'Make a storyboard and have the person approve it before rendering.';
+  if (!sum || !sum.total) return why ? `The storyboard is not ready: ${String(why).trim().replace(/([^.!?])$/, '$1.')} Then have the person approve it before rendering.` : 'Make a storyboard and have the person approve it before rendering.';
   if (sum.allReady) return null;
   if (gated() && (sum.text || []).length) return textMessage(sum);
   const list = sum.open.map(x => `card ${x.n} (${x.why})`);
