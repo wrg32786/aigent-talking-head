@@ -427,9 +427,9 @@ function previewsNow(s,b) {
 }
 function sbSummary(s) { const b = boardNow(s); return b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null; }
 function sbGateErr(s) {
-  if (!SBR.gateOn() || gated() && (s.clips || !s.job)) return;
+  if (!SBR.gateOn() || gated() && (s.clips || !s.job)) return null;
   const b = s.job && C.draftIsCurrent(s) && boardNow(s), sum = b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null, msg = SBR.gateMessage(sum, b && b.why);
-  if (msg) throw Object.assign(new Error(msg), { code: 409, storyboard: sum });
+  if (msg) throw Object.assign(new Error(msg), { code: 409, storyboard: sum }); return b || null;
 }
 const piecesJobs = new Map();
 // the speech pieces of a take, [[start, end, onset]] (kit/studio/tx_chunks.py --pieces), cached beside its transcript
@@ -1616,10 +1616,10 @@ async function api(req, res, u) {
     const selection = bites ? await biteSelection(s, ids, b.path) : s.cut;
     const keep = selectCuts(s, selection, ids), plain = b.only === 'file', master = !gated() && !plain;
     renderPreflight(s, master, b.memory, renderChecks);
-    if (master) sbGateErr(s);
+    const end = master ? SBR.keepSigned(ROOT, s.job, sbGateErr(s), () => C.load().job === s.job && boardNow(C.load())) : null; // the board stays signed through what the render writes itself
     const r = cutSteps(s, selection.source, keep), kind = bites ? 'bites' : 'cuts';
     const steps = plain ? r.steps.filter(x => x[1][0] === 'extract') : [...(master ? renderSteps(s, b.memory).steps : []), ...r.steps];
-    runTask(kind, () => steps, () => ({ [kind]: r.plan.map(x => ({ ...x, outputs: C.outputsOf({ job: x.job }) })), copiedTo: plain ? [] : copyRenders(r.plan.flatMap(x => C.outputsOf({ job: x.job }).slice(0, 1))) }));
+    runTask(kind, () => steps, () => ({ [kind]: r.plan.map(x => ({ ...x, outputs: C.outputsOf({ job: x.job }) })), copiedTo: plain ? [] : copyRenders(r.plan.flatMap(x => C.outputsOf({ job: x.job }).slice(0, 1))) }), { end });
     return json(res, 202, { plan: r.plan, ...view(C.load()) });
   }
   if (await FOLDERS(p, M, u, req, res)) return;
@@ -1830,18 +1830,18 @@ async function api(req, res, u) {
     // the one Render: the reel (from the draft), and in the same run the exports you ticked in Finish: each piece as its
     // own reel (clips) or as a plain clip (plain). Body { exports: { reel, clips, plain } } overrides finish for this run.
     const b = await readBody(req).catch(() => ({})), s0 = (answerGate(b), await BRL.redrawn(), C.load());
-    if (gated()) sbGateErr(s0);
+    let sb = gated() ? sbGateErr(s0) : null;
     const fin = { ...C.defaultState().finish, ...(s0.finish || {}), ...(b.exports && typeof b.exports === 'object' ? Object.fromEntries(['reel', 'clips', 'plain'].filter(k => b.exports[k] !== undefined).map(k => [k, !!b.exports[k]])) : {}) };
     if (!fin.reel && !fin.clips && !fin.plain) return json(res, 400, { error: 'pick something to make: the reel, clips or plain clips' });
     const combo = comboOf(s0,false); // independent clips keep the selected ranges and get their own book plan
     if (!fin.reel && !combo.pieces.length) return json(res, 400, { error: 'keep a clip on the Cut step first, or turn the reel back on' });
     const master = fin.reel || (!gated() && fin.clips);
     const mem = renderPreflight(s0, master, b.memory, renderChecks);
-    if (!gated() && master) sbGateErr(s0);
+    if (!gated() && master) sb = sbGateErr(s0); const end = SBR.keepSigned(ROOT, s0.job, sb, () => C.load().job === s0.job && boardNow(C.load())); // the board stays signed through what the render writes itself
     if (!fin.reel) {
       txGateErr(s0, { render: true }); // clips are cut from the words too: same transcript sign-off as the reel
       const x = exportSteps(s0, combo, fin);
-      runTask('render', () => [...(!gated() && fin.clips ? renderSteps(s0, b.memory).steps : []), ...x.steps], () => ({ cuts: x.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })), plain: x.plain || [], copiedTo: copyRenders(x.plan.flatMap(y => C.outputsOf({ job: y.job }).slice(0, 1))) }));
+      runTask('render', () => [...(!gated() && fin.clips ? renderSteps(s0, b.memory).steps : []), ...x.steps], () => ({ cuts: x.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })), plain: x.plain || [], copiedTo: copyRenders(x.plan.flatMap(y => C.outputsOf({ job: y.job }).slice(0, 1))) }), { end });
       return json(res, 202, { ...view(C.load()), exports: fin, plan: x.plan });
     }
     const s = s0; neededErr(s);
@@ -1851,7 +1851,7 @@ async function api(req, res, u) {
     if (notes.length) update(st => { C.applyPatch(st, { reply: notes.join(' '), from: 'assistant', kind: 'action' }); });
     const reply = renderReply({ exports: fin, plan: xs.plan, notes, fx: r.fx, effects: r.effects }); // before the render starts: a throw here starts nothing
     const est = estimateNow(s), began = Date.now();
-    runTask('render', () => [...r.steps, ...xs.steps], out => { if (est && !xs.steps.length) EST.learn(est.planned, (Date.now() - began) / 1000); const st = C.load(), outputs = C.outputsOf(st), effectsCutout = RN.cutoutNote(out); if (effectsCutout) update(x => { C.applyPatch(x, { reply: effectsCutout, from: 'studio', kind: 'action' }); }); saveSettings(st); NOTES.log(st.job, { kind: 'render', text: `Rendered ${basename(outputs[0] || '')}. ${JUDGE.inWords(JUDGE.labelOf(st, outputs[0] || 'x')).replace(/^./, c => c.toUpperCase())}.` }); judgedNote(st, outputs[0]); const cuts = xs.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })); return { outputs, cuts, plain: xs.plain || [], copiedTo: copyRenders([...outputs, ...cuts.flatMap(y => y.outputs.slice(0, 1))]), fx: r.fx, effects: r.effects, effectsCutout }; }, { notes });
+    runTask('render', () => [...r.steps, ...xs.steps], out => { if (est && !xs.steps.length) EST.learn(est.planned, (Date.now() - began) / 1000); const st = C.load(), outputs = C.outputsOf(st), effectsCutout = RN.cutoutNote(out); if (effectsCutout) update(x => { C.applyPatch(x, { reply: effectsCutout, from: 'studio', kind: 'action' }); }); saveSettings(st); NOTES.log(st.job, { kind: 'render', text: `Rendered ${basename(outputs[0] || '')}. ${JUDGE.inWords(JUDGE.labelOf(st, outputs[0] || 'x')).replace(/^./, c => c.toUpperCase())}.` }); judgedNote(st, outputs[0]); const cuts = xs.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })); return { outputs, cuts, plain: xs.plain || [], copiedTo: copyRenders([...outputs, ...cuts.flatMap(y => y.outputs.slice(0, 1))]), fx: r.fx, effects: r.effects, effectsCutout }; }, { notes, end });
     return json(res, 202, { ...view(C.load()), ...reply }); // after the start, so the view shows the render running
   }
   // the quick render: the whole draft small and rough, made to look at, so no storyboard sign-off (Will 12-12); only Render waits for it

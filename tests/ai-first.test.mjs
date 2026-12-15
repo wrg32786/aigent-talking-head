@@ -123,7 +123,7 @@ const twoCards = (t, cut = {}) => {
   cutIs({}); caps([]);
   const cards = () => storyboard(C.ROOT,s,null).cards;
   const sign = () => { const c = cards(); assert.deepEqual(c.map(x => [x.start,x.end]),[[0,2.04],[2.04,4]]); for (const x of c) SBR.setReady(C.ROOT,job,x,true); };
-  return {dir,s,put,cutIs,caps,sign,ready: () => SBR.status(C.ROOT,job,cards()).map(x => x.ready)};
+  return {dir,job,s,put,cutIs,caps,sign,cards,ready: () => SBR.status(C.ROOT,job,cards()).map(x => x.ready)};
 };
 
 test('a plan change reopens only the cards it changed, not every sign-off', t => {
@@ -180,6 +180,43 @@ test('sign-off row 4: the picture source reopens the cards it covers (a B-roll i
   assert.deepEqual(b.ready(),[true,false],'scene b starts on "four", card 2');
   b.sign(); b.cutIs({segs:[{file:'take.mp4',in:0,out:3.8}],inserts:[{file:'broll.mp4',at:2.2,dur:1,in:3,place:'full'}]});
   assert.deepEqual(b.ready(),[true,false],'one cut piece covers both cards: a trim at the end of card 2 leaves card 1 as it was');
+});
+
+// Studio row b406da83: take 3A's 12-13 render reopened cards 1, 2, 3 and 8 of the board it was made from, with what it wrote itself
+test('a render does not take back the sign-off of the board it was made from (the B-roll lane snapped into cut.json, a word\'s click placed again, a title\'s arc measured on the base)', t => {
+  const lane = {inserts:[{file:'broll.mp4',at:2.2,dur:1,in:0,place:'full'}]}, b = twoCards(t,{sfx:{whoosh:[0.9]},...lane}), arc = x => b.caps([{mode:7,start:2.1,end:3,text:'four five',build:'arc',...x}]);
+  const rendered = () => { b.cutIs({sfx:{whoosh:[0.79]},inserts:[{file:'broll.mp4',at:2.208,dur:1.005,in:0,place:'full',wordWas:{at:2.2,dur:1},cutIn:{transition:'cut'},cutOut:{transition:'cut'}}]}); arc({arc:[[0,1257],[8,1250]]}); };
+  const draft = () => { b.cutIs({sfx:{whoosh:[0.9]},...lane}); arc(); };
+  b.put('build/broll.mp4','b'); draft(); b.sign();
+  let was = SBR.renderStarted(C.ROOT,b.job,b.cards()); rendered();
+  assert.deepEqual(b.ready(),[false,false],'what the render wrote changes both cards');
+  assert.deepEqual(SBR.renderEnded(C.ROOT,b.job,b.cards(),was),[1,2]); assert.deepEqual(b.ready(),[true,true],'and the board it was made from stays signed');
+  assert.deepEqual(SBR.renderEnded(C.ROOT,b.job,b.cards(),was),[],'a second look signs nothing more');
+  // the person's own change while it ran is theirs to check: an edit file, or a note under a card
+  draft(); b.sign(); was = SBR.renderStarted(C.ROOT,b.job,b.cards()); b.put('spoken-fx.json',{effects:[]}); rendered();
+  assert.deepEqual(SBR.renderEnded(C.ROOT,b.job,b.cards(),was),[]); assert.deepEqual(b.ready(),[false,false]);
+  // a card nobody had checked when the render started stays unchecked
+  draft(); b.sign(); SBR.setReady(C.ROOT,b.job,b.cards()[1],false); was = SBR.renderStarted(C.ROOT,b.job,b.cards()); rendered();
+  assert.deepEqual(SBR.renderEnded(C.ROOT,b.job,b.cards(),was),[1]); assert.deepEqual(b.ready(),[true,false]);
+  // a card already changed since its check when the render starts stays reopened: the render signs only what was signed
+  draft(); b.sign(); b.put('build/broll.mp4','another B-roll file'); was = SBR.renderStarted(C.ROOT,b.job,b.cards()); rendered();
+  assert.deepEqual(SBR.renderEnded(C.ROOT,b.job,b.cards(),was),[1]); assert.deepEqual(SBR.status(C.ROOT,b.job,b.cards()).map(x => x.why),[null,'changed since you checked it']);
+  draft(); b.sign(); was = SBR.renderStarted(C.ROOT,b.job,b.cards()); SBR.addNote(C.ROOT,b.job,b.cards()[0],'make the whoosh softer',Date.now() + 1000); rendered();
+  assert.deepEqual(SBR.renderEnded(C.ROOT,b.job,b.cards(),was),[1,2]); assert.deepEqual(SBR.status(C.ROOT,b.job,b.cards()).map(x => x.why),['you wrote under it after checking it',null]);
+});
+
+test('how much of a title behind the head the stills show hidden is a measurement: it reopens no card, and a sign-off stored with it stays', t => {
+  const {job} = jobOf(t,'ai-first-occlusion-');
+  const at = hidden => ({headOverlap:true,sampledAt:[1.58],occlusion:[{at:1.58,overlap:true,words:[{word:'business',hidden}]}],occlusionNote:'1.58 s business '+Math.round(hidden*100)+'% hidden'});
+  const card = (occ, text = 'AI could change your business') => ({ n: 1, start: 0, end: 2, said: 'line', plain: 'p', choices: [], placements: [], events: [{kind:'title',id:'7',start:0.4,end:1.7,text,layer:'behind',...occ}], captions: [], cuts: [] });
+  SBR.setReady(C.ROOT,job,card(at(0)),true);
+  assert.deepEqual(SBR.status(C.ROOT,job,[card(at(0.03))]).map(x => x.ready),[true],'the stills measured again after a render');
+  assert.deepEqual(SBR.status(C.ROOT,job,[card(at(0.03),'AI could change your life')]).map(x => x.ready),[false],'the title itself still reopens it');
+  // 5b6bd2cfdcf6: what main (3385cf32) stored for this card, the measurements in it
+  writeFileSync(SBR.fileOf(C.ROOT,job),JSON.stringify({version:1,ready:{1:{fp:'5b6bd2cfdcf6',at:1}},notes:[]}));
+  assert.deepEqual(SBR.status(C.ROOT,job,[card(at(0.5))]).map(x => x.ready),[false],'measured otherwise than when it was checked: not carried');
+  assert.deepEqual(SBR.status(C.ROOT,job,[card(at(0))]).map(x => x.ready),[true],'as it was: still signed');
+  assert.deepEqual(SBR.status(C.ROOT,job,[card(at(0.03))]).map(x => x.ready),[true],'and stored again, so the next measurement keeps it');
 });
 
 test('sign-off row 5: the whole video\'s look and music reopen no card', t => {

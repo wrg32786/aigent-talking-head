@@ -29,11 +29,14 @@ function save(root, job, d) { const f = fileOf(root, job); mkdirSync(dirname(f),
 // sound of the whole video (draft style, the music bed, its file, volume or beat sync; pace only through the cut it changes) and times or
 // lists that show nothing (the plan's time, the board revision, the draft's finish time, the plan's look and skill lists, the references)
 // reopen no card: a plan resubmit that changes 2 cards reopens those 2, not all 19.
+// How much of a title behind the head the sampled stills show hidden (headOverlap, sampledAt, occlusion) is a measurement, taken again whenever
+// the stills are rebuilt: it reopens no card. A title the head hides is still flagged on its card (problems) and still blocks.
 // Known limits: a one-word caption the renderer holds up to 0.25 s past its end into the next card does not reopen that card. A file replaced by
-// another with the same name and byte size is not seen. After a redraft that rewrites the same media, a card with a title behind the head can read
-// "changed since you checked it" until its stills are rebuilt. A sign-off carried over from the old formula (oldFp) carries with it a change that
+// another with the same name and byte size is not seen. A sign-off carried over from the old formula (oldFp) carries with it a change that
 // formula could not see, such as a motion scene's times. With a pad, a cut piece's from and to are labels for the fingerprint, not the frames shown.
 const hashOf = o => createHash('sha1').update(JSON.stringify(o)).digest('hex').slice(0, 12);
+const MEASURED = ['headOverlap', 'sampledAt', 'occlusion', 'occlusionNote'];
+const unmeasured = events => Array.isArray(events) ? events.map(e => e && typeof e === 'object' ? Object.fromEntries(Object.entries(e).filter(([k]) => !MEASURED.includes(k))) : e) : events;
 const shown = c => ({
   n: c.n, start: r2(c.start), end: r2(c.end), said: c.said || '', cutIn: c.cutIn || null,
   titles: (c.titles || []).map(x => [x.text, r2(x.at), x.entrance || null, ...['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => x[k] != null).map(k => `${k} ${x[k]}`)]),
@@ -42,10 +45,12 @@ const shown = c => ({
   effects: (c.effects || []).map(x => [x.id, r2(x.at), r2(x.seconds)]),
   extras: (c.extras || []).map(x => [x.kind, x.text || null, r2(x.at), r2(x.seconds)]),
 });
-export function cardFp(c) {
-  return hashOf({ ...(gated() ? {} : { plain: c.plain || null, choices: c.choices || [], placements: c.placements || [], credit: [c.skill ?? null, c.source ?? null, c.why ?? null],
-    sense: c.sense || null, unmatched: c.unmatchedPlacements || [], own: c.own || null, events: c.events, captions: c.captions, cuts: c.cuts }), ...shown(c) });
-}
+const fpOf = (c, events) => hashOf({ ...(gated() ? {} : { plain: c.plain || null, choices: c.choices || [], placements: c.placements || [], credit: [c.skill ?? null, c.source ?? null, c.why ?? null],
+  sense: c.sense || null, unmatched: c.unmatchedPlacements || [], own: c.own || null, events, captions: c.captions, cuts: c.cuts }), ...shown(c) });
+export const cardFp = c => fpOf(c, unmeasured(c.events));
+// the fingerprint before 12-15, with the stills' measurements in it: a sign-off stored with it stays signed while the card and those stills are as
+// they were, and is stored again with cardFp
+const measuredFp = c => fpOf(c, c.events);
 // the fingerprint before PR 192, with the board-wide revision: a sign-off stored with it stays signed while the card is as it was then, and is
 // stored again with cardFp, so the pull that ends the 19 reopened cards does not reopen them once more
 const oldFp = c => hashOf({ revision: c.revision, events: c.events, captions: c.captions, cuts: c.cuts, ...shown(c) });
@@ -84,7 +89,7 @@ export function status(root, job, cards) {
     // nothing is ready while the text check runs. Where it cannot run, the card says so and the person's own look decides
     if (gated() && gateOn() && c.unchecked && !(r && c.unchecked.failed)) return { n: c.n, ready: false, why: c.unchecked.why };
     if (!r) return { n: c.n, ready: false, why: 'not checked yet' };
-    if (r.fp !== fp && !gated() && r.fp === oldFp(c)) { r.fp = fp; carried = true; }
+    if (r.fp !== fp && !gated() && (r.fp === oldFp(c) || r.fp === measuredFp(c))) { r.fp = fp; carried = true; }
     if (r.fp !== fp) return { n: c.n, ready: false, why: 'changed since you checked it' };
     const open = d.notes.filter(x => +x.n === +c.n && x.at > r.at);
     if (open.length) return { n: c.n, ready: false, why: 'you wrote under it after checking it' };
@@ -102,6 +107,30 @@ export function setReady(root, job, card, on, now = Date.now(), how = {}) {
   const d = read(root, job);
   if (on) d.ready[String(card.n)] = { fp: cardFp(card), at: now, ...how }; else delete d.ready[String(card.n)];
   return save(root, job, d);
+}
+// A render writes files the board is read from: the B-roll lane into cut.json, snapped to a cut on a word; a click on a word placed again; the
+// arc a title travels, measured on the base. That is not the person's change, so it takes back no sign-off of the board the render was made
+// from. renderStarted notes the signed cards and the person's edits (the edit files and the plan); renderEnded signs those cards again with what
+// the render left, unless an edit changed while it ran. A note written meanwhile stays open (status).
+// shortcut: a change made in the session itself during a render (a B-roll pick in the chat) is signed with it; watch the session's edits when one is seen.
+const EDITS = ['word-edits.json', 'card-edits.json', 'spoken-fx.json', 'motion.json', 'cleanup.json'];
+const editsOf = (root, job) => { const f = n => { try { return readFileSync(join(root, 'jobs', job, n), 'utf8'); } catch { return null; } }, notes = f('notes.json');
+  let plan = null; try { plan = JSON.parse(notes).plan ?? null; } catch {} return hashOf([...EDITS.map(f), plan]); };
+export function renderStarted(root, job, cards) {
+  return { edits: editsOf(root, job), signed: Object.fromEntries(status(root, job, cards).filter(x => x.ready).map(x => [x.n, x.at])) };
+}
+// the cards of the board as the render left it; returns the numbers of those it signed again
+export function renderEnded(root, job, cards, was) {
+  if (!was || editsOf(root, job) !== was.edits) return [];
+  const d = read(root, job), again = [];
+  for (const c of cards || []) { const r = d.ready[String(c.n)], fp = cardFp(c); if (r && r.at === was.signed[c.n] && r.fp !== fp) { r.fp = fp; again.push(c.n); } }
+  if (again.length) save(root, job, d);
+  return again;
+}
+// the runTask end hook of a render made from board b (the one the gate checked); later() reads the board the render left, or nothing
+export function keepSigned(root, job, b, later) {
+  const was = b && b.ready && job ? renderStarted(root, job, b.cards) : null;
+  return () => { if (!was) return; const n = later(); if (n && n.ready) renderEnded(root, job, n.cards, was); };
 }
 export function addNote(root, job, card, text, now = Date.now()) {
   if (!card) throw Object.assign(new Error('no such card'), { code: 404 });
