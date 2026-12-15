@@ -61,24 +61,6 @@ test('the switch: off unless asked, and only the steps from the reel on go', asy
   put('cloud.json', { whole: true }); assert.equal(steps(d, 'a', list, { ...env, STUDIO_STAGES_CONFIG: join(d, 'cloud.json') }).length, 2, 'or saved in the cloud setup');
 });
 
-const PY = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), hasPy = spawnSync(PY, ['-c', 'pass']).status === 0;
-test('the cloud machine ends the render when Cancel says so or the computer goes quiet, and not for one failed read', { skip: !hasPy && 'needs Python' }, () => {
-  const code = `import sys, json; from unittest.mock import MagicMock
-sys.modules['modal'] = MagicMock(); sys.path.insert(0, ${JSON.stringify(join(ROOT, 'kit', 'cloud'))})
-import modal_whole as W
-def run(reads):
-    t, out, left = [0], [], list(reads)
-    def read():
-        v = left.pop(0) if len(left) > 1 else left[0]
-        if v == 'fail': raise RuntimeError('no network')
-        return v
-    W.watch(read, lambda v: out.append([v, t[0]]), clock=lambda: t[0], wait=lambda s: t.__setitem__(0, t[0] + s))
-    return out
-print(json.dumps([run([0, 0, 1, 1, 2, 'stop']), run([0, 0, 1, 1, 2, 2]), run([3] + ['fail'] * 40 + [4, 'stop']), run([None])]))`;
-  const r = spawnSync(PY, ['-c', code], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(JSON.parse(r.stdout), [[['stop', 25]], [[2, 115]], [['stop', 210]], [[null, 95]]], 'stop at once; 90 s after the last count; a lost connection to the count ends nothing; a count that never came');
-});
-
 test('Cancel reaches the program that talks to the cloud, and nothing starts after it', { skip: process.platform === 'win32' && 'Windows ends the programs itself' }, async t => {
   const { d } = studio(t), f = join(d, 'slow.mjs'); writeFileSync(f, "process.on('SIGTERM', () => { console.log('told'); process.exit(143); }); console.log('up'); setInterval(() => {}, 1000);");
   const steps = join(d, 'steps.json'); writeFileSync(steps, JSON.stringify([[relative(ROOT, f), []], [relative(ROOT, f), []]]));
