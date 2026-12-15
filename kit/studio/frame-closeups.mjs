@@ -19,6 +19,7 @@ import { createRequire } from 'module';
 import * as C from './core.mjs';
 import { moves as cameraMoves } from './camera-review.mjs';
 import { ahead } from './as-rendered.mjs';
+import { selectOf } from './board-preview.mjs';
 
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), LK = require('../look.cjs'), run = promisify(execFile);
 const read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
@@ -102,7 +103,7 @@ export async function make(video, pics, files) {
   const need = pics.filter((_, i) => !existsSync(files[i])); if (!need.length) return;
   const frames = [...new Set(need.flatMap(p => p.frames))].sort((a, b) => a - b), tmp = mkdtempSync(join(dirname(files[0]), 'close-')), fonts = join(C.ROOT, 'kit', 'fonts');
   try {
-    await run('ffmpeg', ['-v', 'error', '-y', '-i', resolve(video), '-vf', `select='${frames.map(f => `eq(n,${f})`).join('+')}'`, '-fps_mode', 'passthrough', '-q:v', '2', join(tmp, '%d.jpg')]);
+    await run('ffmpeg', ['-v', 'error', '-y', '-i', resolve(video), '-vf', selectOf(frames), '-fps_mode', 'passthrough', '-q:v', '2', join(tmp, '%d.jpg')]);
     const at = f => join(tmp, `${frames.indexOf(f) + 1}.jpg`), num = f => `drawtext=fontfile=JetBrainsMono-VF.ttf:text='${f}':x=8:y=8:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.7`;
     for (const [i, p] of pics.entries()) {
       if (existsSync(files[i])) continue;

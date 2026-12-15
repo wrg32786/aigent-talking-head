@@ -63,6 +63,16 @@ try {
     for (const id of ['calm', 'steady', 'lively', 'high']) assert.match(await pg.getAttribute(`#build-paces [data-pace="${id}"] img`, 'src'), new RegExp(`paces/${id}\\.webp$`));
   });
 
+  await t('the heading takes focus whichever comes first, the list of steps or the plan', async () => {
+    for (const late of ['**/api/wizard/steps', '**/api/video-plan']) {
+      const q = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await q.route(late, async r => { await new Promise(ok => setTimeout(ok, 1500)); await r.continue(); });
+      await open(q, '#build=start'); await q.click('#build-open'); await q.waitForSelector('#build-h-pace');
+      await q.waitForFunction(() => document.activeElement && document.activeElement.id === 'build-h-pace', null, { timeout: 5000 }).catch(() => assert.fail(`${late} came last and the heading has no focus`));
+      await q.close();
+    }
+  });
+
   await t('picking Lively saves the plan and today\'s pace, and says what it does', async () => {
     await pg.click('#build-paces [data-pace="lively"]');
     await pg.waitForSelector('#build-paces [data-pace="lively"][aria-checked="true"]');

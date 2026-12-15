@@ -3,7 +3,7 @@
 //   npm run studio:agent                 -> {"url":"http://127.0.0.1:4757","started":true,"log":"jobs/.studio/server.log"}
 //   npm run studio:agent -- --no-open --port 4758
 //   npm run studio:agent -- --stop       stops the Studio this command started
-import { spawn } from 'child_process';
+import { execFileSync, spawn } from 'child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -32,7 +32,13 @@ export async function start({ port = +(process.env.STUDIO_PORT || 4757), open = 
 }
 export function stop() {
   const f = join(stateDir(), 'server.pid'); if (!existsSync(f)) return { stopped: false };
-  const pid = +readFileSync(f, 'utf8'); try { process.kill(pid); } catch {} rmSync(f, { force: true }); return { stopped: true, pid };
+  const pid = +readFileSync(f, 'utf8'), win = process.platform === 'win32'; let stopped = false;
+  // The server and everything it runs: start() made it the head of a process group, and a render's engine, ffmpeg and Chrome are
+  // in it. Ended alone, it left them writing into the build folder that the next start renders into. Windows ends them with it.
+  // After a reboot the number can be another program's, so a group is only ended when its head is Studio (no ps: trust the file).
+  const isStudio = () => { try { return /server\.mjs/.test(execFileSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' })); } catch (e) { return e.code === 'ENOENT'; } };
+  try { if (win || (pid > 1 && isStudio())) { process.kill(win ? pid : -pid); stopped = true; } } catch {}
+  rmSync(f, { force: true }); return { stopped, pid };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
