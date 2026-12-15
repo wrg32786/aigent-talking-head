@@ -47,8 +47,8 @@ def main(path):
             print(f"cloud: waiting for a free cloud machine ({s} s)", flush=True)
         print("cloud: no cloud machine came free", flush=True)
         os._exit(3)  # Modal drops the call by itself when this program is gone
-    threading.Thread(target=line, daemon=True).start()
     for again in (True, False):
+        began.clear(); threading.Thread(target=line, daemon=True).start()
         try:
             for ev in fn.remote_gen(call):
                 began.set()

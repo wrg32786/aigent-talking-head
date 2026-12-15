@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { land, pick } from '../kit/cloud/whole.mjs';
+import { land, pick, SECRET } from '../kit/cloud/whole.mjs';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const studio = t => { const d = mkdtempSync(join(tmpdir(), 'whole-')); t.after(() => rmSync(d, { recursive: true, force: true })); return { d, put: (f, s = 'x') => { mkdirSync(dirname(join(d, f)), { recursive: true }); writeFileSync(join(d, f), typeof s === 'string' ? s : JSON.stringify(s)); } }; };
 const hash = s => createHash('sha256').update(s).digest('hex');
@@ -22,6 +22,12 @@ test('what goes: the kit, the job and the clips its cut plays. Never keys, other
   assert.deepEqual(p.code.sort(), ['kit/key-words-only.cjs', 'kit/reel.cjs', 'scenes/local/a.json']);
   assert.deepEqual(p.mine.sort(), ['jobs/.studio/state.json', 'jobs/a/.media/m.mp4', 'jobs/a/build/captions.js', 'jobs/a/build/cut.json', 'jobs/a/clips/c.mp4']);
   assert.deepEqual(p.empty, ['jobs/a/reel-v1.mp4'], 'an earlier reel stays home, but its number is taken');
+});
+
+test('a file that holds keys stays home, by its name and wherever it is; the kit\'s own files go', t => {
+  for (const f of ['kit/keys.json', 'jobs/a/api-key.txt', 'assets/google_credentials.json', 'library/credentials', 'kit/client_secret_12.json', 'effects/service-account.json', 'jobs/a/id_rsa', 'kit/id_ed25519.pub', 'kit/.npmrc', 'kit/.env.local', 'kit/server.key', 'assets/a.pem', 'jobs/a/.netrc', 'kit/token.json']) assert.ok(SECRET.test(f), f);
+  for (const f of ['kit/icons/key.svg', 'kit/studio/keys.mjs', 'kit/key-words-only.cjs', 'kit/hyperframes-keyframes.json', 'jobs/a/build/cut.json', 'kit/keyframe.mjs', 'library/tokens-of-type.md', 'kit/studio/env.mjs']) assert.ok(!SECRET.test(f), f);
+  const { d, put } = studio(t); put('assets/google_credentials.json'); put('jobs/a/id_rsa'); put('jobs/a/build/cut.json', { segs: [] }); const p = pick(d, 'a'); assert.deepEqual([p.code, p.mine], [[], ['jobs/a/build/cut.json']]);
 });
 
 test('a clip outside the Studio folder, or one that is gone: the render stays here, and says why', t => {

@@ -21,7 +21,8 @@ const PRICE = { cpu: 0.0473, gib: 0.008, egress: 0.04 }; // Modal's list prices,
 const CODE = ['kit', 'effects', 'scenes', 'packs', 'looks', 'assets', 'library', 'video-ai-skills', 'broll-library', 'package.json', 'contract.json'];
 const NOT = /(^|\/)(node_modules|\.venv|\.git|__pycache__|example|showcase|runtime)(\/|$)|^kit\/studio\/(web|public)\/|\.bak|\.(py[co]|log)$/;
 const STATE = ['state.json', 'settings.json', 'effects-library.json', 'brands', 'motion']; // of jobs/.studio: never keys.json or agent.json
-const SECRET = /(^|\/)(keys?|secrets?|tokens?|credentials?)(\.[\w.]+)?$|(^|\/)\.env|\.pem$/i;
+// files that hold keys by their usual names, wherever they are: keys.json, google_credentials.json, client_secret_1.json, service-account.json, id_rsa, .npmrc, x.key
+export const SECRET = /(^|\/)(api[-_]?)?(keys?|tokens?)(\.(json|txt|ya?ml|toml|ini|cfg|csv|bak|enc))*$|(^|\/)[^/]*(credential|secret|service[-_]?account)[^/]*$|(^|\/)id_(rsa|dsa|ecdsa|ed25519)[^/]*$|(^|\/)\.(env|npmrc|netrc|pypirc|modal\.toml|git-credentials)|\.(pem|key|p12|pfx|jks|keystore|ppk)$/i;
 // of the job folder: what every render makes again, and what only the review reads
 const HEAVY = /^(versions|review|storyboard|\.media)\/|^build\/(ovl\w*|quick|fx|storyboard)\/|\.pieces\/|^reel-[^/]*\.build\/|^build\/base\.(mp4|sig)$|\.part$/;
 
@@ -40,7 +41,7 @@ export function pick(root, name) {
   const job = join(root, 'jobs', name), rel = f => slash(relative(root, f)), code = [], mine = [], empty = [];
   for (const c of CODE) { const f = join(root, c); if (!existsSync(f)) continue; for (const x of statSync(f).isDirectory() ? walk(f) : [f]) if (!NOT.test(rel(x)) && !SECRET.test(rel(x))) code.push(rel(x)); }
   for (const s of STATE) { const f = join(root, 'jobs', '.studio', s); if (existsSync(f)) for (const x of statSync(f).isDirectory() ? walk(f) : [f]) if (!SECRET.test(rel(x))) mine.push(rel(x)); }
-  for (const f of walk(job)) { const r = slash(relative(job, f)); if (HEAVY.test(r)) continue; (/^reel-[^/]+\.(mp4|mov)$/.test(r) ? empty : mine).push(rel(f)); }
+  for (const f of walk(job)) { const r = slash(relative(job, f)); if (HEAVY.test(r) || SECRET.test(r)) continue; (/^reel-[^/]+\.(mp4|mov)$/.test(r) ? empty : mine).push(rel(f)); }
   const cut = read(join(job, 'build', 'cut.json')); if (!cut) return { why: 'there is no draft to render' };
   for (const s of [...(cut.segs || []), ...(cut.inserts || []), ...Object.values(cut.sounds || {})]) {
     if (!s || !s.file || s.skip) continue;
