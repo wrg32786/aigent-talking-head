@@ -1307,7 +1307,7 @@ sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
 // soft patch behind its words (captions.js "boost", kit/text-ink.cjs) and the reel is drawn and assembled once more, then measured
 // again. Printed, not blocking
 { const py = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-  const legib = () => { const jf = path.join(build, 'legibility.json'); try { execFileSync(py, [path.join(KIT, 'legibility.py'), build, out, '--json', jf], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } }); return []; } catch { try { return JSON.parse(fs.readFileSync(jf, 'utf8')).spans || []; } catch { return []; } } };
+  const legib = (on = '') => { const jf = path.join(build, 'legibility.json'); try { execFileSync(py, [path.join(KIT, 'legibility.py'), build, out, '--json', jf, ...(on ? ['--in', on] : [])], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } }); return []; } catch { try { return JSON.parse(fs.readFileSync(jf, 'utf8')).spans || []; } catch { return []; } } };
   if (cut.overlay && fs.existsSync(py)) {
     let spans = legib();
     const capF = path.join(build, 'captions.js');
@@ -1317,9 +1317,9 @@ sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
         // say which words (Studio report 4, item 14: it was reported on every build and never acted on when the style had no shadow)
         const lowWords = add.map(([x, y]) => { const ws = (caps.flips || []).filter(f => f.mode === 0).flatMap(f => (f.words || []).filter(w => +w[0] < y - 0.25 && +w[1] > x + 0.25).map(w => String(w[2]).replace(/[^\p{L}\p{N}'$%]/gu, ''))).filter(Boolean); return `${x}-${y} s${ws.length ? ' "' + ws.slice(0, 4).join(' ') + '"' : ''}`; });
         console.log(`legibility: the picture is darkened a little behind ${add.length} low-contrast caption moment${add.length > 1 ? 's' : ''} (${lowWords.join(', ')}); drawing again`);
-        sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
-        sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
-        spans = legib();
+        const on = add.map(x => x.join('-')).join(','); // only these frames change (overlay.html boosted), so only they are drawn and measured again
+        sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build, { REDRAW: on });
+        sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC()); spans = legib(on);
       }
     }
     if (spans.length) console.warn('note: some caption moments read under 3:1 against the picture (listed above). Move the word, change its colour or pick another shot.');
