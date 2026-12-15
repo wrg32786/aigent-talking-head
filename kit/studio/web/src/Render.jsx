@@ -102,7 +102,7 @@ export function ReviewStep({ CAT, V, s, apply, patch, go, hidden, run }) {
 // Render: the one place that makes the video. Render with progress, the finished reel of this draft, what else to make
 // in the same run, and the way to Post. Earlier versions stay in Outputs.
 export function Render({ CAT, V, s, apply, patch, hidden, go, run, openOutputs, openNewVideo, toPost }) {
-  const { t, running, fin, combo, n, isDrafted, stale, outputs, took, ticking } = standing(V, s, run), c = V.compose;
+  const { t, running, ed, fin, combo, n, isDrafted, stale, outputs, took, ticking } = standing(V, s, run), c = V.compose;
   const [mem, setMem] = useState(null), mine = running && t.kind === 'render';
   // a render that needs the person mask checks free memory first (kit/memcheck.cjs). The page shows the warning before
   // you click Render when it can (V.memory); if you click anyway, a 409 returns the same numbers and the ways out:
@@ -126,7 +126,7 @@ export function Render({ CAT, V, s, apply, patch, hidden, go, run, openOutputs, 
   // "Looks good, make my video" on Review lands here and starts the render; a memory warning waits for your click
   useEffect(() => { if (hidden || !run.make.current) return; run.make.current = false; if (canRender && !shown) doRender(); }, [hidden]);
   // what the cloud machine costs is on screen before Render is pressed
-  const st = V.env.settings, cloud = st.cloudRender && st.cloudReady && fin.reel && canRender && combo.seconds ? `Renders on a cloud machine: about ${cloudCost(st.cloudRate, combo.seconds)} on your Modal account.` : '';
+  const st = V.env.settings, len = (ed.from && ed.from.seconds) || combo.seconds, cloud = st.cloudRender && st.cloudReady && fin.reel && canRender ? `Renders on a cloud machine, on your Modal account: about ${cloudCost(st.cloudRate, len || 90)}${len ? '' : ' for a 90 second reel'}.` : '';
   const extra = [fin.clips && n ? `${n} clip${n > 1 ? 's' : ''}` : null, fin.plain && n ? 'plain clips' : null].filter(Boolean);
   // sizes: the 9:16 is always made; the Feed 4:5 and the square are made in the same run when ticked
   const SZ = V.sizes || { list: [], on: [], files: {} }, sizeOn = SZ.on || [];
