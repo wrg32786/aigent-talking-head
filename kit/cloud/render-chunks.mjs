@@ -202,10 +202,14 @@ export async function localRun(job) {
 export async function sideBySide(job, _len, at = Math.max(1, Math.floor(cpus().length / 3))) {
   const { chunks } = JSON.parse(readFileSync(join(job, 'job.json'), 'utf8')), out = join(job, 'out'), per = [], left = [...chunks];
   mkdirSync(out, { recursive: true });
+  // a chunk an earlier pass of this render made from the same things is used again (kit/cloud/chunk-reuse.mjs)
+  const U = process.env.STUDIO_CHUNKS ? await import('./chunk-reuse.mjs') : null, pk = U && U.packets(join(job, chunks[0].base)), keys = new Map();
+  if (U) for (const S of chunks) { const t = Date.now(), k = U.key(job, S, pk); keys.set(S.k, k); if (U.take(k, join(out, `${S.k}.mp4`))) { left.splice(left.indexOf(S), 1); per.push({ k: S.k, secs: (Date.now() - t) / 1000 }); } }
+  if (U && per.length) console.log(`cloud: ${per.length} of ${chunks.length} chunks are the ones of the pass before`);
   const one = S => new Promise((ok, no) => {
     const t = Date.now(), dir = join(job, 'w' + S.k), spec = join(job, `s${S.k}.json`); writeFileSync(spec, JSON.stringify({ ...S, root: job, dir }));
     const p = spawn(process.execPath, [fileURLToPath(import.meta.url), '--chunk', spec], { stdio: ['ignore', 'ignore', 'pipe'] }); let e = ''; p.stderr.on('data', d => { e = (e + d).slice(-1500); });
-    p.on('error', no); p.on('close', c => { if (c) return no(new Error(`chunk ${S.k}: ${e}`)); renameSync(join(dir, 'out.mp4'), join(out, `${S.k}.mp4`)); per.push({ k: S.k, secs: (Date.now() - t) / 1000 }); ok(); });
+    p.on('error', no); p.on('close', c => { if (c) return no(new Error(`chunk ${S.k}: ${e}`)); renameSync(join(dir, 'out.mp4'), join(out, `${S.k}.mp4`)); if (U) U.keep(keys.get(S.k), join(out, `${S.k}.mp4`)); per.push({ k: S.k, secs: (Date.now() - t) / 1000 }); ok(); });
   });
   await Promise.all(Array.from({ length: Math.min(at, left.length) }, async () => { while (left.length) await one(left.shift()); }));
   return { chunks: per, upload_s: 0, up_bytes: 0, down_bytes: 0 };

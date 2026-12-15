@@ -104,7 +104,7 @@ def whole(job):
                     os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy2(os.path.join(d, f), dst)
     was = {f: (os.path.getsize(f), os.path.getmtime(f)) for f in tree()}
     secs["unpack"] = round(time.time() - t0, 1)
-    env = {**os.environ, "STUDIO_CLOUD": "modal", "STUDIO_INSIDE": "1", "STUDIO_BASE_PIECES": "1", "RENDER_PAGES": "8", "PYTHON": sys.executable, "FX_PYTHON": sys.executable, "STUDIO_DIR": root + "/jobs/.studio"}
+    env = {**os.environ, "STUDIO_CLOUD": "modal", "STUDIO_INSIDE": "1", "STUDIO_BASE_PIECES": "1", "STUDIO_CHUNKS": f"/tmp/chunks-{job['id']}", "RENDER_PAGES": "8", "PYTHON": sys.executable, "FX_PYTHON": sys.executable, "STUDIO_DIR": root + "/jobs/.studio"}
     code, marks = 0, []  # marks: when each program of a step started and each file was written, to see where the time goes
     for n, (script, args, extra) in enumerate(job["steps"]):
         t = time.time()

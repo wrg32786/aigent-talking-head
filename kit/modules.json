@@ -116,6 +116,7 @@
     "kit/cloud/stages.mjs": "Dispatch a named media stage and atomically receive the result",
     "kit/cloud/remote.mjs": "Transfer one media stage using SSH or authenticated HTTPS",
     "kit/cloud/setup.mjs": "Check, smoke-test and persist the selected cloud backend",
+    "kit/cloud/chunk-reuse.mjs": "A picture chunk that came out the same in an earlier pass of one whole cloud render is used again",
     "kit/cloud/whole.mjs": "A whole render on one large cloud machine: pack the job, run its steps there, put the files back, or run them here",
     "kit/cloud/whole_client.py": "Send a whole render's files once by content, follow its output and bring the changed files home",
     "kit/cloud/whole_tar.py": "Pack the small files of a whole render into an archive that is the same for the same files",
