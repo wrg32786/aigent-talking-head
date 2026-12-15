@@ -12,8 +12,8 @@ import { behindOf } from './quick-render.mjs';
 // the person, or the head comes over a split panel), and each second of an effect
 export const WORK = { picture: 6, size: 4, light: 7, fast: 55, best: 366, effect: 8 };
 // the whole render on a cloud machine (kit/cloud/whole.mjs), start to finish and at Modal's list price: a fixed part and a part for each second
-// of video. Measured on a 93 s reel with one effect, 12-15
-export const CLOUD = { base: 100, second: 6, usd: 0.05, usdSecond: 0.0037 };
+// of video. Measured 12-15: a 93 s reel with one effect took 427 s and $0.24, and about $0.02 more for the GPU cut-out
+export const CLOUD = { base: 150, second: 3, usd: 0.07, usdSecond: 0.002 };
 export const cloudOf = len => ({ seconds: Math.round(CLOUD.base + len * CLOUD.second), usd: +(CLOUD.usd + len * CLOUD.usdSecond).toFixed(2) });
 const file = () => join(C.stateDir(), 'render-times.json'), json = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 const overlap = (a, l) => l.reduce((n, [x, y]) => n + Math.max(0, Math.min(a[1], y) - Math.max(a[0], x)), 0);
