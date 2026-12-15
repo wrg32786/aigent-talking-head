@@ -1,23 +1,35 @@
 // The effects pass draws the stretches that have effects and copies the rest (effects/fx_windows.py). Before, a 95 s reel with one 1.5 s effect
-// was drawn whole. Run: node --test test/fx-windows.test.mjs   (needs ffmpeg and the effects venv; skips without)
+// was drawn whole. Run: node --test test/fx-windows.test.mjs   (needs ffmpeg and a Python with OpenCV; skips without)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), own = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const PY = process.env.FX_PYTHON || (existsSync(own) ? own : process.platform === 'win32' ? 'python' : 'python3');
-const ok = spawnSync('ffmpeg', ['-version']).status === 0 && spawnSync(PY, ['-c', 'import cv2, numpy, PIL, mediapipe']).status === 0;
-const skip = !ok && 'no ffmpeg or no effects venv here';
+const ok = spawnSync('ffmpeg', ['-version']).status === 0 && spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0;
+const skip = !ok && 'no ffmpeg or no Python with OpenCV here';
 
 const d = skip ? null : mkdtempSync(join(tmpdir(), 'fx-windows-')); test.after(() => d && rmSync(d, { recursive: true, force: true }));
+// a stand-in for MediaPipe, which CI's Python does not have: the same block of "person" in every frame; the effects here do not draw with it
+if (!skip) { mkdirSync(join(d, 'py', 'mediapipe'), { recursive: true }); writeFileSync(join(d, 'py', 'mediapipe', '__init__.py'), `import sys
+from types import SimpleNamespace as N
+from unittest.mock import MagicMock
+import numpy as np
+M = MagicMock(); ImageFormat = N(SRGB=1); Image = lambda image_format, data: data
+for n in ('tasks', 'tasks.python', 'tasks.python.core', 'tasks.python.core.base_options'): sys.modules['mediapipe.' + n] = M
+def mask(img, ms):
+    m = np.zeros(img.shape[:2], np.float32); h, w = m.shape; m[h // 3:, w // 3:2 * w // 3] = 1
+    return N(confidence_masks=[N(numpy_view=lambda: m)])
+M.vision.ImageSegmenter.create_from_options.return_value.segment_for_video = mask
+`); }
 const at = f => join(d, f), ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
 const frames = f => execFileSync('ffmpeg', ['-v', 'error', '-i', at(f), '-map', '0:v', '-f', 'framemd5', '-'], { maxBuffer: 1 << 26 }).toString().split('\n').filter(l => l && l[0] !== '#').map(l => l.split(',').pop().trim());
 const draw = (effects, out, env = {}) => {
   writeFileSync(at('plan.json'), JSON.stringify({ effects }));
-  const r = spawnSync(PY, [join(ROOT, 'effects', 'fx_runner.py'), '--plan', at('plan.json'), '--names', '', '--width', '270', at('pic.mp4'), at(out)], { encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1', FX_MATTE: '', FX_MATTE_CLOUD: '', STUDIO_CLOUD: 'off', ...env } });
+  const r = spawnSync(PY, [join(ROOT, 'effects', 'fx_runner.py'), '--plan', at('plan.json'), '--names', '', '--width', '270', at('pic.mp4'), at(out)], { encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1', PYTHONPATH: join(d, 'py'), FX_MATTE: '', FX_MATTE_CLOUD: '', STUDIO_CLOUD: 'off', ...env } });
   assert.equal(r.status, 0, r.stdout + r.stderr); return r.stdout;
 };
 const psnr = (a, b, from, n) => +/average:([\d.]+|inf)/.exec(spawnSync('ffmpeg', ['-i', at(a), '-i', at(b), '-lavfi', `[0:v]trim=start_frame=${from}:end_frame=${from + n},setpts=PTS-STARTPTS[x];[1:v]trim=start_frame=${from}:end_frame=${from + n},setpts=PTS-STARTPTS[y];[x][y]psnr`, '-f', 'null', '-'], { encoding: 'utf8' }).stderr)[1].replace('inf', '99');
