@@ -30,6 +30,8 @@ test('one short effect: only its own stretch is drawn, every other frame is the 
   const pic = frames('pic.mp4'), win = frames('win.mp4'); assert.equal(win.length, 480);
   assert.deepEqual(win.flatMap((h, i) => (h !== pic[i] && (i < 144 || i >= 240) ? [i] : [])), [], 'frames 0 to 143 and 240 to 479 are copied');
   assert.ok(psnr('win.mp4', 'full.mp4', 168, 36) > 40, 'the effect looks as it did'); assert.ok(psnr('win.mp4', 'pic.mp4', 175, 20) < 35, 'and it is there');
+  const keys = f => new Set([...execFileSync('ffmpeg', ['-v', 'error', '-i', at(f), '-map', '0:v', '-c', 'copy', '-bsf:v', 'h264_mp4toannexb', '-f', 'h264', '-'], { maxBuffer: 1 << 28 }).toString('latin1').matchAll(/\x00\x00\x01([\x67\x68][^]*?)(?=\x00\x00[\x00\x01])/g)].map(m => m[1]));
+  assert.deepEqual([...keys('win.mp4')].sort(), [...keys('pic.mp4')].sort(), 'one set of video headers from end to end, the source\'s own'); assert.equal(keys('win.mp4').size, 2);
   const len = s => +execFileSync('ffprobe', ['-v', 'error', '-select_streams', s, '-show_entries', 'stream=duration', '-of', 'csv=p=0', at('win.mp4')]).toString();
   assert.ok(Math.abs(len('v') - 20) < 0.05 && Math.abs(len('a') - 20) < 0.1, 'picture and sound are whole');
   assert.deepEqual(readdirSync(d).filter(f => f.startsWith('.fx-windows')), [], 'the pieces are cleaned up');

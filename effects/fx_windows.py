@@ -14,7 +14,7 @@ MOST = 0.8       # with more than this share of the picture in pieces, one pass 
 TRACK = 0.5      # fx.py follows the person from half a second before an effect to half a second after it
 # as kit/assemble.cjs encodes the picture (BASEONLY), so the pieces and the untouched parts share one set of headers
 ENC = ['-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p']
-TAGS = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709'
+TAGS = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709,setsar=1'
 why = ''
 
 
@@ -27,6 +27,11 @@ def packets(src):
     num, den = next(r for r in rows if len(r) == 1)[0].split('/'); fps = float(num) / float(den)
     rows = [r for r in rows if len(r) >= 2]
     return len(rows), sorted(round(float(t) * fps) for t, f, *_ in rows if 'K' in f), fps
+
+
+def headers(f):
+    """The stream's own H.264 headers (SPS and PPS), hashed. Pieces joined with -c copy play everywhere only when theirs are the same."""
+    return out(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=extradata_hash', '-show_data_hash', 'md5', '-of', 'csv=p=0', f]).strip()
 
 
 class Windows:
@@ -90,6 +95,7 @@ class Windows:
         for j, (a, b) in enumerate(zip(edges, edges[1:])):
             k = next((k for k, p in enumerate(self.pieces) if p[0] <= a < p[1]), None); f = f'p{j}.mp4' if k is None else f'fx{k}.mp4'
             if size(at(f)) != b - a: raise RuntimeError(f'part {j} has {size(at(f))} frames, not {b - a}')
+            if headers(at(f)) != headers(self.src): raise RuntimeError(f'part {j} has other video headers than the picture')
             parts.append((f, b - a))
         with open(at('list.txt'), 'w', encoding='utf-8') as fh:
             fh.write('ffconcat version 1.0\n' + ''.join(f"file '{f}'\nduration {n / self.fps}\n" for f, n in parts))
