@@ -1,6 +1,8 @@
 """Is every caption word readable against what's behind it? Measures the finished reel, not the plan.
 
-    python kit/legibility.py <build dir> <reel.mp4> [--min 3.0] [--every 3] [--json out.json]
+    python kit/legibility.py <build dir> <reel.mp4> [--min 3.0] [--every 3] [--json out.json] [--in 1.2-3.4,5-6]
+
+--in measures only those seconds: the second look of a reel whose other frames were measured a moment ago and did not change.
 
 For each sampled frame, the text layers (build/ovl/NNNN.png, and build/ovlt/ for words behind the person) say where the letters are. The script compares the
 letters' brightness in the finished reel with a ring of picture just outside them (WCAG contrast ratio, the measure for
@@ -139,7 +141,15 @@ def main():
         if mf and os.path.exists(mf):  # a quarter of the size, as check() measures
             mraw = ffmpeg(['-i', mf, '-vf', f'fps=24,scale={W // 4}:{H // 4},format=gray', '-f', 'rawvideo', '-'], 'the person mask ' + mf)
             masks = np.frombuffer(mraw, np.uint8).reshape(-1, H // 4, W // 4)
-    frames = quarters(['-i', reel, '-vf', f'fps=24:start_time=0,select=not(mod(n\\,{every})),scale={W}:{H}', '-fps_mode', 'vfr', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], 'the reel ' + reel)
+    total = -(-n // every)
+    spans = [tuple(map(float, s.split('-'))) for s in sys.argv[sys.argv.index('--in') + 1].split(',')] if '--in' in sys.argv else None
+    at = [k * every for k in range(total) if spans is None or any(a <= k * every / 24 <= b for a, b in spans)]  # the frames that are read
+    runs = []
+    for i in at if spans else []:
+        if runs and i == runs[-1][1] + every: runs[-1][1] = i
+        else: runs.append([i, i])
+    pick = f'not(mod(n\\,{every}))' + (f"*({'+'.join(f'between(n{chr(92)},{a}{chr(92)},{b})' for a, b in runs) or 0})" if spans else '')
+    frames = quarters(['-i', reel, '-vf', f'fps=24:start_time=0,select={pick},scale={W}:{H}', '-fps_mode', 'vfr', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], 'the reel ' + reel)
     # the glitch hits on a cut (cut.json "hits", captions.js "glitchAt") scramble the picture on purpose: skip them
     hits = []
     try: hits += [float(h[0]) for h in json.load(open(os.path.join(build, 'cut.json'), encoding='utf-8')).get('hits', [])]
@@ -151,9 +161,8 @@ def main():
     gfx = []
     try: gfx = [(float(f['start']), float(f['end'])) for f in json.loads(re.search(r'=\s*(\{.*\})\s*;?\s*$', open(os.path.join(build, 'captions.js'), encoding='utf-8').read(), re.S).group(1)).get('flips', []) if f and 9 <= int(f.get('mode', 0)) <= 11]
     except (OSError, ValueError, AttributeError, KeyError, TypeError): pass
-    def worst(k):  # the best of the three reads of frame k x every, or None when it is not read
-        i, fr = k * every, frames[k]
-        if i >= n: return None
+    def worst(k):  # the best of the three reads of frame at[k], or None when it is not read
+        i, fr = at[k], frames[k]
         if any(-0.08 <= i / 24 - h <= 0.3 for h in hits): return None
         if any(a - 0.05 <= i / 24 <= b + 0.05 for a, b in gfx): return None
         # the caption layer can land a frame early or late on the picture at a cut: take the best of the three
@@ -167,9 +176,9 @@ def main():
             return a
         rs = [check(alpha(j), fr) for j in (i - 1, i, i + 1) if 0 <= j < n]
         return None if any(x is None for x in rs) else max(rs)  # a card or a glitch on one of them: not a fair read
-    got = each(worst, len(frames))
+    got = each(worst, min(len(frames), len(at)))
     seen = sum(r is not None for r in got)
-    bad = [(k * every / 24, r) for k, r in enumerate(got) if r is not None and r < lim]
+    bad = [(at[k] / 24, r) for k, r in enumerate(got) if r is not None and r < lim]
     # group the bad moments into spans
     spans = []
     for t, r in bad:
