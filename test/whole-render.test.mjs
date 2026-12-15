@@ -84,6 +84,7 @@ class Vol:
     def read_file_into_fileobj(s, p, f): f.write(b'reel')
 def gen(job):
     asked.append(job); yield {'line': 'cloud: step 1 of 1'}
+    if len(asked) == 1: raise RuntimeError('Input aborted due to internal failure (e.g. preemption). Retries are disabled')
     yield {'code': 0, 'files': [{'path': 'jobs/a/reel-v2.mp4', 'sha': 'h9', 'size': 4, 'mtime': 2}, {'path': 'jobs/a/big.mp4', 'sha': 'h2', 'size': 50, 'mtime': 2}], 'gone': [], 'secs': {'all': 1}, 'cpu': 32, 'gib': 64}
 modal = MagicMock(); modal.Volume.from_name.return_value = Vol()
 bridge = types.ModuleType('modal_bridge'); bridge.own_fn = lambda m, n: types.SimpleNamespace(remote_gen=gen)
@@ -91,7 +92,7 @@ sys.modules.update(modal=modal, modal_bridge=bridge); sys.path.insert(0, sys.arg
 import whole_client as W
 W.main(sys.argv[2]); print(json.dumps([sent, asked[0]['tars'], asked[0]['files']]))`;
   const r = spawnSync(PY, ['-c', code, join(ROOT, 'kit', 'cloud'), join(d, 'job.json')], { encoding: 'utf8', env: { ...process.env, STUDIO_TEST: '1', STUDIO_TEST_CLOUD: '1', PYTHONDONTWRITEBYTECODE: '1' } }); assert.equal(r.status, 0, r.stderr);
-  const [sent, tars, files] = JSON.parse(r.stdout.trim().split('\n').pop()); assert.match(r.stdout, /step 1 of 1/);
+  const [sent, tars, files] = JSON.parse(r.stdout.trim().split('\n').pop()); assert.match(r.stdout, /step 1 of 1[^]*took the machine back[^]*step 1 of 1/);
   assert.deepEqual([sent.sort(), tars, files[0]], [['/blobs/h1', '/blobs/h2'], ['h1'], { path: 'jobs/a/big.mp4', sha: 'h2', mtime: 1 }], 'a file that is there is not sent again, and no path of this computer goes along');
   const end = JSON.parse(readFileSync(join(d, 'job.json.result.json'), 'utf8')); assert.equal(end.up_mb, 0); assert.equal(end.code, 0); assert.ok('down_s' in end);
   assert.equal(readFileSync(join(d, 'job.json.out', 'h9'), 'utf8'), 'reel'); assert.ok(!existsSync(join(d, 'job.json.out', 'h2')), 'what came back unchanged is not fetched');

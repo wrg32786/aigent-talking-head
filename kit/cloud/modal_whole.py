@@ -137,7 +137,7 @@ def whole(job):
     def send(f):
         h = sha(f)
         if not os.path.exists("/files/blobs/" + h):
-            tmp = f"/files/blobs/.{job['id']}-{h[:16]}"
+            tmp = f"/files/blobs/.{job['id']}-{os.urandom(8).hex()}"  # two files can have the same content
             shutil.copyfile(f, tmp); os.replace(tmp, "/files/blobs/" + h)
         return {"path": rel(f), "sha": h, "size": os.path.getsize(f), "mtime": os.path.getmtime(f)}
     with ThreadPoolExecutor(8) as pool:

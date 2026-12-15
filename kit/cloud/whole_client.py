@@ -48,12 +48,19 @@ def main(path):
         print("cloud: no cloud machine came free", flush=True)
         os._exit(3)  # Modal drops the call by itself when this program is gone
     threading.Thread(target=line, daemon=True).start()
-    for ev in fn.remote_gen(call):
-        began.set()
-        if "line" in ev:
-            print(ev["line"], flush=True)
-        else:
-            end = ev
+    for again in (True, False):
+        try:
+            for ev in fn.remote_gen(call):
+                began.set()
+                if "line" in ev:
+                    print(ev["line"], flush=True)
+                else:
+                    end = ev
+            break
+        except Exception as e:  # Modal can take a machine back in the middle of a run (12-15, after 4 minutes), and does not start a stream again itself
+            if not again or "preemption" not in str(e):
+                raise
+            print("cloud: Modal took the machine back; starting the render again on another one", flush=True)
     if not end:
         raise RuntimeError("the cloud stopped before the render ended")
     t, out, mine = time.time(), path + ".out", {r["sha"] for r in job["files"] if r.get("sha")}

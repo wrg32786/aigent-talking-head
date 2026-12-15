@@ -258,30 +258,33 @@ const captured = MODE === 'auto' && !again && await FC.cloudCapture({ page: p, t
 const pages = [{ p, fast: false }];
 if (!captured && MODE !== 'screenshot') {
   const want = only ? 1 : process.env.RENDER_PAGES && !again ? FC.pickPages() : Math.min(FC.pickPages(), Math.max(1, Math.floor(list.length / 48)));
-  for (let k = 1; k < want; k++) {
+  // all at once: each page lays the whole reel out as it loads, and one after another that was 55 of a 93 s reel's 76 s with 8 pages
+  const why = await Promise.all([...Array(want - 1)].map(async () => {
     try {
       const q = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
       await q.goto(pathToFileURL(join(ROOT, 'overlay.html')).href, { waitUntil: 'networkidle' });
-      await q.waitForFunction(() => window.__ready === true, null, { timeout: 20000 });
+      await q.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
       pages.push({ p: q, fast: false });
-    } catch (e) { console.warn('note: could not open another drawing page (' + String(e.message || e).split('\n')[0] + '), going on with ' + pages.length); break; }
-  }
+    } catch (e) { return String(e.message || e).split('\n')[0]; }
+  })), shut = why.find(Boolean);
+  if (shut) console.warn('note: could not open another drawing page (' + shut + '), going on with ' + pages.length);
   const W = FC.pickWorkers(undefined, pages.length);
-  const why = await Promise.all(pages.map(x => FC.install(x.p, W)));
-  why.forEach((w, k) => { pages[k].fast = !w; if (w) console.warn('note: fast frame capture is off (' + w + '); using screenshots'); });
+  const slow = await Promise.all(pages.map(x => FC.install(x.p, W)));
+  slow.forEach((w, k) => { pages[k].fast = !w; if (w) console.warn('note: fast frame capture is off (' + w + '); using screenshots'); });
 }
-// each page draws a stretch of its own, so it warms up on that stretch only (with 8 pages that warmed up on the whole reel, 55 s of 76 went there)
-const part = pages.map((_, k) => [k, k + 1].map(n => Math.floor(n * list.length / pages.length))), near = ([a, b]) => FC.warmTimes(DUR).filter(t => t >= list[a] - 0.2 && t <= list[b - 1] + 0.2);
-if (!captured) await Promise.all(pages.map((x, k) => FC.warm(x.p, only || again ? list : near(part[k]))));
+if (!captured) await Promise.all(pages.map(x => FC.warm(x.p, only ? list : FC.warmTimes(DUR))));
 const ready = (Date.now() - t0) / 1000;
 const startedFast = pages.some(x => x.fast), fellBack = new Set();
 const shot = async (pg, dir, ts, ks, layer) => { for (let j = 0; j < ts.length; j++) { await pg.p.evaluate(([t, l]) => window.seek(t, l), [ts[j], layer]); await pg.p.screenshot({ path: join(dir, name(ks[j])), omitBackground: true }); } };
 let i = captured ? list.length : 0;
 for (const [d, layer] of captured ? [] : passes) {
   const dir = join(ROOT, d); if (!only && !again) rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-  await Promise.all(pages.map(async (pg, n) => {
-    for (let a = part[n][0], end = part[n][1]; a < end; a += FC.BATCH) { // in short runs of frames
-      const ks = [...Array(Math.min(FC.BATCH, end - a)).keys()].map(j => a + j), ts = ks.map(k => list[k]);
+  // a queue of short runs of frames; each page takes the next run when it is free
+  const runs = []; for (let k = 0; k < list.length; k += FC.BATCH) runs.push([...Array(Math.min(FC.BATCH, list.length - k)).keys()].map(j => k + j));
+  let nextRun = 0;
+  await Promise.all(pages.map(async pg => {
+    while (nextRun < runs.length) {
+      const ks = runs[nextRun++], ts = ks.map(k => list[k]);
       if (pg.fast) {
         try {
           if (FAIL_AT >= 0 && ks.some(k => k >= FAIL_AT)) throw new Error('RENDER_CAPTURE_FAIL_AT test');
