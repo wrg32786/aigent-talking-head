@@ -4,7 +4,7 @@ In:  a job file: {id, key, name, root, steps, tars: [{sha, file}], files: [{path
 Out: the steps' own lines on stdout as they come; <job file>.result.json {code, files, gone, secs, up_mb, up_s, down_mb, down_s}; the
      changed files under <job file>.out/<sha>. Exit 0 when the cloud ran the steps, whatever they returned; 3 when it did not.
 """
-import json, os, sys, time
+import json, os, signal, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,7 +36,21 @@ def main(path):
     up_s = time.time() - t
     print(f"cloud: {up / 1048576:.0f} MB up in {up_s:.0f} s, {len(need) - len(new)} files were there already", flush=True)
     call = {**job, "tars": [r["sha"] for r in job["tars"]], "files": [{k: v for k, v in r.items() if k != "file"} for r in job["files"]]}
-    end = None
+    end, alive = None, modal.Dict.from_name(modal_whole.APP_NAME + "-alive", create_if_missing=True)
+
+    def beat():  # the cloud machine ends the render when this count stops (modal_whole.py watch)
+        n = 0
+        while True:
+            try:
+                alive[job["id"]] = n
+            except Exception:
+                pass
+            n += 1; time.sleep(10)
+
+    def stop(*_):  # Cancel in Studio on Linux and a Mac; Windows ends this program at once, and the count stops
+        alive[job["id"]] = "stop"; os._exit(143)
+    signal.signal(signal.SIGTERM, stop)
+    threading.Thread(target=beat, daemon=True).start()
     for ev in fn.remote_gen(call):
         if "line" in ev:
             print(ev["line"], flush=True)

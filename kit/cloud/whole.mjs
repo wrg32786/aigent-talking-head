@@ -63,7 +63,8 @@ export function steps(root, name, list, env = process.env) {
   return [...list.slice(0, i), ['kit/cloud/whole.mjs', ['--name', name, '--steps', f]]];
 }
 
-const run = (cmd, args, opt) => new Promise(ok => { const p = spawn(cmd, args, { stdio: 'inherit', ...opt }); p.on('error', e => { console.error(e.message); ok(1); }); p.on('close', c => ok(c ?? 1)); });
+let child = null, stopped = false; // Cancel in Studio: what runs is told too, and nothing starts after it
+const run = (cmd, args, opt) => new Promise(ok => { if (stopped) return ok(143); const p = child = spawn(cmd, args, { stdio: 'inherit', ...opt }); p.on('error', e => { console.error(e.message); ok(1); }); p.on('close', c => ok(c ?? 1)); });
 export async function here(steps, root = ROOT) {
   for (const [script, args, env] of steps) { const c = await run(process.execPath, [join(root, script), ...args], { cwd: root, env: { ...process.env, ...(env || {}) } }); if (c) return c; }
   return 0;
@@ -111,8 +112,10 @@ export async function cloud(root, name, steps, env = process.env) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const opt = k => { const i = process.argv.indexOf('--' + k); return i < 0 ? null : process.argv[i + 1]; }, name = opt('name'), steps = read(opt('steps'));
+  process.on('SIGTERM', () => { stopped = true; if (child) child.kill('SIGTERM'); });
   if (!name || !Array.isArray(steps)) { console.error('usage: node kit/cloud/whole.mjs --name <job> --steps <file>'); process.exit(2); }
   const ready = backend.pick('setup'), r = ready.name === 'modal' ? await cloud(ROOT, name, steps) : { why: ready.why };
+  if (stopped) process.exit(143);
   if (r.why) console.log(`cloud: this render is made on this computer, because ${r.why}`);
   process.exitCode = r.why ? await here(steps) : r.code;
 }

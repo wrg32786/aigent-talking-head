@@ -3,7 +3,8 @@ the effects pass, the judge), in the same order, with the same code.
 In:  a job (kit/cloud/whole.mjs): the files by content hash on this app's Volume, the steps, and the Studio folder's own path
 Out: a stream of {"line"} as the steps print them, then {"code", "files", "secs"}; changed job files go to the Volume by hash
 Own app and own Volume, so nothing here redeploys or touches the apps a render uses today. The cut-outs still go to the GPU app
-(aigent-studio-cloud), called from inside Modal. Cost guards: one hour at most, two at a time, no idle wait.
+(aigent-studio-cloud), called from inside Modal. Cost guards: one hour at most, two at a time, no idle wait, and it ends by itself when
+the person's computer is gone (stopped there, switched off, asleep): Modal goes on with a call whose caller was killed (measured 12-15).
 """
 import os
 import modal
@@ -30,6 +31,8 @@ if modal.is_local():
              .run_commands("cd /opt/app && npm ci --no-audit --no-fund --ignore-scripts"))
 app = modal.App(APP_NAME)
 files = modal.Volume.from_name(VOL, create_if_missing=True, version=2)
+alive = modal.Dict.from_name(APP_NAME + "-alive", create_if_missing=True)  # job id -> a count the person's computer raises every 10 s, or "stop"
+QUIET = 90  # seconds without a new count before the render ends
 TEXT = (".json", ".js", ".md", ".txt", ".srt", ".html")
 
 
@@ -60,9 +63,26 @@ def spellings(root):
     return [x.encode() for x in dict.fromkeys([b.replace("\\", "\\\\\\\\"), b.replace("\\", "\\\\"), "/" + s if s[1:2] == ":" else s, b, s])]
 
 
+def watch(read, gone, every=5, quiet=QUIET, clock=None, wait=None):
+    """Calls gone() once when read() says "stop", or the same thing for `quiet` seconds. A read that fails says nothing either way."""
+    import time
+    clock, wait = clock or time.time, wait or time.sleep
+    last, at = None, clock()
+    while True:
+        try:
+            v = read()
+        except Exception:
+            v, last = None, object()
+        if v == "stop" or (v == last and clock() - at > quiet):
+            return gone(v)
+        if v != last:
+            last, at = v, clock()
+        wait(every)
+
+
 @app.function(image=image, cpu=(CPU, CPU), memory=GIB * 1024, volumes={"/files": files}, timeout=3600, scaledown_window=2, max_containers=2)
 def whole(job):
-    import json, re, shutil, subprocess, sys, tarfile, time
+    import json, re, shutil, signal, subprocess, sys, tarfile, threading, time
     from concurrent.futures import ThreadPoolExecutor
     secs, t0 = {}, time.time()
     if not re.fullmatch(r"[\w-]+", job["id"]):
@@ -105,17 +125,36 @@ def whole(job):
     was = {f: (os.path.getsize(f), os.path.getmtime(f)) for f in tree()}
     secs["unpack"] = round(time.time() - t0, 1)
     env = {**os.environ, "STUDIO_CLOUD": "modal", "STUDIO_INSIDE": "1", "STUDIO_BASE_PIECES": "1", "STUDIO_CHUNKS": f"/tmp/chunks-{job['id']}", "RENDER_PAGES": "8", "PYTHON": sys.executable, "FX_PYTHON": sys.executable, "STUDIO_DIR": root + "/jobs/.studio"}
+    now = {"gone": False, "p": None}
+
+    def end(p):  # a step and every program it started
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+    def gone(v):
+        now["gone"] = True
+        print("the render was stopped" if v == "stop" else "the computer that asked for this render is gone", flush=True)
+        if now["p"]:
+            end(now["p"])
+    threading.Thread(target=watch, args=(lambda: alive.get(job["id"]), gone), daemon=True).start()
     code, marks = 0, []  # marks: when each program of a step started and each file was written, to see where the time goes
     for n, (script, args, extra) in enumerate(job["steps"]):
         t = time.time()
         yield {"line": f"cloud: step {n + 1} of {len(job['steps'])}, {script}"}
-        p = subprocess.Popen(["node", os.path.join(root, script), *args], cwd=root, env={**env, **(extra or {})}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        p = subprocess.Popen(["node", os.path.join(root, script), *args], cwd=root, env={**env, **(extra or {})}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+        now["p"] = p
+        if now["gone"]:
+            end(p)
         for raw in p.stdout:
             line = raw.decode("utf-8", "replace").rstrip("\r\n")
             if re.match(r"> |wrote |capture: |legibility: |cloud: |effects: |export \w+: /|saved the build|Done: ", line):
                 marks.append([round(time.time() - t0, 1), line.replace(root, "")[:120]])
             yield {"line": line}
         code = p.wait()
+        if now["gone"]:  # nobody is there to take anything back
+            return
         secs[f"{n + 1} {os.path.basename(script)}"] = round(time.time() - t, 1)
         if code:
             break
