@@ -39,7 +39,8 @@ export function LivePreview({ words, behind = false, width = 270, id = 'build-li
   const play = () => { t0.current = performance.now() - at.current * 1000; setPlaying(true); };
   const h = Math.round(width * 16 / 9), scale = width / 1080, src = `/api/preview/overlay/${key}/overlay.html`;
   const mask = { WebkitMaskImage: `url(${file('showcase/source/presenter-mask.png')})`, maskImage: `url(${file('showcase/source/presenter-mask.png')})`, WebkitMaskSize: '100% 100%', maskSize: '100% 100%', maskMode: 'luminance' };
-  return <figure id={id} data-key={key} data-ready={ready ? '1' : undefined} style={{ margin: 0 }}>
+  // one width, loading or not: a wider box beside the tiles put them on another row and moved the page under the pointer
+  return <figure id={id} data-key={key} data-ready={ready ? '1' : undefined} style={{ margin: 0, width }}>
     <div {...stylex.props(s.box)} style={{ width, height: h }} role="img" aria-label={label}>
       <img src={file('showcase/source/presenter.jpg')} alt="" {...stylex.props(s.layer)} />
       <iframe key={'b' + key} ref={back} title="" aria-hidden="true" tabIndex={-1} src={src} {...stylex.props(s.frame)} style={{ transform: `scale(${scale})` }} />
@@ -49,7 +50,7 @@ export function LivePreview({ words, behind = false, width = 270, id = 'build-li
     {controls && <div {...stylex.props(s.bar)}>
       <button type="button" className="btn ghost sm" id={id + '-replay'} onClick={() => { at.current = 0; play(); }}>Replay</button>
       <button type="button" className="btn ghost sm" id={id + '-pause'} onClick={() => (playing ? setPlaying(false) : play())}>{playing ? 'Pause' : 'Play'}</button>
-      <span className="fine" aria-hidden={ready}>{ready ? '' : 'Loading the preview'}</span>
+      <span className="fine" aria-hidden={ready}>{ready ? '' : 'Loading'}</span>
     </div>}
   </figure>;
 }
