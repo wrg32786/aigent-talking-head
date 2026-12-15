@@ -11,6 +11,7 @@ import modal
 
 APP_NAME, VOL = "aigent-studio-whole", "aigent-studio-whole-files"
 CPU, GIB = 32, 64
+LEAST = (16, 32)  # cores and GiB kept for a render; it uses up to CPU and GIB when the machine has them. All 32 kept meant minutes in line (12-15)
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 # what the image is built from, beside this file: a change in one deploys again (modal_bridge.py own_fn)
@@ -80,11 +81,12 @@ def watch(read, gone, every=5, quiet=QUIET, clock=None, wait=None):
         wait(every)
 
 
-@app.function(image=image, cpu=(CPU, CPU), memory=GIB * 1024, volumes={"/files": files}, timeout=3600, scaledown_window=2, max_containers=2)
+@app.function(image=image, cpu=(LEAST[0], CPU), memory=(LEAST[1] * 1024, GIB * 1024), volumes={"/files": files}, timeout=3600, scaledown_window=2, max_containers=2)
 def whole(job):
     import json, re, shutil, signal, subprocess, sys, tarfile, threading, time
     from concurrent.futures import ThreadPoolExecutor
     secs, t0 = {}, time.time()
+    yield {"line": "cloud: a cloud machine has the render"}
     if not re.fullmatch(r"[\w-]+", job["id"]):
         raise ValueError("job id")
     files.reload()

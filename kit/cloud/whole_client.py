@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+WAIT = 300  # seconds in line for a free cloud machine before the render is made on the person's computer
 
 
 def main(path):
@@ -51,7 +52,19 @@ def main(path):
         alive[job["id"]] = "stop"; os._exit(143)
     signal.signal(signal.SIGTERM, stop)
     threading.Thread(target=beat, daemon=True).start()
+    up = threading.Event()
+
+    def line():  # 12-15: no 32-core machine was free for minutes, and nothing said so
+        for s in range(30, WAIT + 1, 30):
+            if up.wait(30):
+                return
+            print(f"cloud: waiting for a free cloud machine ({s} s)", flush=True)
+        alive[job["id"]] = "stop"  # if one comes after all, it ends at once
+        print("cloud: no cloud machine came free", flush=True)
+        os._exit(3)
+    threading.Thread(target=line, daemon=True).start()
     for ev in fn.remote_gen(call):
+        up.set()
         if "line" in ev:
             print(ev["line"], flush=True)
         else:
