@@ -2,6 +2,7 @@
 // then chrome/chromium on PATH. Usage: import { findChrome } from './chrome.mjs'  |  node kit/chrome.mjs (prints it)
 import { existsSync } from 'fs';
 import { execFileSync } from 'child_process';
+import { subscribe } from 'node:diagnostics_channel';
 import { join } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -16,6 +17,12 @@ export function chromeCandidates(platform = process.platform, env = process.env)
   }
   return ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium', '/opt/google/chrome/chrome', '/usr/bin/microsoft-edge'];
 }
+
+// On a Mac, Chrome's crash reporter can outlive Chrome and keep Chrome's output open. Playwright's close() waits for that
+// output to end, with no limit, so a finished render never returned. A second after Chrome itself is gone, let go of it.
+subscribe('child_process', ({ process: p }) => p.once('exit', () => {
+  if (p.spawnargs?.includes('--remote-debugging-pipe')) setTimeout(() => p.stdio.forEach(s => s?.destroy()), 1000).unref();
+}));
 
 export function findChrome() {
   const env = process.env.CHROME_PATH;

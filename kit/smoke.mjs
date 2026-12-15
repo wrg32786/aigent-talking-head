@@ -45,6 +45,7 @@ try {
     if (!/\bdrawtext\b/.test(run('ffmpeg', ['-hide_banner', '-filters']))) throw new Error("this ffmpeg has no drawtext filter (it was built without libfreetype). Install a full build and put it first on PATH, then run this again. macOS with Homebrew: brew install ffmpeg-full && export PATH=\"$(brew --prefix ffmpeg-full)/bin:$PATH\"");
   });
   step(`Chrome found (${findChrome()})`, () => {});
+  step('a render ends when Chrome does, also when its crash reporter stays (tests/chrome-close.test.mjs)', () => { const o = run(node, [join(KIT, '..', 'tests', 'chrome-close.test.mjs')], work); if (process.platform !== 'win32' && !/^ok /m.test(o)) fail(o); });
   step('menu and showcase cover every catalog entry', () => {
     const cov = coverage();
     if (!cov.ok) fail('menu missing catalog entries: ' + cov.missing.join(', '));
