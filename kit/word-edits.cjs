@@ -156,6 +156,17 @@ function inOrder(toks, said) {
   for (const t of toks) { const k = said.findIndex((x, i) => i >= j && norm(x.word).join(' ') === norm(t).join(' ')); if (k < 0) return {}; out.push([r3(said[k].start), r3(said[k].end), t]); j = k + 1; }
   return out.length ? { words: out } : {};
 }
+// a word the title shows as it is said is not in the running captions at that moment too: the caption keeps the words before it and after it
+function saidOnce(flips) {
+  const titles = flips.filter(f => f.mode === R.TITLE_MODE && f.wordEdit);
+  // a title with words of its own has no word times: its text is up from its start
+  const twice = ([at, , word]) => titles.some(t => at > t.start - 0.05 && at < t.end && (t.words ? t.words.some(x => Math.abs(x[0] - at) < 0.05 && S.sameWord(x[2], word)) : String(t.text).split(/[\s|]+/).some(x => S.sameWord(x, word))));
+  return flips.flatMap(f => {
+    if (f.mode !== 0 || f.pinned || f.cardEdit || !Array.isArray(f.words) || !f.words.some(twice)) return [f];
+    const runs = []; f.words.forEach((w, i) => { if (twice(w)) return; const l = runs[runs.length - 1]; if (l && l.to === i - 1) l.to = i; else runs.push({ from: i, to: i }); });
+    return runs.map(({ from, to }) => { const { hero, key, full, ...x } = f, ws = f.words.slice(from, to + 1), next = f.words[to + 1]; return { ...x, start: from ? ws[0][0] : f.start, end: next ? Math.max(ws[ws.length - 1][0] + 0.1, next[0]) : f.end, words: ws, text: ws.map(w => w[2]).join(' ') }; });
+  });
+}
 function applyCaptions(caps, edits, words, log = [], authored = false) {
   const T = R.TITLE_MODE, hits = (a, b) => a.start < b.end - 0.02 && b.start < a.end - 0.02;
   let flips = (caps.flips || []).filter(f => !f.wordEdit);
@@ -180,7 +191,7 @@ function applyCaptions(caps, edits, words, log = [], authored = false) {
     const layer = e.layer || look.layer || (authored ? caps.titleLayer || 'behind' : null);
     if (authored && layer) look.layer = layer;
     if (authored && layer === 'behind' && (e.y != null || e.size != null)) look.authoredBox = true;
-    if (authored && layer === 'behind' && !e.place && !e.lock && !each.length) look.place = 'face';
+    if (authored && layer === 'behind' && !e.place && !e.lock && !each.length && e.y == null) look.place = 'above'; // over the head, the big word tucked behind the crown: at the height of the face the head hides its middle
     if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
     // a title that was already up here gives way; one that shows its words as they are said keeps the ones round this phrase
     const free = R.FREE_BUILDS.includes(look.build), next = rows[i + 1], end = r3(Math.max(w.end, Math.min(w.start + (e.seconds || Math.max(look.build === 'ring' ? 3 : 1.4, w.end - w.start + (free ? 1 : 0.6))), next ? next.w.start - 0.04 : Infinity))), me = { start: r3(w.start), end };
@@ -221,6 +232,7 @@ function applyCaptions(caps, edits, words, log = [], authored = false) {
     flips.push({ ...g.defaults, ...(Object.keys(e.fields || {}).some(k => ['x','y','w','h','size','place'].includes(k)) ? {authoredBox:true} : {}), text: words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' '), ...(e.fields || {}), ...(e.layer ? { layer: e.layer } : {}), start: r3(w.start), end: r3(w.start + (e.seconds || 2)), mode: g.mode, wordEdit: true });
     log.push(`word edit: ${e.graphic} at ${r3(w.start)}s`);
   }
+  if (authored) flips = saidOnce(flips);
   caps.flips = flips.sort((a, b) => a.start - b.start || a.mode - b.mode);
   const shade = edits.shade.map(e => ({ e, w: at(e, 'the shadow') })).filter(x => x.w).map(({ e, w }) => ({ start: r3(w.start), end: r3(Math.max(w.end, w.start + (e.seconds || 3))), ...(e.shadow !== undefined ? { shadow: e.shadow } : {}), ...(e.contrast !== undefined ? { contrast: e.contrast } : {}) }));
   if (shade.length) caps.shade = shade; else delete caps.shade;

@@ -12,6 +12,9 @@
       (f.pinned || f.each?.some(w => Array.isArray(w.at))) ||
       f.mode === 39 && f.wordEdit && f.html);
   }
+  // the agent said where this title stands, or how big it is: a lock, a height, a size, or a place of its own for a word. Without any of them the layout
+  // finds its place: clear of the face, and over the head or behind it where it can still be read
+  function placed(f) { return fixed(f) || f.y != null || f.size != null; }
   function replacement(card, sources) {
     const list = words(card.text);
     const same = sources.find(f => norm(f.text) === norm(card.text));
@@ -125,5 +128,5 @@
     return {id:'authored placement disagreements', ok:at ? !at.length : null, at:at || [],
       fix:'Review the saved placement with the editor.'};
   }
-  return {fixed,replacement,settle,lockBounds,titleLock,titleInk,warnings,row};
+  return {fixed,placed,replacement,settle,lockBounds,titleLock,titleInk,warnings,row};
 });

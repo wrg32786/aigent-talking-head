@@ -1684,7 +1684,7 @@ function safeExtra(x,R){if(x.takeover||x.action==='locked'||OWNP(x.c)||DECO(x.c)
 const offEyes=(x,k,R)=>{const Z=FACESAFE?faceSpan(x.s,Math.min(x.e,x.s+30)-.5/FTRK.fps):null; /* its own frames only: faceSpan reads one sample past the end */return SafeFit.offFace({raw:x.raw,k,R,Z:Z&&{...Z,y1:Z.y0+(Z.y1-Z.y0)*.7}})};
 const REPORT=[];
 // "lock" on a title ({ at: [x, y], width }, shares of the frame): it stays there, at that size. Every step of the layout works round it
-const LOCKED=c=>authored(c)||!!(CAP.authoredPlan&&c[4].wordEdit),lockXf=(l,b)=>{const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,[ax,ay]=l.at||[cx/1080,cy/1920];return{cx,cy,dx:Math.round(ax*1080-cx),dy:Math.round(ay*1920-cy),s:+(l.width?l.width*1080/(b.x1-b.x0):1).toFixed(3)}};
+const LOCKED=c=>authored(c)||!!(CAP.authoredPlan&&c[4].wordEdit&&(c[3]!==7||AuthoredLayout.placed(c[4]))),lockXf=(l,b)=>{const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,[ax,ay]=l.at||[cx/1080,cy/1920];return{cx,cy,dx:Math.round(ax*1080-cx),dy:Math.round(ay*1920-cy),s:+(l.width?l.width*1080/(b.x1-b.x0):1).toFixed(3)}};
 // the boxes of a text element at t: one, or one per word for a cluster (a sticker may stand between its words)
 let ONLYW=null;
 // the words of a title where they stand once they are all up (k: how the layout moved it), and the face at every moment it is on screen
@@ -1826,8 +1826,9 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  }
  for(const x of els){const land=x.kind==='title'&&x.c.entr==='slam'?SafeFit.land(x.box,R,TSY-TY):null;if(x.xf||x.hide.length||land!=null&&land<TSY-TY)LAYOUT.set(x.c,{xf:x.xf,hide:x.hide,land});if(x.texts)x.rep={texts:x.texts};
   // HEAD IN FRONT: the words of a title that lie on the head where it ended up go under the person. A line with a brush word goes as one, a title whose words stand apart word by word
-  if((XREF||!CAP.authoredPlan)&&HFON&&HFOK(x)&&x.kind==='title'&&(XREF||!(LOCKED(x.c)&&x.c[4].layer==='front'))){const c=x.c,W=XREF&&LOCKED(c)?phLay(c,OWNP(c)?c[4].build:placeOf(c[4])).toks.map(q=>({i:q.i,text:q.txt,box:x.box,from:x.s,to:x.e})):headWords(x,x.xf),Z=headZones(x),on=XREF&&LOCKED(c)&&HeadFront.plan(W,Z,LOOK.behindMax).move?[]:W.filter(w=>HeadFront.plan([w],Z).on); /* a lock is weighed where it stands, as one (its words' own places are the unlocked layout's), and stays in front, as set, where the head would hide too much of it */
+  if((XREF||!CAP.authoredPlan||!LOCKED(x.c))&&HFON&&HFOK(x)&&x.kind==='title'&&(XREF||!(LOCKED(x.c)&&x.c[4].layer==='front'))){const c=x.c,W=XREF&&LOCKED(c)?phLay(c,OWNP(c)?c[4].build:placeOf(c[4])).toks.map(q=>({i:q.i,text:q.txt,box:x.box,from:x.s,to:x.e})):headWords(x,x.xf),Z=headZones(x),on=XREF&&LOCKED(c)&&HeadFront.plan(W,Z,LOOK.behindMax).move?[]:W.filter(w=>HeadFront.plan([w],Z).on); /* a lock is weighed where it stands, as one (its words' own places are the unlocked layout's), and stays in front, as set, where the head would hide too much of it */
    if(on.length){const P=HeadFront.plan(W,Z,LOOK.behindMax);c.hfo=c.layer!=='behind';c.hf=new Set((OWNP(c)?on:W).map(w=>w.i));c.layer='behind';x.rep={...(x.rep||{}),head:{share:P.share,...(P.why?{why:P.why,word:P.word}:{})}}}}
+  if(x.kind==='caption'){const z=faceSpan(x.s,x.e);x.c.low=x.box.y0>(z?(z.y0+z.y1)/2:960)} // moved down off a title it lies on your chest: in front of you, or the body hides it
   REPORT.push({kind:x.kind,mode:x.c[3],start:x.s,end:x.c[1],text:String(x.c[2]||'').slice(0,40),action:x.action,takeover:x.takeover,box:x.raw,final:x.box,hide:x.hide,...(x.xf?{move:{dx:x.xf.dx,dy:x.xf.dy,s:x.xf.s}}:{}),...(x.c.gone?{gone:x.c.gone}:{}),...(x.c.side?{place:x.c.side}:{}),...(x.rep||{})})}}
 window.__layout=()=>({export:EXPF&&EXPF!==LOOK.safeFrame?EXPF.name||'custom':null,safe:SafeFit.report(EXPF,LOOK.safeFrame,REPORT),face:FACEZ,faceTrack:!!FTRK,faceSafe:FACESAFE,elements:REPORT});
 // the face check: every caption, title and kinetic word on screen at t, drawn alone with its layout, and how many of its
@@ -1915,7 +1916,7 @@ if(m===9){const beh=c[4].layer==='behind';if(LAYER==='titles'){if(beh)ordBurst(c
 else if(m===7){if(zoneAt(t)!=='hide'){const lay=cardAt(t)||coverAt(t)?'front':(c.layer||'front'); // on a colour card there is no head to sit behind
 if(LAYER==='titles'){if(lay==='behind')title(c,t,'hero')}else if(LAYER==='front'){title(c,t,lay==='behind'?'partner':'all')}else title(c,t,'all')}}
 else if(PANM(m)&&PANB(c)){if(LAYER==='panels'||LAYER==='all')drawG(c,t)}
-else if(m===0&&!coverAt(t)&&(CAPBEH||(placeOf(c[4])==='face'&&!cardAt(t)))){if(LAYER!=='front')caption(c,t)}
+else if(m===0&&!coverAt(t)&&(CAPBEH&&!c.low||(placeOf(c[4])==='face'&&!cardAt(t)))){if(LAYER!=='front')caption(c,t)}
 else if(m===39){if(BACKSC(c)?LAYER!=='front'&&!coverAt(t):LAYER!=='titles')sceneG(c,t)}
 else if(LAYER==='titles'){}
 else if(m===8)typeCard(c,t);
