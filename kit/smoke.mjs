@@ -32,6 +32,8 @@ const effects = process.argv.includes('--effects') || existsSync(fxPy);
 const run = (cmd, args, cwd, env) => execFileSync(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } }).toString();
 const step = (name, fn) => { process.stdout.write(`- ${name} ... `); const r = fn(); console.log('ok'); return r; };
 const fail = m => { throw new Error(m); };
+// the tests that failed, each with its reason: in a step of many test files they stand far above the end of the output
+const failed = out => { const L = out.split('\n'), at = L.flatMap((l, i) => (/^\s*(not ok \d|✖ )/.test(l) ? [i] : [])).slice(0, 6); return at.length ? at.map(i => L.slice(i, i + 16).join('\n')).join('\n...\n') : out.slice(-6000); };
 
 const work = mkdtempSync(join(tmpdir(), 'talking-head-smoke-'));
 const build = join(work, 'build'); mkdirSync(build);
@@ -1309,7 +1311,7 @@ try {
   console.log('\nSMOKE PASS' + (keep ? `  (work folder: ${work})` : ''));
 } catch (e) {
   console.log('FAIL');
-  console.error(e.stdout ? e.stdout.toString().slice(-6000) : '', e.stderr ? e.stderr.toString() : '', e.message); // a test file says which of its tests failed on stdout
+  console.error(e.stdout ? failed(e.stdout.toString()) : '', e.stderr ? e.stderr.toString() : '', e.message); // a test file says which of its tests failed on stdout
   console.error(`work folder kept for inspection: ${work}`);
 } finally {
   if (ok && !keep) rmSync(work, { recursive: true, force: true });
