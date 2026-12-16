@@ -182,7 +182,7 @@ export function subject(s, on) {
   const live = join(job, 'build'), again = /-fx-/.test(reel || '') && time(join(live, 'shown.json')) < time(abs); // the effects pass draws the words again, after the build of the reel was saved
   return want === 'quick' ? { kind: 'quick', name: 'quick', file: quick, dir: QR.dirOf(s.job), words: live } : { kind: 'render', name: basename(reel, '.mp4'), file: abs, dir: !again && existsSync(join(snap, 'cut.json')) ? snap : live };
 }
-const hiddenIn = dir => { try { return JSON.parse(readFileSync(join(dir, 'fxzones.js'), 'utf8').replace(/^[^[]*|;\s*$/g, '')).filter(z => z.act === 'hide'); } catch { return []; } }; // kit/fx.cjs
+const hiddenIn = dir => { try { return JSON.parse(readFileSync(join(dir, 'fxzones.js'), 'utf8').split('\n')[0].replace(/^[^[]*|;\s*$/g, '')).filter(z => z.act === 'hide'); } catch { return []; } }; // kit/fx.cjs
 // every reference that is copied: how its frames look, its cuts, and the transitions the agent noted by eye. With none, a saved
 // style in use (kit/studio/reel-style.mjs) is what the video is held to. Borrowing a few parts of a reference is not copying it
 async function references(s, say = () => {}) {

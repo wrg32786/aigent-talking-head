@@ -3,7 +3,7 @@
 // Talking-head ad overlay. All timing and copy come from captions.js (window.CAPTIONS); see example/captions.awakening-hero.js.
 // Every style setting comes from look.js (LOOK, frozen; kit/look.cjs decides it), with the files of its fonts in fonts.js. CAP has none
 // left in it: it is what is said and shown, and when. Output-timeline seconds. render.mjs calls window.seek(t) per frame.
-const CAP=window.CAPTIONS||{flips:[]},LOOK=window.LOOK;
+const CAP=window.CAPTIONS||{flips:[]},LOOK=window.LOOK;if(window.FXFACE)CAP.faceTrack=window.FXFACE; // where an effect takes the face (kit/fx-mask.cjs)
 Names.capitals(CAP.keepCase); // names stay as the person writes them where the rest is set in capitals (kit/names.cjs)
 const TH={...LOOK.theme};
 // Font pairing (kit/fonts/pairings.json; render.mjs writes fonts.js): display -> hero words, titles, stickers;
@@ -1706,7 +1706,7 @@ const LOCKED=c=>authored(c)||!!(CAP.authoredPlan&&c[4].wordEdit&&(c[3]!==7||Auth
 // the boxes of a text element at t: one, or one per word for a cluster (a sticker may stand between its words)
 let ONLYW=null;
 // the words of a title where they stand once they are all up (k: how the layout moved it), and the face at every moment it is on screen
-function headWords(x,k){const c=x.c,toks=phLay(c,OWNP(c)?ownPl(c):placeOf(c[4])).toks,t=x.s+.02,out=[];
+function headWords(x,k){const c=x.c,toks=phLay(c,OWNP(c)?ownPl(c):placeOf(c[4])).toks,t=OWNP(c)&&!c.tw?x.s+.02:sampleTimes(c).pop(),out=[]; // a title of lines is measured with all its lines up: at its start only the first was, and a last line on the head went unseen
  try{for(ONLYW=0;ONLYW<toks.length;ONLYW++){const q=toks[ONLYW],b=boxNow([c],t,true,true);if(b)out.push({i:q.i,text:q.txt,box:k?xfBox(b,k):b,from:q.a??x.s,to:q.z??x.e})}}finally{ONLYW=null}return out}
 const headZones=x=>{const out=[];for(let t=x.s+.02;t<Math.min(x.e,x.s+30)-.01;t+=1/FTRK.fps){const z=faceAt(t);if(z&&!coverAt(t)&&!cardAt(t))out.push({t,...z})}return out};
 function boxesNow(c,t){const b=boxNow([c],t,false,true);if(!b||!OWNP(c)||cardAt(t))return b?[b]:[];use(c.ps);const R=phLay(c,ownPl(c)),n=R.toks.length,out=[];
