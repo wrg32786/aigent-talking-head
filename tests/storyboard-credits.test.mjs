@@ -76,6 +76,18 @@ test('editing just a credit reuses the draft and changes the approval revision',
   assert.notEqual(prepareBoard(ROOT,s,board,revised).cards[0].revision,original);
 });
 
+test('a plan sent again keeps what was set on its graphic and a plan cannot say: that it holds its last frame, and its layer', t => {
+  const job = 'hold-'+randomUUID(), dir = join(ROOT,'jobs',job);
+  mkdirSync(dir,{recursive:true});
+  t.after(() => rmSync(dir,{recursive:true,force:true}));
+  const send = (id,fields = {}) => { writePlan({job,drafted:{at:Date.now()+1000}},[line],{skills:[skill],beats:[{n:1,...base,fires:[{id,say:'look again',...base,fields}]}]}); return Words.read(dir).graphics.map(g => [g.graphic,g.hold,g.layer]); };
+  assert.deepEqual(send('graphic:iris'),[['iris',undefined,undefined]]);
+  const set = Words.read(dir); Object.assign(set.graphics[0],{hold:1,layer:'behind'}); Words.write(dir,set);
+  assert.deepEqual(send('graphic:iris'),[['iris',1,'behind']],'the scene faded out over its last frames, because the plan took the hold away');
+  assert.deepEqual(send('graphic:iris',{layer:'front'}),[['iris',1,undefined]],'a layer the plan does say is the plan\'s');
+  assert.deepEqual(send('graphic:drifting-light'),[['drifting-light',undefined,undefined]],'another graphic on those words starts clean');
+});
+
 test('a plan keeps what was set apart from it: the phrases kept together in one caption and the density', t => {
   const job = 'together-'+randomUUID(), dir = join(ROOT,'jobs',job);
   mkdirSync(dir,{recursive:true});
