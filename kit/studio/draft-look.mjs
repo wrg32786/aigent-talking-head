@@ -20,6 +20,7 @@ import { basename, dirname, join } from 'node:path';
 import * as C from './core.mjs';
 import * as BP from './board-preview.mjs';
 import * as NOTES from './notes.mjs';
+import * as SBR from './sb-ready.mjs';
 import * as CH from './channel.mjs';
 import * as DL from './draft-loop.mjs';
 import { gated } from './editor-mode.mjs';
@@ -31,6 +32,12 @@ const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')
 const buildOf = s => join(C.ROOT, 'jobs', s.job, 'build'), fileOf = s => join(C.ROOT, 'jobs', s.job, 'review', 'draft-look.json');
 const load = s => ({ seen: {}, kept: {}, ...(read(fileOf(s)) || {}) }), save = (s, d) => { mkdirSync(dirname(fileOf(s)), { recursive: true }); writeFileSync(fileOf(s), JSON.stringify(d, null, 1)); };
 const ms = v => (typeof v === 'number' ? v : Date.parse(v) || 0);
+// the board the agent looks at: what it drew, also while some of it has no skill, source and why yet (credits). The person sees that board when they are there. Held back
+// from the agent too, it drafted three times for twelve missing reasons and never saw a still. b: the board the person gets; raw(): as drawn; previews(raw): its stills
+export function own(s, b, raw, previews) {
+  const r = !gated() && b && (b.credits || []).length ? raw() : null; if (!r || !r.ready) return b;
+  return { ...r, previews: previews(r), signoff: { text: SBR.summary(C.ROOT, s.job, r.cards).text }, credits: b.credits };
+}
 // the agent's drafts since the person last wrote
 const alone = s => { const said = Math.max(0, ...(s.chat || []).filter(m => m.role === 'user').map(m => ms(m.at))); return ((s.boardLoop || {}).job === s.job ? s.boardLoop.ends : []).filter(t => ms(t) > said).length; };
 // what the checks found: on the cards, and what reviewDraft adds; the same thing said twice counts once. A book's score is advice with a card of its own (kit/book-gates), no finding to answer
