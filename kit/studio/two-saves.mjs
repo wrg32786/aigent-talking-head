@@ -1,7 +1,8 @@
 // Two programs keep one session: the server behind the page, and your agent's tools (kit/mcp.mjs). Each loads it, changes something and saves. When both did that in
 // the same moment the second one wrote its older copy over the first: measured, 8 of 160 chat messages were gone, and nobody was told.
 // Now a save that finds the file changed since it was loaded keeps what each of the two changed.
-// In:  remember(s): a session as it was loaded. writeSession(file, s): that session with your changes. The file as it is now is read again
+// In:  remember(s): a session as it was loaded. writeSession(file, s, shared, putBack): that session with your changes. The file as it is now is read again.
+//      shared: the names of what belongs to every video (your words, the counts). putBack(was, old): files what was changed on a video the other one has just left
 // Out: the file, written whole (atomic-write.mjs), and s, changed in place to what was written. A session that was never loaded (a reset) is written as it is
 import { closeSync, openSync, rmSync, statSync } from 'fs';
 import { readWhole, writeWhole } from './atomic-write.mjs';
@@ -32,9 +33,14 @@ function alone(file, fn) {
   }
   try { return fn(); } finally { if (fd != null) { closeSync(fd); try { rmSync(lock, { force: true }); } catch { /* taken over after 3 s */ } } }
 }
-export const writeSession = (file, s) => alone(file, () => {
+export const writeSession = (file, s, shared = [], putBack = () => {}) => alone(file, () => {
   const b = BASE.get(s), now = b ? readWhole(file) : null;
-  if (now && (now.rev || 0) !== b.rev) { const j = join(JSON.parse(b.text), s, now); for (const k of Object.keys(s)) if (!(k in j)) delete s[k]; Object.assign(s, j); const top = Math.max(0, ...(s.chat || []).map(m => +m.id || 0)); if (s.chatSeq < top) s.chatSeq = top; }
+  if (now && (now.rev || 0) !== b.rev) {
+    // one of the two went to another video (or started from nothing) meanwhile: the session is the new video's, and what the other one changed stays with the old one
+    const was = JSON.parse(b.text), left = x => !!was.job && (!x.job || (x.videoSeq || 0) !== (was.videoSeq || 0)); let j;
+    if (left(s) || left(now)) { if (left(s) !== left(now)) putBack(was, left(s) ? now : s); j = { ...(left(s) ? s : now) }; for (const k of shared) { const v = join(was[k], s[k], now[k], k); if (v !== undefined) j[k] = v; } } else j = join(was, s, now);
+    for (const k of Object.keys(s)) if (!(k in j)) delete s[k]; Object.assign(s, j); const top = Math.max(0, ...(s.chat || []).map(m => +m.id || 0)); if (s.chatSeq < top) s.chatSeq = top;
+  }
   s.rev = Math.max(s.rev || 0, (now && now.rev) || 0) + 1; s.updated = new Date().toISOString(); if (s.chat && s.chat.length > 200) s.chat = s.chat.slice(-200);
   writeWhole(file, JSON.stringify(s, null, 2)); remember(s); return s;
 });

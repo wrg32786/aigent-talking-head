@@ -22,7 +22,7 @@ import * as NOTES from './notes.mjs';
 import * as CN from './chat-notes.mjs';
 import * as TASTE from './color-taste.mjs';
 import { hearCuts } from './plan-use.mjs';
-import * as GA from './grade-ask.mjs'; import { readWhole, writeWhole } from './atomic-write.mjs'; import { remember, writeSession } from './two-saves.mjs';
+import * as GA from './grade-ask.mjs'; import { readWhole, writeWhole } from './atomic-write.mjs'; import { join as joinSaves, remember, writeSession } from './two-saves.mjs';
 
 const require = createRequire(import.meta.url);
 const SA = require('../safe-areas/index.cjs');
@@ -182,7 +182,7 @@ function oneBed(s) {
 export function save(s) {
   mkdirSync(stateDir(), { recursive: true });
   autoName(s); try { NOTES.track(s); } catch (e) { console.error('notes: ' + e.message); }
-  return writeSession(statePath(), s); // what another program saved since this was loaded stays (kit/studio/two-saves.mjs)
+  return writeSession(statePath(), s, KEEP_KEYS, (was, old) => { const there = savedVideo(was.job), mine = videoSession(old); mkdirSync(videosDir(), { recursive: true }); writeWhole(videoPath(was.job), JSON.stringify(there ? joinSaves(videoSession(was), mine, there) : mine, null, 2)); }); // what another program saved since this was loaded stays (kit/studio/two-saves.mjs)
 }
 
 // the person's own chat message with this id, sent after `since` (ms): what a yes given in the chat rests on

@@ -19,6 +19,20 @@ test('two messages in the same moment are both there, each with a number of its 
   const e = C.load(), f = C.load(); e.chat = []; say(f, 'after'); C.save(e); C.save(f); assert.deepEqual(C.load().chat.map(m => m.text), ['after']);
 });
 
+test('a switch to another video and a change by the agent in the same moment: the change stays with the video it was made for, never in the other one', () => {
+  for (const last of ['switch', 'agent']) {
+    fresh(); const a = C.load(); a.job = 'old-' + last; C.save(a); const page = C.load(), early = C.load(), agent = C.load(); early.contentType = 'ad'; C.save(early); // an edit of the page just before the switch
+    const sw = last === 'agent' ? C.load() : page; C.switchVideo(sw, { name: 'new-' + last }, { checkBusy: false }); agent.point = 'for the old one'; say(agent, 'for the old one'); agent.glossary = [{ say: 'AIgent', heard: 'agent' }];
+    if (last === 'agent') { C.save(sw); C.save(agent); } else { C.save(agent); C.save(sw); }
+    const s = C.load(), old = C.savedVideo('old-' + last); assert.equal(s.job, 'new-' + last, last); assert.ok(!s.point, last); assert.ok(!s.chat.some(m => m.text === 'for the old one'), last); assert.deepEqual(s.glossary, [{ say: 'AIgent', heard: 'agent' }], 'your words belong to every video');
+    assert.deepEqual([old.point, old.contentType, old.chat.filter(m => m.text === 'for the old one').length], ['for the old one', 'ad', 1], last);
+  }
+  // both went to another video: the last one stands, and nothing of the other is in it
+  fresh(); const x = C.load(), y = C.load(); C.switchVideo(x, { name: 'x-video' }, { checkBusy: false }); x.point = 'of x'; say(x, 'of x'); C.switchVideo(y, { name: 'y-video' }, { checkBusy: false }); C.save(x); C.save(y); assert.deepEqual([C.load().job, C.load().point || '', C.load().chat.some(m => m.text === 'of x')], ['y-video', '', false]);
+  // a start from nothing is one too: what was still on its way for the video before does not come back
+  fresh(); const b = C.load(), r = C.defaultState(); r.rev = b.rev; C.save(r); say(b, 'late'); b.point = 'late'; C.save(b); assert.deepEqual([C.load().job, C.load().point || '', C.load().chat.length, C.savedVideo('my-video').point], [null, '', 0, 'late']);
+});
+
 test('a reset is written as it is, and a lock left behind by a program that stopped holds nobody up', () => {
   fresh(); const s = C.defaultState(); s.rev = C.load().rev; C.save(s); assert.deepEqual([C.load().job, C.load().chat.length], [null, 0]);
   const lock = C.statePath() + '.lock'; writeFileSync(lock, ''); utimesSync(lock, new Date(Date.now() - 10000), new Date(Date.now() - 10000)); const t = Date.now(), a = C.load(); a.point = 'x'; C.save(a); assert.ok(Date.now() - t < 1000); assert.ok(!existsSync(lock));
