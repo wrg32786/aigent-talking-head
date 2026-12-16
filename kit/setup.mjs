@@ -10,6 +10,7 @@
 // MediaPipe, OpenCV, rembg), rea-video for references (optional: --skip rea), the humanizer skill, and the Studio page build.
 // ffmpeg and Chrome are system programs: with --yes it uses Homebrew, winget, or apt/dnf/pacman when sudo works
 // without a password; otherwise it prints the one command for the user to run (it needs their password).
+// On Windows --yes also says yes, for the person, to winget's terms and to the license of each program it installs (ffmpeg, Chrome): tell them first.
 import { spawnSync } from 'child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { delimiter, dirname, join, resolve } from 'path';
