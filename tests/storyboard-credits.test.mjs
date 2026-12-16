@@ -54,6 +54,8 @@ test('editing just a credit reuses the draft and changes the approval revision',
   record(dir,'find_reference_recipes',{text:'question'},{results:[]});
   const board = {ready:true,cards:[line],changedAt:2,events:[]};
   const original = prepareBoard(ROOT,s,board,first).cards[0].revision;
+  // the same plan sent again is no change: what they were shown, and signed, stays
+  const again = {...write('Leave space for the question.'), at:first.at+5}, same = prepareBoard(ROOT,s,board,again); assert.equal(same.cards[0].revision,original); assert.equal(same.changedAt,prepareBoard(ROOT,s,board,first).changedAt);
   const revised = write('Let the listener finish reading.');
   assert.equal(revised.drawAt,first.drawAt);
   assert.equal(statSync(edits).mtimeMs,before);

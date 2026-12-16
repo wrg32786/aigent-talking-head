@@ -52,7 +52,7 @@ export function mount({ json, readBody, update, boardNow, publishBoard, beatsNow
       if (gated()) await BEATS.prepareLogos(s, beatsNow(s), body);
       const current = C.load(); if (current.job !== s.job) throw bad('The open video changed while looking for logos.', 409);
       const wait = waitsFor(current); if (wait) throw bad(wait, 409);
-      const r = BEATS.plan(current, beatsNow(current), body); const review = BookGates.reviewJob(s.job); r.bookFindings = review.flags.filter(f => !f.waived); r.scorecard = review.card; r.bookReview = review.report; update(() => {}); if (!gated()) publishBoard(C.load()); return json(res, 200, r);
+      const r = BEATS.plan(current, beatsNow(current), body); const review = BookGates.reviewJob(s.job); Object.assign(r, gated() ? { bookFindings: review.flags.filter(f => !f.waived), scorecard: review.card, bookReview: review.report } : BookGates.brief(review.flags)); update(() => {}); if (!gated()) publishBoard(C.load()); return json(res, 200, r);
     }
     // "looks good" said in the chat: the cards the person means, with the id of their message (the page's checkboxes do the same)
     if (p === '/api/storyboard/approve' && M === 'POST') {

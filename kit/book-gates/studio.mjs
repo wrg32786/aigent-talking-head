@@ -79,6 +79,15 @@ export function reviewJob(job, opts = {}) {
     version:visual.version,rule:'attention',measurement:'attention',at:row.at[0].at,what:row.ours+' '+row.at[0].what,fix:row.fix}));
   return finishReview(dir,artifact,books,flags,locate,opts);
 }
+// what the books say to an agent in AI-first mode: what was measured, at its time. A decision per book, rule and place is the gated editor's homework; asked of an agent
+// that never opened a book it was 150 lines of "Book decisions are missing", more than its client could read
+export const measured = flags => (gated() ? flags : flags.filter(f => f.measurement && f.measurement !== 'score'));
+// the same for the answer to a plan: the first MOST by time, and how many are left (the storyboard has them all, on their cards)
+export const MOST = 30;
+export function brief(flags) {
+  const found = measured(flags).filter(f => !f.waived).sort((a, b) => a.at - b.at), rest = found.length - MOST;
+  return { bookFindings: found.slice(0, MOST).map(({ at, what, fix }) => ({ at, what: String(what).slice(0, 300), fix: String(fix || '').slice(0, 300) })), ...(rest > 0 ? { bookFindingsLeft: `${rest} more, on the cards of the storyboard` } : {}) };
+}
 export const evaluate = job => reviewJob(job).flags;
 export function requireBooks(job) {
   const {card,flags,report} = reviewJob(job);
@@ -91,7 +100,7 @@ export function onBoard(job,board) {
   const {flags,card,report} = reviewJob(job);
   board.scorecard = card;
   board.bookReview = report;
-  for (const f of flags) {
+  for (const f of measured(flags)) {
     const c = board.cards.find(c => c.start <= f.at && f.at < c.end) || board.cards[0];
     c.problems = [...(c.problems || []),f];
   }
