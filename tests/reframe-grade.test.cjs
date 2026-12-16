@@ -239,7 +239,7 @@ t('the assembler takes the crop and the LUT per segment', () => {
   const src = fs.readFileSync(path.join(KIT, 'assemble.cjs'), 'utf8');
   assert.ok(/px = s\.punchX \?\? 0\.5/.test(src) && src.includes('(iw-ow)*${px}') && src.includes("x='(iw-iw/zoom)*${px}'"), 'punchX in every zoom path');
   assert.ok(!src.includes("x='(iw-iw/zoom)/2'"), 'no zoom path left centred');
-  assert.ok(/lut3d=file=/.test(src) && src.indexOf('${fit}${lut}${zf}${segFinish}') > 0, 'the LUT goes on after the fit and under the finish');
+  assert.ok(/B\.lutFilter\(cube\)/.test(src) && src.indexOf('${fit}${lut}${zf}${segFinish}') > 0, 'the LUT goes on after the fit and under the finish');
 });
 
 if (hasPy && hasFf) {
@@ -298,7 +298,7 @@ if (hasPy && hasFf) {
     const res2 = GM.match({ python: PY, build, segs, shotStart: [0, 1], targets: [target, { mean: [target.mean[0], target.mean[1] - 12, target.mean[2] - 20], std: target.std }] });
     assert.ok(res2.ok && !res2.single && segs[0].lut !== segs[1].lut && segs.every(x => /^grade(-shot-\d+)?\.cube$/.test(x.lut) && fs.existsSync(path.join(build, x.lut))), JSON.stringify(segs));
     assert.ok(/per shot/.test(GM.line(res2)));
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', take, '-frames:v', '1', '-vf', `lut3d=file='${path.join(build, segs[0].lut).replace(/\\/g, '/')}':interp=tetrahedral`, path.join(dir, 'graded.png')]);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', take, '-frames:v', '1', '-vf', require('../kit/beats.cjs').lutFilter(path.join(build, segs[0].lut)), path.join(dir, 'graded.png')]);
     assert.ok(fs.statSync(path.join(dir, 'graded.png')).size > 1000);
     assert.strictEqual(GM.match({ python: PY, build, segs, shotStart: [0, 1], targets: [null, null] }).ok, false, 'no target, no match');
   });
