@@ -21,6 +21,7 @@ import { momentsOf, refsOf } from './beat-plan.mjs';
 import { PY } from '../logo-fetch.mjs';
 import * as JUDGE from './judge.mjs';
 import * as CU from './frame-closeups.mjs';
+import { hardToRead } from './hard-to-read.mjs';
 import { assessRender, predictionFor } from '../book-gates/render-assessment.mjs';
 
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), SP = require('../spoken.cjs'), PIC = require('../picturecheck.cjs');
@@ -125,7 +126,7 @@ export async function reviewDraft(s) {
   const near = b => P.shots.filter(x => x.t >= b.start - 0.05 && x.t <= b.end + 0.05).pop() || P.shots.reduce((m, x) => (Math.abs(x.t - b.start) < Math.abs(m.t - b.start) ? x : m));
   const S = sheets('draft', beats, caps, dir, refs, b => { const p = near(b); return { src: p.file, t: p.t }; }), gaps = refs.map(r => gapOf(r.texts)).filter(g => g != null), empty = gaps.length ? Math.max(1.2, Math.min(LIMITS.empty, Math.min(...gaps) + 0.3)) : LIMITS.empty;
   // what the frames show, and what only the whole timeline tells (a stretch between two frames, a call to action that goes too fast)
-  const flags = [...frameFlags(P.shots, words, { big: middle(refs.map(r => bigOf(r.texts))) }), ...findings(caps, cut, words, { empty }).filter(x => x.check !== 'dead air').map(({ at, end, check, what }) => ({ at, end, check, what }))].sort((a, b) => a.at - b.at);
+  const flags = [...hardToRead(build, P), ...frameFlags(P.shots, words, { big: middle(refs.map(r => bigOf(r.texts))) }), ...findings(caps, cut, words, { empty }).filter(x => x.check !== 'dead air').map(({ at, end, check, what }) => ({ at, end, check, what }))].sort((a, b) => a.at - b.at);
   const out = { sig: P.sig, at: new Date().toISOString(), flags, sheets: S, ...(refs.length && !refs.some(r => r.texts.length) ? { note: 'The text of the references is not read yet, so sizes were not compared: judge them on the sheets.' } : {}) };
   writeFileSync(draftFile(s), JSON.stringify(out, null, 1));
   return { ...out, next: flags.length ? 'Read every sheet. Fix what is listed and what does not look like the reference (set_word_edits), draft again, and look again. Then show the storyboard.' : 'Read every sheet. Fix what does not look like the reference. Then show the storyboard.' };
