@@ -78,7 +78,7 @@ function misses(g, target, teal = true, of = 'the reference') {
 
 // ---------- measuring ----------
 const py = (python, args) => { const j = JSON.parse(execFileSync(python, [path.join(__dirname, 'grade_check.py'), ...args], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 24, timeout: 120e3, env: { ...process.env, PYTHONUTF8: '1' } }).toString().trim().split(/\r?\n/).pop()); if (j.error) throw new Error(j.error); return j; };
-const lutOf = (build, f) => (f ? `lut3d=file='${path.resolve(build, f).replace(/\\/g, '/').replace(/'/g, '')}':interp=tetrahedral` : '');
+const lutOf = (build, f) => (f ? B.lutFilter(path.resolve(build, f)) : '');
 // a shot's finish as an object of its parts, with params set on its teal (else on its first part); a param set to undefined is taken off
 const setOn = (f, p) => { const l = parts(f), i = Math.max(0, l.findIndex(x => same(x.name, 'teal')));
   return Object.fromEntries(l.map((x, j) => { const q = { ...(x.params || {}), ...(j === i ? p : {}) }; for (const k of Object.keys(q)) if (q[k] === undefined) delete q[k]; return [x.name, Object.keys(q).length ? q : true]; })); };
