@@ -105,7 +105,7 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
   const {trail,missing,nudges} = consultation(dir,plan,refs);
   if (missing.length) return {editorMode:"ai-first",ready:false,job:s.job,why:missing.join(' '),missing,nudges,consulted:trail,preview:board.preview};
   if (s.draftStale || (s.drafted?.style && s.drafted.style !== draftStyle(s)) || (plan.drawAt ?? plan.at) > (s.drafted?.at || 0) || ['word-edits.json','card-edits.json'].some(name => { const f = join(dir,name); return existsSync(f) && statSync(f).mtimeMs > (s.drafted?.at || 0)+1; })) return {editorMode:"ai-first",ready:false,why:'Draft the current storyboard edits.',preview:board.preview};
-  const revision = createHash('sha256').update(JSON.stringify([board.signature,board.changedAt,plan.at,plan.beats,plan.whole,plan.skills,s.footage,s.clips,s.drafted,draftStyle(s),refs,board.music,board.motion,board.events])).digest('hex');
+  const revision = createHash('sha256').update(JSON.stringify([board.signature,board.changedAt,plan.drawAt ?? plan.at,plan.beats,plan.whole,plan.skills,s.footage,s.clips,s.drafted,draftStyle(s),refs,board.music,board.motion,board.events])).digest('hex');
   const used = new Set();
   const placements = plan.beats.flatMap(b => b.placements || []);
   const cards = board.cards.map((c,i) => {
@@ -122,7 +122,7 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
   });
   if (missing.length) return {editorMode:'ai-first',ready:false,why:missing.join(' '),missing,nudges,consulted:trail,preview:board.preview}; // the newest video shows on the stage while the board waits (Will 12-13: never only in Files)
   for (const c of cards) c.unmatchedPlacements = c.placements.filter(p => !used.has(p));
-  const result = {...board,nudges,editorMode:"ai-first",changedAt:Math.max(board.changedAt,plan.at),cards,events:cards.flatMap(c => c.events),consulted:trail};
+  const result = {...board,nudges,editorMode:"ai-first",changedAt:Math.max(board.changedAt,plan.drawAt ?? plan.at),cards,events:cards.flatMap(c => c.events),consulted:trail};
   const manifestFile = join(out,'plan.json');
   let prior;
   try { prior = JSON.parse(readFileSync(manifestFile,'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }

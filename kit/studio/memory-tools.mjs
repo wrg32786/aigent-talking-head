@@ -83,7 +83,7 @@ async function judgeNow(a, { studioPost, studioGet }) {
   const v = JUDGE.subject(C.load(), on), file = v.file.slice(C.ROOT.length + 1).split('\\').join('/'); const measured = JUDGE.labelOf(s, file) ? JUDGE.saved(s, v.name) : await JUDGE.judge(C.load(), { on });
   const review = on === 'quick' ? reviewJob(s.job,{judgeResult:measured}) : RR.reviewOf(s,file);
   const scorecard = review?.card ?? review?.scorecard;
-  if (!scorecard) return JUDGE.forAgent(measured);
+  if (!scorecard || !gated()) return JUDGE.forAgent(measured); // in AI-first mode the books are advice: no book decisions is no failed edit
   const bookReview = BookReport.describe(scorecard);
   const checks = [...measured.checks,{id:'book scorecard',ok:scorecard.pass,ours:bookReview}];
   return {...JUDGE.forAgent({...measured,checks,open:checks.filter(c => c.ok === false).length,
