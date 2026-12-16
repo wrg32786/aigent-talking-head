@@ -120,7 +120,7 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
     });
     return {...c,...(beat && creditOf(beat)),plain:beat?.plain,choices:beat?.fires || [],placements:beat?.placements || [],events,revision};
   });
-  if (missing.length) return {editorMode:'ai-first',ready:false,why:missing.join(' '),missing,nudges,consulted:trail,preview:board.preview}; // the newest video shows on the stage while the board waits (Will 12-13: never only in Files)
+  if (missing.length) return {editorMode:'ai-first',ready:false,why:missing.join(' '),missing,credits:missing,nudges,consulted:trail,preview:board.preview}; // credits: only the reasons are missing (server.mjs ownBoard). The newest video shows on the stage while the board waits (Will 12-13: never only in Files)
   for (const c of cards) c.unmatchedPlacements = c.placements.filter(p => !used.has(p));
   const result = {...board,nudges,editorMode:"ai-first",changedAt:Math.max(board.changedAt,plan.at),cards,events:cards.flatMap(c => c.events),consulted:trail};
   const manifestFile = join(out,'plan.json');

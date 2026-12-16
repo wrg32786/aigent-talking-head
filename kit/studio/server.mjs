@@ -527,6 +527,12 @@ function storyPayload(s) {
   // ready: true only when the person checked the card and nothing on it changed since; the agent cannot set it
   const pv = pinView(s.job, b); return { ...b, motion: pv.motion, pins: pv.pins, cards: b.cards.map((c, i) => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why, pin: pv.cards[i] })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, text: sum.text, ...(sum.text.length ? { fixFirst: SBR.textMessage(sum) } : {}), note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) };
 }
+// the agent's own look at its draft (kit/studio/draft-look.mjs): what it drew, also while some of it has no skill, source and why yet. The person sees that board when they are
+// there. Held back from the agent too, it drafted three times for twelve missing reasons and never saw a still
+function ownBoard(s) {
+  const b = storyPayload(s), raw = !gated() && b && b.credits && draftBoard(s); if (!raw || !raw.ready) return b;
+  const previews = previewsNow(s, raw); return { ...raw, previews, signoff: { text: SBR.summary(ROOT, s.job, raw.cards).text }, credits: b.credits };
+}
 // the last finished board, kept on screen while a new draft runs and after one fails or is cancelled (kit/studio/board-hands.mjs)
 const SHOWN = HANDS.keptBoard({ root: ROOT, drafting: () => !!(task && task.status === 'running' && task.kind === 'draft'), storyPayload, pinView });
 function startDraft(d, done) {
@@ -2151,7 +2157,7 @@ async function api(req, res, u) {
   }
   if (p === '/api/storyboard' && M === 'GET') {
     const s = C.load();
-    return json(res, 200, SHOWN.on(s) ? SHOWN.payload(s) : storyPayload(s));
+    return json(res, 200, SHOWN.on(s) ? SHOWN.payload(s) : u.searchParams.get('own') ? ownBoard(s) : storyPayload(s));
   }
   if (p === '/api/storyboard/pin' && M === 'POST') {
     // the person's page only (the page header): lock or unlock a card or the motion track, set or clear a hand tweak. No MCP tool calls this.

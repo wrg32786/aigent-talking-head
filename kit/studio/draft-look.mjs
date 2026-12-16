@@ -37,6 +37,7 @@ const alone = s => { const said = Math.max(0, ...(s.chat || []).filter(m => m.ro
 export function findingsOf(board, more = []) {
   const out = new Map(), stops = new Set(((board.signoff || {}).text || []).map(p => hash([p.check, p.what].join('|'))));
   for (const p of [...(board.cards || []).flatMap(c => (c.problems || []).filter(p => !p.waived && p.check !== 'book').map(p => ({ ...p, card: c.n }))), ...more]) { const id = hash([p.check, p.what].join('|')); if (!out.has(id)) out.set(id, { id, check: p.check, card: p.card, at: p.at, what: p.what, ...(p.fix ? { fix: p.fix } : {}), ...(stops.has(id) ? { mustFix: true } : {}) }); }
+  if ((board.credits || []).length) out.set('credits', { id: 'credits', check: 'credits', at: 0, mustFix: true, what: `${board.credits.length} things you drew have no reason in the plan: ${board.credits.map(x => x.replace(/^On beat (\d+), add a placement for /, 'beat $1, ').replace(/ with skill, source and why\.$/, '')).join('; ')}`, fix: 'studio_plan_video with placements on those beats (kind, id, at, skill, source, why). That alone needs no new draft.' });
   return [...out.values()].sort((a, b) => !!b.mustFix - !!a.mustFix || a.at - b.at).map((f, i) => ({ n: i + 1, ...f }));
 }
 function sheetsFor(s, shots, sig) {
@@ -78,7 +79,7 @@ export async function look(s, board, { look: id, saw, keep } = {}, more = async 
     save(s, d); const shown = d.open.sheets.reduce((n, x) => n + x.stills.length, 0);
     return { look: d.open.look, stills: shots.length, toLookAt: unseen.length, sheets: d.open.sheets.map(({ file, cards }) => ({ file, cards })), ...(d.compare && d.compare.length ? { besideTheReference: d.compare.map(x => ({ reference: x.reference, file: x.file })) } : {}), findings: [...must, ...open].map(strip), ...(refused ? { refused } : {}), next: `${refused ? refused + ' ' : ''}${WHAT}.${unseen.length > shown ? ` ${unseen.length - shown} more stills come after these.` : ''}` };
   }
-  const stuck = must.length && alone(s) > SELF ? must.map(f => f.what).slice(0, 4).join('; ') : null;
+  const stuck = must.length && alone(s) > SELF ? must.filter(f => f.check !== 'credits').map(f => f.what).slice(0, 4).join('; ') || null : null;
   Object.assign(d, { done: !open.length && (!must.length || !!stuck), stuck, at: Date.now() }); save(s, d);
   if (d.done) return { done: true, stills: shots.length, kept: F.filter(f => d.kept[f.id]).map(f => ({ what: f.what, why: d.kept[f.id] })), next: stuck ? `You tried ${alone(s)} drafts. Tell the person what is still wrong and ask how they want it: ${stuck}.` : 'This draft is looked over. Show them the storyboard, and say in plain words what you kept and why.' };
   return { stills: shots.length, findings: [...must, ...open].map(strip), ...(refused ? { refused } : {}), next: `${must.length ? `Fix every finding with mustFix, draft again, and call this again: Studio shows you only the stills that changed.` : ''}${open.length ? ` Answer the others: fix them in the next draft, or call this with keep: [{ n: [numbers] or check: "${open[0].check}", why }] for what is right as it is.` : ''}`.trim() };

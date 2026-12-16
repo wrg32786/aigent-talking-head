@@ -77,6 +77,14 @@ test('the agent cannot speak of a draft, or get a card to sign, before it looked
   // the render writes into the build: it is the draft they signed all the same
   writeFileSync(join(BUILD, 'captions.js'), readFileSync(join(BUILD, 'captions.js'), 'utf8') + '// laid out again\n'); r = await call('studio_reply', { text: 'Still rendering.' }); assert.ok(!r.err, r.text); assert.doesNotMatch(said(), /looked this draft over|not looked over/);
 
+  // a cut with no reason in the plan: the person's board waits for it, the agent sees its stills all the same, with that as one more thing to put right
+  const CUT = join(BUILD, 'cut.json'), one = readFileSync(CUT, 'utf8'); writeFileSync(CUT, JSON.stringify({ segs: [{ file: 'x.mp4', in: 0, out: 3 }, { file: 'x.mp4', in: 3, out: 6, transition: 'cut' }] })); draft(9, [a, still(5, 'yellow')], []);
+  r = await req('/api/storyboard'); assert.equal(r.j.ready, false); assert.match(r.j.why, /add a placement for transition "cut" at 3 s/);
+  r = await call('studio_review_draft'); assert.ok(!r.err, r.text); assert.ok(r.j.sheets.length, 'its stills are there'); const credit = r.j.findings.find(f => f.check === 'credits'); assert.ok(credit && credit.mustFix); assert.match(credit.what, /^1 things you drew have no reason in the plan: beat 1, transition "cut" at 3 s$/);
+  r = await call('studio_review_draft', { look: r.j.look, saw: ['a yellow still with the title on it, nothing wrong in it'] }); assert.ok(!r.j.done, r.text); r = await call('studio_reply', { text: 'It is ready.' }); assert.ok(r.err);
+  const why = { skill: 'video-ai-skills/designing-with-type/SKILL.md', source: 'transition:cut', why: 'The second half of the line starts here.' }; r = await req('/api/beat-plan', { beats: [{ n: 1, ...why, placements: [{ kind: 'transition', id: 'cut', at: 3, ...why }] }] }); assert.equal(r.status, 200, JSON.stringify(r.j).slice(0, 300));
+  r = await call('studio_review_draft'); assert.equal(r.j.done, true, r.text); writeFileSync(CUT, one);
+
   // a fault it cannot fix does not keep the person waiting for ever, and nobody is asked to sign it
   for (let k = 3; k < 7; k++) draft(k, [a, c], [spent]);
   r = await call('studio_review_draft'); assert.ok(r.j.done && /Tell the person what is still wrong/.test(r.j.next), r.text);
