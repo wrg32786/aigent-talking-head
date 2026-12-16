@@ -13,10 +13,18 @@ import { createRequire } from 'node:module';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), work = mkdtempSync(join(tmpdir(), 'kept-board-'));
 Object.assign(process.env, { STUDIO_DIR: join(work, 'studio') }); mkdirSync(process.env.STUDIO_DIR, { recursive: true });
-const C = await import('../kit/studio/core.mjs'), R = createRequire(import.meta.url)('../kit/rules.cjs');
+const C = await import('../kit/studio/core.mjs'), { keptBoard } = await import('../kit/studio/board-hands.mjs'), need = createRequire(import.meta.url), R = need('../kit/rules.cjs'), CE = need('../kit/card-edits.cjs'), PINS = need('../kit/card-pins.cjs');
 const job = 'kept-board-' + process.pid, take = `inbox/studio/${job}/take.mp4`, JD = join(ROOT, 'jobs', job), CTL = join(work, 'ctl.json'), GO = join(work, 'go');
 // the words of the take, so the board has cards and a hand change has words to follow
 const SAID = 'Editing used to eat my whole weekend Now the dashboard shows every sale Revenue doubled in three months'.split(' ').map((w, i) => [+(0.2 + i * 0.6).toFixed(2), +(0.2 + i * 0.6 + 0.5).toFixed(2), w]);
+
+test('the kept board keeps the cut and the words it was made from, also when the new draft writes its own cut while the board is being read', () => {
+  const root = join(work, 'quick'), build = join(root, 'jobs', 'quick', 'build'), cut = from => writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: from, out: 12 }] }));
+  mkdirSync(build, { recursive: true }); writeFileSync(join(build, 'words.json'), JSON.stringify({ 'take.mp4': SAID })); cut(1);
+  const was = { cut: CE.cutSig(dirname(build)), tl: PINS.said(build) }; assert.ok(was.cut && was.tl.length);
+  const H = keptBoard({ root, drafting: () => true, pinView: () => ({}), storyPayload: () => { cut(2); return { ready: true, cards: [] }; } });
+  H.keep({ job: 'quick', drafted: true }); assert.notEqual(CE.cutSig(dirname(build)), was.cut, 'the new draft has its own cut by now'); assert.deepEqual(H.opts(), was);
+});
 
 test('the board stays up while a draft runs (and after one fails or is cancelled), and a title set on it then is on the new board, moved with its words', async () => {
   const clip = Buffer.alloc(40e3); clip.writeUInt32BE(32, 0); clip.write('ftypisom', 4); mkdirSync(dirname(join(ROOT, take)), { recursive: true }); writeFileSync(join(ROOT, take), clip);

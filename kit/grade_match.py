@@ -12,7 +12,8 @@ fit    your spans against the targets (one {"mean": [L, a, b], "std": [..]} or n
        of the others). The transfer is per channel in Lab: (x - your mean) * (their spread / your spread) + their
        mean, with the spread ratio held between 0.6 and 1.6. On skin (a soft YCrCb range) only --skin of the change
        of colour (a, b) is applied, so faces do not go orange or green; their lightness goes with the room (lap5e: a
-       bright office whose browns read as skin stayed light under a dark reference). The strength drops until under
+       bright office whose browns read as skin stayed light under a dark reference), but never past SKIN_TOP: under a
+       bright reference the room gets lighter and a lit face would turn white. The strength drops until under
        1 percent of your pixels would blow out, and no more of them go black than the reference has black itself
        (lap5e: its own deep shadows cut the match to 35 percent, reported as blow-out). Each shot says which of the
        two held it ("limit"). The result is baked as a 3D LUT (.cube): one for the spans whose targets agree (the
@@ -29,6 +30,7 @@ from framing import cover_frame, sample_times, parse_spans  # noqa: E402
 GAIN = (0.6, 1.6)      # the spread ratio stays inside this
 MAX_CLIP = 0.01        # share of your pixels allowed to blow out (and to go black, when the reference has no black of its own)
 MAX_BLACK = 0.2        # at most this share goes black, however dark the reference is
+SKIN_TOP = 82.0        # lightness the lit skin may reach (80% on a camera's zebra). Well lit takes end at 78 to 81; a dark one matched to a bright reference went from 72 to 91
 AGREE_L, AGREE_AB = 12.0, 4.0   # targets this close in lightness and in a, b are one grade and share one LUT
 
 
@@ -121,17 +123,31 @@ def params(ours, target):
     return {'g': g, 'mo': list(ours['mean']), 'mt': list(target['mean'])}
 
 
-def weights(rgb01, strength, skin):
-    """How much of the change each pixel takes, per Lab channel: the whole strength in lightness, less of it in colour on skin."""
-    w = strength * (1 - (1 - skin) * skin_weight(rgb01))
-    return np.stack([np.full(len(w), float(strength)), w, w], axis=1)
+def weights(rgb01, strength, skin, light=1.0):
+    """How much of the change each pixel takes, per Lab channel: the whole strength in lightness (light of it on skin, see
+    skin_light), less of it in colour on skin."""
+    k = skin_weight(rgb01)
+    w = strength * (1 - (1 - skin) * k)
+    return np.stack([strength * (1 - (1 - light) * k), w, w], axis=1)
 
 
 def transfer(rgb01, p, strength, skin):
-    """The graded RGB (not clipped) for RGB 0..1 pixels."""
+    """The graded RGB (not clipped) for RGB 0..1 pixels. p['light']: the share of the lightness change on skin."""
     lab = to_lab(rgb01)
     t = (lab - np.array(p['mo'])) * np.array(p['g']) + np.array(p['mt'])
-    return to_rgb(lab + (t - lab) * weights(rgb01, strength, skin))
+    return to_rgb(lab + (t - lab) * weights(rgb01, strength, skin, p.get('light', 1.0)))
+
+
+def skin_light(px, p, strength, skin):
+    """The share of the lightness change skin may take, so its lit part ends at SKIN_TOP at most (1: all of it). Skin that
+    is lighter than that in your take stays as light as it is; a darker match is never held."""
+    sub = px[:: max(1, len(px) // 20000)]
+    sk = sub[skin_weight(sub) > 0.5]
+    if len(sk) < 0.01 * len(sub):
+        return 1.0
+    top = lambda rgb: float(np.percentile(to_lab(np.clip(rgb, 0, 1))[:, 0], 97))
+    was, now = top(sk), top(transfer(sk, p, strength, skin))
+    return 1.0 if now <= max(SKIN_TOP, was) else round(max(0.0, (max(SKIN_TOP, was) - was) / (now - was)), 3)
 
 
 def lab_transfer_mean(rgb01, p, strength, skin):
@@ -216,6 +232,7 @@ def fit(video, spans, targets, out_dir, strength=0.85, skin=0.35, size=33, sampl
         tg = {'mean': [float(np.mean([r['target']['mean'][k] for r in common])) for k in range(3)], 'std': [float(np.mean([r['target']['std'][k] for r in common])) for k in range(3)]}
         p = params(ours, tg)
         s, why = cap_strength(allpx, p, strength, skin, black_share(tg))
+        p['light'] = skin_light(allpx, p, s, skin)
         f = os.path.join(out_dir, 'grade.cube')
         write_cube(f, p, s, skin, size)
         luts.append(f)
@@ -225,6 +242,7 @@ def fit(video, spans, targets, out_dir, strength=0.85, skin=0.35, size=33, sampl
         if not r or r['common']:
             continue
         r['s'], r['why'] = cap_strength(r['px'], r['p'], strength, skin, black_share(r['target']))
+        r['p']['light'] = skin_light(r['px'], r['p'], r['s'], skin)
         r['lut'] = os.path.join(out_dir, f'shot-{i + 1:02d}.cube')
         write_cube(r['lut'], r['p'], r['s'], skin, size)
         luts.append(r['lut'])
@@ -237,7 +255,7 @@ def fit(video, spans, targets, out_dir, strength=0.85, skin=0.35, size=33, sampl
         after = lab_transfer_mean(sub, r['p'], r['s'], skin)
         shots.append({'lut': r['lut'], 'strength': r['s'], 'ours': r['ours'], 'target': {'mean': [round(v, 2) for v in r['target']['mean']], 'std': [round(v, 2) for v in r['target']['std']]},
                       'before': dist(r['ours']['mean'], r['target']['mean']), 'after': dist(after, r['target']['mean']),
-                      'skin_share': round(float((skin_weight(sub) > 0.5).mean()), 3), **({'limit': r['why']} if r.get('why') else {}), **({'borrowed': True} if r['borrowed'] else {})})
+                      'skin_share': round(float((skin_weight(sub) > 0.5).mean()), 3), **({'limit': r['why']} if r.get('why') else {}), **({'skin_light': r['p']['light']} if r['p'].get('light', 1) < 1 else {}), **({'borrowed': True} if r['borrowed'] else {})})
     return {'ok': True, 'single': agree, 'skin': skin, 'size': size, 'luts': luts, 'shots': shots}
 
 

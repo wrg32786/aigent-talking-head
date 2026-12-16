@@ -41,6 +41,8 @@ export const STATUS = { queued: 'Waiting', downloading: 'Downloading', tearing: 
 export const KIND_NAME = { transition: 'transition', entrance: 'title entrance', titleEffect: 'title effect', titleExit: 'title exit', captionEntrance: 'caption entrance', captionStyle: 'caption style', graphic: 'graphic', effect: 'effect', finish: 'finish', font: 'font pairing', look: 'look', theme: 'theme', titleLayer: 'title layer', bed: 'music bed', sfx: 'sound', beatSync: 'beat sync', editing: 'editing' };
 export const MSG_STATUS = { queued: 'Queued', seen: 'Seen', answered: 'Answered' };
 export const pickState = (s, it) => { if (it && it.kind === 'bed') return s.music && s.music.bed === it.id ? 'allow' : null; const p = s.picks[it.kind === 'editing' ? 'editing' : it.kind]; if (!p) return null; return p.allow.includes(it.id) ? 'allow' : p.deny.includes(it.id) ? 'deny' : null; };
+// "9 min and $0.40": a whole render on a cloud machine, from the rate the server sends (kit/studio/estimate.mjs CLOUD)
+export const cloudCost = (r, len) => `${Math.max(1, Math.round((r.base + len * r.second) / 60))} min and $${(r.usd + len * r.usdSecond).toFixed(2)}`;
 export const fmtS = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
 export const cap1 = x => x[0].toUpperCase() + x.slice(1);
 export const grow = t => { if (!t) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 160) + 'px'; };

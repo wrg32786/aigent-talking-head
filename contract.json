@@ -607,7 +607,7 @@
       "summary": "Install everything the kit can use, up front: Node packages, the Python venv and requirements, yt-dlp and instaloader, ffmpeg and Chrome (with --yes, through the package manager when that needs no password), the Whisper model, the effects pass and the person mask weights, the humanizer skill and the Studio page. Safe to run again; it only does what is missing. Prints a summary and what only the user can do. --check only reports (the same list as Studio's Setup check and the MCP setup_status tool).",
       "flags": [
         { "name": "check", "type": "boolean", "default": false, "description": "only report each dependency as ready or missing with its fix; exit 1 when a core one is missing" },
-        { "name": "yes", "type": "boolean", "default": false, "description": "also install ffmpeg and Chrome with Homebrew, winget or the system package manager (never asks for a password)" },
+        { "name": "yes", "type": "boolean", "default": false, "description": "also install ffmpeg and Chrome with Homebrew, winget or the system package manager (never asks for a password). With winget it also accepts winget's terms and each program's license for the person, so tell them first" },
         { "name": "only", "type": "string", "description": "comma list of the only steps to run (same names as --skip); Studio's Install buttons use it" },
         { "name": "skip", "type": "string", "description": "comma list of steps to skip: npm, python, ytdlp, ffmpeg, chrome, model, effects, humanizer, studio" },
         { "name": "json", "type": "boolean", "default": false, "description": "print the result as JSON" }

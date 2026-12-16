@@ -38,7 +38,7 @@ On a Mac without `brew`, the macOS column can't work yet. Give them the install 
 
 Once the kit is on disk (step 3), `npm run setup:all -- --check` names these cases, including a Mac ffmpeg that is missing `drawtext`. Run it again after step 4. If Chrome is installed in an unusual place, set `CHROME_PATH` to the binary. Studio's page works in any browser; rendering titles and graphics needs Chrome or Chromium.
 
-The one-line installer in step 3 can install the same missing tools (`--yes` on macOS and Linux, `AIGENT_YES=1` on Windows). Ask the person first, because those need admin rights.
+The one-line installer in step 3 can install the same missing tools (`--yes` on macOS and Linux, `AIGENT_YES=1` on Windows). Ask the person first, because those need admin rights. On Windows, tell them too that this, and every `winget` line above, accepts winget's terms and the license of each program for them.
 
 ## 3. Get the kit
 
@@ -51,7 +51,7 @@ The one-line installer in step 3 can install the same missing tools (`--yes` on 
 - macOS or Linux: `curl -fsSL https://raw.githubusercontent.com/wrg32786/aigent-talking-head/main/install/install.sh | bash -s -- --yes --no-open`
 - Windows (PowerShell): `$env:AIGENT_YES='1'; irm https://raw.githubusercontent.com/wrg32786/aigent-talking-head/main/install/install.ps1 | iex`
 
-`--yes` (macOS and Linux) or `AIGENT_YES=1` (Windows) lets it install missing system tools with Homebrew, winget, apt, dnf or pacman. Ask first if they have not already said yes to installing things. If a tool needs their password, the installer stops and names it: give them the step 2 line for it, wait, then run the installer again. Other options (when you run the script as a file): `--dir <path>` or `-Dir <path>` (default `~/aigent-talking-head`), `--no-shortcut` / `-NoShortcut`, `--minimal` / `-Minimal` (skip the Whisper model and the effects pass). The Windows script piped through `iex` reads those from `AIGENT_DIR`, `AIGENT_REPO`, `AIGENT_BRANCH` and `AIGENT_YES`. The macOS and Linux installer also has `--no-open`, so you can connect in step 5 and then start Studio yourself. The Windows installer has no `--no-open` flag. With `AIGENT_YES=1` it does not ask; it starts Studio in its own window at the end. That is fine: step 7 reuses it.
+`--yes` (macOS and Linux) or `AIGENT_YES=1` (Windows) lets it install missing system tools with Homebrew, winget, apt, dnf or pacman. Ask first if they have not already said yes to installing things. On Windows this also accepts winget's terms and each program's license (ffmpeg, Python, Git, Node.js, Chrome) for them, so say that when you ask. If a tool needs their password, the installer stops and names it: give them the step 2 line for it, wait, then run the installer again. Other options (when you run the script as a file): `--dir <path>` or `-Dir <path>` (default `~/aigent-talking-head`), `--no-shortcut` / `-NoShortcut`, `--minimal` / `-Minimal` (skip the Whisper model and the effects pass). The Windows script piped through `iex` reads those from `AIGENT_DIR`, `AIGENT_REPO`, `AIGENT_BRANCH` and `AIGENT_YES`. The macOS and Linux installer also has `--no-open`, so you can connect in step 5 and then start Studio yourself. The Windows installer has no `--no-open` flag. With `AIGENT_YES=1` it does not ask; it starts Studio in its own window at the end. That is fine: step 7 reuses it.
 
 If you cannot run the installer, clone by hand:
 
@@ -94,6 +94,8 @@ If the zip name or the folder name is different (for example a release tag like 
 ## 4. Install everything up front
 
 **Say to the person:** I'm installing Studio now. This can take a few minutes, and it may download a speech model of about 470 MB.
+
+**On Windows, add:** If ffmpeg or Chrome is missing, I install it with winget. That accepts winget's terms and the program's license for you. Is that all right?
 
 In the kit folder:
 
@@ -224,7 +226,7 @@ If a B-roll search later runs with no stock key, `get_broll_research` and `searc
 
 ## 11. How to update later
 
-**Say to the person:** I'll update the Studio install you already have.
+**Say to the person:** I'll update the Studio install you already have. (On Windows, add the winget line from step 4.)
 
 In the kit folder, if it is a git clone:
 

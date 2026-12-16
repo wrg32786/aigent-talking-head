@@ -7,6 +7,7 @@
 //   STUDIO_MODEL      the model name for the API or local backend
 // actionNotes (default true): when your terminal agent changes the edit from the terminal conversation, Studio shows a
 // one-line action note in the page chat ("Changed transitions to whip, from the terminal"). Never conversation text.
+// cloudRender (default false): Render makes the whole video on a cloud machine, on the person's own Modal account (kit/cloud/whole.mjs)
 // agent: the terminal agent picked in the Connect agent dialog (claude, codex, cursor, gemini, opencode, windsurf, generic).
 // Keys (ANTHROPIC_API_KEY, OPENAI_API_KEY, LOCAL_LLM_API_KEY) are read from the environment only, never saved here.
 import { createRequire } from 'module';
@@ -49,7 +50,7 @@ export function brainOn(s, env = process.env) {
 }
 export const POST_DEFAULTS = { host: null, r2: { account: null, bucket: null, publicBase: null, prefix: null }, cloudinary: { cloud: null, preset: null, folder: null }, channels: [], youtubeCategory: '22' };
 const postOf = j => { const p = (j && j.post) || {}; return { ...POST_DEFAULTS, ...p, r2: { ...POST_DEFAULTS.r2, ...(p.r2 || {}) }, cloudinary: { ...POST_DEFAULTS.cloudinary, ...(p.cloudinary || {}) }, channels: Array.isArray(p.channels) ? p.channels : [] }; };
-export function defaults() { return { downloads: null, renders: null, actionNotes: true, agent: null, chat: { backend: 'agent', baseUrl: null, model: null }, broll: { ...BROLL_DEFAULTS }, brain: { ...BRAIN_DEFAULTS }, post: postOf({}) }; }
+export function defaults() { return { downloads: null, renders: null, actionNotes: true, cloudRender: false, agent: null, chat: { backend: 'agent', baseUrl: null, model: null }, broll: { ...BROLL_DEFAULTS }, brain: { ...BRAIN_DEFAULTS }, post: postOf({}) }; }
 export function loadFile() {
   try { const j = JSON.parse(readFileSync(settingsPath(), 'utf8')); const d = defaults(); return { ...d, ...j, chat: { ...d.chat, ...(j.chat || {}) }, broll: { ...d.broll, ...(j.broll || {}), models: { ...((j.broll || {}).models || {}) } }, brain: { ...d.brain, ...(j.brain || {}) }, post: postOf(j) }; }
   catch { return defaults(); }
@@ -58,7 +59,7 @@ export function loadFile() {
 export function load(env = process.env) {
   const f = loadFile(), from = {};
   const pick = (k, envKey, v) => { if (env[envKey]) { from[k] = 'env ' + envKey; return env[envKey]; } from[k] = v != null ? 'settings' : 'default'; return v; };
-  const s = { downloads: pick('downloads', 'STUDIO_DOWNLOADS', f.downloads), renders: pick('renders', 'STUDIO_RENDERS', f.renders), actionNotes: f.actionNotes !== false, agent: AGENT_IDS.includes(f.agent) ? f.agent : null,
+  const s = { downloads: pick('downloads', 'STUDIO_DOWNLOADS', f.downloads), renders: pick('renders', 'STUDIO_RENDERS', f.renders), actionNotes: f.actionNotes !== false, cloudRender: f.cloudRender === true, agent: AGENT_IDS.includes(f.agent) ? f.agent : null,
     chat: { backend: pick('backend', 'STUDIO_CHAT', f.chat.backend) || 'agent', baseUrl: pick('baseUrl', 'STUDIO_LOCAL_URL', f.chat.baseUrl), model: pick('model', 'STUDIO_MODEL', f.chat.model) },
     broll: { library: pick('brollLibrary', 'STUDIO_BROLL_LIBRARY', f.broll.library), generate: f.broll.generate === true, provider: f.broll.provider || null, models: f.broll.models || {}, auto: typeof f.broll.auto === 'boolean' ? f.broll.auto : null, vaultPictures: f.broll.vaultPictures === true, vaultGb: +f.broll.vaultGb > 0 ? +f.broll.vaultGb : null },
     brain: { on: typeof f.brain.on === 'boolean' ? f.brain.on : null, autoSearch: f.brain.autoSearch !== false, refine: f.brain.refine === true }, post: postOf(f) };
@@ -80,6 +81,7 @@ export function update(p) {
   const f = loadFile(), errs = [];
   for (const k of ['downloads', 'renders']) if (p[k] !== undefined) { const c = checkFolder(p[k]); if (!c.ok) errs.push(`${k}: ${c.error}`); else f[k] = c.path; }
   if (p.actionNotes !== undefined) { if (typeof p.actionNotes !== 'boolean') errs.push('actionNotes: true or false'); else f.actionNotes = p.actionNotes; }
+  if (p.cloudRender !== undefined) { if (typeof p.cloudRender !== 'boolean') errs.push('cloudRender: true or false'); else f.cloudRender = p.cloudRender; }
   if (p.agent !== undefined) { if (p.agent !== null && !AGENT_IDS.includes(p.agent)) errs.push(`agent: ${AGENT_IDS.join(', ')} or null`); else f.agent = p.agent; }
   if (p.chat) {
     if (p.chat.backend !== undefined) { if (!BACKENDS.includes(p.chat.backend)) errs.push(`chat.backend: ${BACKENDS.join(', ')}`); else f.chat.backend = p.chat.backend; }
@@ -121,7 +123,7 @@ export function update(p) {
     if (b.on !== undefined) { if (b.on !== null && typeof b.on !== 'boolean') errs.push('brain.on: true, false or null'); else f.brain.on = b.on; }
     for (const k of ['autoSearch', 'refine']) if (b[k] !== undefined) { if (typeof b[k] !== 'boolean') errs.push(`brain.${k}: true or false`); else f.brain[k] = b[k]; }
   }
-  for (const k of Object.keys(p)) if (!['downloads', 'renders', 'chat', 'actionNotes', 'agent', 'broll', 'brain', 'post'].includes(k)) errs.push(`unknown setting "${k}" (downloads, renders, actionNotes, agent, chat, broll, brain, post)`);
+  for (const k of Object.keys(p)) if (!['downloads', 'renders', 'chat', 'actionNotes', 'cloudRender', 'agent', 'broll', 'brain', 'post'].includes(k)) errs.push(`unknown setting "${k}" (downloads, renders, actionNotes, cloudRender, agent, chat, broll, brain, post)`);
   if (errs.length) return { errs, settings: load() };
   mkdirSync(stateDir(), { recursive: true });
   const tmp = settingsPath() + '.tmp'; writeFileSync(tmp, JSON.stringify(f, null, 2) + '\n'); renameSync(tmp, settingsPath());

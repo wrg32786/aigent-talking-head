@@ -65,10 +65,11 @@ export function keptBoard({ root, drafting, storyPayload, pinView }) {
       try {
         const jd = join(root, 'jobs', s.job), from = join(jd, 'build', 'storyboard');
         PINS.follow(jd); // hand changes saved on this cut before it is replaced
+        const cut = CE.cutSig(jd), tl = PINS.said(join(jd, 'build')); // now, not after the board is read: the draft runs already, and a quick one has written its own cut by then
         const b = storyPayload(s); if (!b || !b.ready) return;
         drop(s.job); if (existsSync(from)) cpSync(from, join(copyOf(s.job), 'storyboard'), { recursive: true });
         const payload = JSON.parse(JSON.stringify(b).split(`jobs/${s.job}/build/storyboard/`).join(`jobs/${s.job}/board-shown/storyboard/`));
-        shown = { job: s.job, payload, cut: CE.cutSig(jd), tl: PINS.said(join(jd, 'build')), at: Date.now() };
+        shown = { job: s.job, payload, cut, tl, at: Date.now() };
       } catch (e) { console.error('the board kept during the draft: ' + e.message); shown = null; }
     },
     // a draft ended: hand changes made on the kept board while it ran follow their words onto the new cut and are drawn now (the
