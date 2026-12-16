@@ -260,7 +260,7 @@ export function plan(s, beats, o = {}, saveSession = true) {
     P.books = o.books || saved?.books;
     const sameEdits = saved?.authored && JSON.stringify(editsOf(saved)) === JSON.stringify(editsOf(P));
     P.drawAt = sameEdits ? (saved.drawAt ?? saved.at) : P.at;
-    P.put = sameEdits ? saved.put : apply(s.job, P);
+    P.put = sameEdits ? saved.put : apply(s.job, P); if (sameEdits && saved.soundsIn) P.soundsIn = true;
     NOTES.setPlan(s.job, P);
     // the lines come back with every answer, so a loop that rebuilds its decisions from the reply keeps them after the first round
     return { lines: beats, plan: P, next: 'Draft the storyboard and review its stills with the person.' };
@@ -341,6 +341,7 @@ function apply(job, P) {
   let words = []; try { words = SP.timeline(JSON.parse(readFileSync(join(dir, 'build', 'cut.json'), 'utf8')).segs, join(dir, 'build')); } catch {}
   const locked = e => { const w = e.at != null ? {start:e.at, end:e.at+1/24} : words.length ? WE.find(words, e.say, e.nth || 1) : null; return !!(w && PINS.lockedIn(dir, w.start, w.end).length); }, next = { ...WE.EMPTY(), ...(old.density ? { density: old.density } : {}), ...(old.together ? { together: old.together } : {}) }; let n = 0;
   for (const k of WE.KINDS) { const keep = old[k].filter(e => !e.plan || locked(e)), add = mine[k].filter(e => !locked(e)); next[k] = WE.merge({ ...WE.EMPTY(), [k]: add }, { ...WE.EMPTY(), [k]: keep })[k]; n += add.length; }
+  P.soundsIn = true; // its timed sounds are word edits now: one taken out there stays out (kit/word-edits.cjs applyToBuild)
   WE.write(dir, next); return `${n} put on their words; the next draft shows them`;
 }
 // the person said yes: the references' effects count as chosen with that message, and the notes keep it

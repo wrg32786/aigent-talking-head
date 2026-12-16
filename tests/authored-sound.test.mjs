@@ -52,6 +52,9 @@ test('a transition-owned sound follows the actual seam and an older plan recover
   Words.applyToBuild(build);
   const cut=JSON.parse(readFileSync(join(build,'cut.json')));
   assert.deepEqual(cut.sfxHits.map(h=>[h.id,h.t]),[['17-camera-shutter',3],['05-whoosh-fast',2]]);
+  // a plan whose sounds are word edits: the one taken out there stays out
+  writeFileSync(join(job,'notes.json'),JSON.stringify({plan:{...plan,soundsIn:true}})); Words.applyToBuild(build);
+  assert.deepEqual(JSON.parse(readFileSync(join(build,'cut.json'))).sfxHits.map(h=>h.id),['05-whoosh-fast']);
 });
 
 test('a sound the render moved onto the beat keeps its plan credit, inside the beat window only', () => {
