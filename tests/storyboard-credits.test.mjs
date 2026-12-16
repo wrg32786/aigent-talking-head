@@ -48,6 +48,7 @@ test('editing just a credit reuses the draft and changes the approval revision',
   const first = write('Leave space for the question.');
   const edits = join(dir,'word-edits.json');
   assert.equal(JSON.parse(readFileSync(join(dir,'notes.json'),'utf8')).plan.soundsIn,true,'the plan says its timed sounds are word edits now');
+  write('Leave space for the question.'); assert.equal(JSON.parse(readFileSync(join(dir,'notes.json'),'utf8')).plan.soundsIn,true,'also when the same plan is sent again');
   utimesSync(edits,1,1);
   const before = statSync(edits).mtimeMs;
   record(dir,'studio_read_skill',{id:skill},{id:skill,text:'type'});

@@ -260,7 +260,7 @@ export function plan(s, beats, o = {}, saveSession = true) {
     P.books = o.books || saved?.books;
     const sameEdits = saved?.authored && JSON.stringify(editsOf(saved)) === JSON.stringify(editsOf(P));
     P.drawAt = sameEdits ? (saved.drawAt ?? saved.at) : P.at;
-    P.put = sameEdits ? saved.put : apply(s.job, P);
+    P.put = sameEdits ? saved.put : apply(s.job, P); if (sameEdits && saved.soundsIn) P.soundsIn = true;
     NOTES.setPlan(s.job, P);
     // the lines come back with every answer, so a loop that rebuilds its decisions from the reply keeps them after the first round
     return { lines: beats, plan: P, next: 'Draft the storyboard and review its stills with the person.' };
