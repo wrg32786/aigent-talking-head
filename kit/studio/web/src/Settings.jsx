@@ -65,7 +65,7 @@ export function Settings({ V, apply, open, setOpen, theme, setTheme, glass, setG
           <Switch id="brain-on" label="Plan my shots for me" description="Graphics, B-roll and punch-ins from your words on every draft. Off leaves them to you." value={f.brain} onChange={v => set('brain', v)} />
         </fieldset>
         <fieldset><legend>Rendering</legend>
-          <Switch id="cloud-render" label="Render on a cloud machine" description={st.cloudReady ? `Uses your own Modal account. A 90 second reel takes about ${cloudCost(st.cloudRate, 90)}. If the cloud can't make it, this computer does.` : 'Needs a Modal account. Run npm run cloud:setup to connect one.'} value={f.cloudRender && st.cloudReady} isDisabled={!st.cloudReady} onChange={v => set('cloudRender', v)} />
+          <Switch id="cloud-render" label="Render on a cloud machine" description={st.cloudReady ? `Uses your own Modal account. A 90 second reel takes about ${cloudCost(st.cloudRate, 90)}. If the cloud can't make it, this computer does.` : 'Needs a Modal account. Ask your agent to connect one.'} value={f.cloudRender && st.cloudReady} isDisabled={!st.cloudReady} onChange={v => set('cloudRender', v)} />
         </fieldset>
         <fieldset><legend>Connectors</legend>
           <div className="row"><Button id="settings-keys" variant="secondary" size="sm" label="Connectors" onClick={openKeys} /><span className="fine" id="keys-summary">{(() => { const k = V.broll ? V.broll.sources.filter(x => x.on && !['upload', 'library', 'screen'].includes(x.id)).map(x => x.name) : []; return k.length ? `On: ${k.join(', ')}` : 'Pexels, Pixabay, Higgsfield, OpenAI, Anthropic, Google, Replicate, fal'; })()}</span></div>
