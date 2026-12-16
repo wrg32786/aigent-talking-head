@@ -159,9 +159,20 @@ function inOrder(toks, said) {
   for (const t of toks) { const k = said.findIndex((x, i) => i >= j && norm(x.word).join(' ') === norm(t).join(' ')); if (k < 0) return {}; out.push([r3(said[k].start), r3(said[k].end), t]); j = k + 1; }
   return out.length ? { words: out } : {};
 }
+// a word the title shows as it is said is not in the running captions at that moment too: the caption keeps the words before it and after it
+// spans: when the words a title sits on are said, for a title with words of its own, which has no word times
+function saidOnce(flips, spans) {
+  const titles = flips.filter(f => f.mode === R.TITLE_MODE && f.wordEdit);
+  const twice = ([at, , word]) => titles.some(t => { const s = spans.get(t) || [0, 0]; return t.words ? at < t.end && t.words.some(x => Math.abs(x[0] - at) < 0.05 && S.sameWord(x[2], word)) : at > s[0] - 0.05 && at < s[1] && String(t.text).split(/[\s|]+/).some(x => S.sameWord(x, word)); });
+  return flips.flatMap(f => {
+    if (f.mode !== 0 || f.pinned || f.cardEdit || !Array.isArray(f.words) || !f.words.some(twice)) return [f];
+    const runs = []; f.words.forEach((w, i) => { if (twice(w)) return; const l = runs[runs.length - 1]; if (l && l.to === i - 1) l.to = i; else runs.push({ from: i, to: i }); });
+    return runs.map(({ from, to }) => { const { hero, key, full, ...x } = f, ws = f.words.slice(from, to + 1), next = f.words[to + 1]; return { ...x, start: from ? ws[0][0] : f.start, end: next ? Math.max(ws[ws.length - 1][0] + 0.1, next[0]) : f.end, words: ws, text: ws.map(w => w[2]).join(' ') }; });
+  });
+}
 function applyCaptions(caps, edits, words, log = [], authored = false) {
   const T = R.TITLE_MODE, hits = (a, b) => a.start < b.end - 0.02 && b.start < a.end - 0.02;
-  let flips = (caps.flips || []).filter(f => !f.wordEdit);
+  let flips = (caps.flips || []).filter(f => !f.wordEdit); const spans = new Map();
   const at = (e, what) => { const w = find(words, e.say, e.nth || 1); if (!w) log.push(`WARNING: ${what} on "${e.say}" left out: those words are not said in this cut`); return w; };
   const rows = edits.titles.map(e => ({ e, w: at(e, 'the title') })).filter(x => x.w).sort((a, b) => a.w.start - b.w.start);
   // the words that would dangle next to a title go along with it, small. Not when its text or its places were made by hand
@@ -183,7 +194,7 @@ function applyCaptions(caps, edits, words, log = [], authored = false) {
     const layer = e.layer || look.layer || (authored ? caps.titleLayer || 'behind' : null);
     if (authored && layer) look.layer = layer;
     if (authored && layer === 'behind' && (e.y != null || e.size != null)) look.authoredBox = true;
-    if (authored && layer === 'behind' && !e.place && !e.lock && !each.length) look.place = 'face';
+    if (authored && layer === 'behind' && !e.place && !e.lock && !each.length && e.y == null) look.place = 'above'; // over the head, the big word tucked behind the crown: at the height of the face the head hides its middle
     if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
     // a title that was already up here gives way; one that shows its words as they are said keeps the ones round this phrase
     const free = R.FREE_BUILDS.includes(look.build), next = rows[i + 1], end = r3(Math.max(w.end, Math.min(w.start + (e.seconds || Math.max(look.build === 'ring' ? 3 : 1.4, w.end - w.start + (free ? 1 : 0.6))), next ? next.w.start - 0.04 : Infinity))), me = { start: r3(w.start), end };
@@ -205,8 +216,8 @@ function applyCaptions(caps, edits, words, log = [], authored = false) {
     const ki = PT.keyIndex(toks.map(word => ({ word }))), hero = (e.hero && inText(toks, e.hero)) || (e.key && inText(toks, e.key)) || [ki < 0 ? toks.reduce((b, t, j) => (t.length > toks[b].length ? j : b), 0) : ki, 1];
     const tx = R.heroBare(text, hero[0] + hero[1] - 1), tk = flat(tx), key = e.hero || !e.key ? tk.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key; // the big word without the full stop of its sentence
     // a word marked as the hero stands on a line of its own, so it is the big one
-    flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && look.build !== 'built-list' && !tx.includes('|') ? R.heroLine(tk, ...hero) : tx, key, authoredBuild: !e.plan && effectsOf(e).some(id => /^title(Build|Style):/.test(id)), phrase: true, snap: false, build: 'word', ...inherited, ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : inOrder(toks, said)),
-      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'size', 'place', 'y', 'asked', 'asWritten', 'flicker'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
+    const made = { ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && look.build !== 'built-list' && !tx.includes('|') ? R.heroLine(tk, ...hero) : tx, key, authoredBuild: !e.plan && effectsOf(e).some(id => /^title(Build|Style):/.test(id)), phrase: true, snap: false, build: 'word', ...inherited, ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : inOrder(toks, said)),
+      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'size', 'place', 'y', 'asked', 'asWritten', 'flicker'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true }; flips.push(made); spans.set(made, [said[0].start, said[said.length - 1].end]);
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
   const endKeep = endCardEdit(edits, words);
@@ -224,6 +235,7 @@ function applyCaptions(caps, edits, words, log = [], authored = false) {
     flips.push({ ...g.defaults, ...(Object.keys(e.fields || {}).some(k => ['x','y','w','h','size','place'].includes(k)) ? {authoredBox:true} : {}), text: words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' '), ...(e.fields || {}), ...(e.layer ? { layer: e.layer } : {}), start: r3(w.start), end: r3(w.start + (e.seconds || 2)), mode: g.mode, wordEdit: true });
     log.push(`word edit: ${e.graphic} at ${r3(w.start)}s`);
   }
+  if (authored) flips = saidOnce(flips, spans);
   caps.flips = flips.sort((a, b) => a.start - b.start || a.mode - b.mode);
   const shade = edits.shade.map(e => ({ e, w: at(e, 'the shadow') })).filter(x => x.w).map(({ e, w }) => ({ start: r3(w.start), end: r3(Math.max(w.end, w.start + (e.seconds || 3))), ...(e.shadow !== undefined ? { shadow: e.shadow } : {}), ...(e.contrast !== undefined ? { contrast: e.contrast } : {}) }));
   if (shade.length) caps.shade = shade; else delete caps.shade;
