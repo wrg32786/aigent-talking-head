@@ -34,6 +34,10 @@ export function newest(s, keep = () => true) { const v = f => +(f.match(/reel(?:
 const fileOf = (s, reel) => join(C.ROOT, 'jobs', s.job, 'review', basename(reel).replace(/\.mp4$/, '.json'));
 export const reviewOf = (s, reel = newest(s)) => (reel ? read(fileOf(s, reel)) : null);
 
+// when the picture itself is what there is to read: a logo, a scene that is more than a light, a full-screen clip they put in themselves. [[from, to]]
+export const pictured = (caps, cut) => [...(caps.flips || []).filter(f => f.mode === 5 || (f.mode === 39 && !f.soft && !f.draw)).map(f => [+f.start, +f.end]),
+  ...(cut.inserts || []).filter(x => x.own && !x.skip && (x.place || 'full') === 'full').map(x => [+x.at, +x.at + +x.dur])];
+
 // ---------- what is measurably off ----------
 // caps and cut as the render used them, words on the reel's clock: [{ check, at, end, what, must }]
 export function findings(caps, cut, words, { face = null, text = null, empty = LIMITS.empty } = {}) {
@@ -50,7 +54,7 @@ export function findings(caps, cut, words, { face = null, text = null, empty = L
     if (want.length && said.size && hit / want.length < LIMITS.said) add('text does not match the speech', f.start, f.end, `"${String(f.text).replace(/\|/g, ' ')}" is on screen, and something else is said`);
   }
   // captions that are not drawn, and an overlay with no words (a light, an iris), put no text on screen
-  const ups = flips.filter(f => (f.mode !== 0 || caps.runningCaptions !== false) && (f.mode !== 39 || f.text)).map(f => [f.start, f.end]).sort((a, b) => a[0] - b[0]); let t = 0;
+  const ups = [...flips.filter(f => (f.mode !== 0 || caps.runningCaptions !== false) && (f.mode !== 39 || f.text)).map(f => [f.start, f.end]), ...pictured(caps, cut)].sort((a, b) => a[0] - b[0]); let t = 0;
   for (const [a, b] of [...ups, [total, total]]) { const talk = words.filter(w => w.end > t && w.start < a); if (a - t > empty && talk.length) add('no text', t, a, `${r2(a - t)} s of talking with no words on screen`); t = Math.max(t, b); }
   for (const e of (face || {}).elements || []) add('text over the face', e.start, e.start, `"${String(e.text || e.kind).replace(/\|/g, ' ')}" covers the face`, true);
   for (const x of (text || {}).pairs || []) add('text on text', x.from, x.to, `"${x.a}" and "${x.b}" sit on the same spot`, true);
@@ -96,16 +100,17 @@ function sheets(base, beats, caps, dir, refs, pic) {
 }
 
 // ---------- the draft, before the person sees it ----------
-// what is wrong on the frames of a draft. shots: the storyboard previews ({ n, t, shows }); big: how tall the references' biggest
-// text is, as a share of the frame
-export function frameFlags(shots, words, { big = null } = {}) {
+// what is wrong on the frames of a draft. shots: the storyboard previews ({ n, k, t, shows }); big: how tall the references' biggest
+// text is, as a share of the frame; shown: when the picture needs no words (pictured)
+export function frameFlags(shots, words, { big = null, shown = [] } = {}) {
   const small = [], out = [], add = (p, check, what) => { if (!out.some(x => x.check === check && x.what === what)) out.push({ card: p.n, at: r2(p.t), check, what }); };
   for (const p of shots) {
     const x = p.shows || {}, up = (x.texts || []).filter(t => !t.hidden && t.px), ring = up.some(t => t.ring), tall = Math.max(0, ...up.map(t => t.px)) / 1920, talk = words.some(w => w.start < p.t + 0.6 && w.end > p.t - 0.6);
-    if (!up.length && talk) add(p, 'no text', 'somebody talks here and no word is on screen');
+    // a still of a camera move (m) or a transition (x) falls where words are on their way in or out: one that is gone there is not missing
+    const moving = /^[mx]/.test(p.k), seen = shown.some(([a, b]) => p.t >= a && p.t <= b); if (!up.length && talk && !moving && !seen) add(p, 'no text', 'somebody talks here and no word is on screen');
     for (const what of x.letters || []) add(p, 'letters missing from the font', what);
     for (const t of x.face || []) add(p, 'text on the face', `"${String(t).replace(/\|/g, ' ')}" is on the face`);
-    for (const t of (x.texts || []).filter(t => t.hidden)) add(p, 'title covered', `"${t.text}" should be up, and it is hidden by what is on screen with it`);
+    for (const t of (x.texts || []).filter(t => t.hidden && !moving)) add(p, 'title covered', `"${t.text}" should be up, and it is hidden by what is on screen with it`);
     if (x.covered > 0.25 && !ring) add(p, 'title covered', `the person hides ${Math.round(x.covered * 100)}% of the words behind them`);
     if (big && up.length && !ring && tall < big * 0.6) small.push({ p, tall });
   }
@@ -129,7 +134,7 @@ export async function reviewDraft(s) {
   const near = b => P.shots.filter(x => x.t >= b.start - 0.05 && x.t <= b.end + 0.05).pop() || P.shots.reduce((m, x) => (Math.abs(x.t - b.start) < Math.abs(m.t - b.start) ? x : m));
   const S = sheets('draft', beats, caps, dir, refs, b => { const p = near(b); return { src: p.file, t: p.t }; }), gaps = refs.map(r => gapOf(r.texts)).filter(g => g != null), empty = gaps.length ? Math.max(1.2, Math.min(LIMITS.empty, Math.min(...gaps) + 0.3)) : LIMITS.empty;
   // what the frames show, and what only the whole timeline tells (a stretch between two frames, a call to action that goes too fast)
-  const flags = [...hardToRead(build, P), ...frameFlags(P.shots, words, { big: middle(refs.map(r => bigOf(r.texts))) }), ...findings(caps, cut, words, { empty }).filter(x => x.check !== 'dead air').map(({ at, end, check, what }) => ({ at, end, check, what }))].sort((a, b) => a.at - b.at);
+  const flags = [...hardToRead(build, P), ...frameFlags(P.shots, words, { big: middle(refs.map(r => bigOf(r.texts))), shown: pictured(caps, cut) }), ...findings(caps, cut, words, { empty }).filter(x => x.check !== 'dead air').map(({ at, end, check, what }) => ({ at, end, check, what }))].sort((a, b) => a.at - b.at);
   const out = { sig: P.sig, at: new Date().toISOString(), flags, sheets: S, ...(refs.length && !refs.some(r => r.texts.length) ? { note: 'The text of the references is not read yet, so sizes were not compared: judge them on the sheets.' } : {}) };
   writeFileSync(draftFile(s), JSON.stringify(out, null, 1));
   return { ...out, next: flags.length ? 'Read every sheet. Fix what is listed and what does not look like the reference (set_word_edits), draft again, and look again. Then show the storyboard.' : 'Read every sheet. Fix what does not look like the reference. Then show the storyboard.' };
