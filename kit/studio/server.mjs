@@ -84,7 +84,7 @@ import * as NAMES from './names.mjs';
 import * as MOTION from './ref-motion.mjs';
 import * as CN from './chat-notes.mjs';
 import * as PF from './preview-fails.mjs';
-import * as DL from './draft-loop.mjs';
+import * as DL from './draft-loop.mjs'; import * as LOOK from './draft-look.mjs';
 import * as DA from './dead-air.mjs';
 import * as TB from './td-bank.mjs';
 import * as NOTES from './notes.mjs';
@@ -2170,7 +2170,7 @@ async function api(req, res, u) {
       const board = p.endsWith('/note') ? draftBoard(s) : boardNow(s); if (!board.ready) throw Object.assign(new Error('there is no storyboard yet: draft first'), { code: 409 });
       const card = board.cards.find(c => c.n === +b.n); if (!card) throw Object.assign(new Error(`no card ${b.n}`), { code: 404 });
       if (p.endsWith('/ready')) { if (!gated() && b.ready !== false && (b.revision !== card.revision || !board.presentedAt)) throw Object.assign(new Error('Show the storyboard with its stills before approval.'),{code:409}); if (gated() && b.ready !== false) BookGates.requireBooks(s.job); const bad = b.ready !== false && SBR.summary(ROOT, s.job, [card]).text; if (bad && bad.length) { if (SBR.hard(bad).length && b.textOk !== true) return json(res, 409, { error: `${bad[0].what[0].toUpperCase()}${bad[0].what.slice(1)}. Your agent is asked to fix it.`, text: bad }); SBR.textOk(ROOT, s.job, [card], { by: 'page' }); }
-        SBR.setReady(ROOT, s.job, card, b.ready !== false); if (b.ready !== false) NOTES.log(s.job, { kind: 'signoff', text: `Looks good: storyboard card ${card.n} (checked on the page)` }); const sum = SBR.summary(ROOT, s.job, boardNow(C.load()).cards); return json(res, 200, { ok: true, signoff: sum }); }
+        SBR.setReady(ROOT, s.job, card, b.ready !== false); if (b.ready !== false) NOTES.log(s.job, { kind: 'signoff', text: `Looks good: storyboard card ${card.n} (checked on the page)` }); const sum = LOOK.signed(s, SBR.summary(ROOT, s.job, boardNow(C.load()).cards)); return json(res, 200, { ok: true, signoff: sum }); }
       const text = String(b.text || '').trim(), long = C.chatTooLong(text); if (long) throw Object.assign(new Error(long), { code: 400 });
       SBR.addNote(ROOT, s.job, card, text);
       const m = x => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, '0')}`;

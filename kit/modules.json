@@ -1,6 +1,7 @@
 {
   "about": "The modules of the kit that are open to the others, one line each. Every module added after this list is in it, and so are the files of a folder that others may use. The rule is in AGENTS.md (Changing the kit), and npm run check tests it.",
   "modules": {
+    "kit/studio/draft-look.mjs": "The agent looks its own draft over before it asks for a sign-off: every still seen, every finding answered, and its replies and the Inbox card wait until then",
     "kit/studio/own-call.mjs": "A GET that spends a provider's quota or starts work answers only Studio's page or the member's agent (their headers); another site cannot send them",
     "kit/studio/atomic-write.mjs": "One file written whole while another process may write it too: a tmp of its own per write, a rename Windows refuses for a moment tried again",
     "kit/studio/inbox-approve.mjs": "A storyboard sign-off given in the AIgent Inbox, counted only when signed with the person's pinned key and made for the board as it is",

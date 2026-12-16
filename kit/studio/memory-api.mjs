@@ -15,6 +15,7 @@ import * as FMT from './font-match.mjs';
 import * as PAL from './palettes.mjs';
 import * as SBR from './sb-ready.mjs';
 import * as IA from './inbox-approve.mjs';
+import * as LOOK from './draft-look.mjs';
 import { PY } from '../logo-fetch.mjs';
 const bad = (m, code = 400) => Object.assign(new Error(m), { code });
 
@@ -67,14 +68,14 @@ export function mount({ json, readBody, update, boardNow, publishBoard, beatsNow
       const say = all ? 'every storyboard card' : `storyboard card${want.length === 1 ? '' : 's'} ${want.map(c => c.n).join(', ')}`;
       NOTES.log(s.job, { kind: 'signoff', text: `Looks good: ${say}`, message: m.id }, { chat: s.chat });
       update(x => { C.applyPatch(x, { reply: `Signed off ${say} (you said so in the chat).`, from: 'assistant', kind: 'action' }); });
-      return json(res, 200, { ok: true, signed: want.map(c => c.n), signoff: SBR.summary(C.ROOT, s.job, boardNow(C.load()).cards) });
+      return json(res, 200, { ok: true, signed: want.map(c => c.n), signoff: LOOK.signed(s, SBR.summary(C.ROOT, s.job, boardNow(C.load()).cards)) });
     }
     // a sign-off the person gave in the AIgent Inbox: only a Yes signed with their pinned key, for this board (kit/studio/inbox-approve.mjs)
     // the Inbox card that asks for that sign-off, in Studio's words (id, q, yes) for the board as it is now: ?cards=5,6 or none for all
     if (p === '/api/storyboard/inbox-card' && M === 'GET') {
       const s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
       const q = u.searchParams.get('cards'), cards = !q || q === 'all' ? 'all' : q.split(',').map(n => board.cards.find(c => c.n === +n) ? +n : (() => { throw bad(`no card ${n}`, 404); })());
-      const sum = SBR.summary(C.ROOT, s.job, cards === 'all' ? board.cards : board.cards.filter(c => cards.includes(c.n))); if (sum.text.length) throw bad(SBR.textMessage(sum), 409); // nobody is asked to sign words they cannot read
+      const sum = SBR.summary(C.ROOT, s.job, cards === 'all' ? board.cards : board.cards.filter(c => cards.includes(c.n))); if (sum.text.length) throw bad(SBR.textMessage(sum), 409); const look = LOOK.left(s); if (look) throw bad(look, 409); // nobody is asked to sign words they cannot read, or a draft the agent did not look over
       return json(res, 200, IA.card(s.job, board, cards));
     }
     if (p === '/api/storyboard/approve-signed' && M === 'POST') {
@@ -83,7 +84,7 @@ export function mount({ json, readBody, update, boardNow, publishBoard, beatsNow
       const r = IA.approve({ root: C.ROOT, slug: b.slug, answer: b.answer, job: s.job, board }), say = r.all ? 'every storyboard card' : `storyboard card${r.cards.length === 1 ? '' : 's'} ${r.cards.map(c => c.n).join(', ')}`;
       NOTES.log(s.job, { kind: 'signoff', text: `Looks good: ${say} (signed in the AIgent Inbox, ${b.answer.decision})` }, { chat: s.chat });
       update(x => { C.applyPatch(x, { reply: `Signed off ${say} (your signed answer in the AIgent Inbox).`, from: 'assistant', kind: 'action' }); });
-      return json(res, 200, { ok: true, signed: r.cards.map(c => c.n), signoff: SBR.summary(C.ROOT, s.job, boardNow(C.load()).cards) });
+      return json(res, 200, { ok: true, signed: r.cards.map(c => c.n), signoff: LOOK.signed(s, SBR.summary(C.ROOT, s.job, boardNow(C.load()).cards)) });
     }
     // a drift from the plan the person chose on purpose: that one flag is waived with their message and why (kit/studio/sb-ready.mjs waive)
     if (p === '/api/storyboard/waive' && M === 'POST') {

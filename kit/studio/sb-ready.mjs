@@ -59,7 +59,8 @@ const oldFp = c => hashOf({ revision: c.revision, events: c.events, captions: c.
 // what stops a sign-off and a render. An ad draft went out to be signed with six words lying on others and one line in the wrong order: the checks had
 // found all seven, and outside the gated mode nothing read them
 export const UNREADABLE = ['letters on letters', 'text on text', 'word order'];
-const stops = text => text.filter(p => gated() || UNREADABLE.includes(p.check));
+const inFront = p => p.check === 'head' && /lies on the head, in front of it/.test(p.what); // a word drawn over the hat or the face (kit/head-front.cjs); one partly behind the head is a look
+const stops = text => text.filter(p => gated() || UNREADABLE.includes(p.check) || inFront(p));
 const idOf = p => [p.check, ...(p.words || [])].join(' ').toLowerCase();
 // what nobody can read on a card, without what the person said is fine as it is
 const unreadable = (d, c) => (c.problems || []).filter(p => (p.check === 'book' || !(d.textOk || {})[idOf(p)]) && !waiverOf(d, p));
