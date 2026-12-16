@@ -5,7 +5,7 @@
 kit/legibility.py measures the captions of a finished reel. This one reads the stills of a draft, so a word nobody can read is found while it costs nothing to
 change it: red titles over a red painting were only seen in the finished video, twenty minutes later.
 
-In:  on stdin { "picture": the draft's video without words, "shots": [{ "t", "file" }], "fps", "words": [shown.json rows: w, a, b, full, px, color, box, at] }
+In:  on stdin { "picture": the draft's video without words, "shots": [{ "t", "file", "hidden": [starts of titles not up there] }], "fps", "words": [shown.json rows: w, a, b, full, px, color, box, at] }
 Out: on stdout [{ "w", "at", "t", "px", "ratio" }]: the WCAG contrast of the letters as drawn against the middle pixel of what is round them, shadow and all. A word
 that is on no still, or whose letters are not found there (a card in its own colour), is left out.
 """
@@ -46,7 +46,7 @@ def main(q):
     todo = []
     for w in q['words']:
         a, b = w.get('full') or [w['a'], w['b']]
-        on = [s for s in q['shots'] if a / q['fps'] - 0.02 <= s['t'] <= b / q['fps'] + 0.02]
+        on = [s for s in q['shots'] if a / q['fps'] - 0.02 <= s['t'] <= b / q['fps'] + 0.02 and w['at'] not in s.get('hidden', [])]
         if on and w.get('color', '').startswith('#') and len(w['color']) == 7:
             todo.append((w, on[len(on) // 2]))
 

@@ -28,6 +28,8 @@ still.save(b + '/still.png'); json.dump({'fps': 24, 'frames': 24, 'words': words
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-i', join(build, 'plain.png'), '-t', '1', '-r', '24', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '20', join(keep, 'all.mp4')]);
     const P = { picture: 'all.mp4', shots: [{ n: 7, t: 0.5, file: join(build, 'still.png') }] }, got = hardToRead(build, P);
     assert.deepEqual(got.map(x => [x.card, x.at, x.check, x.what.split('"')[1]]), [[7, 0.5, 'hard to read', 'lost'], [7, 0.5, 'hard to read', 'gone']], JSON.stringify(got)); assert.match(got[1].what, /\(1\.0 to 1,/); assert.match(got[0].what, /\(1\.\d to 1, and it is only 92 px tall\)\. Give it a much lighter or darker colour/);
+    // in the middle of a fade to white, and where the titles are hidden, there is nothing to judge
+    const one = more => hardToRead(build, { ...P, shots: [{ ...P.shots[0], ...more }] }).map(x => x.what.split('"')[1]); assert.deepEqual(one({ transition: 'dip-white' }), []); assert.deepEqual(one({ shows: { texts: [{ start: 1, hidden: true }, { start: 7, hidden: false }] } }), ['gone']);
     assert.deepEqual(hardToRead(build, { ...P, picture: 'gone.mp4' }), [], 'without the picture the look goes on'); assert.deepEqual(hardToRead(build, { shots: [] }), []);
   } finally { rmSync(build, { recursive: true, force: true }); }
 });

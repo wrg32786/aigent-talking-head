@@ -15,8 +15,9 @@ export function hardOf(rows, shots = []) {
   const by = new Map(); for (const r of rows) if (r.ratio < HARD.ratio && r.px < HARD.px) by.set(r.at, [...(by.get(r.at) || []), r]);
   return [...by.values()].map(l => ({ at: l[0].t, end: l[0].t, card: (shots.find(s => s.t === l[0].t) || {}).n, check: 'hard to read', what: `"${l.map(r => r.w).join(' ')}" is hard to read: its colour is too close to the picture behind it (${Math.min(...l.map(r => r.ratio)).toFixed(1)} to 1, and it is only ${Math.min(...l.map(r => r.px))} px tall). Give it a much lighter or darker colour, or a place where the picture is calm, or make it ${HARD.px} px or more` }));
 }
+// a still in the middle of a transition is no picture to judge a word on, nor one where its title is hidden: that has a finding of its own
 export function hardToRead(build, P) {
   const shown = join(build, 'storyboard', 'shown.json'), picture = P && P.picture && join(build, 'quick', 'keep', P.picture); if (!picture || !existsSync(picture) || !existsSync(shown)) return [];
-  const S = JSON.parse(readFileSync(shown, 'utf8')), r = spawnSync(PY, [SCRIPT], { input: JSON.stringify({ picture, fps: S.fps, shots: P.shots.map(({ t, file }) => ({ t, file })), words: (S.words || []).filter(w => w.kind === 'title') }), encoding: 'utf8', maxBuffer: 1 << 26, timeout: 90000, env: { ...process.env, PYTHONUTF8: '1' } });
+  const S = JSON.parse(readFileSync(shown, 'utf8')), r = spawnSync(PY, [SCRIPT], { input: JSON.stringify({ picture, fps: S.fps, shots: P.shots.filter(s => !s.transition).map(({ t, file, shows }) => ({ t, file, hidden: ((shows || {}).texts || []).filter(x => x.hidden).map(x => x.start) })), words: (S.words || []).filter(w => w.kind === 'title') }), encoding: 'utf8', maxBuffer: 1 << 26, timeout: 90000, env: { ...process.env, PYTHONUTF8: '1' } });
   try { return hardOf(JSON.parse(r.stdout), P.shots); } catch { console.warn(`the contrast of the words was not measured: ${String(r.stderr || (r.error && r.error.message) || '').trim().split('\n').pop()}`); return []; }
 }
