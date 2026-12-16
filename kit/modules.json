@@ -97,6 +97,7 @@
     "kit/broll-places.cjs": "Two more ways a B-roll clip sits on the reel: in bands round your face, or flickering in",
     "kit/word_contrast.py": "How well each title word of a storyboard stands out from what is behind it, on the stills of the draft",
     "kit/studio/hard-to-read.mjs": "The title words of a draft that nobody can read against the picture behind them, for the agent's look at its draft",
+    "kit/studio/two-saves.mjs": "Saves the Studio session so that what the page and your agent changed in the same moment both stay",
     "kit/brush-check.cjs": "Finds a brush word that covers the word under it, or the head",
     "kit/brush-title.cjs": "How a brush over bold title is put together",
     "kit/caption-breaks.cjs": "Where captions break, and which words a title takes along",
