@@ -24,7 +24,7 @@ def light(rgb):
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4) @ np.array([0.2126, 0.7152, 0.0722])
 
 
-def ratio(still, plain, color):
+def ratio(still, plain, color, front=True):
     """The letters are where the still has their colour and the picture without words has another one, so a red wall is not taken for red letters."""
     import cv2
     s, p = lab(still), lab(plain)
@@ -32,7 +32,7 @@ def ratio(still, plain, color):
     changed = np.linalg.norm(s - p, axis=-1)
     letters = (np.linalg.norm(s - ink, axis=-1) < 38) & (changed > 14)
     if letters.sum() < 30:
-        return None
+        return 1.0 if front and changed.mean() < 0.03 else None  # nothing changed where a word stands: it has the colour of the picture. Behind the person it may only be covered
     drawn = np.median(still[letters], axis=0)
     round_ = (cv2.dilate(letters.astype(np.uint8), np.ones((3, 3))) == 0) & ((changed < 30) | (s[..., 0] < p[..., 0] + 2))  # a shadow under the word counts, its edges do not
     if round_.sum() < 60 or np.median(np.linalg.norm(s[round_] - lab(drawn[None, None])[0, 0], axis=-1)) < 10:
@@ -67,7 +67,7 @@ def main(q):
         x, y, ww, hh = w['box']
         m = hh * 0.12
         cut = np.s_[int(max(0, (y - m) * H)):int(min(H, (y + hh + m) * H)), int(max(0, x * W)):int(min(W, (x + ww) * W))]
-        r = ratio(still[cut], plain[cut], w['color']) if still[cut].size else None
+        r = ratio(still[cut], plain[cut], w['color'], not w.get('behind')) if still[cut].size else None
         if r is not None:
             out.append({'w': w['w'], 'at': w['at'], 't': s['t'], 'px': w['px'], 'ratio': round(r, 2)})
     return out
