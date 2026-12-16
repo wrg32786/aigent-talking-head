@@ -340,7 +340,7 @@ function applyToBuild(build) {
   const plan = PLAN.signed(jobDir), authored = plan?.authored;
   // Older authored jobs stored timed placements in the plan alone. Reuse the
   // same compiler on rebuild, respecting the person's locked card.
-  if (authored) {
+  if (authored && !plan.soundsIn) {
     const timed = plan.beats.flatMap(require('./sfx-plan.cjs').timedPlacements)
       .filter(e => !require('./card-pins.cjs').lockedIn(jobDir,e.at,e.at+1/24).length);
     if (timed.length) edits = {...EMPTY(),...edits,sounds:merge({sounds:timed},{sounds:edits?.sounds}).sounds};
