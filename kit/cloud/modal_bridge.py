@@ -69,12 +69,20 @@ def read(job_dir, name):
         return f.read()
 
 
+def answer(job_dir, name, data):
+    """One answer, written to out/<name>. The folder is made here, not before the call: it stood empty while the GPU worked, and on
+    2026-12-16 something on the computer had taken it 8 minutes later, so a paid cut-out was lost and made again the slow way."""
+    p = os.path.join(job_dir, "out", name); os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "wb") as f:
+        f.write(data)
+    return p
+
+
 def run_matte(job, job_dir):
     frames = job["frames"]
     n_calls = max(1, min(MATTE_GPUS, -(-len(frames) // MATTE_PER_GPU)))
     size = -(-len(frames) // n_calls)
     batches = [[(x["id"], read(job_dir, x["file"])) for x in frames[i:i + size]] for i in range(0, len(frames), size)]
-    out_dir = os.path.join(job_dir, "out"); os.makedirs(out_dir, exist_ok=True)
     f, done, gpu_s, per = fn("matte"), {}, 0.0, []
     t = time.time()
     # the weights are put in the Volume first, once, on a plain CPU container: the 928 MB portrait file is fetched one time ever,
@@ -86,10 +94,7 @@ def run_matte(job, job_dir):
         note(f"could not check the weights ahead of the GPU ({e}); the GPU containers fetch them if needed")
     for res in f.map([job["model"]] * len(batches), batches):
         for fid, png, secs in res:
-            p = os.path.join(out_dir, f"{fid}.png")
-            with open(p, "wb") as fh:
-                fh.write(png)
-            done[fid] = p; gpu_s += secs; per.append(secs)
+            done[fid] = answer(job_dir, f"{fid}.png", png); gpu_s += secs; per.append(secs)
         note(f"matte {len(done)}/{len(frames)} frames, {time.time() - t:.0f} s")
     per.sort()
     note(f"matte per frame: first-in-container frames included, median {per[len(per) // 2] if per else 0} s, max {per[-1] if per else 0} s")
@@ -140,15 +145,11 @@ def run_video_matte(job, job_dir):
     note(f"video: the source is in the Volume as {name} ({time.time() - t:.0f} s)")
     note(f"video: {len(segs)} tracks; matting their seed frames")
     seeds = run_matte({"model": "birefnet-portrait", "frames": [{"id": f"{i}-{k}", "file": fn} for i, g in enumerate(segs) for k, fn in g["seeds"]]}, job_dir)["frames"]
-    out_dir = os.path.join(job_dir, "out"); os.makedirs(out_dir, exist_ok=True)
     args = [(name, {"k0": g["k0"], "k1": g["k1"], "seeds": [[k, read(job_dir, seeds[f"{i}-{k}"])] for k, _ in g["seeds"]]}, {"size": job["size"]}) for i, g in enumerate(segs)]
     done, gpu_s, t = {}, 0.0, time.time()
     for i, r in enumerate(f.starmap(args)):   # in order: answer i is track i
         for fid, png in zip(segs[i]["ids"], r["alphas"]):
-            p = os.path.join(out_dir, f"{fid}.png")
-            with open(p, "wb") as fh:
-                fh.write(png)
-            done[fid] = p
+            done[fid] = answer(job_dir, f"{fid}.png", png)
         gpu_s += r["t"].get("total", 0)
         if r["note"]:
             note(f"video: WARNING track {i + 1}: {r['note']}"); continue
@@ -164,13 +165,9 @@ def run_retime(job, job_dir):
     import modal_video_matte as V
     runs, t = job["runs"], time.time()
     f, name = own_fn("modal_rife", "retime"), V.put_video(job["src"])
-    out_dir = os.path.join(job_dir, "out"); os.makedirs(out_dir, exist_ok=True)
     done, gpu_s = [], 0.0
     for i, r in enumerate(f.starmap([(name, {"k0": g["k0"], "k1": g["k1"]}, {"speed": g["speed"], "size": job["size"]}) for g in runs])):
-        p = os.path.join(out_dir, f"{i}.mp4")
-        with open(p, "wb") as fh:
-            fh.write(r["video"])
-        done.append({"file": p, "frames": r["frames"]}); gpu_s += r["t"]["total"]
+        done.append({"file": answer(job_dir, f"{i}.mp4", r["video"]), "frames": r["frames"]}); gpu_s += r["t"]["total"]
         note(f"retime: run {i + 1}/{len(runs)}, {r['frames']} frames on {r['gpu']} in {r['t']['total']} s, {time.time() - t:.0f} s since the call")
     return {"runs": done, "infer_s": round(gpu_s, 2), "calls": len(runs), "call_s": round(time.time() - t, 2)}
 
@@ -181,14 +178,10 @@ def run_depth(job, job_dir):
     import modal_video_matte as V
     segs, t = job["segments"], time.time()
     f, name = own_fn("modal_depth", "depth"), V.put_video(job["src"])
-    out_dir = os.path.join(job_dir, "out"); os.makedirs(out_dir, exist_ok=True)
     done, gpu_s = {}, 0.0
     for i, r in enumerate(f.starmap([(name, {"k0": g["k0"], "k1": g["k1"]}, {"size": job["size"]}) for g in segs])):
         for fid, png in zip(segs[i]["ids"], r["depths"]):
-            p = os.path.join(out_dir, f"{fid}.png")
-            with open(p, "wb") as fh:
-                fh.write(png)
-            done[fid] = p
+            done[fid] = answer(job_dir, f"{fid}.png", png)
         gpu_s += r["t"]["total"]
         note(f"depth: run {i + 1}/{len(segs)}, {len(r['depths'])} frames on {r['gpu']} in {r['t']['total']} s, {time.time() - t:.0f} s since the call")
     return {"frames": done, "infer_s": round(gpu_s, 2), "calls": len(segs), "call_s": round(time.time() - t, 2)}

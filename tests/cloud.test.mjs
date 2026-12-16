@@ -212,4 +212,32 @@ print(json.dumps([p, ok, t0, kept, off, bad, fine]))
   assert.ok(!/gpu=/.test(al.slice(al.indexOf('@app.function'), al.indexOf('def align('))), 'alignment runs on CPU (same times as a GPU, a quarter of the cost)');
   assert.match(al, /whisperx==3\.8\.6/, 'WhisperX pinned');
 }
+{ // the folder for the answers stays empty while the GPU works; on 2026-12-16 it was gone when the first one came back, and a paid cut-out was thrown away
+  const r = spawnSync(PY, ['-c', `
+import json, os, shutil, sys, tempfile, types
+sys.path.insert(0, ${JSON.stringify(CLOUD)})
+import modal_bridge as B
+job = tempfile.mkdtemp(prefix="answers-"); out = os.path.join(job, "out"); open(os.path.join(job, "a.jpg"), "wb").close()
+def gone(xs):
+    for x in xs:
+        shutil.rmtree(out, ignore_errors=True); yield x
+T = {"total": 1.0, "sam_track": 0, "vitmatte": 0, "models": 0}
+class F:
+    def remote(s, *a): return ("birefnet", 1, True)
+    def map(s, models, batches): return gone([[(i, b"PNG", 0.1) for i, _ in b] for b in batches])
+    def starmap(s, args): return gone([{"alphas": [b"PNG"], "depths": [b"PNG"], "video": b"MP4", "frames": 1, "gpu": "T4", "t": T, "note": "", "seed_k": 0} for _ in args])
+B.fn = lambda name: F(); B.own_fn = lambda mod, name: F()
+V = types.ModuleType("modal_video_matte"); V.put_video = lambda src: "v"; sys.modules["modal_video_matte"] = V
+seg = {"k0": 0, "k1": 0, "ids": ["t0"], "seeds": [[0, "a.jpg"]]}
+there = []
+there.append(list(B.run_matte({"model": "m", "frames": [{"id": "f1", "file": "a.jpg"}]}, job)["frames"].values()))
+there[-1] = [os.path.isfile(p) for p in there[-1]]
+B.run_matte = lambda j, d: {"frames": {"0-0": os.path.join(job, "a.jpg")}}
+there.append([os.path.isfile(p) for p in B.run_video_matte({"src": "s", "size": [1, 1], "segments": [seg]}, job)["frames"].values()])
+there.append([os.path.isfile(x["file"]) for x in B.run_retime({"src": "s", "size": [1, 1], "runs": [{"k0": 0, "k1": 0, "speed": 0.5}]}, job)["runs"]])
+there.append([os.path.isfile(p) for p in B.run_depth({"src": "s", "size": [1, 1], "segments": [seg]}, job)["frames"].values()])
+shutil.rmtree(job); print(json.dumps(there))
+`], { encoding: 'utf8', env: { ...process.env, STUDIO_CLOUD: 'off' } });
+  assert.strictEqual(r.status, 0, r.stderr); assert.deepStrictEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [[true], [true], [true], [true]], 'the cut-out, the video cut-out, slow motion and depth each keep their answers');
+}
 console.log('cloud tests passed');
