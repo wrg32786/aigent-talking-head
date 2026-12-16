@@ -70,6 +70,8 @@ test('the agent cannot speak of a draft, or get a card to sign, before it looked
   // they sign the board off on the page before the agent has looked: they have seen it, so it may speak
   draft(8, [a, b], []); const v = (await req('/api/storyboard')).j; r = await req('/api/storyboard/ready', { n: 1, ready: true, revision: v.cards[0].revision }); assert.equal(r.status, 200, JSON.stringify(r.j)); assert.equal(r.j.signoff.allReady, true);
   r = await call('studio_reply', { text: 'Rendering it now.' }); assert.ok(!r.err, r.text);
+  // the render writes into the build: it is the draft they signed all the same
+  writeFileSync(join(BUILD, 'captions.js'), readFileSync(join(BUILD, 'captions.js'), 'utf8') + '// laid out again\n'); r = await call('studio_reply', { text: 'Still rendering.' }); assert.ok(!r.err, r.text); assert.doesNotMatch(said(), /looked this draft over|not looked over/);
 
   // a fault it cannot fix does not keep the person waiting for ever, and nobody is asked to sign it
   for (let k = 3; k < 7; k++) draft(k, [a, c], [spent]);

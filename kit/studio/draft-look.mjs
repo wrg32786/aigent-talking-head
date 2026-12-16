@@ -54,6 +54,7 @@ const WHAT = 'Read every sheet, still by still. Three questions: is what they as
 // board: GET /api/storyboard. more: the findings of reviewDraft, asked for only when this draft is new here
 export async function look(s, board, { look: id, saw, keep } = {}, more = async () => ({})) {
   const build = buildOf(s), P = BP.saved(build), sig = BP.sigOf(build), d = load(s);
+  if (!P && (board.previews || {}).status === 'waiting' && process.env.STUDIO_PREVIEWS !== 'off') return { wait: board.previews.why, next: 'The stills are drawn when that is done. Nothing waits on you until then: call this again after it.' };
   if (!P) { const why = (board.previews || {}).why || 'the pictures of this draft could not be made'; save(s, { ...d, sig, done: false, cannot: why }); NOTES.log(s.job, { kind: 'draft', text: `The agent could not look this draft over: ${why}` }); return { cannot: why, next: 'You cannot look this draft over. Tell the person that, in plain words, with why.' }; }
   if (d.sig !== sig) { const r = await more(); Object.assign(d, { sig, done: false, open: null, stuck: null, cannot: null, compare: (r.sheets || []).filter(x => x.reference && x.file), more: r.flags || [] }); }
   const shots = P.shots.map(p => ({ n: p.n, t: p.t, file: p.file, id: hash(readFileSync(p.file)) })), F = findingsOf(board, d.more), by = new Map(F.map(f => [f.id, f]));
@@ -87,7 +88,7 @@ export async function look(s, board, { look: id, saw, keep } = {}, more = async 
 function subject(s) {
   const at = s && s.job && s.drafted && ms(s.drafted.at); if (gated() || !at || process.env.STUDIO_PREVIEWS === 'off' || !C.draftIsCurrent(s) || Date.now() - at > 12 * 3600e3 || !existsSync(join(buildOf(s), 'cut.json'))) return null;
   if (C.outputsOf(s).some(f => { try { return /reel(-fx)?-v\d+\.mp4$/.test(basename(f)) && statSync(join(C.ROOT, f)).mtimeMs > at; } catch { return false; } })) return null;
-  return { at, d: load(s), sig: BP.sigOf(buildOf(s)) };
+  const d = load(s); return d.signed === at ? null : { at, d, sig: BP.sigOf(buildOf(s)) }; // signed: this draft, whatever the render that follows writes into its build
 }
 const TOLD = 'Look your draft over first: studio_review_draft, until it answers done. Say what each sheet shows, fix what must be fixed, and answer the other findings.';
 // why there is no card to sign yet, or null. With no agent here nobody will look, so nothing waits for one
@@ -98,7 +99,7 @@ export function owed(r) {
   C.applyPatch(s, { reply: said, from: 'studio', kind: 'action' }); C.save(s); return { ...r, next: `Studio told them the storyboard is there. ${r.next}` };
 }
 // the person signed the whole board off: they have seen this draft, so nothing waits on the agent's look any more. sum: sb-ready.mjs summary. Returns sum
-export function signed(s, sum) { if (sum && sum.allReady && !gated() && s.job && existsSync(join(buildOf(s), 'cut.json'))) save(s, { ...load(s), sig: BP.sigOf(buildOf(s)), done: true, stuck: null, open: null, signed: Date.now() }); return sum; }
+export function signed(s, sum) { if (sum && sum.allReady && !gated() && s.job && existsSync(join(buildOf(s), 'cut.json'))) save(s, { ...load(s), sig: BP.sigOf(buildOf(s)), done: true, stuck: null, open: null, signed: ms((s.drafted || {}).at) }); return sum; }
 // every reply of the agent (kit/mcp.mjs, through core.mjs checkWords)
 export function gate(s, { replyTo } = {}) {
   const x = subject(s); if (!x) return null;
