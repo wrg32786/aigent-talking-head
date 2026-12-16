@@ -46,10 +46,12 @@ export function asked(s) {
   return [...theirs(s)].reverse().find(m => ms(m.at) > since && ASK.test(String(m.text || ''))) || null;
 }
 // a draft is done: count it, and show the storyboard when they asked for it. waits: why nobody is shown it yet (kit/studio/draft-look.mjs left): the agent
-// looks it over first, and its own reply shows it
+// looks it over first, and show() says it when that is done
 export function ended(s, now = Date.now(), waits = null) {
-  const b = loop(s), m = asked(s); b.ends = [...b.ends, now].slice(-40); s.boardLoop = b;
-  if (!m || waits) return null;
+  const b = loop(s); b.ends = [...b.ends, now].slice(-40); s.boardLoop = b; return waits ? null : show(s, now);
+}
+export function show(s, now = Date.now()) {
+  const b = loop(s), m = asked(s); s.boardLoop = b; if (!m) return null;
   b.shown = { at: now, message: m.id }; return `Your storyboard is ready on the right, as it is now, as you asked. Tell me what you want changed on any card.`;
 }
 export function wait(s) {

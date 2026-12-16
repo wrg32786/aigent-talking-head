@@ -20,6 +20,8 @@ import { basename, dirname, join } from 'node:path';
 import * as C from './core.mjs';
 import * as BP from './board-preview.mjs';
 import * as NOTES from './notes.mjs';
+import * as CH from './channel.mjs';
+import * as DL from './draft-loop.mjs';
 import { gated } from './editor-mode.mjs';
 import { PY } from '../logo-fetch.mjs';
 
@@ -88,8 +90,13 @@ function subject(s) {
   return { at, d: load(s), sig: BP.sigOf(buildOf(s)) };
 }
 const TOLD = 'Look your draft over first: studio_review_draft, until it answers done. Say what each sheet shows, fix what must be fixed, and answer the other findings.';
-// why there is no card to sign yet, or null
-export function left(s) { const x = subject(s); return !x || (x.d.sig === x.sig && ((x.d.done && !x.d.stuck) || x.d.cannot)) ? null : x.d.sig === x.sig && x.d.stuck ? `This draft still has: ${x.d.stuck}. Nobody is asked to sign that.` : TOLD; }
+// why there is no card to sign yet, or null. With no agent here nobody will look, so nothing waits for one
+export function left(s) { const x = CH.presence().connected && subject(s); return !x || (x.d.sig === x.sig && ((x.d.done && !x.d.stuck) || x.d.cannot)) ? null : x.d.sig === x.sig && x.d.stuck ? `This draft still has: ${x.d.stuck}. Nobody is asked to sign that.` : TOLD; }
+// they asked to see the storyboard and it waited for the look (draft-loop.mjs ended): Studio says it is there once the look is over. r: what look() answered. Returns r
+export function owed(r) {
+  const s = C.load(), said = r.done || r.cannot ? DL.show(s) : null; if (!said) return r;
+  C.applyPatch(s, { reply: said, from: 'studio', kind: 'action' }); C.save(s); return { ...r, next: `Studio told them the storyboard is there. ${r.next}` };
+}
 // the person signed the whole board off: they have seen this draft, so nothing waits on the agent's look any more. sum: sb-ready.mjs summary. Returns sum
 export function signed(s, sum) { if (sum && sum.allReady && !gated() && s.job && existsSync(join(buildOf(s), 'cut.json'))) save(s, { ...load(s), sig: BP.sigOf(buildOf(s)), done: true, stuck: null, open: null, signed: Date.now() }); return sum; }
 // every reply of the agent (kit/mcp.mjs, through core.mjs checkWords)

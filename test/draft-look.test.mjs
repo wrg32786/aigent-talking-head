@@ -53,11 +53,17 @@ test('the agent cannot speak of a draft, or get a card to sign, before it looked
   await req('/api/chat', { text: 'how is it going?' }); const m = state().chat.filter(x => x.role === 'user').pop().id;
   r = await call('studio_reply', { text: 'I am fixing two words that lie on each other.', replyTo: m }); assert.ok(!r.err, r.text); assert.match(said(), /this draft is not looked over yet/);
 
+  // no agent here: nobody will look, so their card does not wait for one
+  const P = join(STATE, 'agent.json'), here = JSON.parse(readFileSync(P, 'utf8')), hard = () => pictures([a, b], [advice]);
+  hard(); writeFileSync(P, JSON.stringify({ ...here, lastSeen: Date.now() - 10 * 60e3 })); r = await req('/api/storyboard/inbox-card'); assert.equal(r.status, 200, JSON.stringify(r.j)); writeFileSync(P, JSON.stringify({ ...here, lastSeen: Date.now() })); pictures([a, b], [spent, advice]);
+
   // fixed in the next draft: only the still that changed is shown, and what was kept stays kept
+  await req('/api/chat', { text: 'show me the storyboard when it is ready' }); const there = () => state().chat.filter(m => /^Your storyboard is ready on the right/.test(m.text)).length;
   draft(2, [a, c], [advice]); r = await call('studio_reply', { text: 'Fixed.' }); assert.ok(r.err, 'a new draft is looked at again');
   r = await req('/api/storyboard/inbox-card'); assert.equal(r.status, 409, JSON.stringify(r.j)); assert.match(r.j.error, /studio_review_draft/);
   r = await call('studio_review_draft'); assert.equal(r.j.toLookAt, 1, r.text); assert.deepEqual(r.j.findings, []);
   r = await call('studio_review_draft', { look: r.j.look, saw: ['the title stands clear of the person, in two lines'] }); assert.equal(r.j.done, true, r.text); assert.equal(r.j.kept.length, 1);
+  assert.equal(there(), 1, 'they asked to see it: Studio says it is there once the look is over'); r = await call('studio_review_draft'); assert.equal(r.j.done, true); assert.equal(there(), 1, 'and says it once');
   r = await req('/api/storyboard/inbox-card'); assert.equal(r.status, 200, JSON.stringify(r.j));
   r = await call('studio_reply', { text: 'Your storyboard is ready.' }); assert.ok(!r.err, r.text); assert.doesNotMatch(said(), /Studio: /);
 
