@@ -63,7 +63,7 @@ try {
     assert.deepStrictEqual(none.rec.mixed, []); assert.strictEqual(none.rec.rule, 'none');
     assert.deepStrictEqual(none.rec.left.map(c => c.from).sort(), ['cut', 'effect moody', 'effect moody', 'look'], JSON.stringify(none.rec.left));
     assert.ok(none.peak(0, 3.8) < 60, `silence where the sparkles and the pop were: ${none.peak(0, 3.8)}`);
-    assert.ok(/sound rule \(no sounds\): 4 sounds left out/.test(none.log), none.log);
+    assert.ok(/sound rule \(no sounds\): 4 sounds left out[^]*No added sound is in the mix/.test(none.log), none.log);
     const cuts = mix(cutOf({ sfxClicks: false }), 'cuts.mp4');
     assert.deepStrictEqual(cuts.rec.mixed.map(c => c.from).sort(), ['cut', 'effect moody', 'effect moody'], 'on cuts only: the look\'s pop on a phrase goes');
   });
@@ -72,7 +72,11 @@ try {
     assert.deepStrictEqual(named.rec.mixed.map(c => [c.id, c.from, !!c.named]), [['33-ui-mouse-click', 'placed', true]], JSON.stringify(named.rec));
     assert.ok(named.rec.left.every(c => !c.named) && named.rec.left.length === 4, 'the cut whoosh, the look pop and the sparkles still go: ' + JSON.stringify(named.rec.left));
     assert.ok(named.peak(2.3, 2.7) > 300, `the click is heard: ${named.peak(2.3, 2.7)}`);
+    assert.ok(/Still in the mix: 33-ui-mouse-click@2\.40/.test(named.log), 'the log says the named one plays: ' + named.log); assert.match(SR.rows({ video: join(d, 'named.mp4'), cut: cutOf({ locks: { sfx: false } }), ask: { sfx: 'off' } })[0].ours, /^1 added sound in the mix: ui mouse click at 0:02$/);
     assert.strictEqual(SR.rows({ video: join(d, 'named.mp4'), cut: cutOf({ locks: { sfx: false } }), ask: { sfx: 'off' } })[0].ok, true, 'and the render check does not flag it');
+    // a sound the rule lets through and the cap then takes out is not in the mix, so the log does not say it is
+    const near = mix(cutOf({ sfxClicks: false, sfxCap: { per10: 1 } }), 'near.mp4'), said = (near.log.match(/Still in the mix: (.*)/) || [])[1].split(', ');
+    assert.strictEqual(said.length, near.rec.mixed.length, `${said} against ${JSON.stringify(near.rec.mixed)}`); assert.ok(near.rec.left.some(c => /too close/.test(c.why)), JSON.stringify(near.rec.left));
   });
   t('the render check flags a cue the ask does not allow, from the mix of the video, with its time and source', () => {
     assert.ok(typeof SR.rows === 'function', 'kit/sound-rule.cjs rows');

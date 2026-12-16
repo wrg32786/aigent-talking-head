@@ -455,7 +455,7 @@ if (!process.env.NOSFX) {
   if (clicks.length) console.log(`sounds on cuts only: ${clicks.length} clicks and pops left out, the ones you placed stay: ${clicks.map(at).join(', ')}`);
   const capped = SFXMAP.capHits(left, C.sfxCap), dropped = capped.filter(e => !e.keep);
   if (dropped.length) console.log(`sfx cap: ${dropped.length} of ${left.length} sounds left out (too close together or too many in 10 s): ${dropped.map(at).join(', ')}`);
-  const keptEv = capped.filter(e => e.keep);
+  const keptEv = capped.filter(e => e.keep); if (ruled.length) console.log(keptEv.length ? `Still in the mix: ${keptEv.map(at).join(', ')}` : 'No added sound is in the mix'); // with only what was left out, an agent told the person their two whooshes were missing
   SR.record(out, RULE, keptEv, [[ruled, 'the sound ask'], [clicks, 'sounds on cuts only'], [dropped, 'too close together or too many']]); // what went into the mix, beside the video
   for (const k of Object.keys(C.sfx || {})) {
     const S = SFX[k], ts = keptEv.filter(e => e.k === k).map(e => e.h); if (!ts.length) continue;
