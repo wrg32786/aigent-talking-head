@@ -352,6 +352,12 @@ function applyCut(cut, edits, words, log = []) {
 }
 
 // the one call kit/reel.cjs makes, on build/captions.js and build/cut.json
+// a title that ends a moment after a cut ends on it: the picture changes on a whole frame, and the title stayed for one or two frames of the next shot
+const CUT_NEAR = 3 / 24;
+function offTheCut(caps, cut) {
+  const seams = R.timeline(cut).segs.slice(1).map(s => Math.round(s.start * 24) / 24);
+  for (const f of caps.flips || []) if (f.mode === R.TITLE_MODE && f.wordEdit) { const c = seams.find(c => f.end > c && f.end - c < CUT_NEAR + 1e-6 && c - f.start > 0.3); if (c != null) f.end = Math.floor(c * 1000) / 1000; }
+}
 function applyToBuild(build) {
   const jobDir = path.dirname(build), cutF = path.join(build, 'cut.json'), capF = path.join(build, 'captions.js');
   if (!fs.existsSync(cutF) || !fs.existsSync(capF)) return [];
@@ -366,7 +372,7 @@ function applyToBuild(build) {
     if (timed.length) edits = {...EMPTY(),...edits,sounds:merge({sounds:timed},{sounds:edits?.sounds}).sounds};
   }
   if (authored) caps.authoredPlan = true; else delete caps.authoredPlan;
-  if (edits) { applyCaptions(caps, edits, words, log, authored); applyCut(cut, edits, words, log); }
+  if (edits) { applyCaptions(caps, edits, words, log, authored); applyCut(cut, edits, words, log); if (authored) offTheCut(caps, cut); }
   PLAN.only(caps, { jobDir, build, words, find, density: (edits || {}).density }, log); // with a plan they said yes to, the draft makes no title of its own
   for (const e of (edits || {}).titles || []) { const w = find(words, e.say, e.nth || 1); if (w && !caps.flips.some(f => f.mode === R.TITLE_MODE && f.start < w.start + 0.05 && f.end > w.start + 0.05)) log.push(`WARNING: the title "${e.text || e.say}" is not in this draft: nothing is up when its first word is said, at ${r3(w.start)}s`); }
   // "Comment X": X is the big word. Then, where the text is dense, no talk without words on screen
@@ -378,4 +384,4 @@ function applyToBuild(build) {
   fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); fs.writeFileSync(cutF, JSON.stringify(cut, null, 1));
   return log;
 }
-module.exports = { PLACES, SIZES, WORD, DENSITY, fillGaps, EMPTY, KINDS, SHADOWS, fileOf, validate, read, write, merge, find, reelEnd, lookOf, fxOf, fxFor, applyCaptions, applyCut, applyToBuild };
+module.exports = { PLACES, SIZES, WORD, DENSITY, fillGaps, EMPTY, KINDS, SHADOWS, fileOf, validate, read, write, merge, find, reelEnd, lookOf, fxOf, fxFor, applyCaptions, applyCut, offTheCut, applyToBuild };
