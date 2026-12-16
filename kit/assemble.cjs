@@ -171,7 +171,7 @@ segs.forEach((s, i) => {
   const exact = `,tpad=stop=${N + H}:stop_mode=clone,trim=end_frame=${N + H}`; // and the handle the next blend reads past the cut (H frames)
   const segFinish = s.look.finish ? `,${B.finishChain(s.look.finish)}` : '', cube = s.look.lut;
   // the matched base grade (kit/grade-match.cjs): a 3D LUT on this segment, under any finish
-  const lut = cube && fs.existsSync(cube) ? `,lut3d=file='${String(cube).replace(/\\/g, '/').replace(/'/g, '')}':interp=tetrahedral` : '';
+  const lut = cube && fs.existsSync(cube) ? `,${B.lutFilter(cube)}` : '';
   if (!BASE) {
     // a named transition: the shot before holds its last frame for the blend, so this one still starts on its own output time
     // (captions and sfx stay put). lead (a title's exit): that much of the blend plays before the cut, over this shot's first
