@@ -283,7 +283,7 @@ if (hasPy && hasFf) {
     assert.strictEqual(segs[0].lut, 'grade.cube'); assert.strictEqual(segs[1].lut, 'grade.cube'); assert.ok(!fs.existsSync(path.join(build, 'grade')), 'the work folder is gone'); assert.ok(res.shots[1].borrowed);
     assert.ok(res.shots[0].after < res.shots[0].before, `distance ${res.shots[0].before} -> ${res.shots[0].after}`);
     assert.ok(res.shots[0].strength <= GM.STRENGTH && res.shots[0].strength >= 0.3);
-    const cube = fs.readFileSync(path.join(build, 'grade.cube'), 'utf8').trim().split('\n');
+    const cube = fs.readFileSync(path.join(build, 'grade.cube'), 'utf8').trim().split(/\r?\n/); // Python writes CRLF on Windows
     assert.ok(cube.includes('LUT_3D_SIZE 33')); const rows = cube.filter(l => /^[\d.]+ [\d.]+ [\d.]+$/.test(l)).map(l => l.split(' ').map(Number));
     assert.strictEqual(rows.length, 33 ** 3); assert.ok(rows.every(r => r.every(v => v >= 0 && v <= 1)), 'every LUT value inside 0..1');
     // the colour of skin (a light skin tone) moves less than the teal wall's; its lightness goes with the room (lap5e): red fastest in a .cube, so
