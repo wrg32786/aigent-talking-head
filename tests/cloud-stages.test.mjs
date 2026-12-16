@@ -67,6 +67,10 @@ test('failed transfer emits one fallback and preserves the previous output', asy
   assert.equal(log.mock.calls.length,1);
   assert.match(log.mock.calls[0].arguments[0],/did not finish this step: every-frame measurements\. Studio does it on this computer/);
   assert.equal(await readFile(out,'utf8'),'previous');
+  // every step the kit asks for falls back to this computer and is named, and so does one that is not in the list yet
+  for (const name of ['speech','reference_text','teardown','screen','extras','not_listed'])
+    assert.equal(await attempt(name,out,out,{}, {STUDIO_CLOUD:'remote',STUDIO_REMOTE:'invalid',STUDIO_STAGES_CONFIG:join(dir,'none')}), false, name);
+  assert.deepEqual(log.mock.calls.slice(1).map(c => /step: (.+?)\. Studio/.exec(c.arguments[0])?.[1]),['reference Whisper transcript','reference text timeline','reference shots, captions, camera and colour','reference shot text, framing and colours','reference graphics, camera and colour','not_listed']);
 });
 test('setup check on a machine without Modal reports the local fallback', async t => {
   const dir = await scratch(t);

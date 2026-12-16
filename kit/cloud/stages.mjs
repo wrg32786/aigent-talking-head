@@ -84,7 +84,7 @@ export async function attempt(name, src, dst, options = {}, env = process.env, p
     await rename(result, dst);
     return true;
   } catch {
-    console.warn(staleKit || (choice === 'modal' ? 'Modal' : 'The rented box') + ' did not finish this step: ' + registry[name][0].toLowerCase() + registry[name].slice(1) + '. Studio does it on this computer.');
+    console.warn(staleKit || (choice === 'modal' ? 'Modal' : 'The rented box') + ' did not finish this step: ' + (registry[name] || name).replace(/^./, c => c.toLowerCase()) + '. Studio does it on this computer.');
     return false;
   } finally { if (temp) await rm(temp, { recursive: true, force: true }); }
 }
