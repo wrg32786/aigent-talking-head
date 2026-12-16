@@ -32,7 +32,7 @@ def ratio(still, plain, color, front=True):
     changed = np.linalg.norm(s - p, axis=-1)
     letters = (np.linalg.norm(s - ink, axis=-1) < 38) & (changed > 14)
     if letters.sum() < 30:
-        return 1.0 if front and changed.mean() < 0.03 else None  # nothing changed where a word stands: it has the colour of the picture. Behind the person it may only be covered
+        return 1.0 if front and (changed > 14).mean() < 0.03 else None  # nothing changed where a word stands: it has the colour of the picture. Behind the person it may only be covered
     drawn = np.median(still[letters], axis=0)
     round_ = (cv2.dilate(letters.astype(np.uint8), np.ones((3, 3))) == 0) & ((changed < 30) | (s[..., 0] < p[..., 0] + 2))  # a shadow under the word counts, its edges do not
     if round_.sum() < 60 or np.median(np.linalg.norm(s[round_] - lab(drawn[None, None])[0, 0], axis=-1)) < 10:

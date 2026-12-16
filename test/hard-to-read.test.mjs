@@ -7,14 +7,14 @@ const why = spawnSync('ffmpeg', ['-version']).status !== 0 ? 'no ffmpeg' : spawn
 test('only a small word in the colour of the picture behind it, or close to it, is named; big, calm, light and shadowed ones are not', { skip: why }, () => {
   const build = mkdtempSync(join(tmpdir(), 'hard-')), board = join(build, 'storyboard'), keep = join(build, 'quick', 'keep'); mkdirSync(board); mkdirSync(keep, { recursive: true });
   try {
-    // a painting of red, orange and brown dabs on the left, a dark wall on the right; the words are letters of bars, drawn on it as a board draws them
+    // a painting of red, orange and brown dabs on the left, a dark wall on the right, with the grain and the compression of a real draft; the words are letters of bars, drawn on it as a board draws them
     execFileSync(PY, ['-c', `
 import sys, json, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 b = sys.argv[1]; rng = np.random.default_rng(3); W, H = 540, 960
 dabs = np.array([[150,40,34],[170,96,60],[120,60,44],[196,120,70],[90,40,34],[160,70,60]])
 a = np.zeros((H // 6, W // 6, 3), np.uint8) + np.array([20,44,38], np.uint8); a[:, :60] = dabs[rng.integers(0, 6, (H // 6, 60))]
-plain = Image.fromarray(a).resize((W, H), Image.NEAREST); plain.save(b + '/plain.png'); still = plain.copy()
+big = np.asarray(Image.fromarray(a).resize((W, H), Image.NEAREST), float); plain = Image.fromarray(np.clip(big + rng.normal(0, 5, (H, W, 1)), 0, 255).astype(np.uint8)); plain.save(b + '/plain.png'); still = plain.copy()
 shade = Image.new('L', (W, H), 0); ImageDraw.Draw(shade).rectangle((10, 470, 330, 580), fill=235); still.paste((6, 6, 6), mask=shade.filter(ImageFilter.GaussianBlur(8)))
 d = ImageDraw.Draw(still); words = []
 def word(w, at, x, y, n, h, color, px, box=None):
@@ -25,7 +25,7 @@ def word(w, at, x, y, n, h, color, px, box=None):
 word('lost', 1, 20, 60, 6, 46, '#fb0401', 92); word('white', 2, 20, 160, 6, 46, '#ffffff', 92); word('big', 3, 20, 260, 4, 90, '#fb0401', 180); word('wall', 4, 390, 60, 3, 46, '#fb0401', 92)
 word('shadow', 5, 24, 500, 6, 46, '#fb0401', 92); word('card', 6, 60, 700, 4, 46, '#59f2f4', 92, (40, 680, 300, 770)); word('gone', 7, 390, 200, 3, 46, '#142c26', 92); word('covered', 8, 390, 300, 3, 46, '#142c26', 92); words[-1]['behind'] = True
 still.save(b + '/still.png'); json.dump({'fps': 24, 'frames': 24, 'words': words + [dict(words[0], kind='caption', at=9)]}, open(b + '/storyboard/shown.json', 'w'))`, build]);
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-i', join(build, 'plain.png'), '-t', '1', '-r', '24', '-pix_fmt', 'yuv444p', '-c:v', 'libx264', '-crf', '4', join(keep, 'all.mp4')]);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-i', join(build, 'plain.png'), '-t', '1', '-r', '24', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '20', join(keep, 'all.mp4')]);
     const P = { picture: 'all.mp4', shots: [{ n: 7, t: 0.5, file: join(build, 'still.png') }] }, got = hardToRead(build, P);
     assert.deepEqual(got.map(x => [x.card, x.at, x.check, x.what.split('"')[1]]), [[7, 0.5, 'hard to read', 'lost'], [7, 0.5, 'hard to read', 'gone']], JSON.stringify(got)); assert.match(got[1].what, /\(1\.0 to 1,/); assert.match(got[0].what, /\(1\.\d to 1, and it is only 92 px tall\)\. Give it a much lighter or darker colour/);
     assert.deepEqual(hardToRead(build, { ...P, picture: 'gone.mp4' }), [], 'without the picture the look goes on'); assert.deepEqual(hardToRead(build, { shots: [] }), []);
