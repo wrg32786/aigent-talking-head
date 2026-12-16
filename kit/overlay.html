@@ -88,7 +88,8 @@ const TITLES=flips.filter(c=>c[3]===7).sort((a,b)=>a[0]-b[0]);
 // The entrance, effect, exit, flicker and layer of each title come with the look, in this order (LOOK.titles). They are decided in
 // kit/rules.cjs resolveTitles(), never here. TEX is each exit's length in seconds before the title's end. A title with
 // "phrase", "build", an effect or an exit is drawn by phrase() below; every other title keeps title() as it was.
-const OWNP=c=>c[3]===7&&['cluster','arc','pile','ring','card'].includes(c[4].build); // its words found their own free spots
+const OWNB=['cluster','arc','pile','ring','card'],OWNP=c=>c[3]===7&&(OWNB.includes(c[4].build)||towerOf(c)),ownPl=c=>OWNB.includes(c[4].build)?c[4].build:'tower'; // its words found their own free spots
+const towerOf=c=>c.tw??(c.tw=TitleTower.is(c,CAP,AuthoredLayout.placed(c[4]),c[1]>90?1e9:c[1])); // a title with no place of its own in AI-first mode (kit/title-tower.cjs)
 const TEX={'blow-up':.3,polaroid:.45,'glitch-slice':.3,'dip-black':.2};
 TITLES.forEach((c,i)=>{const o=c[4],d=(LOOK.titles||[])[i]||{}/* a Studio still running an older kit sends none */;c.entr=d.entrance;c.fx=d.effect;c.exit=d.exit;c.flick=d.flicker;c.layer=d.layer;
  c.st=o.build!=='built-list'&&o.stack==='italic-over'&&!c.fx&&!OWNP(c)&&o.build!=='letter'&&String(c[2]).split(/[\s|]+/).filter(Boolean).length>1;c.sl=o.stack==='slash'&&!c.fx&&!OWNP(c);c.ph=!!(o.cardEdit||o.pinned||o.phrase||o.build||c.fx||c.exit||c.st||c.sl)});
@@ -412,7 +413,7 @@ const OVF=FP&&FP.accent?`${ital(FP.accent)}${FP.accent.weight||400} SZpx ${fam(F
 // (three words at most: a sentence in script takes too long to read)
 const keyF=o=>o.keyFont==='accent'&&String(o.key||'').trim().split(/\s+/).length<4?OVF:G;
 function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{})[ck])return c.PL[ck];
- const roles=o.asWritten&&LOOK.titleRoles?{...LOOK.titleRoles,caps:[]}:LOOK.titleRoles,L={...LK,...(o.lockup&&typeof o.lockup==='object'?o.lockup:{})},script=L.partner==='script'&&!!SCF,pf=script?SCF:S,P0=o.size?{...LKP.T,max:o.size}:LKP.T,sp=pl?placeSpec(pl,P0,'T'):null,P=sp?sp.P:P0;
+ const roles=o.asWritten&&LOOK.titleRoles?{...LOOK.titleRoles,caps:[]}:LOOK.titleRoles,L={...LK,...(o.lockup&&typeof o.lockup==='object'?o.lockup:{})},script=L.partner==='script'&&!!SCF,pf=script?SCF:S,P0=o.size?{...LKP.T,max:o.size}:LKP.T,sp=pl?placeSpec(pl==='tower'?'above':pl,P0,'T'):null,P=sp?sp.P:P0;
  const list=o.build==='built-list';let rows=list?BuiltList.rows(c[2]):String(c[2]).split('|').map(l=>l.split(/\s+/).filter(Boolean)).filter(l=>l.length),oi=-1;const flat=rows.flat(),H=heroOf(flat.map(w=>[0,0,w]),{...o,hero:o.key!==undefined?o.key:o.hero}),U=list||c.st||o.each||!o.wordEdit/* lines a reference has stay as they are */?{a:H[0],z:H[1]}:TitleStack.unit(rows,...H),h0=U.a,h1=U.z;rows=U.rows||rows;
  let SK=null;if(c.st&&h1-h0+1<flat.length)({rows,over:oi,skip:SK}=BrushTitle.rows(flat,h0,h1,BrushTitle.measured(BrushTitle.sizes(LOOK.titleSizes,o),meas,{key:flat.slice(h0,h1+1).join(' '),keyFont:G,overFont:OVF,track:TRK,up:r=>((roles||{}).caps||[]).includes(r)}))); // one brush word, or two that fit (kit/brush-title.cjs)
  const W=Array.isArray(o.words)&&o.words.length===flat.length?o.words:null,end=c[1]>90?c[0]+4:c[1],dur=Math.max(.2,end-c[0]-(TEX[c.exit]||0)),fx=o.build==='arc'?null:c.fx||(o.build==='letter'?'type':null);
@@ -451,7 +452,7 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  // make the phrase smaller rather than push the key word down where the head hides it
  const gp=i=>BrushTitle.room(BrushTitle.sizes(LOOK.titleSizes,o),B.ls,kl,oi,i,far(sc),LU.mid)??B.pz*.4; // the room under a line
  const ft=CAP.faceTrack||{},zs=(ft.zones||[]).slice(Math.max(0,Math.floor(c[0]*ft.fps)),Math.ceil(end*ft.fps)+1).filter(z=>z&&z[4]>0),crown=zs.length?Math.min(...zs.map(z=>z[4])):0;
- let tuck=null;if(c.layer==='behind'&&pl==='above'&&o.y==null){
+ let tuck=null;if(c.layer==='behind'&&(pl==='above'||pl==='tower')&&o.y==null){
   if(crown){const s0=SafeFit.top(EXPF),kk=toks.find(k=>k.key).li,{li:kl0,up}=BrushTitle.clear(!!c.st,B.ls.length,kk),foot=()=>B.ls.slice(0,kl0+1).reduce((a,l,i)=>a+l.asc+(i<kl0?l.desc+gp(i):0),0),to=()=>crown-B.ls[kk].asc*up;
    for(let i=0;i<4&&foot()>to()-s0&&f>.5;i++){f=Math.max(.5,f*Math.max(.6,(to()-s0)/foot()));B=build(f)}tuck=Math.max(s0,to()-foot())}}
  const g=B.pz*.4,Ht=B.ls.reduce((a,l,i)=>a+l.asc+l.desc+gp(i),0)-g;let y=tuck??Math.max(SafeFit.top(EXPF,{crown,height:Ht}),(o.y||(sp&&sp.y)||TY)-Ht/2),x0=1e9,x1=-1e9;const top=y;
@@ -463,7 +464,7 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  // typing: 12 letters a second, one word after another; a word said later waits for its start
  const per=W?.083:Math.min(.083,dur*.8/toks.reduce((a,k)=>a+k.txt.length+1,0));let tt=c[0];for(const k of toks){k.ta=Math.max(tt,W?k.a:c[0]);tt=k.ta+(k.txt.length+1)*per}
  const kt=toks.filter(k=>k.key),kx0=Math.min(...kt.map(k=>k.x)),kx1=Math.max(...kt.map(k=>k.x+k.w));
- let ring=null,card=null,bent=false;if(pl==='pile')pile(c,toks,end);else if(pl==='ring')ring=ringLay(c,toks,end);else if(pl==='card')card=cardLay(c,toks,end);else if(pl==='cluster')cluster(c,toks,end);else if(pl==='arc')bent=arcWords(c,toks,end);
+ let ring=null,card=null,bent=false;if(pl==='pile')pile(c,toks,end);else if(pl==='ring')ring=ringLay(c,toks,end);else if(pl==='card')card=cardLay(c,toks,end);else if(pl==='cluster')cluster(c,toks,end);else if(pl==='arc')bent=arcWords(c,toks,end);else if(pl==='tower')TitleTower.lay(LT,B.ls,{S:safeRect(),top:Math.max(safeRect().y0,SafeFit.top(EXPF)),right:COLB?Math.min(safeRect().x1,COLB.x0-18):safeRect().x1,face:faceSpan(c[0],end)||HEADB(),crown,behind:c.layer==='behind',size:o.size,measure:meas,px:wpx});
  else if(!pl||!OWNP(c))for(const e of o.each||[])bend(toks.filter(k=>k.e===e),e);
  if(authored(c))AuthoredLayout.settle(toks,o,(k,s,tr)=>meas(k.f,s,tr,k.txt),wpx);
  const quiet=(LOOK.runningCaptions!==false||LOOK.everyWord!==true)&&['pile','cluster'].includes(o.build)?PileLead.group(toks,end):null;
@@ -627,7 +628,7 @@ const sliceAt=(b,q)=>{const r=Math.abs(Math.sin((b+1)*12.9898)*43758.5453)%1,k=c
 // is a word drawn under the person (when its title has that layer)? Its own layer says so, else the key word and all of an arc are
 const backK=(c,k)=>(c.hf&&c.hf.has(k.i))||(!c.hfo&&(k.e.layer?k.e.layer==='behind':k.key||(c[4].build==='arc'&&!!k.gl))); // hf: the words that lie on the head (kit/head-front.cjs). hfo: nothing else of it goes under the person
 let NOBACK=false; // the face check: what is under the person cannot cover the face
-function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:placeOf(o),R=phLay(c,pl),end=c[1]>90?1e9:c[1],meas=ctx===MSX,set=RAW,tt=set?1e6:t,fx=o.build==='arc'?null:c.fx||(o.build==='letter'?'type':null),sd=Math.round(c[0]*100)+17;
+function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?ownPl(c):placeOf(o),R=phLay(c,pl),end=c[1]>90?1e9:c[1],meas=ctx===MSX,set=RAW,tt=set?1e6:t,fx=o.build==='arc'?null:c.fx||(o.build==='letter'?'type':null),sd=Math.round(c[0]*100)+17;
  if(!set&&R.quiet?.some(([a,b])=>t>=a&&t<b))return;
  const xd=c.exit&&!meas&&!set?TEX[c.exit]:0,xe=xd?cl((t-(end-xd))/xd):0,kc=cd?cd.ink:R.kc,pc=cd?cd.ink:R.pc;
  const ink=(k,s,x,y,col)=>{ctx.fillStyle=col;if(k.key)aura(o,col,k.size);else shadow(ctx,k.size*1.4);letters(TOUT,k.size,s,x,y)};
@@ -1688,10 +1689,10 @@ const LOCKED=c=>authored(c)||!!(CAP.authoredPlan&&c[4].wordEdit&&(c[3]!==7||Auth
 // the boxes of a text element at t: one, or one per word for a cluster (a sticker may stand between its words)
 let ONLYW=null;
 // the words of a title where they stand once they are all up (k: how the layout moved it), and the face at every moment it is on screen
-function headWords(x,k){const c=x.c,toks=phLay(c,OWNP(c)?c[4].build:placeOf(c[4])).toks,t=OWNP(c)?x.s+.02:sampleTimes(c).pop(),out=[]; // a title of lines is measured with all its lines up: at its start only the first was, and a last line on the head went unseen
+function headWords(x,k){const c=x.c,toks=phLay(c,OWNP(c)?ownPl(c):placeOf(c[4])).toks,t=OWNP(c)&&!c.tw?x.s+.02:sampleTimes(c).pop(),out=[]; // a title of lines is measured with all its lines up: at its start only the first was, and a last line on the head went unseen
  try{for(ONLYW=0;ONLYW<toks.length;ONLYW++){const q=toks[ONLYW],b=boxNow([c],t,true,true);if(b)out.push({i:q.i,text:q.txt,box:k?xfBox(b,k):b,from:q.a??x.s,to:q.z??x.e})}}finally{ONLYW=null}return out}
 const headZones=x=>{const out=[];for(let t=x.s+.02;t<Math.min(x.e,x.s+30)-.01;t+=1/FTRK.fps){const z=faceAt(t);if(z&&!coverAt(t)&&!cardAt(t))out.push({t,...z})}return out};
-function boxesNow(c,t){const b=boxNow([c],t,false,true);if(!b||!OWNP(c)||cardAt(t))return b?[b]:[];use(c.ps);const R=phLay(c,c[4].build),n=R.toks.length,out=[];
+function boxesNow(c,t){const b=boxNow([c],t,false,true);if(!b||!OWNP(c)||cardAt(t))return b?[b]:[];use(c.ps);const R=phLay(c,ownPl(c)),n=R.toks.length,out=[];
  if(R.ring){const[sx,sy]=headShift(c,t);return c.layer==='behind'?[]:ringLetters(c,t,R.ring).map(g=>({x0:g.x+sx-g.s*.3,x1:g.x+sx+g.s*.3,y0:g.y+sy-g.s*.75,y1:g.y+sy+g.s*.2}))} /* under the person it takes nobody's place */
  try{for(ONLYW=0;ONLYW<n;ONLYW++){const w=boxNow([c],t,false,true);if(w)out.push(w)}}finally{ONLYW=null}return out}
 const lockedInk=c=>AuthoredLayout.lockBounds(c[4],sampleTimes(c),t=>recAt(c,t),q=>({x0:q.box.x,y0:q.box.y,x1:q.box.x+q.box.w,y1:q.box.y+q.box.h}));
@@ -1742,7 +1743,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
   if(spot(x,(k,B)=>!near.some(o=>inter(o.box,B,M-2))&&interA(B,FACEZ)<=fz0+area(B)*.04)){x.action='shift';return}
   x.over=true;x.action='over'};
  const T=els.filter(x=>x.kind==='title');for(const x of T)if(!OWNP(x.c)&&!LOCKED(x.c))place(x,G.concat(PANELS)); // a title that comes with a page on the split stands off its panel
- const C=els.filter(x=>x.kind==='caption');for(const x of C)if(!LOCKED(x.c))place(x,G.concat(PAGEPANELS,T.filter(t=>t.action!=='hide'&&!OWNP(t.c)))) /* a cluster's words: step 4 */;
+ const C=els.filter(x=>x.kind==='caption');for(const x of C)if(!LOCKED(x.c))place(x,G.concat(PAGEPANELS,T.filter(t=>t.action!=='hide').flatMap(t=>!OWNP(t.c)?[t]:t.c.tw?(use(t.c.ps),TitleTower.parts(phLay(t.c,'tower').toks).map(box=>({...t,box}))):[]))) /* a cluster's words: step 4 */;
  // 3. face keep-out: every caption, title and kinetic word clear of the face zone at every moment it is on screen,
  // entrance and exit included (a slam title starts big): measured 8 times a second against the zone at that moment
  if(FACESAFE){const placed=[],f=FTRK.fps,tol=b=>Math.max(300,area(b)*.01);
@@ -1826,7 +1827,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  }
  for(const x of els){const land=x.kind==='title'&&x.c.entr==='slam'?SafeFit.land(x.box,R,TSY-TY):null;if(x.xf||x.hide.length||land!=null&&land<TSY-TY)LAYOUT.set(x.c,{xf:x.xf,hide:x.hide,land});if(x.texts)x.rep={texts:x.texts};
   // HEAD IN FRONT: the words of a title that lie on the head where it ended up go under the person. A line with a brush word goes as one, a title whose words stand apart word by word
-  if((XREF||!CAP.authoredPlan||!LOCKED(x.c))&&HFON&&HFOK(x)&&x.kind==='title'&&(XREF||!(LOCKED(x.c)&&x.c[4].layer==='front'))){const c=x.c,W=XREF&&LOCKED(c)?phLay(c,OWNP(c)?c[4].build:placeOf(c[4])).toks.map(q=>({i:q.i,text:q.txt,box:x.box,from:x.s,to:x.e})):headWords(x,x.xf),Z=headZones(x),on=XREF&&LOCKED(c)&&HeadFront.plan(W,Z,LOOK.behindMax).move?[]:W.filter(w=>HeadFront.plan([w],Z).on); /* a lock is weighed where it stands, as one (its words' own places are the unlocked layout's), and stays in front, as set, where the head would hide too much of it */
+  if((XREF||!CAP.authoredPlan||!LOCKED(x.c))&&HFON&&HFOK(x)&&x.kind==='title'&&(XREF||!(LOCKED(x.c)&&x.c[4].layer==='front'))){const c=x.c,W=XREF&&LOCKED(c)?phLay(c,OWNP(c)?ownPl(c):placeOf(c[4])).toks.map(q=>({i:q.i,text:q.txt,box:x.box,from:x.s,to:x.e})):headWords(x,x.xf),Z=headZones(x),on=XREF&&LOCKED(c)&&HeadFront.plan(W,Z,LOOK.behindMax).move?[]:W.filter(w=>HeadFront.plan([w],Z).on); /* a lock is weighed where it stands, as one (its words' own places are the unlocked layout's), and stays in front, as set, where the head would hide too much of it */
    if(on.length){const P=HeadFront.plan(W,Z,LOOK.behindMax);c.hfo=c.layer!=='behind';c.hf=new Set((OWNP(c)?on:W).map(w=>w.i));c.layer='behind';x.rep={...(x.rep||{}),head:{share:P.share,...(P.why?{why:P.why,word:P.word}:{})}}}}
   if(x.kind==='caption'){const z=faceSpan(x.s,x.e);x.c.low=x.box.y0>(z?(z.y0+z.y1)/2:960)} // moved down off a title it lies on your chest: in front of you, or the body hides it
   REPORT.push({kind:x.kind,mode:x.c[3],start:x.s,end:x.c[1],text:String(x.c[2]||'').slice(0,40),action:x.action,takeover:x.takeover,box:x.raw,final:x.box,hide:x.hide,...(x.xf?{move:{dx:x.xf.dx,dy:x.xf.dy,s:x.xf.s}}:{}),...(x.c.gone?{gone:x.c.gone}:{}),...(x.c.side?{place:x.c.side}:{}),...(x.rep||{})})}}

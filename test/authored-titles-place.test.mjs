@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findChrome } from '../kit/chrome.mjs';
 
-const require = createRequire(import.meta.url), KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), W = require('../kit/word-edits.cjs'), AL = require('../kit/authored-layout.cjs'), SA = require('../kit/safe-areas/index.cjs');
+const require = createRequire(import.meta.url), KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), W = require('../kit/word-edits.cjs'), AL = require('../kit/authored-layout.cjs'), TT = require('../kit/title-tower.cjs'), SA = require('../kit/safe-areas/index.cjs');
 const chrome = (() => { try { return existsSync(findChrome()); } catch { return false; } })(), ff = spawnSync('ffmpeg', ['-version']).status === 0, FACE = [380, 600, 700, 900, 480]; // eyes, chin and the top of the cap, at 1080x1920
 const SAID = 'the ones who got online early won and the ones who waited lost'.split(' ').map((word, i) => ({ word, start: +(0.5 + i * 0.3).toFixed(2), end: +(0.75 + i * 0.3).toFixed(2) }));
 const phrase = (a, b) => ({ start: SAID[a].start, end: SAID[b].end + 0.05, mode: 0, text: SAID.slice(a, b + 1).map(w => w.word).join(' '), words: SAID.slice(a, b + 1).map(w => [w.start, w.end, w.word]) });
@@ -53,4 +53,32 @@ test('on the page: the big word is clear of the face whichever layer it has, and
   const high = [380, 500, 700, 800, 400], up = draw(t, make([{ say: 'got online early won', text: 'got | online early | won', hero: 'won', layer: 'front', seconds: 2.4 }], high), '3.1').L.find(e => e.kind === 'title');
   assert.ok(clear(up, high), `three lines from ${Math.round(up.final.y0)} to ${Math.round(up.final.y1)}, the head from ${high[4]} to ${high[3]}`);
   const { L } = draw(t, make([{ say: 'got online early won', text: 'got online early | won', hero: 'won', layer: 'front', lock: { at: [0.5, 0.4], width: 0.6 } }]), '2'), k = L.find(e => e.kind === 'title').final; assert.ok(Math.abs((k.y0 + k.y1) / 2 - 768) < 4, 'a locked title stays');
+});
+
+test('a title with no place of its own: the lines to the big word over the head, the big word big, what follows on the chest, and no caption against it', { skip: chrome && ff ? false : 'this needs Chrome and ffmpeg' }, t => {
+  const one = (text, hero, layer, more = {}) => { const { L } = draw(t, make([{ say: 'got online early won', text, hero, layer, seconds: 2.4, ...more }]), '3.1'), x = L.find(e => e.kind === 'title'); return { box: x.final, cap: L.filter(e => e.kind === 'caption'), words: x.words || null }; };
+  const three = one('got online | early | won it all', 'early', 'behind'), two = one('got online | early', 'early', 'behind'), front = one('got online | early', 'early', 'front');
+  assert.ok(two.box.y1 - two.box.y0 > 200, `the block over the head is big: ${JSON.stringify(two.box)}`);
+  assert.ok(Math.abs(three.box.y0 - two.box.y0) < 4, 'a third line does not make the rest smaller'); assert.ok(three.box.y1 > FACE[3] + 60, 'it is on the chest'); assert.ok(three.box.y1 < 1920 * 0.8);
+  assert.ok(front.box.y1 <= FACE[4] + 2, 'a title in front stands on the head, never in front of it');
+  for (const c of two.cap.filter(c => c.start < 3 && c.end > 1.4)) assert.ok(c.final.y0 > two.box.y1 + 60 || c.final.y1 < two.box.y0 - 60, `"${c.text}" reads as a line of the title at ${Math.round(c.final.y0)}`);
+  // one word in another font is no place: the layout is the same
+  const font = one('got online | early', 'early', 'behind', { words: [{ word: 'online', font: 'allura' }] }); assert.ok(Math.abs(font.box.y1 - two.box.y1) < 40, `${JSON.stringify(font.box)} against ${JSON.stringify(two.box)}`); // the block of before ended 88 px higher
+  // many lines after it end inside the safe area, and read in order
+  const many = one('got | online | early | won | and the | ones who | waited | lost it', 'got', 'behind', { say: 'got online early won' }); assert.ok(many.box.y1 <= 1920 - 430 + 2, `the last line ends at ${Math.round(many.box.y1)}`);
+  // the face is lost while this title is up, and found later: it is not laid over a head nobody knows the place of, so it stays in the picture
+  const lost = make([{ say: 'got online early won', text: 'got online | early', hero: 'early', layer: 'behind', seconds: 2.4 }]); lost.faceTrack.zones = lost.faceTrack.zones.map((z, i) => (i < 36 ? null : z)); const L = draw(t, lost, '3.1').L.find(e => e.kind === 'title').final; assert.ok(L.y0 >= 100, `it starts at ${Math.round(L.y0)}`);
+  // an "above" of the agent's own is its place: the block as it was
+  const its = one('got online | early | won it all', 'early', 'behind', { place: 'above' }); assert.ok(its.box.y1 < FACE[3], 'nothing of it goes on the chest');
+});
+
+test('the sizes: the small lines give way first, beside small words only the big word does, and many lines end above the foot of the safe area', () => {
+  // letters as wide as 0.6 and as tall as 0.7 of their size
+  const measure = (f, s, t, text) => ({ w: text.length * s * 0.6, asc: s * 0.7, desc: s * 0.2 }), S = { x0: 65, x1: 950, y0: 250, y1: 1490 };
+  const lay = (lines, key, more = {}) => { const LT = lines.map((l, li) => l.split(' ').map(txt => ({ li, txt, key: txt === key, f: 'F', size: 100, track: 0, e: {} }))), ls = lines.map(() => ({})); TT.lay(LT, ls, { S, top: 250, right: 862, face: { x0: 380, x1: 700, y0: 600, y1: 900 }, crown: 560, behind: true, size: 0, measure, px: () => 0, ...more }); return { LT, ls }; };
+  const size = (r, txt) => r.LT.flat().find(k => k.txt === txt).size, one = lay(['you feel', 'behind'], 'behind'), three = lay(['let me guess', 'you feel', 'behind'], 'behind');
+  assert.ok(size(one, 'behind') > 200, `${size(one, 'behind')}`); assert.ok(size(three, 'feel') >= TT.LEAST && size(three, 'behind') >= size(three, 'feel') * 2); assert.ok(three.ls[0].top >= 250, 'the first line is in the safe area');
+  const mixed = lay(['they even survived'], 'survived'); assert.ok(size(mixed, 'even') >= TT.LEAST, `"even" is ${Math.round(size(mixed, 'even'))} px, beside "survived" at ${Math.round(size(mixed, 'survived'))}`); assert.ok(mixed.ls[0].w <= 930);
+  const many = lay(['so', 'one two', 'three four', 'five six', 'seven eight', 'nine ten', 'and more', 'and last'], 'so'), ends = many.ls.slice(1).map(l => l.y); assert.ok(many.ls[7].y + many.ls[7].desc <= S.y1); assert.deepEqual([...ends].sort((a, b) => a - b), ends, 'in order, top to bottom'); assert.ok(ends[0] > 900);
+  const front = lay(['figure out', 'AI'], 'AI', { behind: false }); assert.ok(front.ls[1].y + front.ls[1].desc <= 560, 'a word in front stands on the head');
 });

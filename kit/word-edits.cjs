@@ -197,7 +197,7 @@ function applyCaptions(caps, edits, words, log = [], authored = false) {
     const layer = e.layer || look.layer || (authored ? caps.titleLayer || 'behind' : null);
     if (authored && layer) look.layer = layer;
     if (authored && layer === 'behind' && (e.y != null || e.size != null)) look.authoredBox = true;
-    if (authored && layer === 'behind' && !e.place && !e.lock && !each.length && e.y == null) look.place = 'above'; // over the head, the big word tucked behind the crown: at the height of the face the head hides its middle
+    if (authored && layer === 'behind' && !e.place && !e.lock && !each.some(x => x.at || x.place) && e.y == null) Object.assign(look, { place: 'above', ownPlace: true }); // over the head, the big word tucked behind the crown: at the height of the face the head hides its middle
     if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
     // a title that was already up here gives way; one that shows its words as they are said keeps the ones round this phrase
     const free = R.FREE_BUILDS.includes(look.build), next = rows[i + 1], end = r3(Math.max(w.end, Math.min(w.start + (e.seconds || Math.max(look.build === 'ring' ? 3 : 1.4, w.end - w.start + (free ? 1 : 0.6))), next ? next.w.start - 0.04 : Infinity))), me = { start: r3(w.start), end };
