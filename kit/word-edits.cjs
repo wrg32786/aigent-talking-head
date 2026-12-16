@@ -69,6 +69,9 @@ function wordErrs(w, toks) {
 }
 
 KEYS.titles.push('asWritten', 'size', 'place', 'y'); // a title they asked to keep exactly as written (kit/names.cjs)
+// an id as the catalogs give it ("transition:zoom-blur", "sfx:05-whoosh-fast") is the same thing as its bare name
+const CATALOG = { cuts: ['transition', 'transition:'], effects: ['effect', 'effect:'], graphics: ['graphic', 'graphic:'], sounds: ['id', 'sfx:'] };
+const bareId = (kind, e) => { const [k, p] = CATALOG[kind] || []; return k && e && typeof e[k] === 'string' && e[k].startsWith(p) ? { ...e, [k]: e[k].slice(p.length) } : e; };
 function validate(x) {
   const errs = [], out = EMPTY();
   if (!x || typeof x !== 'object' || Array.isArray(x)) return { errs: [`word edits must be an object: { ${KINDS.join(', ')} }`], edits: out };
@@ -76,7 +79,7 @@ function validate(x) {
   if (x.together !== undefined) { if (Array.isArray(x.together) && x.together.every(t => norm(t).length > 1)) out.together = x.together.map(t => String(t).trim()); else errs.push('together is a list of phrases of two words or more, each one to keep in one caption'); }
   if (x.density !== undefined) { if (DENSITY.includes(x.density)) out.density = x.density; else errs.push(`density is ${DENSITY.join(' or ')}`); }
   for (const kind of KINDS) {
-    const list = x[kind] === undefined ? [] : x[kind]; if (!Array.isArray(list)) { errs.push(`${kind} must be a list`); continue; }
+    const list = x[kind] === undefined ? [] : Array.isArray(x[kind]) ? x[kind].map(e => bareId(kind, e)) : null; if (!list) { errs.push(`${kind} must be a list`); continue; }
     list.forEach((e, i) => {
       const no = m => errs.push(`${kind}[${i}]: ${m}`), num = (k, a, b) => { if (e[k] !== undefined && !(typeof e[k] === 'number' && e[k] >= a && e[k] <= b)) no(`${k} is a number from ${a} to ${b}`); };
       if (!e || typeof e !== 'object' || (!norm(e.say).length && !(kind === 'sounds' && (e.at != null || e.all != null)))) return no('say: the word or phrase as it is said');

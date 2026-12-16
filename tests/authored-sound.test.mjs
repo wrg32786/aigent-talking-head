@@ -69,3 +69,9 @@ test('a sound the render moved onto the beat keeps its plan credit, inside the b
   assert.equal(b.length,1); assert.ok(used.has(placements[1]),'the next sound takes the one left, 2.4 s');
   assert.equal(creditsFor(ev(1.6),null,placements,new Set(),0.12).length,0,'further than the window: still asks for a placement');
 });
+
+test('an id as the catalogs give it is the same as its bare name, and an unknown one is still refused', () => {
+  const v = Words.validate({ cuts: [{ say: 'here', transition: 'transition:zoom-blur' }], sounds: [{ say: 'here', id: 'sfx:05-whoosh-fast' }], effects: [{ say: 'here', effect: 'effect:slow-push' }] });
+  assert.deepEqual(v.errs, []); assert.deepEqual([v.edits.cuts[0].transition, v.edits.sounds[0].id, v.edits.effects[0].effect], ['zoom-blur', '05-whoosh-fast', 'slow-push']);
+  assert.match(Words.validate({ cuts: [{ say: 'here', transition: 'transition:none-such' }] }).errs[0], /no transition none-such/); assert.match(Words.validate({ cuts: 'x' }).errs[0], /cuts must be a list/);
+});

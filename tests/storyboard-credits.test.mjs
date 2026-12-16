@@ -38,6 +38,15 @@ test('the MCP schema and author require independent credit on beats, word cues a
   }
 });
 
+test('a plan that is wrong in three places says all three, and where the words are; a phrase may run on into the next beat', () => {
+  const lines = [{n:1,said:'See, AI is the internet',start:0,end:2},{n:2,said:'all over again and most businesses',start:2,end:4},{n:3,said:'are about to miss it.',start:4,end:6}], fire = (id,say) => ({id,say,...base});
+  const plan = fires => author(lines,null,{beats:lines.map((l,i) => ({n:l.n,...base,fires:fires[i]}))},editsOf);
+  assert.throws(() => plan([[fire('titleLayer:behind','miss it')],[fire('titleBuild:word','never said'),{...fire('titleBuild:line','all over again'),source:'nope'}],[]]),e => {
+    assert.equal(e.message.split('\n').length,3); assert.match(e.message,/Beat 1 \(titleLayer:behind\): "miss it" is not said there, it starts in beat 3\. Beat 1 is "See, AI is the internet"\./); assert.match(e.message,/Beat 2 \(titleBuild:word\): "never said" is not said there\. /); assert.match(e.message,/Beat 2 \(titleBuild:line\): use a reference id/); return true; });
+  const ok = plan([[fire('titleLayer:behind','AI is the internet all over again')],[fire('titleBuild:word','most businesses are about to miss it.')],[]]); assert.deepEqual(editsOf(ok).titles.map(t => t.say),['AI is the internet all over again','most businesses are about to miss it.']);
+  assert.throws(() => plan([[],[],[fire('titleLayer:behind','most businesses are about to miss it.')]]),/it starts in beat 2/);
+});
+
 test('editing just a credit reuses the draft and changes the approval revision', t => {
   const job = 'credit-'+randomUUID();
   const dir = join(ROOT,'jobs',job);
