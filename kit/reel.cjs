@@ -744,7 +744,7 @@ if (!flag('rebuild')) {
     const gfx = recipe && !LOOK ? RM.graphicFlips(recipe).filter(g => !(g.mode === 9 && RES.absent.includes('sticker'))) : [];
     // Copy the look: the look's sticker on your own key words (ordinals, numbers, the words of your --goal, then names
     // and words you repeat), clear of your titles. Never a generic word: fewer stickers instead.
-    if (LOOK) { const st = LK.stickers(LOOK, S.timeline(segs, build), RC.lengthOf(segs), { busy: (R.readCaptions(path.join(build, 'captions.js')).flips || []).filter(f => f.mode === 7), goal: GOAL, names: GLOSS.flatMap(e => GL.tok(e.say)) }); gfx.push(...st.flips); st.lines.forEach(l => console.log(l)); }
+    if (LOOK && !authored) { const st = LK.stickers(LOOK, S.timeline(segs, build), RC.lengthOf(segs), { busy: (R.readCaptions(path.join(build, 'captions.js')).flips || []).filter(f => f.mode === 7), goal: GOAL, names: GLOSS.flatMap(e => GL.tok(e.say)) }); gfx.push(...st.flips); st.lines.forEach(l => console.log(l)); }
     // B-roll slots (kit/broll-slots.cjs): where the reference shows B-roll, on your clock. Recreate: its moments
     // mapped to your words. Copy the look: as many a minute, the same kinds, on your lines that fit. A slot is kept
     // in the plan whether or not there is a clip for it. Its screen cards are the slots now, so they leave the graphics.
@@ -756,7 +756,7 @@ if (!flag('rebuild')) {
     if (RECUT && gfx.length && RC.scaleGraphics(gfx, SCALE)) console.log(`recut: ${gfx.length} graphics from the reference at its times, scaled by ${SCALE.k.toFixed(2)}`);
     {
       const words = S.timeline(segs, build), len = RC.lengthOf(segs);
-      BROLL = LOOK ? BS.forLook(LOOK.broll, { len, words, log: console.log }) : BRAINPLAN ? BS.forBrain(BRAINPLAN, words) : BS.forRecreate(refSlots, { k: RECUT && SCALE ? SCALE.k : 1, len, words, refLen: SCALE ? SCALE.ref : null, log: console.log });
+      BROLL = LOOK && authored ? [] : LOOK ? BS.forLook(LOOK.broll, { len, words, log: console.log }) : BRAINPLAN ? BS.forBrain(BRAINPLAN, words) : BS.forRecreate(refSlots, { k: RECUT && SCALE ? SCALE.k : 1, len, words, refLen: SCALE ? SCALE.ref : null, log: console.log });
       for (const slot of BROLL) if (slot.kind === 'split') slot.place = BS.placeOf(slot, preset?.splitPlace);
       BROLL = BROLL.filter(x => !x.file || fs.existsSync(x.file) || (console.warn(`b-roll: slot ${x.n}: no file ${x.file}; the slot stays empty`), Object.assign(x, { state: 'needs' }), delete x.file, true));
       if (BROLL.length) {
@@ -860,8 +860,9 @@ if (!flag('rebuild')) {
       fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
     }
   }
-  // Copy the look: the look's sounds at its density, on your stickers, titles and cuts
-  if (LOOK) {
+  // Copy the look: the look's sounds at its density, on your stickers, titles and cuts. Not in an authored draft: the look gives it type, colors, grade, framing
+  // and pace, and its stickers, B-roll and sounds are the agent's to place (a pop on every title it never asked for kept the whole storyboard away)
+  if (LOOK && !authored) {
     const fl = R.readCaptions(path.join(build, 'captions.js')).flips || [];
     const sx = LK.sounds(LOOK, { stickers: fl.filter(f => f.mode === 9).map(f => f.start + 0.15), titles: fl.filter(f => f.mode === 7).map(f => f.start), cuts: RECUT.cuts.map(c => c.t), len: RC.lengthOf(segs) });
     console.log(sx.line);

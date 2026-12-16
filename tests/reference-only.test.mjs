@@ -66,6 +66,17 @@ try {
     assert.ok(/accent: '#ffcc00'/.test(d.theme) && /name = 'reference'/.test(d.theme) && !/5cf9e2|f4edd4/.test(d.theme), 'its colors, not a theme of ours');
   });
 
+  await t('an authored draft (AI-first) has the type, colors and pace of the look; its sounds, stickers and B-roll are the agent\'s to place, and the cuts of the look need no word from the agent', async () => {
+    if (!FF) return skip('no ffmpeg for the drafts');
+    const look = { ...SL.fromTeardown(makeRef('busy')) }; look.sfx = { count: 5, per10: 4, types: { pop: 5 }, sounds: { pop: '11-pop-sticker' }, on: { stickers: 1, titles: 3, cuts: 1 } }; look.stickers = { ...look.stickers, ordinal: { per10: 2, seconds: 1 } };
+    SL.save(look, 'busy'); const house = draft('busy', 'busy'), own = draft('busy-own', 'busy', ['--authored']);
+    assert.ok(house.cut.sfxHits.length > 1 && house.caps.flips.some(f => f.mode === 9), 'this look does bring sounds and stickers');
+    assert.deepStrictEqual([own.cut.sfxHits, own.cut.sfx, own.cut.inserts, own.caps.flips.filter(f => ![0, 7].includes(f.mode))], [undefined, {}, undefined, []]); assert.equal(own.cut.styleLook, 'busy'); assert.equal(own.cut.segs.length, house.cut.segs.length, 'the pace of the look');
+    const BP = await import('../kit/studio/board-preview.mjs'), SE = await import('../kit/studio/storyboard-export.mjs'), E = cut => SE.eventsOf({ flips: [], cut, cuts: BP.cutsOf(cut, []), effects: [] }).filter(e => e.kind === 'transition');
+    const recut = own.cut.segs.slice(1).filter(s => s.recut).length; assert.ok(recut > 1); assert.equal(E(own.cut).filter(e => e.fromLook === 'busy').length, recut);
+    const hand = structuredClone(own.cut), i = hand.segs.findIndex((s, k) => k && s.recut); hand.segs[i].wordCut = true; assert.equal(E(hand).filter(e => e.fromLook).length, recut - 1, 'a cut the agent put on a word is its own');
+  });
+
   // ---------- 2. transitions ----------
   await t('the transitions are the ones the reference has, as many among the cuts, the rest plain', () => {
     const e = (id, type, studio_effect, times) => ({ id, kind: 'transition', type, studio_effect, status: 'has', description: id, times });
