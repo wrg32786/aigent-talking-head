@@ -25,7 +25,13 @@ test('the plan\'s answer and the board carry what the books measured, never the 
   await req('/api/state', { job: JOB }); await authorFixtureBoard(url, env); await asCurrentDraft(async p => (await req(p)).j, ROOT, STATE, JOB);
 
   const r = await req('/api/beat-plan', {}); assert.equal(r.status, 200, r.text.slice(0, 300)); t.diagnostic(`${r.text.length} characters, ${r.j.bookFindings.length} findings`);
-  assert.ok(r.j.next && Array.isArray(r.j.bookFindings)); assert.doesNotMatch(r.text, /Book decisions are missing/); assert.deepEqual([r.j.scorecard, r.j.bookReview], [undefined, undefined]);
+  assert.ok(r.text.length < 10000, `${r.text.length} characters`); assert.ok(r.j.next && Array.isArray(r.j.bookFindings)); assert.doesNotMatch(r.text, /Book decisions are missing/); assert.deepEqual([r.j.scorecard, r.j.bookReview], [undefined, undefined]);
   for (const f of r.j.bookFindings) assert.deepEqual(Object.keys(f).filter(k => !['at', 'what', 'fix'].includes(k)), []);
   const b = await req('/api/storyboard'); assert.doesNotMatch(JSON.stringify((b.j.cards || []).map(c => c.problems)), /Book decisions are missing/); assert.ok(b.j.cards.length);
+});
+
+test('however much the books find, the answer stays under 25,000 characters and says what is left', async () => {
+  const { brief, MOST } = await import('../kit/book-gates/studio.mjs'), many = Array.from({ length: 500 }, (_, i) => ({ at: 500 - i, what: 'the cut lands in the middle of a thought '.repeat(20), fix: 'Move it to the end of the line. '.repeat(20), measurement: 'mid-thought', version: 'x'.repeat(64) }));
+  const b = brief([...many, { at: 0, what: 'Book decisions are missing.', fix: '' }, { at: 0, what: '4.00/10', measurement: 'score' }]), n = JSON.stringify(b).length; assert.ok(n < 25000, `${n} characters`);
+  assert.equal(b.bookFindings.length, MOST); assert.equal(b.bookFindings[0].at, 1, 'the first ones by time'); assert.match(b.bookFindingsLeft, /^470 more/); assert.equal(brief([]).bookFindingsLeft, undefined);
 });
