@@ -24,6 +24,7 @@ import * as PF from './preview-fails.mjs';
 import * as KEPT from './picked-kept.mjs';
 import { builtIn } from '../effect-skills.mjs';
 import * as GA from './grade-ask.mjs';
+import * as MEDIA from './media.mjs';
 
 const require = createRequire(import.meta.url), VS = require('../video-skills.cjs'), SS = require('../script-sense/index.cjs'), WE = require('../word-edits.cjs'), SP = require('../spoken.cjs'), PINS = require('../card-pins.cjs'), SCN = require('../scenes.cjs'), ME = require('../motion/engine.cjs'), USE = require('../effect-use.cjs');
 const obj = (properties, required = []) => ({ type: 'object', properties, ...(required.length ? { required } : {}), additionalProperties: false }), str = description => ({ type: 'string', description }), tags = { type: 'array', items: { type: 'string' } };
@@ -34,7 +35,7 @@ export const USE_SCHEMA = { type: 'object', description: 'when and where to use 
 // early: before the first draft there is no cut yet, so they wait for it
 export function placeOnWords(s, edits, { replace = false, early = false, theySaid, changed = [] } = {}) {
   const dir = needJob(s), build = join(dir, 'build'), cut = existsSync(join(build, 'cut.json'));
-  if (!cut && !early) throw new Error('make a draft first: there is no cut to find the words in yet');
+  if (!cut && !early && gated()) throw new Error('make a draft first: there is no cut to find the words in yet');
   if (s.task && s.task.status === 'running') throw new Error('wait for the draft or render to finish first');
   const v = WE.validate(edits); if (v.errs.length) throw new Error(v.errs.join('; ')); const old = WE.read(dir);
   // a title keeps what its line does (kit/script-sense guard, lap1): the line's hero stays the big word, a list stays a list, words round the head have company.
@@ -47,6 +48,11 @@ export function placeOnWords(s, edits, { replace = false, early = false, theySai
     for (const e of v.edits.sounds) if (e.at != null && +e.at > end) throw new Error(`a sound at ${e.at} s is past the reel's end (${end} s), so it would never play. Read get_spoken_words for the times.`);
     for (const e of WE.KINDS.flatMap(k => v.edits[k])) { const w = WE.find(words, e.say, e.nth || 1) || (e.at != null && { start: +e.at, end: +e.at }); if (!w) throw new Error(`"${e.say}"${e.nth > 1 ? ` (time ${e.nth})` : ''} is not said in this cut. Read get_spoken_words.`); PINS.guardRange(dir, w.start, w.end, 'titles and cuts'); }
     if (replace && old) for (const e of WE.KINDS.flatMap(k => old[k])) { const w = WE.find(words, e.say, e.nth || 1) || (e.at != null && { start: +e.at, end: +e.at }); if (w) PINS.guardRange(dir, w.start, w.end, 'titles and cuts (the saved ones there would be dropped)'); }
+  }
+  // AI-first, before the first draft: the words of the take itself, so the first draft has the titles already (a draft only to have words cost a minute and was thrown away)
+  else if (!early) {
+    const words = (s.footage || []).flatMap(f => (MEDIA.transcript(f) || {}).words || []).map(([start, end, word]) => ({ start, end, word })); if (!words.length) throw new Error('the words of the take are not read yet: get_transcript says when they are');
+    for (const e of WE.KINDS.flatMap(k => v.edits[k]).filter(e => e.say)) if (!WE.find(words, e.say, e.nth || 1)) throw new Error(`"${e.say}"${e.nth > 1 ? ` (time ${e.nth})` : ''} is not said in this take. Read get_transcript.`);
   }
   const next = replace ? v.edits : WE.merge(old, v.edits); if (gated()) KEPT.guard(s, old, next, theySaid); // what they picked is not taken out behind their back
   if (gated() && cut) GA.guardMood(next, ...GA.cutWords(build)); // a darker picture is the grade (set_grade), never a mood effect over the whole video (lap5f)
