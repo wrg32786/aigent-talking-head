@@ -487,7 +487,7 @@ if (!flag('rebuild')) {
     console.log(`clean-up: ${n} cut${n === 1 ? '' : 's'} inside clips, ${(CLEAN.keep || []).length} retake${(CLEAN.keep || []).length === 1 ? '' : 's'} kept, ${(CLEAN.drop || []).length} clip${(CLEAN.drop || []).length === 1 ? '' : 's'} left out (${(before - after).toFixed(1)} s shorter before pauses)`);
   }
   const segs = [], clipStart = [], segClip = [];
-  keep.forEach((c, ci) => { clipStart.push(segs.length); spansOf(c).forEach(([a, b], k) => segClip.push(c) && segs.push({ file: rel(path.join(clipsDir, path.basename(c.file))), in: a, out: b, ...(k ? { jump: true } : {}), ...(ci === 0 && k === 0 ? { fadeIn: RES.fadeIn } : {}) })); });
+  keep.forEach((c, ci) => { clipStart.push(segs.length); spansOf(c).forEach(([a, b], k) => segClip.push(c) && segs.push({ file: rel(path.join(clipsDir, path.basename(c.file))), in: a, out: b, ...(k ? { jump: true } : {}), ...(ci === 0 && k === 0 ? { fadeIn: authored ? 0 : RES.fadeIn } : {}) })); });
   if (TIGHT) { const was = keep.reduce((a, c) => a + +c.dur, 0), now = segs.reduce((a, s) => a + s.out - s.in, 0), n = segs.filter(s => s.jump).length; console.log(`no dead air: ${n} pause${n === 1 ? '' : 's'} over ${TIGHT} s cut to jumps (${(was - now).toFixed(1)} s shorter)${TIGHTENED.some(x => x.noise) ? `, ${TIGHTENED.filter(x => x.noise).length} with a short noise inside it cut too` : ''}`); }
   // the two ends of a piece (kit/piece-edges.cjs): the last piece ends with the sentence that holds the closing line
   // (a word or two said after it is left out), and a piece with quiet before its first word starts on the first frame
@@ -1126,8 +1126,8 @@ if (B.wantBeatSync(cut) && cut.bed) {
   fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
 }
 // the closing title stays up: once, after beat-sync has moved it and before the length is read (it can make the reel longer)
-{ const capF = path.join(build, 'captions.js'), caps = fs.existsSync(capF) ? R.readCaptions(capF) : {}, held = authored ? [] : R.holdCta(caps, cut), end = !authored && TE.into(build, cut, caps); if (end) console.log(end); // on the take's own picture, never on a frozen frame
-  if (held.length || end) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); B.writeCaptions(capF, caps); if (held.length) console.log(`call to action: "${String(held[held.length - 1].text || '').replace(/\|/g, ' ')}" stays up${held.waited ? `; waiting for it, or left out: ${held.waited.join(', ')}` : ''}`); } }
+{ const capF = path.join(build, 'captions.js'), caps = fs.existsSync(capF) ? R.readCaptions(capF) : {}, was = JSON.stringify(cut), held = (authored ? TE.asked : R.holdCta)(caps, cut), end = (!authored || cut.holdLast) && TE.into(build, cut, caps); if (end) console.log(end); // on the take's own picture, never on a frozen frame
+  if (held.length || end || JSON.stringify(cut) !== was) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); B.writeCaptions(capF, caps); if (authored) console.log(held.length ? `the closing title "${String(held[0].text || '').replace(/[|\s]+/g, ' ')}" stands to the end, ${held[0].holdLast} s or more from its last word on, as asked` : 'the closing title no longer holds the end'); else if (!authored && held.length) console.log(`call to action: "${String(held[held.length - 1].text || '').replace(/\|/g, ' ')}" stays up${held.waited ? `; waiting for it, or left out: ${held.waited.join(', ')}` : ''}`); } }
 const LEN = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0) + (cut.tail ?? 0.3);
 // sounds mapped to the moves (cut.json "sfxMap": true, the magazine preset): the auto ones are replaced on every run,
 // the ones you placed stay; the density cap in kit/assemble.cjs thins them out

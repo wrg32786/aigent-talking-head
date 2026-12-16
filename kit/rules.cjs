@@ -267,6 +267,8 @@ function holdAsk(CAP, cut, f, spoken) {
   for (const s of cut.inserts || []) if ((s.card || s.repo) && !s.skip && +s.at < to && +s.at + +s.dur > f.ask) { wait.push(s); const end = +s.at + +s.dur; if (+s.at < f.ask) s.dur = +(f.ask - s.at).toFixed(3); else { s.at = to; s.dur = +(end - to).toFixed(3); } if (s.dur < 0.5) s.skip = true; }
   return { changed: wait.length > 0 || was !== JSON.stringify([f.end, cut.tail, CAP.flips.length]), wait: wait.map(q => (q.text ? `"${flat(q.text).join(' ')}"` : q.file ? 'a B-roll card' : 'a card')) };
 }
+// the closing title with "hold", and how long after the voice the picture has to last for it: it counts from the start of its last word
+function holdWanted(CAP, spoken) { const f = (CAP.flips || []).filter(f => +f.holdLast > 0).pop(); return f ? { f, want: +(Math.max(f.start, ...(f.words || []).map(w => +w[0] || 0)) + +f.holdLast - spoken).toFixed(3) } : null; }
 function holdCta(CAP, cut) {
   const spoken = (cut.segs || []).reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0), out = [];
   for (const f of (CAP.flips || []).filter(f => f.ask != null)) { const r = holdAsk(CAP, cut, f, spoken); if (r.changed) out.push(f); if (r.wait.length) out.waited = r.wait; }
@@ -282,7 +284,7 @@ function holdCta(CAP, cut) {
   };
   ts.forEach((f, i) => { const end = f.end, tail = cut.tail; hold(f, i); if (f.end !== end || cut.tail !== tail) out.push(f); });
   // a closing title that asks the last frame to hold ("hold", kit/word-edits.cjs): the take may end right after it, and the picture stands under it that long
-  const hl = (CAP.flips || []).filter(f => +f.holdLast > 0).pop(); if (hl) { const want = +(Math.max(hl.start, ...(hl.words || []).map(w => +w[0] || 0)) + +hl.holdLast - spoken).toFixed(3); if (want > (cut.tail ?? 0.3)) cut.tail = want; cut.holdLast = true; } else delete cut.holdLast;
+  const h = holdWanted(CAP, spoken); if (h) { if (h.want > (cut.tail ?? 0.3)) cut.tail = h.want; cut.holdLast = true; } else delete cut.holdLast;
   return out;
 }
 
@@ -417,4 +419,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { glShader: GLS.shader, glLookup: GLS.lookup, TITLE_BLINKS, plainCuts, scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, transitionNames, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { glShader: GLS.shader, glLookup: GLS.lookup, TITLE_BLINKS, plainCuts, scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, holdWanted, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, transitionNames, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
