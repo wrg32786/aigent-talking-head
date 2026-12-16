@@ -96,6 +96,28 @@ early into a pause; aligned starts scatter 0.023 s around a constant +0.06 s, no
 22 s cold and 4.8 s warm on CPU, about $0.002 and $0.001 with the 15 s scale-down; the same times on an L4 cost about
 $0.008 cold. Licenses: WhisperX BSD-2-Clause; the wav2vec2 weights (torchaudio WAV2VEC2_ASR_BASE_960H, fairseq) MIT.
 
+## The whole render on one machine (kit/cloud/whole.mjs)
+
+Off by default. Turn it on in Studio: Settings, Rendering, "Render on a cloud machine". `STUDIO_WHOLE_RENDER=on|off` overrides the setting. It needs Modal (the three steps above).
+
+From `kit/reel.cjs` on, every step of a render runs on one Modal machine (16 cores kept, up to 32 used) with the same code: the picture, the captions, the checks, the effects, each size. The take goes up once and stays on the app's Volume by its content, so a second render of a video sends only what changed. Keys, other videos and earlier reels are never sent. The finished files come back and are checked by their hash before they go into the job folder.
+
+| 93 s reel with one effect | Time | Cost |
+| --- | --- | --- |
+| First version, take sent for the first time, with the one-time image build | 18 min 23 s | $0.44 |
+| Now, take already there | 7 min 7 s | $0.24 |
+
+A 12 s reel with a 4:5 version took 3 min 58 s and $0.11, against 2 min 10 s on a fast PC: a short reel is quicker at home. Prices are Modal's list prices for 32 cores and 64 GiB, so they are the most a run costs; the GPU cut-out adds about $0.02.
+
+- **No free machine:** the wait is printed every 30 s. After 5 minutes the render is made on this computer.
+- **Modal takes the machine back in the middle:** the render starts again once on another one.
+- **Any other cloud error:** the same steps run on this computer.
+- **Cancel:** this computer stops at once. Modal ends its side by itself in under 2 minutes.
+
+The picture matches a render made at home. A caption can sit up to about 20 px away from where it sits at home: the face reader's answer differs by a few pixels between OpenCV versions, and the layout keeps words off the face.
+
+The app is `aigent-studio-whole`, with a Volume of its own. It deploys by itself when `kit/cloud/modal_whole.py` or a requirements file changes.
+
 ## Final render (kit/cloud/render-chunks.mjs)
 
 **What was long.** A synthetic 60 s reel (12 clips, kinetic captions and titles, shake hits, no mask) on this 8-core

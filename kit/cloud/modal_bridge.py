@@ -52,6 +52,8 @@ def deploy():
 
 def fn(name):
     import modal, modal_app
+    if os.environ.get("STUDIO_INSIDE"):  # a whole render in the cloud uses what is deployed; only a person's computer deploys
+        return modal.Function.from_name(modal_app.APP_NAME, name)
     if deployed_hash() != code_hash():
         deploy()
     f = modal.Function.from_name(modal_app.APP_NAME, name)
@@ -105,8 +107,13 @@ def own_fn(mod, name):
     redeploys aigent-studio-cloud."""
     import contextlib, importlib, modal
     V = importlib.import_module(mod)
-    with open(os.path.join(HERE, mod + ".py"), "rb") as fh:
-        h = hashlib.sha1(modal.__version__.encode() + fh.read()).hexdigest()
+    if os.environ.get("STUDIO_INSIDE"):
+        return modal.Function.from_name(V.APP_NAME, name)
+    h = hashlib.sha1(modal.__version__.encode())
+    for f in [os.path.join(HERE, mod + ".py")] + [os.path.join(os.path.dirname(KIT), x) for x in getattr(V, "DEPENDS", [])]:
+        with open(f, "rb") as fh:
+            h.update(fh.read())
+    h = h.hexdigest()
     state = os.path.join(os.path.dirname(STATE), f"modal-deploy-{mod}.json")
     try:
         with open(state, encoding="utf-8") as f:
