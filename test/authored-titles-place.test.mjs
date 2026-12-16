@@ -28,6 +28,8 @@ test('a place is the agent\'s only when the agent gave one', () => {
 test('each word is on screen once: the caption keeps what comes before the title and after it', () => {
   assert.deepEqual(running(make([{ say: 'got online early won', text: 'got online early | won', hero: 'won' }])).map(f => [f.text, f.start]), [['the ones who', 0.5], ['and the ones', 2.6], ['who waited lost', 3.5]]);
   const own = make([{ say: 'waited lost', text: 'who waited | lost', hero: 'lost' }]); assert.equal(titleOf(own).words, undefined, 'the title says more than the words it sits on, so it has no word times'); assert.deepEqual(running(own).map(f => f.text).slice(-1), ['who']);
+  // the same small word said again while that title is up is another word
+  const twice = make([{ say: 'online early', text: 'online the early way', hero: 'early', seconds: 2.4 }]); assert.equal(titleOf(twice).words, undefined); assert.deepEqual(running(twice).map(f => f.text), ['the ones who got', 'won and the ones', 'who waited lost']);
 });
 
 const draw = (t, caps, at) => { const d = mkdtempSync(join(tmpdir(), 'place-')); t.after(() => rmSync(d, { recursive: true, force: true })); writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n');
