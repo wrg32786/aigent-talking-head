@@ -44,8 +44,13 @@ function reach({ build, edit, before, python }) {
   const win = ['--windows', [...have, ...want].map(w => [...w]).sort((a, b) => a[0] - b[0]).reduce((m, w) => { const l = m[m.length - 1]; if (l && w[0] <= l[1]) l[1] = Math.max(l[1], w[1]); else m.push(w); return m; }, []).map(w => w.map(x => x.toFixed(2)).join('-')).join(',')];
   const run = (tool, ...a) => execFileSync(python, [path.join(__dirname, tool), before, out, ...ids, ...win, ...a], { cwd: build, stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } });
   console.log('> the effects bring your head to more words: the person cut-out is made for those moments too');
-  run('mask.py', ...(spec.model ? ['--model', spec.model] : []), ...(person ? ['--person', person] : []));
-  if (edit.maskNear) run('near.py', ...(typeof edit.maskNear === 'number' ? ['--margin', String(edit.maskNear)] : []));
+  try {
+    run('mask.py', ...(spec.model ? ['--model', spec.model] : []), ...(person ? ['--person', person] : []));
+    if (edit.maskNear) run('near.py', ...(typeof edit.maskNear === 'number' ? ['--margin', String(edit.maskNear)] : []));
+  } catch (e) { // no person model, or it stopped: the render goes on with the cut-out it has, and the word is still drawn
+    console.warn(`WARNING: the person cut-out could not be made for the words an effect brings your head to (${String(e.message).split('\n')[0].slice(0, 160)}): they may stand in front of you at ${want.map(([a, b]) => `${a.toFixed(1)} to ${b.toFixed(1)} s`).join(', ')}`);
+    return edit.titles ? edit : { ...edit, titles: 'ovlt/%04d.png' };
+  }
   return { ...edit, titles: edit.titles || 'ovlt/%04d.png', mask: typeof edit.mask === 'object' && edit.mask ? { ...edit.mask, file: out } : out, ...(person ? { person } : {}) };
 }
 

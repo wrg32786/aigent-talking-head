@@ -662,6 +662,9 @@ try {
   step('every test/ file that uses ffmpeg, which the check job skips (a zoom keeps the whole face in the frame, colour tags, denoise, retime, the storyboard, a missing B-roll file...; full-region and gl-seams have steps of their own, and fx-whole needs the Python of the effects)', () => {
     const T = join(dirname(KIT), 'test'), o = run(node, ['--test', ...readdirSync(T).filter(f => /\.test\.mjs$/.test(f) && !/^(full-region|gl-seams|fx-whole)\./.test(f) && readFileSync(join(T, f), 'utf8').includes('ffmpeg')).map(f => join(T, f))], work); if (/(?:ℹ|#) skipped [1-9]/.test(o)) fail('some skipped here:\n' + o);
   });
+  step('a title is placed for the head the effects leave, on the real page (test/fx-face.test.mjs; the check job skips it, no Chrome)', () => {
+    const o = run(node, ['--test', join(dirname(KIT), 'test', 'fx-face.test.mjs')], work); if (/(?:ℹ|#) skipped [1-9]/.test(o)) fail('it skipped here:\n' + o);
+  });
   step('clip.py cut rules (tests/test_clip.py): first word kept, no mid-word end, short pieces joined, file order, already-cut files, retakes, fragments, list first, paged sheet', () => {
     const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
     run(py, [join(dirname(KIT), 'tests', 'test_clip.py')], work);
