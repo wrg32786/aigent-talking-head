@@ -81,5 +81,16 @@
     }
     return { frame, end };
   }
-  return { start, FIX };
+  // textcheck.json looks at whole elements and left out the words inside one title, so it could say no overlap beside a textflags.json that names six. This
+  // writes those into it: every reader of either file gets the same answer. tc: textcheck.json; flags: textflags.json. Returns tc
+  function into(tc, flags, fps = 24) {
+    const on = (flags || []).filter(x => x.check === 'letters on letters' || x.check === 'text on text'), hit = new Set((tc.clashes || []).map(c => Math.round(c.t * fps))), had = hit.size, pairs = [...(tc.pairs || [])], clashes = [...(tc.clashes || [])];
+    for (const x of on) {
+      const a = x.words[0], b = x.words.slice(1).join(' '), f0 = Math.round(x.at * fps), f1 = Math.max(f0 + 1, Math.round(x.end * fps)), kinds = ['word', 'word'];
+      if (clashes.some(c => c.t >= x.at - 0.05 && c.t <= x.end + 0.05 && x.words.some(w => `${c.a} ${c.b}`.toLowerCase().includes(String(w).toLowerCase())))) continue; // it has this one
+      for (let f = f0; f < f1; f++) hit.add(f); pairs.push({ a, b, kinds, from: x.at, to: x.end, frames: f1 - f0, maxPx: null }); clashes.push({ t: x.at, a, b, kinds, px: null });
+    }
+    return hit.size === had ? tc : { ...tc, clashFrames: Math.max(tc.clashFrames || 0, hit.size), pairs, clashes: clashes.slice(0, 200) };
+  }
+  return { start, into, FIX };
 });

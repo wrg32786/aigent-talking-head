@@ -202,7 +202,7 @@ if (stills.length) {
   else {
     const mv = (tc.moved || []).length;
     ok(!tc.clashFrames, `no two words on the same spot on ${tc.frames} frames${tc.clashFrames ? `: ${tc.clashFrames} frames` : ''}${mv ? ` (layout stacked or held back ${mv} to keep them apart)` : ''}`);
-    for (const e of tc.pairs || []) lines.push(`      "${e.a}" and "${e.b}" overlap from ${e.from}s for ${e.frames} frame${e.frames === 1 ? '' : 's'}, up to ${e.maxPx} px`);
+    for (const e of tc.pairs || []) lines.push(`      "${e.a}" and "${e.b}" overlap from ${e.from}s for ${e.frames} frame${e.frames === 1 ? '' : 's'}${e.maxPx ? `, up to ${e.maxPx} px` : ''}`);
   } }
 // 3d2. every word said is on screen as it is said (render.mjs -> wordcheck.json, kit/word-cover.cjs)
 { let wc = null; try { wc = JSON.parse(readFileSync(join(build, 'wordcheck.json'), 'utf8')); } catch {}

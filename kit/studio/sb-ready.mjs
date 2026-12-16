@@ -4,7 +4,8 @@
 // Saved beside the job: jobs/<job>/storyboard.ready.json
 //   { version: 1, ready: { "<n>": { fp, at, by, message } }, notes: [{ n, text, at }], textOk: { "<problem>": { at, by, message } } }
 // A card with text nobody can read (board.cards problems, from kit/text-check.cjs and kit/blob-check.cjs) is never ready, whoever checked it. The agent fixes it
-// first. Only the person can say it is fine as it is (textOk).
+// first. Only the person can say it is fine as it is (textOk). Words on words and words in the wrong order stop in every mode (stops); in the ai-first mode
+// the other findings are advice: they stand on the card, and the sign-off names them (checksSay).
 // A card counts as ready only when (1) its fingerprint is the one it had when it was checked (anything on the card
 // changed: its line, cut, titles, graphics, B-roll, effects, intro, call to action => it unchecks itself, and a card
 // that moved because the cut changed does too), and (2) no note was sent about it after the check (an edit or a
@@ -55,6 +56,10 @@ const measuredFp = c => fpOf(c, c.events);
 // stored again with cardFp, so the pull that ends the 19 reopened cards does not reopen them once more
 const oldFp = c => hashOf({ revision: c.revision, events: c.events, captions: c.captions, cuts: c.cuts, ...shown(c) });
 
+// what stops a sign-off and a render. An ad draft went out to be signed with six words lying on others and one line in the wrong order: the checks had
+// found all seven, and outside the gated mode nothing read them
+export const UNREADABLE = ['letters on letters', 'text on text', 'word order'];
+const stops = text => text.filter(p => gated() || UNREADABLE.includes(p.check));
 const idOf = p => [p.check, ...(p.words || [])].join(' ').toLowerCase();
 // what nobody can read on a card, without what the person said is fine as it is
 const unreadable = (d, c) => (c.problems || []).filter(p => (p.check === 'book' || !(d.textOk || {})[idOf(p)]) && !waiverOf(d, p));
@@ -84,10 +89,10 @@ const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')
 export function status(root, job, cards) {
   const d = read(root, job); let carried = false;
   const st = (cards || []).map(c => {
-    const r = d.ready[String(c.n)], fp = cardFp(c), text = unreadable(d, c);
-    if (gated() && text.length) return { n: c.n, ready: false, why: text.map(p => `${clock(p.at)} ${p.what}`).join('; '), text };
+    const r = d.ready[String(c.n)], fp = cardFp(c), text = stops(unreadable(d, c));
+    if (text.length) return { n: c.n, ready: false, why: text.map(p => `${clock(p.at)} ${p.what}`).join('; '), text };
     // nothing is ready while the text check runs. Where it cannot run, the card says so and the person's own look decides
-    if (gated() && gateOn() && c.unchecked && !(r && c.unchecked.failed)) return { n: c.n, ready: false, why: c.unchecked.why };
+    if (gateOn() && c.unchecked && !(r && c.unchecked.failed)) return { n: c.n, ready: false, why: c.unchecked.why };
     if (!r) return { n: c.n, ready: false, why: 'not checked yet' };
     if (r.fp !== fp && !gated() && (r.fp === oldFp(c) || r.fp === measuredFp(c))) { r.fp = fp; carried = true; }
     if (r.fp !== fp) return { n: c.n, ready: false, why: 'changed since you checked it' };
@@ -157,12 +162,17 @@ export function summary(root, job, cards) {
 // a cutaway that shows somebody's video, or titles that all stand still, is no text nobody can read: the agent passes these words on
 const KIND = { blob: 'letters that ran together', name: 'a name that is not written the way they write it', stack: 'lines of a title that do not hold together', still: 'a cutaway with something in it that does not belong there', motion: 'titles that stand still', unplanned: 'a title that is not in the plan they said yes to', brush: 'a brush word that covers what it lies on', head: 'a word that lies on the head, or is hidden behind it', plan: 'something drawn another way than the plan they said yes to' };
 export const textMessage = sum => `The storyboard is not ready: ${sum.text.length === 1 ? 'one place has' : `${sum.text.length} places have`} ${sum.text.every(p => p.check === sum.text[0].check) && KIND[sum.text[0].check] || (sum.text.some(p => ['still', 'motion', 'unplanned', 'plan'].includes(p.check)) ? 'something to fix first' : 'text nobody can read')}. ${sum.text.slice(0, 8).map(p => `Card ${p.n}, ${clock(p.at)}: ${p.what}`).join('. ')}${sum.text.length > 8 ? `. And ${sum.text.length - 8} more` : ''}. Tell them in plain words what is still off and how you would fix it (each "fix" says how), and fix it all in your next draft when they say go: one draft for each go. Nothing renders until it is fixed${sum.text.some(p => WAIVE.includes(p.check)) ? ', or, for a drift from the plan they chose on purpose ("keep it", "small letters for now"), waived: waive_flag with their message and why' : ''}.`;
+// what the checks found on these cards, for the person who signs them off without Studio in front of them (kit/studio/inbox-approve.mjs)
+export function checksSay(cards, most = 6) {
+  const l = (cards || []).flatMap(c => (c.problems || []).filter(p => !p.waived));
+  return l.length ? `Studio's checks found ${l.length === 1 ? 'one thing' : `${l.length} things`} to look at. ${l.slice(0, most).map(p => `${clock(p.at)}: ${p.what}`).join('. ')}${l.length > most ? `. And ${l.length - most} more` : ''}.` : 'Studio\'s checks found nothing wrong.';
+}
 // why: what the board itself says when it is not ready (prepareBoard: homework, a draft behind the edits), said first; the approval line stays
 export function gateMessage(sum, why = null) {
   if ((!sum || !sum.total) && gated()) return null;
   if (!sum || !sum.total) return why ? `The storyboard is not ready: ${String(why).trim().replace(/([^.!?])$/, '$1.')} Then have the person approve it before rendering.` : 'Make a storyboard and have the person approve it before rendering.';
   if (sum.allReady) return null;
-  if (gated() && (sum.text || []).length) return textMessage(sum);
+  if ((sum.text || []).length) return textMessage(sum);
   const list = sum.open.map(x => `card ${x.n} (${x.why})`);
   return `Waiting for the storyboard: ${sum.readyCount} of ${sum.total} cards are checked. Still open: ${list.slice(0, 12).join(', ')}${list.length > 12 ? `, and ${list.length - 12} more` : ''}. The person checks "looks good" under each card on the Storyboard tab, or says so in the chat (then approve_storyboard with that message; you cannot decide it for them). A card they change or write under unchecks. Walk them through the open cards, answer what they write under a card, change only that card, then wait.`;
 }
