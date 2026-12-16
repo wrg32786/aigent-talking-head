@@ -69,7 +69,7 @@ export function cutsOf(cut, words, caps = null, sourceLength) {
     const prev = cut.segs[i-1], handle = Handles.shortage(prev,sourceLength(prev.file),mv[i]);
     return handle ? {handle} : {};
   };
-  return [...R.timeline(cut).segs.slice(1).map(x => ({ ...handleOf(x.i), kind: 'scene', at: r3(x.start), explicitCut: R.plainCuts(cut) || x.s.transition === 'cut', ...own(x, x.s.transition || (cut.glitch === false ? 'cut' : (cut.hits || []).some(h => Math.abs(h[0] - x.start) < 0.06) ? 'glitch' : 'cut')) })),
+  return [...R.timeline(cut).segs.slice(1).map(x => ({ ...handleOf(x.i), kind: 'scene', at: r3(x.start), explicitCut: R.plainCuts(cut) || x.s.transition === 'cut', ...(x.s.recut && !x.s.wordCut && !x.s.wordWas && !('heldTransition' in x.s) ? { fromLook: cut.styleLook || 'the reference' } : {}), ...own(x, x.s.transition || (cut.glitch === false ? 'cut' : (cut.hits || []).some(h => Math.abs(h[0] - x.start) < 0.06) ? 'glitch' : 'cut')) })),
     ...(cut.inserts || []).filter(x => !x.skip && +x.dur > 0).flatMap(x => [['broll in', +x.at, x.cutIn, (x.fx || {}).in], ...ends(x)]).map(([kind, at, c, fx]) => ({ kind, at: r3(at), transition: (c && c.transition) || fx || 'cut', ...(c?.seconds ? {dur:c.seconds} : {}) }))]
     .sort((a, b) => a.at - b.at).map(c => ({ ...c, word: word(c.at) }));
 }

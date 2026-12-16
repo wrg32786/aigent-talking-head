@@ -474,7 +474,7 @@ function draftSteps0(s) {
   if (!s.footage.length && !s.clips) throw Object.assign(new Error('add footage first'), { code: 400 });
   neededErr(s);
   txGateErr(s);
-  const wait = gated() && refWait(s); if (wait) throw Object.assign(new Error(wait), { code: 409 });
+  const wait = (gated() || (s.reference || {}).mode === 'look') && refWait(s); if (wait) throw Object.assign(new Error(wait), { code: 409 });
   colorGateErr(s);
   effectsGateErr(s);
   writeLookChoices(s); NAMES.save(s); MOTION.save(s);
@@ -489,7 +489,7 @@ function draftSteps0(s) {
   }
   if (recreate) C.recreateArgs(args, recreate);
   // Copy the look, or a saved style look with no reference in use: --style-look, never --recipe or --recut
-  const styleLook = recreate || !gated() && !s.styleLook ? null : SLK.forDraft(s, ROOT, args);
+  const styleLook = recreate ? null : SLK.forDraft(s, ROOT, args); // in every mode: they picked it
   // your pieces (the Combo) when you kept any: cut once, here, and handed to the reel as they are (--as-is). Recreate
   // runs on them too, with the reference's Reel.md as the recipe, so the draft is what Your edit says it is (it used
   // to switch to the whole take, so the draft's key never matched and Render could not come on)
