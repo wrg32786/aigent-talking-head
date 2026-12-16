@@ -120,7 +120,7 @@ The reference alone sets the look of a draft: hard cuts unless it has others, it
 - `cuts`: `{ say: "business", edge: "start", transition: "whip-pan" }`. Choose one for each cut, scene changes and B-roll both, like the reference does. Most cuts in most reels are plain.
 - `shade`: `{ say: "but then", seconds: 4, shadow: "strong", contrast: 0.5 }` for a shot where words are hard to read.
 
-Draft again, then `studio_review_draft` and **Read every sheet**: your frames above the reference's, at the same moments of the script. It lists what is off: no text on screen, text on the face, covered titles, text smaller than the reference uses, a call to action that goes too fast. Fix it, draft again, look again. Only then show the storyboard. `get_storyboard_previews` has every single picture.
+Draft again, then `studio_review_draft` and **Read every sheet**: every still of the draft, and your frames above the reference's at the same moments of the script. It lists what is off: words on words, words in the wrong order, no text on screen, text on the face, covered titles, text smaller than the reference uses, a call to action that goes too fast. Say what each sheet shows (`look`, `saw`), fix it, draft again, look again: only the stills that changed are shown. Keep what is right as it is with a reason (`keep`). Your reply waits until it answers `done`. Only then show the storyboard. `get_storyboard_previews` has every single picture.
 
 A title behind the person needs the person mask. With none, it is drawn in front, and `get_task_log` `notes` says so. Pass that on.
 

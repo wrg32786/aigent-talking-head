@@ -65,7 +65,7 @@ The agent asks one thing at a time. Skip anything you like.
 4. **A template.** Name one, or say "like last time".
 5. **The cut.** The agent picks the lines that fit your point and length, and tells you the hook.
 6. **B-roll.** The agent says where it would put B-roll and asks before it fills it.
-7. **The draft.** The agent drafts, and the Storyboard fills in. It walks you through it card by card.
+7. **The draft.** The agent drafts, and the Storyboard fills in. It looks every picture of the draft over first, and fixes words that lie on words or stand in the wrong order, before it tells you about it. Then it walks you through it card by card, and says what it kept and why.
 8. **Storyboard edits.** Click **Change this card**, or say "on card 3, swap the B-roll". The agent changes it, drafts again, and says what changed.
 9. **Render.** Say it looks right. The file shows up under Files.
 10. **Save template.** Say "save this as a template called …" to reuse the setup next time.

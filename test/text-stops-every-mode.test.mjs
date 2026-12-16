@@ -44,7 +44,8 @@ test('ai-first: no sign-off, no Inbox card and no render while words lie on word
     await authorFixtureBoard(url, env);
     await asCurrentDraft(async p => (await req(p)).j, ROOT, STATE, JOB);
     const { sigOf } = await import('../kit/studio/board-preview.mjs');
-    const pictures = flags => { writeFileSync(join(BUILD, 'storyboard', 'previews.json'), JSON.stringify({ sig: sigOf(BUILD), shots: [{ n: 1, t: 0.5, file: join(ROOT, 'showcase', 'source', 'presenter.jpg') }] })); writeFileSync(join(BUILD, 'storyboard', 'textflags.json'), JSON.stringify({ flags })); };
+    // the agent has looked this draft over (test/draft-look.test.mjs has that gate)
+    const pictures = flags => { mkdirSync(join(JD, 'review'), { recursive: true }); writeFileSync(join(JD, 'review', 'draft-look.json'), JSON.stringify({ sig: sigOf(BUILD), done: true })); writeFileSync(join(BUILD, 'storyboard', 'previews.json'), JSON.stringify({ sig: sigOf(BUILD), shots: [{ n: 1, t: 0.5, file: join(ROOT, 'showcase', 'source', 'presenter.jpg') }] })); writeFileSync(join(BUILD, 'storyboard', 'textflags.json'), JSON.stringify({ flags })); };
     const spent = flag('letters on letters', 0.3, 1.2, ['spent', 'years'], FOUND[0].what), order = flag('word order', 0.5, 1.1, ['see', 'I\'ll'], 'it reads "see I\'ll", and "I\'ll see" is what is said'), advice = flag('head', 0.4, 1, ['AI'], 'the short word "AI" is behind the head');
     const said = async text => { await req('/api/chat', { text }); return JSON.parse(readFileSync(join(STATE, 'state.json'), 'utf8')).chat.filter(x => x.role === 'user').pop().id; };
     const board = async () => (await req('/api/storyboard')).j, sign = async n => { const b = await board(); return req('/api/storyboard/ready', { n, ready: true, revision: b.cards[0].revision }); };
