@@ -15,6 +15,9 @@ try {
   assert.match(q.messages[0].text, /render stopped/);
   assert.deepStrictEqual([q.messages[0].attach.kind, q.messages[0].attach.lines.slice(-1)[0]], ['task-failed', failed.lines[1]], 'the agent gets the error');
   for (const [task, backend] of [[{ ...failed, status: 'done' }, 'agent'], [failed, 'auto'], [{ ...failed, auto: true }, 'agent'], [{ ...failed, kind: 'cuts' }, 'agent']]) assert.strictEqual(CH.failNotice(task, backend), null, JSON.stringify([task.status, task.kind, task.auto, backend]));
+  // Studio's own notice is nobody waiting: the next draft starts. It was refused until the notice had an answer, and the answer until every frame of the render
+  // before it was read, so the agent could do neither. What the person wrote still comes first
+  const CN = await import('../kit/studio/chat-notes.mjs'); assert.strictEqual(CN.answerFirst(s), null, 'the notice does not hold the next draft'); C.applyPatch(s, { say: 'Make it shorter', toAgent: true }); assert.match(CN.answerFirst(s), /answer to message 2: "Make it shorter"/);
   assert.ok(/CH\.failNotice\(me, /.test(readFileSync(new URL('../kit/studio/server.mjs', import.meta.url), 'utf8')), 'called where a task ends');
   console.log('ok a failed draft or render is queued for the agent, nothing else is');
 } finally { rmSync(TMP, { recursive: true, force: true }); }

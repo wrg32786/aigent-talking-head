@@ -68,8 +68,8 @@ const timing = l => { const t = (l.timing || []).filter(x => x && x.word && +x.o
 export const checked = (file, label) => (!label || /quick\.mp4$/.test(file) ? null : label.open ? `I checked the finished video. Not like your reel yet: ${list([...new Set(label.flags.map(f => (f === 'word timing' && timing(label)) || OFF[f] || 'a detail'))].slice(0, 4))}.` : 'I checked the finished video: everything is in order.');
 
 // ---------- answer first ----------
-// the agent may not draft over somebody's head: what they wrote last has an answer before the work starts
+// the agent may not draft over somebody's head: what they wrote last has an answer before the work starts. Studio's own notice (a draft that stopped) is not somebody
 export function answerFirst(s) {
-  const open = (s.chat || []).filter(m => m.role === 'user' && m.to === 'agent' && m.status !== 'answered'); if (!open.length) return null; const m = open[open.length - 1];
+  const open = (s.chat || []).filter(m => m.role === 'user' && m.from !== 'studio' && m.to === 'agent' && m.status !== 'answered'); if (!open.length) return null; const m = open[open.length - 1];
   return `They are waiting for an answer to message ${open.map(x => x.id).join(', ')}: "${String(m.text).slice(0, 160)}". Answer first with studio_reply (one or two lines: what you are going to change), then start this again.`;
 }
