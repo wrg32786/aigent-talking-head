@@ -450,12 +450,12 @@ if (!process.env.NOSFX) {
   }
   packHits.forEach(h => { if (!SFXPLAN.lookup(h.id)) { console.error(`unknown sfx id "${h.id}" (kit/sfx/sfx.json)`); process.exit(1); } ev.push({ t: +h.t, kind: SFXMAP.kindOf(h.id), manual: !h.auto, mine: SFXMAP.isMine(h), p: h }); });
   // the person's sound ask, for every source alike (kit/sound-rule.cjs): no sounds takes out every cue, the effects pass's too (lap5f)
-  const RULE = SR.rule(C), ruled = ev.filter(e => !SR.allows(RULE, e)); if (ruled.length) { ev.splice(0, ev.length, ...ev.filter(e => !ruled.includes(e))); console.log(`sound rule (${SR.SAY[RULE]}): ${ruled.length} sounds left out: ${ruled.map(e => `${e.k || e.p.id}@${(+e.t).toFixed(2)}`).join(', ')}. ${ev.length ? `Still in the mix: ${ev.map(e => `${e.k || e.p.id}@${(+e.t).toFixed(2)}`).join(', ')}` : 'No added sound is in the mix'}`); } // with only the first half, an agent told the person their two whooshes were missing
+  const RULE = SR.rule(C), ruled = ev.filter(e => !SR.allows(RULE, e)); if (ruled.length) { ev.splice(0, ev.length, ...ev.filter(e => !ruled.includes(e))); console.log(`sound rule (${SR.SAY[RULE]}): ${ruled.length} sounds left out: ${ruled.map(e => `${e.k || e.p.id}@${(+e.t).toFixed(2)}`).join(', ')}`); }
   const left = SFXMAP.noClicks(ev, C), clicks = ev.filter(e => !left.includes(e)), at = e => `${e.k || e.p.id}@${(+e.t).toFixed(2)}`;
   if (clicks.length) console.log(`sounds on cuts only: ${clicks.length} clicks and pops left out, the ones you placed stay: ${clicks.map(at).join(', ')}`);
   const capped = SFXMAP.capHits(left, C.sfxCap), dropped = capped.filter(e => !e.keep);
   if (dropped.length) console.log(`sfx cap: ${dropped.length} of ${left.length} sounds left out (too close together or too many in 10 s): ${dropped.map(at).join(', ')}`);
-  const keptEv = capped.filter(e => e.keep);
+  const keptEv = capped.filter(e => e.keep); if (ruled.length) console.log(keptEv.length ? `Still in the mix: ${keptEv.map(at).join(', ')}` : 'No added sound is in the mix'); // with only what was left out, an agent told the person their two whooshes were missing
   SR.record(out, RULE, keptEv, [[ruled, 'the sound ask'], [clicks, 'sounds on cuts only'], [dropped, 'too close together or too many']]); // what went into the mix, beside the video
   for (const k of Object.keys(C.sfx || {})) {
     const S = SFX[k], ts = keptEv.filter(e => e.k === k).map(e => e.h); if (!ts.length) continue;
