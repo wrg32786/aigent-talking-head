@@ -54,6 +54,8 @@ test('a stage on the cloud: used when it ran this kit, made here when it did not
     const [ok, file, why] = await run('box', 2);
     assert.deepEqual([ok, file], [false, null], 'an app deployed before the check: its result is not used'); assert.match(why, /deployed before Studio checked/);
     assert.deepEqual((await run('box kit ' + B, 3)).slice(0, 2), [false, null], 'another kit: not used');
+    // a step the cloud did not finish says which one, in words: "the base result" was read as the cut-out of the person (night test, 12-16)
+    assert.equal(await S.attempt('base', join(work, 'not-there'), join(work, 'out4'), { kit: A }, env('box kit ' + A)), false); assert.match(said.at(-1), /^Modal did not finish this step: the cut picture with its color grade\. Studio does it on this computer\.$/);
     assert.equal(said.filter(m => /^The Studio cloud runs older code/.test(m)).length, 2, 'and the log says so each time: ' + JSON.stringify(said));
   } finally { console.warn = warn; }
 });

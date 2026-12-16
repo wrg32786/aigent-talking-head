@@ -65,7 +65,7 @@ test('failed transfer emits one fallback and preserves the previous output', asy
   const log = t.mock.method(console, 'warn', () => {});
   assert.equal(await attempt('frames',out,out,{}, {STUDIO_CLOUD:'remote',STUDIO_REMOTE:'invalid',STUDIO_STAGES_CONFIG:join(dir,'none')}), false);
   assert.equal(log.mock.calls.length,1);
-  assert.match(log.mock.calls[0].arguments[0],/processing it here/);
+  assert.match(log.mock.calls[0].arguments[0],/did not finish this step: every-frame measurements\. Studio does it on this computer/);
   assert.equal(await readFile(out,'utf8'),'previous');
 });
 test('setup check on a machine without Modal reports the local fallback', async t => {

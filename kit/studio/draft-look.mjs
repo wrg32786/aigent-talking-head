@@ -113,7 +113,7 @@ export function signed(s, sum) { if (sum && sum.allReady && !gated() && s.job &&
 // every reply of the agent (kit/mcp.mjs, through core.mjs checkWords)
 export function gate(s, { replyTo } = {}) {
   const x = subject(s); if (!x) return null;
-  if (x.d.sig === x.sig && x.d.cannot) return { line: `Studio: nobody looked this draft over (${x.d.cannot}).` };
+  if (x.d.sig === x.sig && x.d.cannot) return { line: `Studio: nobody looked this draft over, because its pictures could not be made. What stopped it: ${x.d.cannot}.` };
   if (x.d.sig === x.sig && x.d.done) return x.d.stuck ? { line: `Studio: still wrong on this draft: ${x.d.stuck}.` } : null;
   const ids = [].concat(replyTo ?? []).map(Number); if ((s.chat || []).some(m => m.role === 'user' && ids.includes(m.id) && ms(m.at) > x.at)) return { line: 'Studio: this draft is not looked over yet.' };
   throw bad(`${TOLD} Your reply waits until then, except an answer to a message the person wrote after this draft (studio_reply with replyTo).`);
