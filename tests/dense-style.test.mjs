@@ -92,6 +92,12 @@ try {
     assert.strictEqual(WE.merge({ ...WE.EMPTY(), density: 'dense' }, WE.EMPTY()).density, 'dense'); assert.ok(WE.validate({ density: 'lots' }).errs.length);
   });
 
+  await t('a scene may hold its last frame: hold is true, as the tool says; a title holds for a number of seconds', () => {
+    const errs = (kind, e) => WE.validate({ [kind]: [{ say: 'survived', ...e }] }).errs.join(), words = say('I survived it'), scene = hold => { const caps = { flips: [] }; WE.applyCaptions(caps, WE.validate({ graphics: [{ say: 'survived', graphic: 'drifting-light', ...hold }] }).edits, words); return caps.flips[0].hold; };
+    assert.deepStrictEqual([scene({ hold: true }), scene({ hold: 1 }), scene({ hold: false }), scene({})], [true, true, false, undefined], 'an edit saved with a number keeps working');
+    assert.strictEqual(errs('graphics', { graphic: 'drifting-light', hold: true }), ''); assert.match(errs('graphics', { graphic: 'drifting-light', hold: 'yes' }), /hold is true or false/); assert.match(errs('titles', { hold: true }), /hold is a number from 0.5 to 6/); assert.strictEqual(errs('titles', { hold: 2 }), '');
+  });
+
   await t('rings: big heavy letters round the whole head, under the person, never on the face; they turn, and grow past the camera at the end', () => {
     if (!CHROME || !CV) return skip('no Chrome or no Python with OpenCV for the rings test');
     const f = { start: 0, end: 4, mode: 7, phrase: true, text: 'every single day', key: 'single', build: 'ring', rings: 2, color: '#00ff00' }; assert.deepStrictEqual([R.resolveTitles({ flips: [f] }, {})[0].layer, R.resolveTitles({ flips: [f], personMask: false }, {})[0].layer], ['behind', 'front']);
