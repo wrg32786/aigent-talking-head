@@ -31,7 +31,7 @@ test('an unsigned answer is refused, however it reads', () => {
 
 test('a Yes signed with their key signs off exactly the cards it names, once', () => {
   const r = root(), a = answer([5]);
-  assert.deepEqual(IA.card(job, board, [5]), { id: a.decision, q: a.q, yes: a.yes, word: true }, 'the card Studio gives agents to post is the one it accepts');
+  assert.deepEqual(IA.card(job, board, [5]), { id: a.decision, q: a.q, yes: a.yes, ctx: 'Studio\'s checks found nothing wrong.', word: true }, 'the card Studio gives agents to post is the one it accepts');
   assert.deepEqual(IA.approve({ root: r, slug, answer: a, job, board }).cards.map(c => c.n), [5]);
   assert.deepEqual(ready(r), ['5']);
   assert.throws(() => IA.approve({ root: r, slug, answer: a, job, board }), /used already/, 'the same signed answer does not sign off twice');

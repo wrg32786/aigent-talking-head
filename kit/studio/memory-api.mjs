@@ -62,7 +62,7 @@ export function mount({ json, readBody, update, boardNow, publishBoard, beatsNow
       const m = C.personSaid(s, b.message, Math.max(board.changedAt,board.presentedAt || 0), 'the last change to the storyboard'), before = SBR.summary(C.ROOT, s.job, want);
       if (gated()) BookGates.requireBooks(s.job);
       // text nobody can read is fixed first, unless the person saw it and wants it like that; what the reference asks for and they decline, their sign-off answers
-      if (gated() && before.text.length) { if (SBR.hard(before.text).length && b.textOk !== true) throw bad(SBR.textMessage(before), 409); SBR.textOk(C.ROOT, s.job, want, { by: 'chat', message: m.id }); }
+      if (before.text.length) { if (SBR.hard(before.text).length && b.textOk !== true) throw bad(SBR.textMessage(before), 409); SBR.textOk(C.ROOT, s.job, want, { by: 'chat', message: m.id }); }
       for (const c of want) SBR.setReady(C.ROOT, s.job, c, true, Date.now(), { by: 'chat', message: m.id });
       const say = all ? 'every storyboard card' : `storyboard card${want.length === 1 ? '' : 's'} ${want.map(c => c.n).join(', ')}`;
       NOTES.log(s.job, { kind: 'signoff', text: `Looks good: ${say}`, message: m.id }, { chat: s.chat });
@@ -74,6 +74,7 @@ export function mount({ json, readBody, update, boardNow, publishBoard, beatsNow
     if (p === '/api/storyboard/inbox-card' && M === 'GET') {
       const s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
       const q = u.searchParams.get('cards'), cards = !q || q === 'all' ? 'all' : q.split(',').map(n => board.cards.find(c => c.n === +n) ? +n : (() => { throw bad(`no card ${n}`, 404); })());
+      const sum = SBR.summary(C.ROOT, s.job, cards === 'all' ? board.cards : board.cards.filter(c => cards.includes(c.n))); if (sum.text.length) throw bad(SBR.textMessage(sum), 409); // nobody is asked to sign words they cannot read
       return json(res, 200, IA.card(s.job, board, cards));
     }
     if (p === '/api/storyboard/approve-signed' && M === 'POST') {

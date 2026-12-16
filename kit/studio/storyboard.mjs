@@ -131,7 +131,7 @@ function boardOf(root, s, catalog) {
       // previews: frames of this card as the render will draw them (kit/studio/board-preview.mjs); the thumb is the first
       cameraStrips: (pv?.cameraStrips || []).filter(s => s.times[0] >= a && s.times[0] < b).map(({label,times,file}) => ({label,times,file:rel(root,file)})),
       previews: [],
-      problems: SBR.marked(waived, flags.filter(f => f.at >= a - 0.01 && (f.at < b - 0.01 || i === lines.length - 1)).map(({ check, drift, at, end, words, what, fix }) => ({ check, ...(drift ? { drift } : {}), at, end, words, what, fix }))), // a drift they chose is kept, with why (kit/studio/sb-ready.mjs waive) ...(unchecked ? { unchecked } : {}),
+      problems: SBR.marked(waived, flags.filter(f => f.at >= a - 0.01 && (f.at < b - 0.01 || i === lines.length - 1)).map(({ check, drift, at, end, words, what, fix }) => ({ check, ...(drift ? { drift } : {}), at, end, words, what, fix }))), ...(unchecked ? { unchecked } : {}), // a drift they chose is kept, with why (kit/studio/sb-ready.mjs waive)
       cuts: allCuts.filter(x => x.at >= a - 0.05 && x.at < b - 0.05),
       thumb: null,
       // wps: words over the time they take to say (first word to last). deadAir: pauses over 0.5 s inside the card
