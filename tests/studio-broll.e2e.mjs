@@ -121,6 +121,7 @@ try {
     await shot(pg, '#slot-set', 'broll-framed.png');
     if (shots) { for (const th of ['light', 'dark']) { await pg.evaluate(x => localStorage.setItem('studio.theme', x), th); await reload(pg); await pg.click('#broll-lane .beat[data-beat="2"]'); await pg.waitForSelector('#slot-prev.lay-frame'); if (th === 'light') await shot(pg, '#beat-panel', 'broll-framed-light.png'); } }
     await pg.fill('#slot-dur', '1.5'); await pg.press('#slot-dur', 'Tab'); await until(async () => (await beatOf(2)).slot.dur === 1.5);
+    if (await pg.locator('#slot-hold').count()) { await pg.click('#slot-hold'); await until(async () => (await beatOf(2)).slot.hold === true); await pg.click('#slot-hold'); await until(async () => !(await beatOf(2)).slot.hold); } else assert.equal((await beatOf(2)).slot.clip.kind, 'image', 'a video can hold its last frame (kit/studio/lane.mjs)');
     await pg.click('#place-top'); await until(async () => (await beatOf(2)).slot.place === 'top');
     await pg.waitForSelector('#slot-prev.lay-top .lay-you');
     { const r = await pg.evaluate(() => { const b = q => document.querySelector(q).getBoundingClientRect(); return { clipBottom: b('#slot-prev video, #slot-prev img').bottom, headTop: b('#slot-prev .lay-you .hd').top }; }); assert.ok(r.headTop < r.clipBottom, 'split preview: the head over the panel edge ' + JSON.stringify(r)); }
