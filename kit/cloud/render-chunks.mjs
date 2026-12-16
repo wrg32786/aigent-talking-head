@@ -29,7 +29,7 @@ export const KEYS = {
   moved: ['segs', 'tail', 'inserts', 'hits', 'dropHits'], // output times: moved by the chunk's start, kept to its range
   layers: ['overlay', 'titles', 'panels'], // frame folders: the chunk's frames, numbered from 0
   masks: ['mask', 'person', 'headMask'], // videos: the chunk's range
-  sound: ['sfx', 'sfxHits', 'sounds', 'bed', 'bedStart', 'bedVol', 'bedNoFade', 'bedFadeOut', 'bedDuckLead', 'bedDuckRatio', 'sfxCap', 'sfxClicks'], // made once, here
+  sound: ['sfx', 'sfxHits', 'sfxVolume', 'sounds', 'bed', 'bedStart', 'bedVol', 'bedNoFade', 'bedFadeOut', 'bedDuckLead', 'bedDuckRatio', 'sfxCap', 'sfxClicks'], // made once, here
   here: ['frame'], // a 4:5 or 1:1 version is made here
   timeless: ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 'maskModel'], // the same for every chunk
 };

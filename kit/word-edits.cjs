@@ -24,11 +24,11 @@ const fs = require('fs'), path = require('path');
 const R = require('./rules.cjs'), CF = require('./cut-frames.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs'), PT = require('./phrase-titles.cjs');
 const SCN = require('./scenes.cjs'), CB = require('./caption-breaks.cjs'), BT = require('./brush-title.cjs'), PLAN = require('./planned-titles.cjs'), TS = require('./title-stack.cjs');
 const GFX = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphics.json'), 'utf8')).graphics;
-const EC = require('./end-card.cjs'), { stickyOf } = require('./line-graphics/index.cjs');
+const VOL = require('./sound-volume.cjs'), EC = require('./end-card.cjs'), { stickyOf } = require('./line-graphics/index.cjs');
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
 const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade', 'sounds'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
-const KEYS = { sounds: ['id', 'at'], titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over', 'flicker'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'sfx', 'seconds', 'on', 'zoom', 'punchX', 'punchY'], shade: ['shadow', 'contrast', 'seconds'] };
+const KEYS = { sounds: ['id', 'at', 'volume', 'all'], titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over', 'flicker'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'sfx', 'seconds', 'on', 'zoom', 'punchX', 'punchY'], shade: ['shadow', 'contrast', 'seconds'] };
 const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [], sounds: [] });
 const fileOf = jobDir => path.join(jobDir, 'word-edits.json');
 const DENSITY = ['dense', 'normal'];
@@ -79,14 +79,17 @@ function validate(x) {
     const list = x[kind] === undefined ? [] : x[kind]; if (!Array.isArray(list)) { errs.push(`${kind} must be a list`); continue; }
     list.forEach((e, i) => {
       const no = m => errs.push(`${kind}[${i}]: ${m}`), num = (k, a, b) => { if (e[k] !== undefined && !(typeof e[k] === 'number' && e[k] >= a && e[k] <= b)) no(`${k} is a number from ${a} to ${b}`); };
-      if (!e || typeof e !== 'object' || (!norm(e.say).length && !(kind === 'sounds' && e.at != null))) return no('say: the word or phrase as it is said');
+      if (!e || typeof e !== 'object' || (!norm(e.say).length && !(kind === 'sounds' && (e.at != null || e.all != null)))) return no('say: the word or phrase as it is said');
       for (const k of Object.keys(e)) if (!['say', 'nth', 'learned', 'plan', ...KEYS[kind]].includes(k)) no(`unknown key "${k}"`);
       num('nth', 1, 99); num('contrast', 0, 1); num('asked', 1, 1e9); num('hold', 0.5, 6); num('over', 0.3, 0.9); num('seconds', kind === 'cuts' ? 0.04 : 0.3, kind === 'cuts' ? 1 : 30);
       if (e.shadow !== undefined && !SHADOWS.includes(e.shadow)) no(`shadow is ${SHADOWS.join(', ')}`);
       if (e.layer !== undefined && !LAYERS.includes(e.layer)) no(`layer is ${LAYERS.join(' or ')}`);
       if (e.color !== undefined && !/^#[0-9a-f]{6}$/i.test(e.color)) no('color is #rrggbb');
       if (kind === 'sounds' && e.at !== undefined && !(Number.isFinite(e.at) && e.at >= 0)) no('at is the sound peak in timeline seconds');
-      if (kind === 'sounds' && !require('./sfx-plan.cjs').lookup(e.id)) no('unknown sound '+e.id);
+      // volume: a share of the sound's own level. all: every sound of that kind (whoosh, swipe, pop, boom...) or with that id, wherever it comes from
+      if (kind === 'sounds' && e.volume !== undefined && !(Number.isFinite(e.volume) && e.volume >= 0 && e.volume <= 2)) no('volume is a share of the sound\'s own level, from 0 to 2: 0.5 is half as loud, 1 is as it is');
+      if (kind === 'sounds' && e.all !== undefined) { if (!VOL.known(e.all)) no(`all is a kind of sound (${VOL.kinds().join(', ')}) or the id of one`); if (e.volume === undefined) no('all needs a volume'); if (['say', 'at', 'id'].some(k => e[k] !== undefined)) no('all sets the volume of every sound of that kind, so it takes no say, at or id'); }
+      else if (kind === 'sounds' && !require('./sfx-plan.cjs').lookup(e.id)) no('unknown sound '+e.id);
       if (kind === 'titles') {
         if (e.flicker !== undefined && typeof e.flicker !== 'boolean') no('flicker is true or false');
         for (const f of effectsOf(e)) if (!lookOf(f)) no(`${f} cannot go on a title (use titleStyle, titleBuild, titleEffect, titleExit, entrance or titleLayer ids from studio_effect_catalog)`);
@@ -124,7 +127,7 @@ function read(jobDir) {
   if (v.errs.length) throw new Error('word-edits.json problems:\n- ' + v.errs.join('\n- '));
   return v.edits;
 }
-const idOf = e => e.at != null ? e.id + '@' + e.at : norm(e.say).join(' ') + '#' + (e.nth || 1) + (e.edge || '') + (e.id || '');
+const idOf = e => e.all != null ? 'all:' + e.all : e.at != null ? e.id + '@' + e.at : norm(e.say).join(' ') + '#' + (e.nth || 1) + (e.edge || '') + (e.id || '');
 // a new edit takes the place of a saved one of the same kind on the same words
 const merge = (old, add) => { const d = (add || {}).density || (old || {}).density, one = [...new Set([...((old || {}).together || []), ...((add || {}).together || [])])]; return { ...Object.fromEntries(KINDS.map(k => [k, [...((old || {})[k] || []).filter(o => !((add || {})[k] || []).some(n => idOf(n) === idOf(o))), ...((add || {})[k] || [])]])), ...(d ? { density: d } : {}), ...(one.length ? { together: one } : {}) }; };
 const flat = t => String(t || '').split(/[\s|]+/).filter(Boolean);
@@ -316,14 +319,15 @@ function applyCut(cut, edits, words, log = []) {
   }
   if (WH.added.length || WH.held.length) cut.wordHits = WH;
   if (edits.cuts.length) require('./transition-sounds.cjs').retime(cut);
-  const sounds = [...(edits.sounds || []),...seamSounds];
+  for (const l of VOL.into(cut, edits.sounds)) log.push(l);
+  const sounds = [...(edits.sounds || []).filter(e => e.all == null),...seamSounds];
   if (sounds.length || cut.sfxHits?.some(h => h.wordEdit)) {
     const before = JSON.stringify(cut.sfxHits);
     cut.sfxHits = (cut.sfxHits || []).filter(h => !h.wordEdit);
     for (const e of sounds) {
       const t = e.at ?? find(words,e.say,e.nth || 1)?.start;
       if (t != null) {
-        if (!cut.sfxHits.some(h => h.id === e.id && h.t === t)) cut.sfxHits.push({id:e.id,t,named:true,wordEdit:true});
+        if (!cut.sfxHits.some(h => h.id === e.id && h.t === t)) cut.sfxHits.push({id:e.id,t,named:true,wordEdit:true,...(e.volume !== undefined ? {volume:e.volume} : {})});
       } else log.push('WARNING: sound '+e.id+' has no spoken anchor '+e.say);
     }
     if (JSON.stringify(cut.sfxHits) !== before) log.push('Updated the authored sound hits in cut.json.');
