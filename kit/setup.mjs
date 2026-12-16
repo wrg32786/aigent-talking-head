@@ -11,7 +11,7 @@
 // ffmpeg and Chrome are system programs: with --yes it uses Homebrew, winget, or apt/dnf/pacman when sudo works
 // without a password; otherwise it prints the one command for the user to run (it needs their password).
 import { spawnSync } from 'child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { delimiter, dirname, join, resolve } from 'path';
 import { homedir } from 'os';
 import { fileURLToPath } from 'url';
@@ -41,15 +41,17 @@ const sysPython = () => ['python3.12', 'python3.11', 'python3.13', 'python3.10',
   .find(c => onPath(c) && okRun(c, ['-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)']));
 const hfHome = () => process.env.HF_HOME ? join(process.env.HF_HOME, 'hub') : process.env.HUGGINGFACE_HUB_CACHE || join(homedir(), '.cache', 'huggingface', 'hub');
 const modelCached = () => existsSync(join(hfHome(), `models--Systran--faster-whisper-${MODEL}`, 'snapshots'));
+// winget is an app alias: a link in WindowsApps that Node cannot follow, so existsSync says it is not there. Only winget is asked for this way: the python.exe alias beside it opens the Store
+export const hasAlias = (file, dirs = process.env.PATH || '') => dirs.split(delimiter).filter(Boolean).some(d => { try { return !!lstatSync(join(d, file)); } catch { return false; } });
 function pm() {
   if (MAC) return onPath('brew') ? 'brew' : null;
-  if (WIN) return onPath('winget') ? 'winget' : onPath('choco') ? 'choco' : null;
+  if (WIN) return hasAlias('winget.exe') ? 'winget' : onPath('choco') ? 'choco' : null;
   return onPath('apt-get') ? 'apt' : onPath('dnf') ? 'dnf' : onPath('pacman') ? 'pacman' : null;
 }
 const SYS = {
-  ffmpeg: { brew: 'brew install ffmpeg-full', winget: 'winget install --id Gyan.FFmpeg -e', choco: 'choco install ffmpeg -y', apt: 'sudo apt-get install -y ffmpeg', dnf: 'sudo dnf install -y ffmpeg', pacman: 'sudo pacman -S --noconfirm ffmpeg',
+  ffmpeg: { brew: 'brew install ffmpeg-full', winget: 'winget install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements', choco: 'choco install ffmpeg -y', apt: 'sudo apt-get install -y ffmpeg', dnf: 'sudo dnf install -y ffmpeg', pacman: 'sudo pacman -S --noconfirm ffmpeg',
     none: 'Install ffmpeg from https://ffmpeg.org/download.html (a static build is fine; put ffmpeg and ffprobe on PATH)' },
-  chrome: { brew: 'brew install --cask google-chrome', winget: 'winget install --id Google.Chrome -e', choco: 'choco install googlechrome -y', apt: 'sudo apt-get install -y chromium || sudo apt-get install -y chromium-browser', dnf: 'sudo dnf install -y chromium', pacman: 'sudo pacman -S --noconfirm chromium',
+  chrome: { brew: 'brew install --cask google-chrome', winget: 'winget install --id Google.Chrome -e --accept-source-agreements --accept-package-agreements', choco: 'choco install googlechrome -y', apt: 'sudo apt-get install -y chromium || sudo apt-get install -y chromium-browser', dnf: 'sudo dnf install -y chromium', pacman: 'sudo pacman -S --noconfirm chromium',
     none: 'Install Chrome from https://www.google.com/chrome/ (or set CHROME_PATH)' },
 };
 export const sysFix = what => SYS[what][pm() || 'none'];
@@ -178,7 +180,7 @@ function trySystem(what, yes, log) {
   const line = (process.getuid && process.getuid() === 0) ? fix.replace(/sudo /g, '') : fix;
   if (p === 'apt') okRun('sh', ['-c', (line.startsWith('sudo') ? 'sudo -n ' : '') + 'apt-get update -qq'], { timeout: 10 * 60e3 });
   const r = run(WIN ? 'cmd' : 'sh', WIN ? ['/c', line.replace(/^sudo /, 'sudo -n ')] : ['-c', line.replace(/sudo /g, 'sudo -n ')], { inherit: true, timeout: 30 * 60e3 });
-  return r.status === 0 ? { result: 'installed' } : { result: 'failed', detail: `run ${fix}` };
+  return r.status === 0 ? { result: 'installed', ...(WIN ? { detail: 'open a new terminal and start Studio from there, so it is found' } : {}) } : { result: 'failed', detail: `run ${fix}` };
 }
 
 export function install({ yes = false, skip = [], log = console.log } = {}) {

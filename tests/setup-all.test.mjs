@@ -2,7 +2,9 @@
 // ends with a line to restart Studio if it is already running.
 // Run: node tests/setup-all.test.mjs   (npm run check runs it too)
 import assert from 'assert';
-import { readFileSync } from 'fs';
+import { spawnSync } from 'child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'fs';
+import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -34,6 +36,22 @@ t('studio:build, the license stamp and connect do not pass args with shell:true'
     && /execSync\(cmd,/.test(build), 'build.mjs should use one command string');
   assert.ok(/execSync\('npm ls --omit=dev --all --parseable'/.test(stamp), 'stamp.mjs should use one command string');
   assert.ok(/'\/d',\s*'\/c',\s*'claude'/.test(connect), 'connect.mjs should start claude via cmd /d /c on Windows');
+});
+
+const S = await import('../kit/setup.mjs');
+t('winget is found: Windows keeps it as a link Node cannot follow, so "does this file exist" says no', () => {
+  const d = mkdtempSync(join(tmpdir(), 'alias-'));
+  try {
+    let made = true; try { symlinkSync(join(d, 'not-there'), join(d, 'winget.exe')); } catch (e) { if (e.code !== 'EPERM') throw e; made = false; } // Windows without developer mode makes no links
+    if (made) { assert.ok(!existsSync(join(d, 'winget.exe')), 'the link is one that cannot be followed'); assert.ok(S.hasAlias('winget.exe', d)); }
+    assert.ok(!S.hasAlias('winget.exe', join(d, 'empty'))); assert.ok(!S.hasAlias('winget.exe', ''));
+  } finally { rmSync(d, { recursive: true, force: true }); }
+  if (process.platform === 'win32' && spawnSync('winget', ['--version']).status === 0) for (const what of ['ffmpeg', 'chrome']) assert.match(S.sysFix(what), /^winget install /, what);
+});
+
+t('a winget install never stops to ask for a typed yes: nobody may be at the keyboard', () => {
+  const lines = setup.match(/'winget install [^']+'/g); assert.ok(lines && lines.length >= 2);
+  for (const l of lines) assert.ok(l.includes('--accept-source-agreements') && l.includes('--accept-package-agreements'), l);
 });
 
 t('setup:all ends with a plain line to restart Studio if it is already running', () => {
