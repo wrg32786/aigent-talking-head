@@ -84,7 +84,7 @@ import * as NAMES from './names.mjs';
 import * as MOTION from './ref-motion.mjs';
 import * as CN from './chat-notes.mjs';
 import * as PF from './preview-fails.mjs';
-import * as DL from './draft-loop.mjs';
+import * as DL from './draft-loop.mjs'; import * as LOOK from './draft-look.mjs';
 import * as DA from './dead-air.mjs';
 import * as TB from './td-bank.mjs';
 import * as NOTES from './notes.mjs';
@@ -474,7 +474,7 @@ function draftSteps0(s) {
   if (!s.footage.length && !s.clips) throw Object.assign(new Error('add footage first'), { code: 400 });
   neededErr(s);
   txGateErr(s);
-  const wait = gated() && refWait(s); if (wait) throw Object.assign(new Error(wait), { code: 409 });
+  const wait = (gated() || (s.reference || {}).mode === 'look') && refWait(s); if (wait) throw Object.assign(new Error(wait), { code: 409 });
   colorGateErr(s);
   effectsGateErr(s);
   writeLookChoices(s); NAMES.save(s); MOTION.save(s);
@@ -489,7 +489,7 @@ function draftSteps0(s) {
   }
   if (recreate) C.recreateArgs(args, recreate);
   // Copy the look, or a saved style look with no reference in use: --style-look, never --recipe or --recut
-  const styleLook = recreate || !gated() && !s.styleLook ? null : SLK.forDraft(s, ROOT, args);
+  const styleLook = recreate ? null : SLK.forDraft(s, ROOT, args); // in every mode: they picked it
   // your pieces (the Combo) when you kept any: cut once, here, and handed to the reel as they are (--as-is). Recreate
   // runs on them too, with the reference's Reel.md as the recipe, so the draft is what Your edit says it is (it used
   // to switch to the whole take, so the draft's key never matched and Render could not come on)
@@ -528,6 +528,7 @@ function storyPayload(s) {
   // ready: true only when the person checked the card and nothing on it changed since; the agent cannot set it
   const pv = pinView(s.job, b); return { ...b, motion: pv.motion, pins: pv.pins, cards: b.cards.map((c, i) => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why, pin: pv.cards[i] })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, text: sum.text, ...(sum.text.length ? { fixFirst: SBR.textMessage(sum) } : {}), note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) };
 }
+const ownBoard = s => LOOK.own(s, storyPayload(s), () => draftBoard(s), raw => previewsNow(s, raw)); // the board for the agent's own look at its draft
 // the last finished board, kept on screen while a new draft runs and after one fails or is cancelled (kit/studio/board-hands.mjs)
 const SHOWN = HANDS.keptBoard({ root: ROOT, drafting: () => !!(task && task.status === 'running' && task.kind === 'draft'), storyPayload, pinView });
 function startDraft(d, done) {
@@ -542,7 +543,7 @@ function startDraft(d, done) {
       const note = gated() && !r.books.pass && r.books.report;
       if (note) update(x=>C.applyPatch(x,{reply:note,from:'studio',kind:'action'}));
     }
-    if (st.job) NOTES.log(st.job, { kind: 'draft', text: `Draft made from ${d.from === 'pieces' ? 'the picked lines' : 'the whole take'}. ${RFX.warnings(st).join('; ')}`.trim() }); update(x => { const n = DA.note(x, boardNow(x)); if (n) C.applyPatch(x, { reply: n, from: 'studio', kind: 'action' }); const sb = DL.ended(x); if (sb) C.applyPatch(x, { reply: sb, from: 'studio', kind: 'action' }); }); /* pauses of a second or more, and the offer to trim them; the storyboard they asked to see (kit/studio/draft-loop.mjs) */ return r; }); // first: it refuses while something else runs, and a refused draft changes nothing
+    if (st.job) NOTES.log(st.job, { kind: 'draft', text: `Draft made from ${d.from === 'pieces' ? 'the picked lines' : 'the whole take'}. ${RFX.warnings(st).join('; ')}`.trim() }); update(x => { const n = DA.note(x, boardNow(x)); if (n) C.applyPatch(x, { reply: n, from: 'studio', kind: 'action' }); const sb = DL.ended(x, Date.now(), LOOK.left(x)); if (sb) C.applyPatch(x, { reply: sb, from: 'studio', kind: 'action' }); }); /* pauses of a second or more, and the offer to trim them; the storyboard they asked to see (kit/studio/draft-loop.mjs) */ return r; }); // first: it refuses while something else runs, and a refused draft changes nothing
   SHOWN.keep(C.load()); // before drafted goes: the board on screen now
   update(st => { st.lockedAtDraft = d.lockString || ''; st.drafted = null; if (sl && sl.clear) st.styleLook = null; C.dropAutoIdeas(st); /* ideas we made for the older draft go: their search words came from its cut */ });
   writePlanFile(C.load());
@@ -2152,7 +2153,7 @@ async function api(req, res, u) {
   }
   if (p === '/api/storyboard' && M === 'GET') {
     const s = C.load();
-    return json(res, 200, SHOWN.on(s) ? SHOWN.payload(s) : storyPayload(s));
+    return json(res, 200, SHOWN.on(s) ? SHOWN.payload(s) : u.searchParams.get('own') ? ownBoard(s) : storyPayload(s));
   }
   if (p === '/api/storyboard/pin' && M === 'POST') {
     // the person's page only (the page header): lock or unlock a card or the motion track, set or clear a hand tweak. No MCP tool calls this.
@@ -2170,8 +2171,8 @@ async function api(req, res, u) {
     try {
       const board = p.endsWith('/note') ? draftBoard(s) : boardNow(s); if (!board.ready) throw Object.assign(new Error('there is no storyboard yet: draft first'), { code: 409 });
       const card = board.cards.find(c => c.n === +b.n); if (!card) throw Object.assign(new Error(`no card ${b.n}`), { code: 404 });
-      if (p.endsWith('/ready')) { if (!gated() && b.ready !== false && (b.revision !== card.revision || !board.presentedAt)) throw Object.assign(new Error('Show the storyboard with its stills before approval.'),{code:409}); if (gated() && b.ready !== false) BookGates.requireBooks(s.job); const bad = gated() && b.ready !== false && SBR.summary(ROOT, s.job, [card]).text; if (bad && bad.length) { if (SBR.hard(bad).length && b.textOk !== true) return json(res, 409, { error: `${bad[0].what[0].toUpperCase()}${bad[0].what.slice(1)}. Your agent is asked to fix it.`, text: bad }); SBR.textOk(ROOT, s.job, [card], { by: 'page' }); }
-        SBR.setReady(ROOT, s.job, card, b.ready !== false); if (b.ready !== false) NOTES.log(s.job, { kind: 'signoff', text: `Looks good: storyboard card ${card.n} (checked on the page)` }); const sum = SBR.summary(ROOT, s.job, boardNow(C.load()).cards); return json(res, 200, { ok: true, signoff: sum }); }
+      if (p.endsWith('/ready')) { if (!gated() && b.ready !== false && (b.revision !== card.revision || !board.presentedAt)) throw Object.assign(new Error('Show the storyboard with its stills before approval.'),{code:409}); if (gated() && b.ready !== false) BookGates.requireBooks(s.job); const bad = b.ready !== false && SBR.summary(ROOT, s.job, [card]).text; if (bad && bad.length) { if (SBR.hard(bad).length && b.textOk !== true) return json(res, 409, { error: `${bad[0].what[0].toUpperCase()}${bad[0].what.slice(1)}. Your agent is asked to fix it.`, text: bad }); SBR.textOk(ROOT, s.job, [card], { by: 'page' }); }
+        SBR.setReady(ROOT, s.job, card, b.ready !== false); if (b.ready !== false) NOTES.log(s.job, { kind: 'signoff', text: `Looks good: storyboard card ${card.n} (checked on the page)` }); const sum = LOOK.signed(s, SBR.summary(ROOT, s.job, boardNow(C.load()).cards)); return json(res, 200, { ok: true, signoff: sum }); }
       const text = String(b.text || '').trim(), long = C.chatTooLong(text); if (long) throw Object.assign(new Error(long), { code: 400 });
       SBR.addNote(ROOT, s.job, card, text);
       const m = x => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, '0')}`;

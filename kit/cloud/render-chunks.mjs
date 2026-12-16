@@ -29,11 +29,11 @@ export const KEYS = {
   moved: ['segs', 'tail', 'inserts', 'hits', 'dropHits'], // output times: moved by the chunk's start, kept to its range
   layers: ['overlay', 'titles', 'panels'], // frame folders: the chunk's frames, numbered from 0
   masks: ['mask', 'person', 'headMask'], // videos: the chunk's range
-  sound: ['sfx', 'sfxHits', 'sounds', 'bed', 'bedStart', 'bedVol', 'bedNoFade', 'bedFadeOut', 'bedDuckLead', 'bedDuckRatio', 'sfxCap', 'sfxClicks'], // made once, here
+  sound: ['sfx', 'sfxHits', 'sfxVolume', 'sounds', 'bed', 'bedStart', 'bedVol', 'bedNoFade', 'bedFadeOut', 'bedDuckLead', 'bedDuckRatio', 'sfxCap', 'sfxClicks'], // made once, here
   here: ['frame'], // a 4:5 or 1:1 version is made here
   timeless: ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 'maskModel'], // the same for every chunk
 };
-export const ENV = { pass: ['SAMPLE_FAST', 'SAMPLE_SCALE', 'SAMPLE_MUTE', 'REEL_EFFORT', 'SPLIT_NO_MASK', 'SPLIT_AS_MASKED', 'MASK_MODEL'], moved: ['OVL_OFF'], chunk: ['BASE', 'NOSFX', 'NOBED', 'MASK_WARNED'], sound: ['NOSFX', 'NOBED', 'BEDVOL', 'BEDNOFADE', 'FX_HITS'], never: ['BASEONLY', 'STUDIO_BASE_PIECES'] };
+export const ENV = { pass: ['SAMPLE_FAST', 'SAMPLE_SCALE', 'SAMPLE_MUTE', 'REEL_EFFORT', 'SPLIT_NO_MASK', 'SPLIT_AS_MASKED', 'MASK_MODEL'], moved: ['OVL_OFF'], chunk: ['BASE', 'NOSFX', 'NOBED', 'MASK_WARNED', 'FX_MASKS'], sound: ['NOSFX', 'NOBED', 'BEDVOL', 'BEDNOFADE', 'FX_HITS'], never: ['BASEONLY', 'STUDIO_BASE_PIECES'] };
 
 // the reel's length as kit/assemble.cjs counts it (to the millisecond) and its frames: ffmpeg's trim rounds LEN * 24
 export function lengthOf(cut) {
@@ -228,7 +228,7 @@ export function bill(r) {
 // the whole render: plan, stage, the chunks (run) while the sound is mixed here, then one file. Throws on any failure.
 // seconds and min (the shortest reel that goes) are for the tests
 export async function render({ build = '.', out, env = process.env, seconds, min, run = cloudRun }) {
-  const B = resolve(build), cut = JSON.parse(readFileSync(join(B, 'cut.json'), 'utf8')), why = unfit(cut, B, env, min);
+  const B = resolve(build), cut = createRequire(import.meta.url)('../fx-mask.cjs').over(JSON.parse(readFileSync(join(B, 'cut.json'), 'utf8')), env), why = unfit(cut, B, env, min);
   if (why) return { skipped: why };
   const P = plan(cut, { seconds }), job = mkdtempSync(join(tmpdir(), 'studio-render-')), t = Date.now(), tmp = out + '.part'; // not an .mp4 a folder listing would show
   let audio = null;

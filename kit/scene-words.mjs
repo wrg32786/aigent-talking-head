@@ -35,7 +35,8 @@ export function pageWords() {
         const bs = d.map((_, k) => { const e = svg.getExtentOfChar(Math.min(all.length - 1, lead + k)), P = [[e.x, e.y], [e.x + e.width, e.y + e.height]].map(([x, y]) => [C.a * x + C.c * y + C.e, C.b * x + C.d * y + C.f]); return P; }).flat(); box = { left: Math.min(...bs.map(p => p[0])), right: Math.max(...bs.map(p => p[0])), top: Math.min(...bs.map(p => p[1])), bottom: Math.max(...bs.map(p => p[1])) };
       } else {
         const R = document.createRange(); R.setStart(n, m.index); R.setEnd(n, m.index + m[0].length); box = R.getBoundingClientRect(); if (box.width < 1 || box.height < 1) continue;
-        const z = cv.measureText(w), T = new DOMMatrix([M.a, M.b, M.c, M.d, (box.left + box.right) / 2, (box.top + box.bottom) / 2]).translate(-z.width / 2, (z.fontBoundingBoxAscent - z.fontBoundingBoxDescent) / 2);
+        // a word in perspective has no flat transform: it is drawn in its own box, in its own shape (a title on a wall read as letters on letters)
+        const z = cv.measureText(w), k = M.is2D ? 0 : Math.min(box.width / z.width, box.height / (z.fontBoundingBoxAscent + z.fontBoundingBoxDescent)), T = new DOMMatrix([...(k ? [k, 0, 0, k] : [M.a, M.b, M.c, M.d]), (box.left + box.right) / 2, (box.top + box.bottom) / 2]).translate(-z.width / 2, (z.fontBoundingBoxAscent - z.fontBoundingBoxDescent) / 2);
         d = [[w, ...[T.a, T.b, T.c, T.d, T.e, T.f].map(r)]];
       }
       const v = clipOf(el, box); if (v < 0.3) continue;

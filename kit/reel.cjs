@@ -487,7 +487,7 @@ if (!flag('rebuild')) {
     console.log(`clean-up: ${n} cut${n === 1 ? '' : 's'} inside clips, ${(CLEAN.keep || []).length} retake${(CLEAN.keep || []).length === 1 ? '' : 's'} kept, ${(CLEAN.drop || []).length} clip${(CLEAN.drop || []).length === 1 ? '' : 's'} left out (${(before - after).toFixed(1)} s shorter before pauses)`);
   }
   const segs = [], clipStart = [], segClip = [];
-  keep.forEach((c, ci) => { clipStart.push(segs.length); spansOf(c).forEach(([a, b], k) => segClip.push(c) && segs.push({ file: rel(path.join(clipsDir, path.basename(c.file))), in: a, out: b, ...(k ? { jump: true } : {}), ...(ci === 0 && k === 0 ? { fadeIn: RES.fadeIn } : {}) })); });
+  keep.forEach((c, ci) => { clipStart.push(segs.length); spansOf(c).forEach(([a, b], k) => segClip.push(c) && segs.push({ file: rel(path.join(clipsDir, path.basename(c.file))), in: a, out: b, ...(k ? { jump: true } : {}), ...(ci === 0 && k === 0 ? { fadeIn: authored ? 0 : RES.fadeIn } : {}) })); });
   if (TIGHT) { const was = keep.reduce((a, c) => a + +c.dur, 0), now = segs.reduce((a, s) => a + s.out - s.in, 0), n = segs.filter(s => s.jump).length; console.log(`no dead air: ${n} pause${n === 1 ? '' : 's'} over ${TIGHT} s cut to jumps (${(was - now).toFixed(1)} s shorter)${TIGHTENED.some(x => x.noise) ? `, ${TIGHTENED.filter(x => x.noise).length} with a short noise inside it cut too` : ''}`); }
   // the two ends of a piece (kit/piece-edges.cjs): the last piece ends with the sentence that holds the closing line
   // (a word or two said after it is left out), and a piece with quiet before its first word starts on the first frame
@@ -744,7 +744,7 @@ if (!flag('rebuild')) {
     const gfx = recipe && !LOOK ? RM.graphicFlips(recipe).filter(g => !(g.mode === 9 && RES.absent.includes('sticker'))) : [];
     // Copy the look: the look's sticker on your own key words (ordinals, numbers, the words of your --goal, then names
     // and words you repeat), clear of your titles. Never a generic word: fewer stickers instead.
-    if (LOOK) { const st = LK.stickers(LOOK, S.timeline(segs, build), RC.lengthOf(segs), { busy: (R.readCaptions(path.join(build, 'captions.js')).flips || []).filter(f => f.mode === 7), goal: GOAL, names: GLOSS.flatMap(e => GL.tok(e.say)) }); gfx.push(...st.flips); st.lines.forEach(l => console.log(l)); }
+    if (LOOK && !authored) { const st = LK.stickers(LOOK, S.timeline(segs, build), RC.lengthOf(segs), { busy: (R.readCaptions(path.join(build, 'captions.js')).flips || []).filter(f => f.mode === 7), goal: GOAL, names: GLOSS.flatMap(e => GL.tok(e.say)) }); gfx.push(...st.flips); st.lines.forEach(l => console.log(l)); }
     // B-roll slots (kit/broll-slots.cjs): where the reference shows B-roll, on your clock. Recreate: its moments
     // mapped to your words. Copy the look: as many a minute, the same kinds, on your lines that fit. A slot is kept
     // in the plan whether or not there is a clip for it. Its screen cards are the slots now, so they leave the graphics.
@@ -756,7 +756,7 @@ if (!flag('rebuild')) {
     if (RECUT && gfx.length && RC.scaleGraphics(gfx, SCALE)) console.log(`recut: ${gfx.length} graphics from the reference at its times, scaled by ${SCALE.k.toFixed(2)}`);
     {
       const words = S.timeline(segs, build), len = RC.lengthOf(segs);
-      BROLL = LOOK ? BS.forLook(LOOK.broll, { len, words, log: console.log }) : BRAINPLAN ? BS.forBrain(BRAINPLAN, words) : BS.forRecreate(refSlots, { k: RECUT && SCALE ? SCALE.k : 1, len, words, refLen: SCALE ? SCALE.ref : null, log: console.log });
+      BROLL = LOOK && authored ? [] : LOOK ? BS.forLook(LOOK.broll, { len, words, log: console.log }) : BRAINPLAN ? BS.forBrain(BRAINPLAN, words) : BS.forRecreate(refSlots, { k: RECUT && SCALE ? SCALE.k : 1, len, words, refLen: SCALE ? SCALE.ref : null, log: console.log });
       for (const slot of BROLL) if (slot.kind === 'split') slot.place = BS.placeOf(slot, preset?.splitPlace);
       BROLL = BROLL.filter(x => !x.file || fs.existsSync(x.file) || (console.warn(`b-roll: slot ${x.n}: no file ${x.file}; the slot stays empty`), Object.assign(x, { state: 'needs' }), delete x.file, true));
       if (BROLL.length) {
@@ -860,8 +860,9 @@ if (!flag('rebuild')) {
       fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
     }
   }
-  // Copy the look: the look's sounds at its density, on your stickers, titles and cuts
-  if (LOOK) {
+  // Copy the look: the look's sounds at its density, on your stickers, titles and cuts. Not in an authored draft: the look gives it type, colors, grade, framing
+  // and pace, and its stickers, B-roll and sounds are the agent's to place (a pop on every title it never asked for kept the whole storyboard away)
+  if (LOOK && !authored) {
     const fl = R.readCaptions(path.join(build, 'captions.js')).flips || [];
     const sx = LK.sounds(LOOK, { stickers: fl.filter(f => f.mode === 9).map(f => f.start + 0.15), titles: fl.filter(f => f.mode === 7).map(f => f.start), cuts: RECUT.cuts.map(c => c.t), len: RC.lengthOf(segs) });
     console.log(sx.line);
@@ -1126,8 +1127,8 @@ if (B.wantBeatSync(cut) && cut.bed) {
   fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
 }
 // the closing title stays up: once, after beat-sync has moved it and before the length is read (it can make the reel longer)
-{ const capF = path.join(build, 'captions.js'), caps = fs.existsSync(capF) ? R.readCaptions(capF) : {}, held = authored ? [] : R.holdCta(caps, cut), end = !authored && TE.into(build, cut, caps); if (end) console.log(end); // on the take's own picture, never on a frozen frame
-  if (held.length || end) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); B.writeCaptions(capF, caps); if (held.length) console.log(`call to action: "${String(held[held.length - 1].text || '').replace(/\|/g, ' ')}" stays up${held.waited ? `; waiting for it, or left out: ${held.waited.join(', ')}` : ''}`); } }
+{ const capF = path.join(build, 'captions.js'), caps = fs.existsSync(capF) ? R.readCaptions(capF) : {}, was = JSON.stringify(cut), held = (authored ? TE.asked : R.holdCta)(caps, cut), end = (!authored || cut.holdLast) && TE.into(build, cut, caps); if (end) console.log(end); // on the take's own picture, never on a frozen frame
+  if (held.length || end || JSON.stringify(cut) !== was) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); B.writeCaptions(capF, caps); if (authored) console.log(held.length ? `the closing title "${String(held[0].text || '').replace(/[|\s]+/g, ' ')}" stands to the end, ${held[0].holdLast} s or more from its last word on, as asked` : 'the closing title no longer holds the end'); else if (!authored && held.length) console.log(`call to action: "${String(held[held.length - 1].text || '').replace(/\|/g, ' ')}" stays up${held.waited ? `; waiting for it, or left out: ${held.waited.join(', ')}` : ''}`); } }
 const LEN = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0) + (cut.tail ?? 0.3);
 // sounds mapped to the moves (cut.json "sfxMap": true, the magazine preset): the auto ones are replaced on every run,
 // the ones you placed stay; the density cap in kit/assemble.cjs thins them out
@@ -1198,7 +1199,7 @@ if (splitIns().some(x => x.place === 'frame' && x.frameStyle === 'box') && cut.m
     try {
       const fz = PL.face(build, baseSig(), build, 'base.mp4', ensureBase, PY), caps = R.readCaptions(capF), was = JSON.stringify(cut.inserts || []), notes = PL.faceInto(caps, cut, fz, { mask: !flag('no-mask') && fxReady() });
       notes.forEach(x => console.log('b-roll: ' + x)); if (JSON.stringify(cut.inserts || []) !== was) fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
-      if (flag('no-face-safe')) caps.faceSafe = false;
+      require('./fx-mask.cjs').clear(build); if (flag('no-face-safe')) caps.faceSafe = false;
       fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
     } catch (e) { console.warn('note: face zone skipped (' + String(e.message).split('\n')[0] + '); captions are not kept off the face this run'); }
   } }

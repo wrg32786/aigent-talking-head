@@ -128,7 +128,42 @@ def glass_widgets_v2(c, e):"""),
     # filled handle ran into the role ("@showcasecreator"); add the separator when there is a role to follow
     ("""h1 = e.o.get('handle', '@yourhandle  ·  ')""",
      """h1 = e.o.get('handle', ''); h1 += '  ·  ' if h1 and e.o.get('role', 'creator') and not h1.rstrip().endswith('·') else ''"""),
+    # the reel's cut-out goes where the camera takes the presenter (--moves, kit/fx-mask.cjs): each zoom, slide, shake and frozen frame is written
+    # down, so words behind them are cut where the head is on the final picture, not where it was before the effect
+    ("""    c.fx, c.fy, c.fw = (c.fx - x0) * zoom, (c.fy - y0) * zoom, c.fw * zoom""",
+     """    c.fx, c.fy, c.fw = (c.fx - x0) * zoom, (c.fy - y0) * zoom, c.fw * zoom; _moved(c, M)"""),
+    ("""flags=cv2.INTER_LINEAR); c.fy += dy""", """flags=cv2.INTER_LINEAR); c.fy += dy; _moved(c, M)"""),
+    ("""        c.img = cv2.warpAffine(c.img, M, (c.W, c.H), borderMode=cv2.BORDER_REFLECT)""",
+     """        c.img = cv2.warpAffine(c.img, M, (c.W, c.H), borderMode=cv2.BORDER_REFLECT); _moved(c, M)"""),
+    ("""    img, m, c.fx, c.fy, c.fw = e.state['f']; c.img, c.m = img.copy(), m""",
+     """    img, m, c.fx, c.fy, c.fw = e.state['f']; c.img, c.m = img.copy(), m; c.mv = e.state.setdefault('mv', _move_of(c))"""),
+    ("""    a = ap.parse_args()
+    if a.list:""",
+     """    ap.add_argument('--moves', help='write how each frame moved the presenter to this file (kit/fx-mask.cjs)'); _mv = {}
+    a = ap.parse_args()
+    if a.list:"""),
+    ("""frame = (np.clip(c.img, 0, 1) * 255 + 0.5).astype(np.uint8)""",
+     """if hasattr(c, 'mv'): _mv[i] = c.mv
+            frame = (np.clip(c.img, 0, 1) * 255 + 0.5).astype(np.uint8)"""),
+    ("""    if enc: enc.stdin.close(); enc.wait(); print('Done:', dst)""",
+     """    if enc: enc.stdin.close(); enc.wait(); print('Done:', dst)
+    if a.moves and not stills: _moves_write(a.moves, _mv, W, H)"""),
 ]
+
+
+def moves(g):
+    """How the presenter is carried on each frame: c.mv is (the frame the picture is from, a 3x3 matrix from that frame to this one).
+    The moves file: {"w", "h", "frames": {"<frame>": [from frame, a, b, tx, c, d, ty]}}, only the frames that moved."""
+    np = g['np']
+    of = lambda c: getattr(c, 'mv', None) or (int(round(c.t * c.fps)), np.eye(3))
+
+    def moved(c, M):
+        src, A = of(c); c.mv = (src, np.vstack([M, [0, 0, 1]]).astype(np.float64) @ A)
+
+    def write(file, mv, W, H):
+        rows = {str(i): [int(s), *(round(float(x), 6) for x in A[:2].ravel())] for i, (s, A) in sorted(mv.items()) if s != i or not np.allclose(A, np.eye(3), atol=1e-6)}
+        with open(file, 'w', encoding='utf-8') as f: json.dump({'w': W, 'h': H, 'frames': rows}, f)
+    return of, moved, write
 
 
 def cloud_provider():
@@ -342,10 +377,10 @@ def set_in(g, faces, text):
 def load(plan=None):
     """plan: kit/look.cjs effectsIn(). With colours or faces of the reel in it, the effects are drawn in those."""
     look = plan if isinstance(plan, dict) else {}
-    src = open(VENDOR, encoding='utf-8').read()
+    src, missed = open(VENDOR, encoding='utf-8').read(), False
     for old, new in PATCHES:
         if old not in src:
-            print(f'warning: runner patch no longer matches upstream, skipped: {old[:60]}', file=sys.stderr)
+            print(f'warning: runner patch no longer matches upstream, skipped: {old[:60]}', file=sys.stderr); missed = True
             continue
         src = src.replace(old, new)
     if look.get('colors'): src = recolour(src, look['colors'])
@@ -372,6 +407,8 @@ def load(plan=None):
         g['Tracker'] = tracker
     g['_name_list_load'], g['_name_list_draw'] = name_list(g)
     g['_light_matte'] = light_matte(g)
+    g['_move_of'], g['_moved'], g['_moves_write'] = moves(g)
+    if missed: g['_moves_write'] = lambda *a: None   # a half-hooked report would say "nothing moved": no file, and kit/fx-mask.cjs says so
 
     def windows(a, plan, src, dst, same_size):   # the pieces to draw, or None for the whole picture
         import fx_windows

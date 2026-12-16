@@ -36,6 +36,7 @@ await t('an edit that names "it" is no ask to see the board, and "make it bigger
   for (const x of ['give it more energy', 'I want to see it in gold', 'show the logo bigger on it', 'send it to me when the render is done', 'leave it as it is now', 'can you see if the draft can be shorter']) { const v = after(x); assert.deepStrictEqual([DL.asked(v), DL.wait(v)], [null, null], x); }
   for (const x of ['can I see the storyboard?', 'let me see it', 'show me what you have so far', 'send me the draft']) assert.match(DL.wait(after(x)) || '', /^They asked to see the storyboard as it is now \(message 2\)/, x);
   const both = after('ok, make the title bigger and show me the storyboard'); assert.strictEqual(DL.wait(both), null, 'the draft they asked for goes');
+  { const first = structuredClone(both); assert.equal(DL.ended(first, T(4), 'look it over first'), null, 'a draft the agent has not looked over is not shown'); assert.equal(DL.asked(first).id, 2, 'and they are still owed it'); assert.equal(first.boardLoop.ends.length, (both.boardLoop ? both.boardLoop.ends.length : 0) + 1); }
   assert.match(DL.ended(both, T(4)), /^Your storyboard is ready on the right/); assert.match(DL.wait(both), /^Studio showed them the storyboard at the end of the last draft, as they asked \(message 2\)/);
 });
 await t('a bare "stop" holds like "hold off" until a go; "stop" inside an edit or a remark does not', () => {
@@ -50,7 +51,7 @@ await t('"hold on" and "hold it" said on their own hold; asked of a title or a l
   for (const x of ['hold it a bit longer on screen', 'can you hold on the logo for two seconds', 'make the title hold on screen longer', 'hold up the logo higher']) assert.strictEqual(one(x), null, x);
 });
 await t('it is wired in: the agent\'s draft passes the gate, and a draft that ends tells it', () => {
-  const src = readFileSync(join(ROOT, 'kit/studio/server.mjs'), 'utf8'); assert.ok(src.includes('(PF.wait(s) || DL.wait(s))') && src.includes('const sb = DL.ended(x)'));
+  const src = readFileSync(join(ROOT, 'kit/studio/server.mjs'), 'utf8'); assert.ok(src.includes('(PF.wait(s) || DL.wait(s))') && src.includes('const sb = DL.ended(x, Date.now(), LOOK.left(x))'));
   assert.ok(src.includes("if (w === 'agent' && DL.held(C.load())) return;") && src.includes("b && b.by === 'agent' ? 'agent' : true"), 'the agent\'s draft that waits for the words does not start by itself during a hold');
 });
 console.log(`\ndraft loop: ${n} tests passed`);

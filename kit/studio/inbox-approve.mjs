@@ -25,8 +25,8 @@ export const decisionId = (job, signature, cards) => `sb.${job}.${signature}.${c
 // the words of that card, which Studio owns: the Inbox page shows q and yes, not the id, so the Yes he signs names the cards it signs off
 export const cardText = (job, cards) => { const all = cards === 'all', list = all ? [] : [].concat(cards).map(Number);
   return { q: `Sign off the storyboard of ${job}?`, yes: `Studio signs off ${all ? 'every storyboard card' : `storyboard card${list.length === 1 ? '' : 's'} ${list.join(', ')}`} of ${job}, as the board is now.` }; };
-// the whole card an agent posts in the Inbox for these cards of this board
-export const card = (job, board, cards) => ({ id: decisionId(job, board.signature, cards), ...cardText(job, cards), word: true });
+// the whole card an agent posts in the Inbox for these cards of this board. ctx: what the checks found on them, so the person knows before they sign
+export const card = (job, board, cards) => ({ id: decisionId(job, board.signature, cards), ...cardText(job, cards), ctx: SBR.checksSay(cards === 'all' ? board.cards : board.cards.filter(c => [].concat(cards).map(Number).includes(c.n))), word: true });
 const spentFile = (root, job) => join(root, 'jobs', job, 'inbox-signed.json');
 const spentOf = (root, job) => { try { return JSON.parse(readFileSync(spentFile(root, job), 'utf8')); } catch { return []; } };
 
@@ -57,7 +57,8 @@ export function check({ slug, answer: a, job, board, spent = [], now = Date.now(
 
 // check, then sign the cards off and spend the signature (one signed answer signs off once)
 export function approve({ root, slug, answer, job, board, now = Date.now() }) {
-  const spent = spentOf(root, job), r = check({ slug, answer, job, board, spent, now });
+  const spent = spentOf(root, job), r = check({ slug, answer, job, board, spent, now }), sum = SBR.summary(root, job, r.cards);
+  if (sum.text.length) throw Object.assign(new Error(SBR.textMessage(sum)), { code: 409 }); // before the signature is spent
   const f = spentFile(root, job); writeFileSync(f + '.tmp', JSON.stringify([...spent, answer.sig])); renameSync(f + '.tmp', f);
   for (const c of r.cards) SBR.setReady(root, job, c, true, now, { by: 'inbox', decision: answer.decision, keyFp: r.fp }); // keyFp: never fp, the card's own (sb-ready status)
   return r;

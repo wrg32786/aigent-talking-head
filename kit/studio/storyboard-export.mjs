@@ -41,7 +41,7 @@ export function eventsOf({flips,cut,cuts,effects,shots = []}) {
     const headOverlap = measured.some(s => s.overlap) || (measured.some(s => s.overlap === false) ? false : null);
     add(kind,f.brand || f.scene || f.graphic || graphics.find(g => g.mode === f.mode)?.id || String(f.mode),f.start,f.end,{text:f.text,entrance:f.entrance,layer:f.layer,...(behind ? {headOverlap,sampledAt:measured.map(s=>s.at),occlusion:measured,occlusionNote:occlusionNote(measured)} : {})});
   }
-  for (const c of cuts) add('transition',c.transition,Math.max(0,c.at-(c.lead || 0)),c.at-(c.lead || 0)+(c.dur || 0),{at:c.at,...(c.handle ? {handle:c.handle} : {})});
+  for (const c of cuts) add('transition',c.transition,Math.max(0,c.at-(c.lead || 0)),c.at-(c.lead || 0)+(c.dur || 0),{at:c.at,...(c.handle ? {handle:c.handle} : {}),...(c.fromLook ? {fromLook:c.fromLook} : {})});
   for (const b of cut.inserts || []) if (!b.skip) add('B-roll',basename(b.file || 'insert'),b.at,b.at+b.dur,{place:b.place});
   for (const e of effects) add('effect',e.id,e.at,e.at+e.seconds);
   const sounds = Sounds.loadManifest();
@@ -115,12 +115,14 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
       const at = e.at ?? e.start;
       const origin = plan.beats.find(b => b.start <= at && at < b.end) || beat;
       const attributions = creditsFor(e,origin,placements,used,board.snapWindow || 0);
+      // a cut at the pace of the look they asked to copy is Studio's, not a choice of the agent's
+      if (!attributions.length && e.fromLook) attributions.push({skill:'Copy the look',source:e.fromLook,why:'The reel they asked to copy cuts at this pace.'});
       if (!attributions.length) missing.push('On beat '+(origin?.n || c.n)+', add a placement for '+e.kind+' "'+e.id+'" at '+at+' s with skill, source and why.');
       return {...e,attributions};
     });
     return {...c,...(beat && creditOf(beat)),plain:beat?.plain,choices:beat?.fires || [],placements:beat?.placements || [],events,revision};
   });
-  if (missing.length) return {editorMode:'ai-first',ready:false,why:missing.join(' '),missing,nudges,consulted:trail,preview:board.preview}; // the newest video shows on the stage while the board waits (Will 12-13: never only in Files)
+  if (missing.length) return {editorMode:'ai-first',ready:false,why:missing.join(' '),missing,credits:missing,nudges,consulted:trail,preview:board.preview}; // credits: only the reasons are missing (server.mjs ownBoard). The newest video shows on the stage while the board waits (Will 12-13: never only in Files)
   for (const c of cards) c.unmatchedPlacements = c.placements.filter(p => !used.has(p));
   const result = {...board,nudges,editorMode:"ai-first",changedAt:Math.max(board.changedAt,plan.drawAt ?? plan.at),cards,events:cards.flatMap(c => c.events),consulted:trail};
   const manifestFile = join(out,'plan.json');

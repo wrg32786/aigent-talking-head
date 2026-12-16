@@ -116,6 +116,7 @@ const jobOf = (t, prefix) => {
 };
 // a drafted job of two cards, built by kit/studio/storyboard.mjs as Studio builds it: "one two three." 0 to 2.04 s, "four five six." from when "four" is heard to 4 s
 const twoCards = (t, cut = {}) => {
+  const was = process.env.STUDIO_PREVIEWS; process.env.STUDIO_PREVIEWS = 'off'; t.after(() => { if (was === undefined) delete process.env.STUDIO_PREVIEWS; else process.env.STUDIO_PREVIEWS = was; }); // no pictures are drawn here, so no text check is waited for
   const {dir,job} = jobOf(t,'ai-first-own-'), s = {...C.defaultState(),job}, put = (f,x) => { mkdirSync(join(dir,f,'..'),{recursive:true}); writeFileSync(join(dir,f),typeof x === 'string' ? x : JSON.stringify(x)); };
   put('build/words.json',{'take.mp4':[[0.1,0.5,'one'],[0.55,1,'two'],[1.05,1.5,'three.'],[2.1,2.5,'four'],[2.55,3,'five'],[3.05,3.5,'six.']]});
   put('build/take.mp4','take one');

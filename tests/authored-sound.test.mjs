@@ -52,6 +52,9 @@ test('a transition-owned sound follows the actual seam and an older plan recover
   Words.applyToBuild(build);
   const cut=JSON.parse(readFileSync(join(build,'cut.json')));
   assert.deepEqual(cut.sfxHits.map(h=>[h.id,h.t]),[['17-camera-shutter',3],['05-whoosh-fast',2]]);
+  // a plan whose sounds are word edits: the one taken out there stays out
+  writeFileSync(join(job,'notes.json'),JSON.stringify({plan:{...plan,soundsIn:true}})); Words.applyToBuild(build);
+  assert.deepEqual(JSON.parse(readFileSync(join(build,'cut.json'))).sfxHits.map(h=>h.id),['05-whoosh-fast']);
 });
 
 test('a sound the render moved onto the beat keeps its plan credit, inside the beat window only', () => {
@@ -65,4 +68,10 @@ test('a sound the render moved onto the beat keeps its plan credit, inside the b
   assert.equal(a.length,1); assert.ok(used.has(placements[0]),'the nearest placement, 1.92 s');
   assert.equal(b.length,1); assert.ok(used.has(placements[1]),'the next sound takes the one left, 2.4 s');
   assert.equal(creditsFor(ev(1.6),null,placements,new Set(),0.12).length,0,'further than the window: still asks for a placement');
+});
+
+test('an id as the catalogs give it is the same as its bare name, and an unknown one is still refused', () => {
+  const v = Words.validate({ cuts: [{ say: 'here', transition: 'transition:zoom-blur' }], sounds: [{ say: 'here', id: 'sfx:05-whoosh-fast' }], effects: [{ say: 'here', effect: 'effect:slow-push' }] });
+  assert.deepEqual(v.errs, []); assert.deepEqual([v.edits.cuts[0].transition, v.edits.sounds[0].id, v.edits.effects[0].effect], ['zoom-blur', '05-whoosh-fast', 'slow-push']);
+  assert.match(Words.validate({ cuts: [{ say: 'here', transition: 'transition:none-such' }] }).errs[0], /no transition none-such/); assert.match(Words.validate({ cuts: 'x' }).errs[0], /cuts must be a list/);
 });

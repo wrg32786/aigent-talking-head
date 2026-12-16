@@ -33,8 +33,9 @@ function quantize(s, fps = FPS) {
 // After fps=24 and setpts=PTS-STARTPTS, hold the last frame so the overlay is
 // exactly `duration` seconds (same idea as the talking-head tpad in assemble.cjs).
 // A 1 s pad is longer than the 5-frame hole we close; stop=-1 can OOM a long insert graph.
-function padFilter(duration) {
-  return `tpad=stop_mode=clone:stop_duration=1,trim=duration=${(+duration).toFixed(4)}`;
+// hold: the clip was told to keep its last frame up (kit/studio/lane.mjs), for as long as the insert runs.
+function padFilter(duration, hold = false) {
+  return `tpad=stop_mode=clone:stop_duration=${hold ? Math.max(1, +duration).toFixed(3) : 1},trim=duration=${(+duration).toFixed(4)}`;
 }
 
 function snapInserts(inserts, o = {}) {

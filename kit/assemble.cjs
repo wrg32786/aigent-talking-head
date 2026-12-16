@@ -54,7 +54,7 @@ const { execFileSync } = require('child_process'); require('./tools.cjs'); // St
 const fs = require('fs');
 const path = require('path');
 // the look comes from kit/look.cjs alone: LOOK for the whole reel, .look on each shot and B-roll clip. C is the edit
-const { look: LOOK, cut: C } = require('./look.cjs').open('.');
+const { look: LOOK, cut: C } = require('./look.cjs').open('.'); require('./fx-mask.cjs').over(C); // after an effects pass: the cut-outs that followed it
 // an insert with no file to play is left out: a fast run whose files are missing (kit/fastrun.cjs marks it "skip")
 if (C.inserts) C.inserts = C.inserts.filter(s => s && s.file && !s.skip);
 const out = process.argv[2] || 'out.mp4';
@@ -67,7 +67,7 @@ const ENC = { quick: ['-crf', '21', '-preset', 'veryfast'], best: ['-crf', '14',
 const KIT = __dirname;
 const R = require('./rules.cjs');
 const SFXPLAN = require('./sfx-plan.cjs');
-const SFXMAP = require('./sfx-map.cjs');
+const SFXMAP = require('./sfx-map.cjs'), VOL = require('./sound-volume.cjs'); // how loud each sound plays, as a share of its own level
 const SR = require('./sound-rule.cjs');
 const B = require('./beats.cjs');
 const XFX = require('./xfx.cjs'), GLS = require('./gl-seams.cjs');
@@ -171,7 +171,7 @@ segs.forEach((s, i) => {
   const exact = `,tpad=stop=${N + H}:stop_mode=clone,trim=end_frame=${N + H}`; // and the handle the next blend reads past the cut (H frames)
   const segFinish = s.look.finish ? `,${B.finishChain(s.look.finish)}` : '', cube = s.look.lut;
   // the matched base grade (kit/grade-match.cjs): a 3D LUT on this segment, under any finish
-  const lut = cube && fs.existsSync(cube) ? `,lut3d=file='${String(cube).replace(/\\/g, '/').replace(/'/g, '')}':interp=tetrahedral` : '';
+  const lut = cube && fs.existsSync(cube) ? `,${B.lutFilter(cube)}` : '';
   if (!BASE) {
     // a named transition: the shot before holds its last frame for the blend, so this one still starts on its own output time
     // (captions and sfx stay put). lead (a title's exit): that much of the blend plays before the cut, over this shot's first
@@ -318,7 +318,7 @@ const chromeFile = g => {
   const clip = part(s.file, i0, Math.min(i0 + d, +s.playTo || Infinity)), n = still ? inp('-loop', '1', '-framerate', '24', '-t', (d + 0.5).toFixed(3), '-i', s.file) : inp(...clip.open);
   const fit = still ? `scale=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2}:force_original_aspect_ratio=increase,crop=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2},zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24`
     : `${rgCrop(s, place)}crop='min(iw,ih*${W}/${H})':'min(ih,iw*${H}/${W})',scale=${W}:${H}`;
-  const exact = IG.padFilter(d);
+  const exact = IG.padFilter(d, s.hold === true);
   const head = still ? `[${n}:v]${V}` : `[${n}:v]trim=${clip.cut},${V},${exact}`;
   let src = `${head},${fit}`;
   // a wide clip in the split panel is shown whole (kit/split.cjs fitOf): sharp and flush on the seam, over a blurred,
@@ -455,18 +455,18 @@ if (!process.env.NOSFX) {
   if (clicks.length) console.log(`sounds on cuts only: ${clicks.length} clicks and pops left out, the ones you placed stay: ${clicks.map(at).join(', ')}`);
   const capped = SFXMAP.capHits(left, C.sfxCap), dropped = capped.filter(e => !e.keep);
   if (dropped.length) console.log(`sfx cap: ${dropped.length} of ${left.length} sounds left out (too close together or too many in 10 s): ${dropped.map(at).join(', ')}`);
-  const keptEv = capped.filter(e => e.keep);
+  const keptEv = capped.filter(e => e.keep); if (ruled.length) console.log(keptEv.length ? `Still in the mix: ${keptEv.map(at).join(', ')}` : 'No added sound is in the mix'); // with only what was left out, an agent told the person their two whooshes were missing
   SR.record(out, RULE, keptEv, [[ruled, 'the sound ask'], [clicks, 'sounds on cuts only'], [dropped, 'too close together or too many']]); // what went into the mix, beside the video
   for (const k of Object.keys(C.sfx || {})) {
     const S = SFX[k], ts = keptEv.filter(e => e.k === k).map(e => e.h); if (!ts.length) continue;
     const n = inp('-i', path.resolve(KIT, S.file));
     f.push(`[${n}:a]${A},asplit=${ts.length}` + ts.map((_, j) => `[${k}s${j}]`).join(''));
-    ts.forEach((h, j) => { const ms = Math.max(0, Math.round((h.t - S.peak) * 1000)); f.push(`[${k}s${j}]volume=${h.g ?? S.vol},adelay=${ms}|${ms}[${k}d${j}]`); lbl.push(`[${k}d${j}]`); });
+    ts.forEach((h, j) => { const ms = Math.max(0, Math.round((h.t - S.peak) * 1000)); f.push(`[${k}s${j}]volume=${VOL.level(h.g ?? S.vol, C, { id: k })},adelay=${ms}|${ms}[${k}d${j}]`); lbl.push(`[${k}d${j}]`); });
   }
   keptEv.filter(e => e.p).map(e => e.p).forEach((h, j) => {
     const S = SFXPLAN.lookup(h.id);
     const n = inp('-i', path.join(KIT, 'sfx', S.file));
-    const hit = h.hit != null ? +h.hit : S.hit, gain = h.gain != null ? +h.gain : S.gain;
+    const hit = h.hit != null ? +h.hit : S.hit, gain = VOL.level(h.gain != null ? +h.gain : S.gain, C, h);
     let st = h.t - hit, cut = 0; if (st < 0) { cut = -st; st = 0; }
     const ms = Math.round(st * 1000);
     f.push(`[${n}:a]atrim=start=${cut.toFixed(3)},asetpts=PTS-STARTPTS,${A},volume=${gain},adelay=${ms}|${ms}[pk${j}]`);

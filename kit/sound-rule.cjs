@@ -37,7 +37,7 @@ const name = id => String(id).replace(/^\d+-/, '').replace(/-/g, ' ');
 function rows({ video, cut, ask }) {
   let rec; try { rec = JSON.parse(fs.readFileSync(fileOf(video), 'utf8')); } catch { return []; }
   const r = stricter(rule(cut), ofAsk(ask)), bad = (rec.mixed || []).filter(c => !allows(r, c));
-  return [{ id: 'sounds', ok: !bad.length, ours: `${(rec.mixed || []).length} added sound${(rec.mixed || []).length === 1 ? '' : 's'} in the mix`, theirs: SAY[r],
+  return [{ id: 'sounds', ok: !bad.length, ours: `${(rec.mixed || []).length} added sound${(rec.mixed || []).length === 1 ? '' : 's'} in the mix${(rec.mixed || []).length ? `: ${rec.mixed.slice(0, 12).map(c => `${name(c.id)} at ${mmss(c.t)}`).join(', ')}${rec.mixed.length > 12 ? `, and ${rec.mixed.length - 12} more` : ''}` : ''}`, theirs: SAY[r],
     at: bad.map(c => ({ t: c.t, what: `a ${name(c.id)} sound (${c.kind}, from ${c.from}) at ${mmss(c.t)}` })),
     fix: bad.length ? `They asked for ${SAY[r]}, and the mix has ${bad.length} sound${bad.length === 1 ? '' : 's'} it does not allow: ${bad.map(c => `${name(c.id)} at ${mmss(c.t)} (from ${c.from})`).join(', ')}. Render again: Studio leaves them out now. Do not hand this one over.` : undefined }];
 }

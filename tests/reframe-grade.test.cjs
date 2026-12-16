@@ -239,7 +239,7 @@ t('the assembler takes the crop and the LUT per segment', () => {
   const src = fs.readFileSync(path.join(KIT, 'assemble.cjs'), 'utf8');
   assert.ok(/px = s\.punchX \?\? 0\.5/.test(src) && src.includes('(iw-ow)*${px}') && src.includes("x='(iw-iw/zoom)*${px}'"), 'punchX in every zoom path');
   assert.ok(!src.includes("x='(iw-iw/zoom)/2'"), 'no zoom path left centred');
-  assert.ok(/lut3d=file=/.test(src) && src.indexOf('${fit}${lut}${zf}${segFinish}') > 0, 'the LUT goes on after the fit and under the finish');
+  assert.ok(/B\.lutFilter\(cube\)/.test(src) && src.indexOf('${fit}${lut}${zf}${segFinish}') > 0, 'the LUT goes on after the fit and under the finish');
 });
 
 if (hasPy && hasFf) {
@@ -283,7 +283,7 @@ if (hasPy && hasFf) {
     assert.strictEqual(segs[0].lut, 'grade.cube'); assert.strictEqual(segs[1].lut, 'grade.cube'); assert.ok(!fs.existsSync(path.join(build, 'grade')), 'the work folder is gone'); assert.ok(res.shots[1].borrowed);
     assert.ok(res.shots[0].after < res.shots[0].before, `distance ${res.shots[0].before} -> ${res.shots[0].after}`);
     assert.ok(res.shots[0].strength <= GM.STRENGTH && res.shots[0].strength >= 0.3);
-    const cube = fs.readFileSync(path.join(build, 'grade.cube'), 'utf8').trim().split('\n');
+    const cube = fs.readFileSync(path.join(build, 'grade.cube'), 'utf8').trim().split(/\r?\n/); // Python writes CRLF on Windows
     assert.ok(cube.includes('LUT_3D_SIZE 33')); const rows = cube.filter(l => /^[\d.]+ [\d.]+ [\d.]+$/.test(l)).map(l => l.split(' ').map(Number));
     assert.strictEqual(rows.length, 33 ** 3); assert.ok(rows.every(r => r.every(v => v >= 0 && v <= 1)), 'every LUT value inside 0..1');
     // the colour of skin (a light skin tone) moves less than the teal wall's; its lightness goes with the room (lap5e): red fastest in a .cube, so
@@ -298,7 +298,7 @@ if (hasPy && hasFf) {
     const res2 = GM.match({ python: PY, build, segs, shotStart: [0, 1], targets: [target, { mean: [target.mean[0], target.mean[1] - 12, target.mean[2] - 20], std: target.std }] });
     assert.ok(res2.ok && !res2.single && segs[0].lut !== segs[1].lut && segs.every(x => /^grade(-shot-\d+)?\.cube$/.test(x.lut) && fs.existsSync(path.join(build, x.lut))), JSON.stringify(segs));
     assert.ok(/per shot/.test(GM.line(res2)));
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', take, '-frames:v', '1', '-vf', `lut3d=file='${path.join(build, segs[0].lut).replace(/\\/g, '/')}':interp=tetrahedral`, path.join(dir, 'graded.png')]);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', take, '-frames:v', '1', '-vf', require('../kit/beats.cjs').lutFilter(path.join(build, segs[0].lut)), path.join(dir, 'graded.png')]);
     assert.ok(fs.statSync(path.join(dir, 'graded.png')).size > 1000);
     assert.strictEqual(GM.match({ python: PY, build, segs, shotStart: [0, 1], targets: [null, null] }).ok, false, 'no target, no match');
   });

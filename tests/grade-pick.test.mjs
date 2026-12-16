@@ -83,7 +83,7 @@ cv2.imwrite(${JSON.stringify(still)}, np.clip(img, 0, 255).astype(np.uint8))`]);
       assert.ok(/^grade: teal and orange on all 5 shots/.test(lines[0]), lines[0]);
     });
     t('the judge measures the video made: the office as rendered reaches it, the same office ungraded does not, in plain words', () => {
-      const vf = `lut3d=file='${join(build, cut.segs[0].lut)}':interp=tetrahedral,${B.finishChain(cut.segs[0].finish)}`, made = join(work, 'made.mp4');
+      const vf = `${B.lutFilter(join(build, cut.segs[0].lut))},${B.finishChain(cut.segs[0].finish)}`, made = join(work, 'made.mp4');
       execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', take, '-vf', vf + ',format=yuv420p', '-c:v', 'libx264', made]);
       const rendered = { ...cut, segs: cut.segs.map(s => ({ ...s })) };
       const [row] = GP.rows({ python: PY, video: made, cut: rendered });
