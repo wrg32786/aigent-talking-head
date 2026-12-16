@@ -98,7 +98,7 @@ function sheets(base, beats, caps, dir, refs, pic) {
 // what is wrong on the frames of a draft. shots: the storyboard previews ({ n, t, shows }); big: how tall the references' biggest
 // text is, as a share of the frame
 export function frameFlags(shots, words, { big = null } = {}) {
-  const out = [], add = (p, check, what) => { if (!out.some(x => x.check === check && x.what === what)) out.push({ card: p.n, at: r2(p.t), check, what }); };
+  const small = [], out = [], add = (p, check, what) => { if (!out.some(x => x.check === check && x.what === what)) out.push({ card: p.n, at: r2(p.t), check, what }); };
   for (const p of shots) {
     const x = p.shows || {}, up = (x.texts || []).filter(t => !t.hidden && t.px), ring = up.some(t => t.ring), tall = Math.max(0, ...up.map(t => t.px)) / 1920, talk = words.some(w => w.start < p.t + 0.6 && w.end > p.t - 0.6);
     if (!up.length && talk) add(p, 'no text', 'somebody talks here and no word is on screen');
@@ -106,13 +106,16 @@ export function frameFlags(shots, words, { big = null } = {}) {
     for (const t of x.face || []) add(p, 'text on the face', `"${String(t).replace(/\|/g, ' ')}" is on the face`);
     for (const t of (x.texts || []).filter(t => t.hidden)) add(p, 'title covered', `"${t.text}" should be up, and it is hidden by what is on screen with it`);
     if (x.covered > 0.25 && !ring) add(p, 'title covered', `the person hides ${Math.round(x.covered * 100)}% of the words behind them`);
-    if (big && up.length && !ring && tall < big * 0.6) add(p, 'text too small', `the biggest word is ${(tall * 100).toFixed(1)}% of the frame tall, in the reference it is ${(big * 100).toFixed(1)}%`);
+    if (big && up.length && !ring && tall < big * 0.6) small.push({ p, tall });
   }
+  // one finding for the whole draft: one on each still was most of the list, and the others were lost in it
+  const pc = x => (x * 100).toFixed(1), c = [...new Set(small.map(x => x.p.n))], l = small.map(x => x.tall); if (small.length) add(small[0].p, 'text too small', `on ${c.length > 1 ? `cards ${c.slice(0, -1).join(', ')} and ${c[c.length - 1]}` : `card ${c[0]}`} the biggest word is ${pc(Math.min(...l))}${pc(Math.min(...l)) === pc(Math.max(...l)) ? '' : ` to ${pc(Math.max(...l))}`}% of the frame tall, in the reference it is usually ${pc(big)}%`);
   return out;
 }
 const middle = a => { const l = a.filter(x => x > 0).sort((x, y) => x - y); return l.length ? l[Math.floor(l.length / 2)] : null; };
-// the biggest text on screen, at the middle of every text a reference shows: how big its big words usually are
-export const bigOf = texts => middle((texts || []).map(t => Math.max(...texts.filter(q => q.t0 <= (t.t0 + t.t1) / 2 && q.t1 >= (t.t0 + t.t1) / 2).map(q => q.box[3]))));
+// the biggest text on screen, five times a second where a reference has text: how big its big words usually are. Counted by text, a page of a hundred small texts with
+// one stamp over it, up for 0.2 s, was most of the count: every word of a draft was told to be half the frame tall
+export const bigOf = texts => { const T = texts || [], at = []; for (let t = 0.1, end = Math.max(0, ...T.map(q => q.t1)); t < end; t += 0.2) { const up = T.filter(q => q.t0 <= t && q.t1 >= t).map(q => q.box[3]); if (up.length) at.push(Math.max(...up)); } return middle(at); };
 // the longest stretch of a reference with no text, or null when its text was not read
 const gapOf = texts => { let t = 0, g = 0; for (const x of [...(texts || [])].sort((a, b) => a.t0 - b.t0)) { g = Math.max(g, x.t0 - t); t = Math.max(t, x.t1); } return (texts || []).length ? g : null; };
 const draftFile = s => join(C.ROOT, 'jobs', s.job, 'review', 'draft.json');
