@@ -14,6 +14,7 @@ import * as STILL from './clean-still.mjs';
 import * as PAGE from './page-card.mjs';
 // Run from the job's build/ folder (holds captions.js):  node <kit>/render.mjs <durationSec> [t1,t2,... for stills only]
 // Writes ovl/%04d.png (and ovlt/%04d.png when captions.js has kinetic titles), or stills/t<sec>.png.
+// REDRAW="a-b,c-d" (seconds) draws only the frames in those spans again, over a full set from the same build (kit/reel.cjs, the moments it darkens).
 // STILLS_LAYERS=1 with a stills-only run writes stills-front/ and stills-titles/ so a mask can put titles behind the person.
 // If build/ has no theme.js yet, it is made from the kit's (kit/look.cjs); overlay.html is copied every time (see below). THEME=<name> picks kit/themes/<name>.js
 // (default aigent); after that, edit build/theme.js or delete it to switch. Chrome: CHROME_PATH, else auto-detected. THEME=neutral is the unbranded offline look.
@@ -244,35 +245,40 @@ const passes = split
   : only ? [['stills', 'all']] : layered ? [['ovl', 'front'], ['ovlt', 'titles'], ...(panels ? [['ovlp', 'panels']] : [])] : [['ovl', 'all']];
 if (!only && !layered) rmSync(join(ROOT, 'ovlt'), { recursive: true, force: true });
 if (!only && !panels) rmSync(join(ROOT, 'ovlp'), { recursive: true, force: true });
-const list = only || [...Array(Math.round(DUR * FPS)).keys()].map(f => f / FPS);
-const name = (k) => `${only ? ('t' + list[k].toFixed(2)) : String(k).padStart(4, '0')}.png`;
+const all = [...Array(Math.round(DUR * FPS)).keys()], drawn = d => { try { return readdirSync(join(ROOT, d)).filter(f => /^\d{4,}\.png$/.test(f)).length; } catch { return 0; } };
+const again = !only && process.env.REDRAW && passes.every(([d]) => drawn(d) === all.length) ? process.env.REDRAW.split(',').map(s => s.split('-').map(Number)) : null; // a set with a frame missing is drawn whole
+const nums = again ? all.filter(f => again.some(([a, b]) => f / FPS >= a && f / FPS <= b)) : all, list = only || nums.map(f => f / FPS);
+const name = (k) => `${only ? ('t' + list[k].toFixed(2)) : String(nums[k]).padStart(4, '0')}.png`;
 // Frames: Chrome encodes the canvas to PNG on worker threads while the page draws the next frame (kit/framecap.mjs),
 // with up to 3 pages drawing at once; same pixels as a screenshot, several times faster. RENDER_CAPTURE=screenshot
 // uses page screenshots; any error on the fast path falls back to screenshots from that frame on.
 const MODE = String(process.env.RENDER_CAPTURE || 'auto').toLowerCase(), FAIL_AT = +(process.env.RENDER_CAPTURE_FAIL_AT || -1);
 const t0 = Date.now(), frames = list.length * passes.length;
-const captured = MODE === 'auto' && await FC.cloudCapture({ page: p, times: list, passes, name, root: ROOT, only, warm: () => FC.warm(p, only ? list : FC.warmTimes(DUR)) });
+const captured = MODE === 'auto' && !again && await FC.cloudCapture({ page: p, times: list, passes, name, root: ROOT, only, warm: () => FC.warm(p, only ? list : FC.warmTimes(DUR)) });
 const pages = [{ p, fast: false }];
 if (!captured && MODE !== 'screenshot') {
-  const want = only ? 1 : process.env.RENDER_PAGES ? FC.pickPages() : Math.min(FC.pickPages(), Math.max(1, Math.floor(list.length / 48)));
-  for (let k = 1; k < want; k++) {
+  const want = only ? 1 : process.env.RENDER_PAGES && !again ? FC.pickPages() : Math.min(FC.pickPages(), Math.max(1, Math.floor(list.length / 48)));
+  // all at once: each page lays the whole reel out as it loads, and one after another that was 55 of a 93 s reel's 76 s with 8 pages
+  const why = await Promise.all([...Array(want - 1)].map(async () => {
     try {
       const q = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
       await q.goto(pathToFileURL(join(ROOT, 'overlay.html')).href, { waitUntil: 'networkidle' });
-      await q.waitForFunction(() => window.__ready === true, null, { timeout: 20000 });
+      await q.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
       pages.push({ p: q, fast: false });
-    } catch (e) { console.warn('note: could not open another drawing page (' + String(e.message || e).split('\n')[0] + '), going on with ' + pages.length); break; }
-  }
+    } catch (e) { return String(e.message || e).split('\n')[0]; }
+  })), shut = why.find(Boolean);
+  if (shut) console.warn('note: could not open another drawing page (' + shut + '), going on with ' + pages.length);
   const W = FC.pickWorkers(undefined, pages.length);
-  const why = await Promise.all(pages.map(x => FC.install(x.p, W)));
-  why.forEach((w, k) => { pages[k].fast = !w; if (w) console.warn('note: fast frame capture is off (' + w + '); using screenshots'); });
+  const slow = await Promise.all(pages.map(x => FC.install(x.p, W)));
+  slow.forEach((w, k) => { pages[k].fast = !w; if (w) console.warn('note: fast frame capture is off (' + w + '); using screenshots'); });
 }
 if (!captured) await Promise.all(pages.map(x => FC.warm(x.p, only ? list : FC.warmTimes(DUR))));
+const ready = (Date.now() - t0) / 1000;
 const startedFast = pages.some(x => x.fast), fellBack = new Set();
 const shot = async (pg, dir, ts, ks, layer) => { for (let j = 0; j < ts.length; j++) { await pg.p.evaluate(([t, l]) => window.seek(t, l), [ts[j], layer]); await pg.p.screenshot({ path: join(dir, name(ks[j])), omitBackground: true }); } };
 let i = captured ? list.length : 0;
 for (const [d, layer] of captured ? [] : passes) {
-  const dir = join(ROOT, d); if (!only) rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+  const dir = join(ROOT, d); if (!only && !again) rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   // a queue of short runs of frames; each page takes the next run when it is free
   const runs = []; for (let k = 0; k < list.length; k += FC.BATCH) runs.push([...Array(Math.min(FC.BATCH, list.length - k)).keys()].map(j => k + j));
   let nextRun = 0;
@@ -298,12 +304,12 @@ for (const [d, layer] of captured ? [] : passes) {
   i = list.length;
 }
 const secs = (Date.now() - t0) / 1000;
-console.log(`capture: ${frames} frames in ${secs.toFixed(1)} s (${(frames / Math.max(secs, 0.001)).toFixed(0)} fps), ${captured ? 'cloud Chromium' : startedFast ? (fellBack.size ? 'in-page PNG, then screenshots' : 'in-page PNG') : 'screenshots'}, ${pages.length} page${pages.length === 1 ? '' : 's'}`);
+console.log(`capture: ${frames} frames in ${secs.toFixed(1)} s (${(frames / Math.max(secs, 0.001)).toFixed(0)} fps), ${captured ? 'cloud Chromium' : startedFast ? (fellBack.size ? 'in-page PNG, then screenshots' : 'in-page PNG') : 'screenshots'}, ${pages.length} page${pages.length === 1 ? '' : 's'}${captured ? '' : `, ${ready.toFixed(1)} s of it getting ready`}`);
 // Chrome saves a fully opaque frame (a colour card) as an RGB PNG inside an otherwise RGBA sequence, and ffmpeg can drop
 // those frames when the pixel format changes mid-sequence (the card vanished from some renders). Rewrite them as RGBA.
 if (!only) {
   let fixed = 0;
-  for (const [d] of passes) for (const fn of readdirSync(join(ROOT, d))) {
+  for (const [d] of passes) for (const fn of again ? nums.map((_, k) => name(k)) : readdirSync(join(ROOT, d))) {
     const fp = join(ROOT, d, fn);
     if (!fn.endsWith('.png') || readFileSync(fp).subarray(25, 26)[0] !== 2) continue; // PNG colour type 2 = RGB, no alpha
     try { execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', fp, '-pix_fmt', 'rgba', fp + '.rgba.png'], { stdio: 'ignore' }); renameSync(fp + '.rgba.png', fp); fixed++; }

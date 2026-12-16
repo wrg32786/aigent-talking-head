@@ -1,6 +1,7 @@
 // Seed a current draft for Studio browser tests.
 // In: test API, kit root, session directory and job.
 // Out: matching version settings and session key.
+import { writeWhole } from '../../kit/studio/atomic-write.mjs';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 export const asCurrentDraft = async (api, ROOT, STATE, job, version = 1) => {
@@ -18,6 +19,6 @@ export const asCurrentDraft = async (api, ROOT, STATE, job, version = 1) => {
     const st = JSON.parse(readFileSync(join(STATE, 'state.json'), 'utf8'));
     st.drafted = { key, from: (cur.combo && cur.combo.from) || 'take', at: Date.now() };
     delete st.draftStale;
-    writeFileSync(join(STATE, 'state.json'), JSON.stringify(st, null, 2));
+    writeWhole(join(STATE, 'state.json'), JSON.stringify(st, null, 2)); // as Studio writes it: in place, a reader could catch it half there
   }
 };

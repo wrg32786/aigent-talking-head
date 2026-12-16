@@ -1,6 +1,8 @@
 """Is every caption word readable against what's behind it? Measures the finished reel, not the plan.
 
-    python kit/legibility.py <build dir> <reel.mp4> [--min 3.0] [--every 3] [--json out.json]
+    python kit/legibility.py <build dir> <reel.mp4> [--min 3.0] [--every 3] [--json out.json] [--in 1.2-3.4,5-6]
+
+--in measures only those seconds: the second look of a reel whose other frames were measured a moment ago and did not change.
 
 For each sampled frame, the text layers (build/ovl/NNNN.png, and build/ovlt/ for words behind the person) say where the letters are. The script compares the
 letters' brightness in the finished reel with a ring of picture just outside them (WCAG contrast ratio, the measure for
@@ -31,6 +33,20 @@ def ffmpeg(args, what):
     return r.stdout
 
 
+def quarters(args, what):
+    """The frames of an rgb24 read, a quarter of the size each way (every 4th pixel of every 4th row), one at a time: whole, a 95 s reel is
+    4.5 GB in memory, and nothing here looks at more than this."""
+    import tempfile
+    out = []
+    with tempfile.TemporaryFile() as err:
+        p = subprocess.Popen(['ffmpeg', '-v', 'error', *args], stdout=subprocess.PIPE, stderr=err, bufsize=1 << 24)
+        while len(b := p.stdout.read(W * H * 3)) == W * H * 3: out.append(np.frombuffer(b, np.uint8).reshape(H, W, 3)[::4, ::4].copy())
+        if p.wait() or b:  # a part of a frame is a broken read too
+            err.seek(0); why = err.read().decode('utf-8', 'replace').strip().splitlines()[-3:] or [f'exit {p.returncode}']
+            sys.exit(f"legibility: ffmpeg could not read {what} ({p.returncode}): {' / '.join(why)}")
+    return out
+
+
 def lum(rgb):
     c = rgb.astype(np.float32) / 255
     c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -53,7 +69,7 @@ def dilate(m, r):
 def check(alpha, frame):
     """alpha: HxW caption layer alpha (0..1), frame: HxWx3 finished frame. Contrast of the letters against the ring
     around them, or None when there's no text or the layer is a full-frame card. Measured at quarter size."""
-    a = alpha[::4, ::4]; f = frame[::4, ::4]
+    a = alpha if alpha.shape[0] == H // 4 else alpha[::4, ::4]; f = frame if frame.shape[0] == H // 4 else frame[::4, ::4]
     if (a > 0.9).mean() > 0.15: return None  # a type card (or a glitch frame's bars): not text on the picture
     core = a > 0.9
     if core.sum() < 30: return None
@@ -72,6 +88,22 @@ def check(alpha, frame):
                 rs.append(p20(float(np.median(p[c])), p[r]))
     rs.sort()
     return min(whole, rs[2]) if len(rs) > 2 and rs[2] < PATCH else whole
+
+
+def each(f, n):
+    """[f(0) ... f(n - 1)]: every frame is read on its own, so they are shared out over the processor's cores. Where a process can
+    be copied as it stands (Linux, the cloud machine) each core gets its own; elsewhere threads, which share one interpreter."""
+    cores = len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count() or 2
+    if sys.platform != 'linux':
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max(1, min(16, cores // 2))) as pool: return list(pool.map(f, range(n)))
+    import multiprocessing as mp
+    global _F
+    _F = f
+    with mp.get_context('fork').Pool(max(1, cores - 1)) as pool: return pool.map(_one, range(n), chunksize=4)
+
+
+def _one(k): return _F(k)
 
 
 def selftest():
@@ -109,8 +141,15 @@ def main():
         if mf and os.path.exists(mf):  # a quarter of the size, as check() measures
             mraw = ffmpeg(['-i', mf, '-vf', f'fps=24,scale={W // 4}:{H // 4},format=gray', '-f', 'rawvideo', '-'], 'the person mask ' + mf)
             masks = np.frombuffer(mraw, np.uint8).reshape(-1, H // 4, W // 4)
-    raw = ffmpeg(['-i', reel, '-vf', f'fps=24:start_time=0,select=not(mod(n\\,{every})),scale={W}:{H}', '-fps_mode', 'vfr', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], 'the reel ' + reel)
-    frames = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
+    total = -(-n // every)
+    spans = [tuple(map(float, s.split('-'))) for s in sys.argv[sys.argv.index('--in') + 1].split(',')] if '--in' in sys.argv else None
+    at = [k * every for k in range(total) if spans is None or any(a <= k * every / 24 <= b for a, b in spans)]  # the frames that are read
+    runs = []
+    for i in at if spans else []:
+        if runs and i == runs[-1][1] + every: runs[-1][1] = i
+        else: runs.append([i, i])
+    pick = f'not(mod(n\\,{every}))' + (f"*({'+'.join(f'between(n{chr(92)},{a}{chr(92)},{b})' for a, b in runs) or 0})" if spans else '')
+    frames = quarters(['-i', reel, '-vf', f'fps=24:start_time=0,select={pick},scale={W}:{H}', '-fps_mode', 'vfr', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], 'the reel ' + reel)
     # the glitch hits on a cut (cut.json "hits", captions.js "glitchAt") scramble the picture on purpose: skip them
     hits = []
     try: hits += [float(h[0]) for h in json.load(open(os.path.join(build, 'cut.json'), encoding='utf-8')).get('hits', [])]
@@ -122,26 +161,24 @@ def main():
     gfx = []
     try: gfx = [(float(f['start']), float(f['end'])) for f in json.loads(re.search(r'=\s*(\{.*\})\s*;?\s*$', open(os.path.join(build, 'captions.js'), encoding='utf-8').read(), re.S).group(1)).get('flips', []) if f and 9 <= int(f.get('mode', 0)) <= 11]
     except (OSError, ValueError, AttributeError, KeyError, TypeError): pass
-    bad, seen = [], 0
-    for k, fr in enumerate(frames):
-        i = k * every
-        if i >= n: break
-        if any(-0.08 <= i / 24 - h <= 0.3 for h in hits): continue
-        if any(a - 0.05 <= i / 24 <= b + 0.05 for a, b in gfx): continue
+    def worst(k):  # the best of the three reads of frame at[k], or None when it is not read
+        i, fr = at[k], frames[k]
+        if any(-0.08 <= i / 24 - h <= 0.3 for h in hits): return None
+        if any(a - 0.05 <= i / 24 <= b + 0.05 for a, b in gfx): return None
         # the caption layer can land a frame early or late on the picture at a cut: take the best of the three
         def alpha(j):
-            read = lambda d: np.asarray(Image.open(os.path.join(d, f'{j:04d}.png')).convert('RGBA'))[..., 3].astype(np.float32) / 255
+            read = lambda d: np.asarray(Image.open(os.path.join(d, f'{j:04d}.png')).convert('RGBA'))[::4, ::4, 3].astype(np.float32) / 255
             a = read(ovl)
             if under and os.path.exists(os.path.join(under, f'{j:04d}.png')):
                 u = read(under)
-                if masks is not None and j < len(masks): u = u * (1 - masks[j].repeat(4, 0).repeat(4, 1).astype(np.float32) / 255)
+                if masks is not None and j < len(masks): u = u * (1 - masks[j].astype(np.float32) / 255)
                 a = np.maximum(a, u)
             return a
         rs = [check(alpha(j), fr) for j in (i - 1, i, i + 1) if 0 <= j < n]
-        if any(x is None for x in rs): continue  # a card or a glitch on one of them: not a fair read
-        r = max(rs)
-        seen += 1
-        if r < lim: bad.append((i / 24, r))
+        return None if any(x is None for x in rs) else max(rs)  # a card or a glitch on one of them: not a fair read
+    got = each(worst, min(len(frames), len(at)))
+    seen = sum(r is not None for r in got)
+    bad = [(at[k] / 24, r) for k, r in enumerate(got) if r is not None and r < lim]
     # group the bad moments into spans
     spans = []
     for t, r in bad:

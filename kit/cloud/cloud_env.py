@@ -116,7 +116,7 @@ def modal_python():
 
 def modal_configured():
     """(ok, why): the modal package can be found and a token is set up. No network call."""
-    if not (env_token_ok() or toml_token_ok()):
+    if not (env_token_ok() or toml_token_ok() or os.environ.get("STUDIO_INSIDE")):  # inside a Modal container (modal_whole.py) Modal knows who asks
         return False, "no Modal token (run `modal token new`, or set MODAL_TOKEN_ID and MODAL_TOKEN_SECRET)"
     if not modal_python():
         return False, "the modal Python package is not installed (pip install modal, or set STUDIO_CLOUD_PYTHON)"

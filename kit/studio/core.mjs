@@ -22,7 +22,7 @@ import * as NOTES from './notes.mjs';
 import * as CN from './chat-notes.mjs';
 import * as TASTE from './color-taste.mjs';
 import { hearCuts } from './plan-use.mjs';
-import * as GA from './grade-ask.mjs'; import { writeWhole } from './atomic-write.mjs';
+import * as GA from './grade-ask.mjs'; import { readWhole, writeWhole } from './atomic-write.mjs';
 
 const require = createRequire(import.meta.url);
 const SA = require('../safe-areas/index.cjs');
@@ -155,15 +155,15 @@ export function defaultState() {
     export: 'reels', sizes: [], chat: [], task: null, outputs: [], takes: [], output: null, cut: null, tx: {}, lines: {}, broll: {},
     finish: { from: gated() ? 'auto' : 'take', reel: true, clips: false, plain: false }, drafted: null, styleLook: null, point: '', contentType: null, fontLock: false, boost: null };
 }
-export function load() {
-  try { const s = JSON.parse(readFileSync(statePath(), 'utf8')), o = refOnly(oneBed({ ...defaultState(), ...s, reference: { ...defaultState().reference, ...(s.reference || {}) } }));
+export function load() { // one that cannot be read is never taken for an empty one (readWhole): the next save would put that in its place, and the name, the picks and the chat were gone
+  const s = readWhole(statePath()); if (!s) return defaultState(); try { const o = refOnly(oneBed({ ...defaultState(), ...s, reference: { ...defaultState().reference, ...(s.reference || {}) } }));
     if (SZ.EXTRA.includes(o.export)) { o.sizes = SZ.sizesOf(o); o.export = null; } // before 1.28.0 a 4:5 or 1:1 was the export: it is a size now, so its tick can be taken off
     if (!s.lookAuto) delete o.lookAuto; // only a video that started on our Cinematic says so
     // kit/brain.json cinematicNewOnly: off, a saved video that never chose a Look gets our Cinematic too
     if (require('../brain.json').decisions.cinematicNewOnly === false && !o.pack && !o.styleLook && !o.lookPicked && !o.noLook && o.reference.status === 'none') { o.pack = defaultState().pack; o.lookAuto = true; }
     dropRefEntrances(o); // an older session's entrance picks that are only the reference's (kit/studio/reference.mjs)
     return o; }
-  catch { return defaultState(); }
+  catch (e) { console.error('the saved session was not brought up to date: ' + e.message); return { ...defaultState(), ...s }; }
 }
 // one place decides the music bed: music.bed. An older session kept a bed pick in picks.bed as well (a reference's bed),
 // which the draft used while the music panel showed music.bed; the pick (what the draft used) moves into music.bed.
