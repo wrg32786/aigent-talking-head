@@ -35,7 +35,7 @@ const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1
 const VALUED = new Set(['name', 'plan', 'still', 'out', 'jobs', 'captions', 'sfx', 'mask', 'matte']);
 const positional = argv.filter((a, i) => !a.startsWith('--') && !(i && VALUED.has(argv[i - 1].replace(/^--/, ''))));
 const die = m => { console.error(m); process.exit(1); };
-const SFXPLAN = require('./sfx-plan.cjs'), LK = require('./look.cjs'), SR = require('./sound-rule.cjs');
+const FM = require('./fx-mask.cjs'), SFXPLAN = require('./sfx-plan.cjs'), LK = require('./look.cjs'), SR = require('./sound-rule.cjs');
 const B = require('./beats.cjs');
 const sh = (cmd, args, cwd, env) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } });
 // Windows only: when Application Control blocks MediaPipe's DLL, run the effects in WSL instead. Set FX_WSL to the
@@ -176,11 +176,12 @@ if (cut.overlay && !fs.existsSync(path.join(build, 'ovl'))) sh(process.execPath,
 // "check" effects (they can reach the caption band) move the caption track up to captions.js altY instead, unless
 // the entry says "captions": "on". fxzones.js tells overlay.html; the overlay is re-rendered when the zones change.
 const zones = require('./placing.cjs').fxZones(plan, capsMode);
-const zf = path.join(build, 'fxzones.js'), zsrc = 'window.FXZONES=' + JSON.stringify(zones) + ';\n';
-if (!fs.existsSync(zf) || fs.readFileSync(zf, 'utf8') !== zsrc) {
+// After the pass they also say where your face is then, so every word is placed, and checked, for the head the viewer sees (kit/fx-mask.cjs face)
+const place = face => {
+  const zf = path.join(build, 'fxzones.js'), zsrc = FM.zones(zones, face); if (fs.existsSync(zf) && fs.readFileSync(zf, 'utf8') === zsrc) return;
   fs.writeFileSync(zf, zsrc);
-  if (cut.overlay) { console.log('> caption zones changed, re-rendering the overlay', zones.map(z => `${z.fx} ${z.act}`).join(', ')); sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build); }
-}
+  if (cut.overlay) { console.log(face ? '> an effect moves you: the words are placed for the final picture' : '> caption zones changed, re-rendering the overlay', zones.map(z => `${z.fx} ${z.act}`).join(', ')); sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build); }
+};
 const pf = path.join(dir, 'plan.resolved.json'), NAMES = path.join(job, 'name-list.json');   // the job's list of effect names, if it has one
 fs.writeFileSync(pf, JSON.stringify(LK.effectsIn(look.paint, clean), null, 1));
 const base = path.join(dir, 'base.mp4');
@@ -189,6 +190,7 @@ const base = path.join(dir, 'base.mp4');
   if (fs.existsSync(b) && fs.existsSync(f) && fs.readFileSync(f, 'utf8') === require('./placing.cjs').pictureSig(null, build)) { console.log('> the picture is unchanged, reused for the effects'); try { fs.linkSync(b, base); } catch { fs.copyFileSync(b, base); } }
   else { console.log('> base cut (no captions) for the effects'); sh(process.execPath, [path.join(KIT, 'assemble.cjs'), base], build, { BASEONLY: '1' }); } }
 if (still) {
+  place(null);
   for (const f of fs.readdirSync(dir)) if (/^check.*\.png$/.test(f)) fs.rmSync(path.join(dir, f));
   runFx(['--plan', pf, '--names', NAMES, base, path.join(dir, 'check.png'), '--still', still], dir);
   const pngs = fs.readdirSync(dir).filter(f => /^check(_[0-9.]+)?\.png$/.test(f));
@@ -207,7 +209,8 @@ const fxv = path.join(dir, 'base-fx.mp4'), moves = path.join(dir, 'moves.json');
 fs.rmSync(moves, { force: true });
 runFx(['--plan', pf, '--names', NAMES, '--moves', moves, base, fxv], dir);
 // the person cut-out was made before the effects: it goes where they took you, so words behind you are cut along your head (kit/fx-mask.cjs)
-const behind = require('./fx-mask.cjs').follow({ build, edit: cut, moves, before: base, after: fxv, python: PY });
+place(FM.face(caps.faceTrack, moves));
+const behind = FM.follow({ build, edit: cut, moves, before: base, after: fxv, python: PY });
 if (behind.moved) console.log(`> the person cut-out follows the effects on ${behind.moved} frames`);
 if (behind.off.length) console.warn(`WARNING: the person cut-out is off at ${behind.off.map(([f, px]) => `${(f / 24).toFixed(2)} s (${px} px)`).join(', ')}: look at the words behind you there`);
 // the person's sound ask holds here too (kit/sound-rule.cjs): with no sounds the effects bring none (lap5f: two sparkles of moody after "no whooshes")
