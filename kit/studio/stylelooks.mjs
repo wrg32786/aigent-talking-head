@@ -85,9 +85,12 @@ export function saveCurrent(s, root, rawName) {
 // The draft's reel arguments for a style look: like Recreate, no pack (the look names its own style), then
 // --style-look <name>. Never --recipe or --recut: your words and your timing. Returns what was done, or null:
 //   { name, kind, note }   the look in use (a reference's look is saved here first)
+//   { name: null, note }   Copy the look is on, but its reference was never broken down or its folder is gone
 //   { clear: true, note }  state.styleLook is gone: the draft goes on without it and the caller clears the field
 export function forDraft(s, root, args) {
-  const p = plan(s, root); if (!p) return null;
+  const p = plan(s, root), r = s.reference || {};
+  // Copy the look is on and there is nothing to copy: said, never a draft in another style with no word about it
+  if (!p) return r.mode === 'look' && (r.out || r.url || r.file) ? { name: null, note: `Copy the look is on, but we could not read the style of ${refLabel(s)}, so this draft does not have it. Break the reference down again, or pick another one.` } : null;
   if (p.kind === 'missing') return { name: null, clear: true, note: `The saved look "${p.name}" is no longer there, so we drafted without it.` };
   const name = p.kind === 'reference' ? saveForDraft(s, p.dir).name : p.name;
   const i = args.indexOf('--pack'); if (i >= 0) args.splice(i, 2);
