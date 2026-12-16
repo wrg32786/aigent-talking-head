@@ -22,7 +22,7 @@ import * as NOTES from './notes.mjs';
 import * as CN from './chat-notes.mjs';
 import * as TASTE from './color-taste.mjs';
 import { hearCuts } from './plan-use.mjs';
-import * as GA from './grade-ask.mjs'; import { readWhole, writeWhole } from './atomic-write.mjs';
+import * as GA from './grade-ask.mjs'; import { readWhole, writeWhole } from './atomic-write.mjs'; import { remember, writeSession } from './two-saves.mjs';
 
 const require = createRequire(import.meta.url);
 const SA = require('../safe-areas/index.cjs');
@@ -162,8 +162,8 @@ export function load() { // one that cannot be read is never taken for an empty 
     // kit/brain.json cinematicNewOnly: off, a saved video that never chose a Look gets our Cinematic too
     if (require('../brain.json').decisions.cinematicNewOnly === false && !o.pack && !o.styleLook && !o.lookPicked && !o.noLook && o.reference.status === 'none') { o.pack = defaultState().pack; o.lookAuto = true; }
     dropRefEntrances(o); // an older session's entrance picks that are only the reference's (kit/studio/reference.mjs)
-    return o; }
-  catch (e) { console.error('the saved session was not brought up to date: ' + e.message); return { ...defaultState(), ...s }; }
+    return remember(o); }
+  catch (e) { console.error('the saved session was not brought up to date: ' + e.message); return remember({ ...defaultState(), ...s }); }
 }
 // one place decides the music bed: music.bed. An older session kept a bed pick in picks.bed as well (a reference's bed),
 // which the draft used while the music panel showed music.bed; the pick (what the draft used) moves into music.bed.
@@ -182,10 +182,7 @@ function oneBed(s) {
 export function save(s) {
   mkdirSync(stateDir(), { recursive: true });
   autoName(s); try { NOTES.track(s); } catch (e) { console.error('notes: ' + e.message); }
-  s.rev = (s.rev || 0) + 1; s.updated = new Date().toISOString();
-  if (s.chat.length > 200) s.chat = s.chat.slice(-200);
-  writeWhole(statePath(), JSON.stringify(s, null, 2)); // a tmp of its own per write, a busy rename tried again (kit/studio/atomic-write.mjs)
-  return s;
+  return writeSession(statePath(), s); // what another program saved since this was loaded stays (kit/studio/two-saves.mjs)
 }
 
 // the person's own chat message with this id, sent after `since` (ms): what a yes given in the chat rests on
