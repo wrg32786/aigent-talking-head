@@ -133,6 +133,13 @@ const ALL = { ...base, flips: [
   ok(diff(r.px(3.45), r.px(4.4)).n > 1000 && w(4.4) < w(3.45), 'count-up: it then rolls to the final text, "1 Year"');
   ok(diff(r.px(4.4), r.px(4.8)).n === 0, 'count-up: the final text holds');
 }
+// ---- count-up to a number written with commas: the whole number counts, and the commas are there from a thousand up
+{ const T = (key, o) => [{ start: 1, end: 5, mode: 7, text: `we already have|${key}`, phrase: true, key, ...o }], at = [1.9, 2.1, 2.5, 3.4, 4.8], n = draw({ ...base, flips: T('14,000', { effect: 'count-up' }) }, 6, at), still = draw({ ...base, flips: T('14,000', {}) }, 6, at), w = t => (box(n.px(t), yellow) || { x0: 0, x1: -1 }), wide = t => w(t).x1 - w(t).x0 + 1;
+  const first = at.find(t => wide(t) > 0), end = box(still.px(4.8), yellow);
+  ok(wide(first) < (end.x1 - end.x0) * .6, `count-up: "14,000" starts at 0 and not at "0,000" (${at.map(wide).join(', ')} px wide, at rest ${end.x1 - end.x0 + 1})`);
+  ok(Math.abs(wide(4.8) - (end.x1 - end.x0 + 1)) < 12 && diff(n.px(3.4), n.px(4.8)).n === 0, 'count-up: it ends as "14,000", with its comma, and holds');
+  const plain = draw({ ...base, flips: T('14000', { effect: 'count-up' }) }, 6, [4.8]).px(4.8); ok(box(plain, yellow).y1 < w(4.8).y1, 'count-up: a number written without a comma gets none');
+}
 // ---- stack-fade
 { const flips = [{ start: 1, end: 5, mode: 7, text: 'AND IT ONLY|HAPPENED BECAUSE|Sales', phrase: true, key: 'Sales', effect: 'stack-fade' }]; // lines at 1, 1.5 and 2 s
   const r = draw({ ...base, flips }, 6, [1.4, 3.5]), a = r.px(1.4), z = r.px(3.5), l1 = box(a);

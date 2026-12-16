@@ -429,9 +429,9 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  // the word that changes: the count's key, or for a swap the last key word (the last word of the title when no key is named)
  const tg=fx==='count-up'?toks.find(k=>k.key):fx==='slot-roll'&&Array.isArray(o.swap)&&o.swap.length?(o.key!==undefined||o.hero!==undefined?[...toks].reverse().find(k=>k.key):toks[toks.length-1]):null;
  if(tg&&fx==='slot-roll'){const sw=o.swap.map(s=>tx(String(s),tg.key));tg.seq=normW(sw[0])===normW(tg.txt)?sw:[tg.txt,...sw]}
- if(tg&&fx==='count-up'){const q=o.count&&typeof o.count==='object'?o.count:null,m=/^(\D*)(\d+)(.*)$/.exec(tg.txt); // no "count": 0 up to the number in the key word
-  if(q||m){const C=q?{from:Math.round(+q.from||0),to:Math.round(+q.to||0),unit:q.unit?String(q.unit):'',pre:'',suf:''}:{from:0,to:+m[2],unit:'',pre:m[1],suf:m[3]};
-   tg.fmt=v=>C.pre+v+(C.unit?' '+(v===1?C.unit.replace(/s$/,''):C.unit):'')+C.suf;tg.cnt=C;tg.fin=q&&q.final?String(q.final):null;tg.seq=[tg.fmt(C.from),tg.fmt(C.to),tg.fmt(String(C.to).replace(/\d/g,'8')),...(tg.fin?[tg.fin]:[])]}}
+ if(tg&&fx==='count-up'){const q=o.count&&typeof o.count==='object'?o.count:null,m=/^(\D*)(\d{1,3}(?:,\d{3})+|\d+)(.*)$/.exec(tg.txt),N=v=>m&&m[2].includes(',')?String(v).replace(/\B(?=(\d{3})+$)/g,','):v; // no "count": 0 up to the number in the key word, with its commas when it is written with them
+  if(q||m){const C=q?{from:Math.round(+q.from||0),to:Math.round(+q.to||0),unit:q.unit?String(q.unit):'',pre:'',suf:''}:{from:0,to:+m[2].replace(/,/g,''),unit:'',pre:m[1],suf:m[3]};
+   tg.fmt=v=>C.pre+N(v)+(C.unit?' '+(v===1?C.unit.replace(/s$/,''):C.unit):'')+C.suf;tg.cnt=C;tg.fin=q&&q.final?String(q.final):null;tg.seq=[tg.fmt(C.from),tg.fmt(C.to),tg.fmt(String(C.to).replace(/\d/g,'8')),...(tg.fin?[tg.fin]:[])]}}
  // sizes: a line that is all key word is the big one (fitted like a lockup hero, smaller, as up to three lines stack);
  // partner lines sit at the pairing's scale of it, and a key word inside a partner line is half as big again. A changing
  // word keeps the room of its widest text, so the rest of the line never moves.
