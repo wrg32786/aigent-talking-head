@@ -117,7 +117,7 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
       const attributions = creditsFor(e,origin,placements,used,board.snapWindow || 0);
       // a cut at the pace of the look they asked to copy is Studio's, not a choice of the agent's
       if (!attributions.length && e.fromLook) attributions.push({skill:'Copy the look',source:e.fromLook,why:'The reel they asked to copy cuts at this pace.'});
-      if (!attributions.length) missing.push('On beat '+(origin?.n || c.n)+', add a placement for '+e.kind+' "'+e.id+'" at '+at+' s with skill, source and why.');
+      if (!attributions.length) missing.push('On beat '+(origin?.n || c.n)+', add a placement for '+e.kind+' "'+e.id+'"'+(e.kind === 'title' && e.text ? ' (the words "'+e.text.replace(/\s*\|\s*/g,' ')+'")' : '')+' at '+at+' s with skill, source and why.');
       return {...e,attributions};
     });
     return {...c,...(beat && creditOf(beat)),plain:beat?.plain,choices:beat?.fires || [],placements:beat?.placements || [],events,revision};

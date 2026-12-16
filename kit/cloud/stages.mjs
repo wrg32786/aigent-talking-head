@@ -13,7 +13,7 @@ import { local } from './local.mjs';
 import { remote } from './remote.mjs';
 const exec = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
-export const registry = Object.freeze({ page_motion: 'Eased public page scroll or zoom', brandmark: 'Lit brand mark in Blender', hyperframes: 'HyperFrames HTML composition render', motion: 'Looping storyboard preview', head_region: 'Sample presenter head and shoulders', picture: 'Graded picture chunks', composite: 'Chunked quick preview composite', judge: 'Rendered word, face and cut measurements', capture: 'Title and caption frames', base: 'Base grade', sound: 'Final sound mix', preview: 'Preview picture', smoke: 'Ten seconds of synthetic frames', frames: 'Every-frame measurements',
+export const registry = Object.freeze({ page_motion: 'Eased public page scroll or zoom', brandmark: 'Lit brand mark in Blender', hyperframes: 'HyperFrames HTML composition render', motion: 'Looping storyboard preview', head_region: 'Sample presenter head and shoulders', picture: 'Graded picture chunks', composite: 'Chunked quick preview composite', judge: 'Rendered word, face and cut measurements', capture: 'Title and caption frames', base: 'The cut picture with its color grade', sound: 'Final sound mix', preview: 'Preview picture', smoke: 'Ten seconds of synthetic frames', frames: 'Every-frame measurements',
   extras: 'Reference graphics, camera and colour', reference_text: 'Reference text timeline', screen: 'Reference shot text, framing and colours', speech: 'Reference Whisper transcript', teardown: 'Reference shots, captions, camera and colour', still: 'One storyboard or review JPEG' });
 
 // Warm one reference worker while the queue prepares the file. Do not delay Studio's request.
@@ -84,7 +84,7 @@ export async function attempt(name, src, dst, options = {}, env = process.env, p
     await rename(result, dst);
     return true;
   } catch {
-    console.warn(staleKit || (choice === 'modal' ? 'Modal' : 'The rented box') + ' did not return the ' + name + ' result. Studio is processing it here.');
+    console.warn(staleKit || (choice === 'modal' ? 'Modal' : 'The rented box') + ' did not finish this step: ' + (registry[name] || name).replace(/^./, c => c.toLowerCase()) + '. Studio does it on this computer.');
     return false;
   } finally { if (temp) await rm(temp, { recursive: true, force: true }); }
 }

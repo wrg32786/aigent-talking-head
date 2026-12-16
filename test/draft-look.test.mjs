@@ -90,4 +90,7 @@ test('the agent cannot speak of a draft, or get a card to sign, before it looked
   r = await call('studio_review_draft'); assert.ok(r.j.done && /Tell the person what is still wrong/.test(r.j.next), r.text);
   r = await call('studio_reply', { text: 'I could not get two words apart.' }); assert.ok(!r.err, r.text); assert.match(said(), /still wrong on this draft: the letters of "spent years"/);
   r = await req('/api/storyboard/inbox-card'); assert.equal(r.status, 409); assert.match(r.j.error, /spent years/);
+  // pictures that could not be made: the person reads what that means, then what stopped it
+  const seen = join(JD, 'review', 'draft-look.json'); writeFileSync(seen, JSON.stringify({ ...JSON.parse(readFileSync(seen, 'utf8')), done: false, stuck: null, cannot: 'the sheets need Python with Pillow' }));
+  r = await call('studio_reply', { text: 'The draft is there.' }); assert.ok(!r.err, r.text); assert.match(said(), /nobody looked this draft over, because its pictures could not be made\. What stopped it: the sheets need Python with Pillow\./);
 });

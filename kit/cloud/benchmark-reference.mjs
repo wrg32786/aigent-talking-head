@@ -45,7 +45,7 @@ function teardown(id, file, out) {
     createInterface({ input: stream }).on('line', line => {
       const stage = /^stage (\w+)\b/.exec(line);
       if (stage) log(id, stage[1]);
-      if (line.includes('processing it here') || line.includes('built-in reader is reading')) log(id, 'local-fallback');
+      if (line.includes('Studio does it on this computer') || line.includes('built-in reader is reading')) log(id, 'local-fallback');
     });
   }
   return new Promise((yes, no) => {
