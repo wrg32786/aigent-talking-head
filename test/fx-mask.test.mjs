@@ -38,7 +38,7 @@ rng = np.random.default_rng(1); room = cv2.GaussianBlur(rng.integers(40, 150, (H
 ms = [person(i) for i in range(N)]
 def pic(i):
     f = np.stack([room] * 3, -1); m = ms[i] > 0; f[m] = np.stack([pat * 0, pat, pat * 0], -1)[m]; return f
-put('base.mp4', [pic(i) for i in range(N)], 'rgb24', '-c:v', 'libx264', '-crf', '8', '-pix_fmt', 'yuv420p'); put('mask.mkv', ms, 'gray', '-c:v', 'ffv1')
+put('base.mp4', [pic(i) for i in range(N)], 'rgb24', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709,setsar=1', '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-g', '12', '-keyint_min', '12', '-sc_threshold', '0'); put('mask.mkv', ms, 'gray', '-c:v', 'ffv1')
 put('person.mkv', [np.dstack([pic(i)[..., ::-1], ms[i]]) for i in range(N)], 'bgra', '-c:v', 'ffv1')
 `;
 // the runner itself, with the presenter's place given instead of a tracking model
@@ -61,22 +61,23 @@ for x, y in zip(a > 127, p):
     d = cv2.distanceTransform(1 - e[1], cv2.DIST_L2, 5)[e[0] > 0]; out.append(float(np.percentile(d, 95)) * 2 if len(d) else 0)
 print(json.dumps(out))
 `;
-const py = (code, args, cwd) => { const r = spawnSync(PY, ['-c', code, ...args], { cwd, env, encoding: 'utf8', timeout: 180000 }); assert.equal(r.status, 0, (r.stderr || '').slice(-1500)); return r.stdout.trim().split('\n').pop(); };
+const py = (code, args, cwd) => { const r = spawnSync(PY, ['-c', code, ...args], { cwd, env, encoding: 'utf8', timeout: 180000 }); assert.equal(r.status, 0, (r.stderr || '').slice(-1500)); assert.doesNotMatch(r.stderr, /no longer matches upstream/); return r.stdout.trim(); };
 const draw = (build, effects, width = '540') => { const fx = join(build, 'fx'); mkdirSync(fx, { recursive: true }); writeFileSync(join(fx, 'plan.json'), JSON.stringify({ effects }));
-  py(RUN, [ROOT, 'fx/plan.json', 'fx/base-fx.mp4', 'fx/moves.json', width], build); return { moves: join(fx, 'moves.json'), before: join(build, 'base.mp4'), after: join(fx, 'base-fx.mp4') }; };
+  const said = py(RUN, [ROOT, 'fx/plan.json', 'fx/base-fx.mp4', 'fx/moves.json', width], build); return { said, moves: join(fx, 'moves.json'), before: join(build, 'base.mp4'), after: join(fx, 'base-fx.mp4') }; };
 const build0 = t => { const d = mkdtempSync(join(tmpdir(), 'fx-mask-')); t.after(() => rmSync(d, { recursive: true, force: true })); py(MAKE, [], d); return d; };
 
 test('the cut-out stays on the presenter through a push, a slide, a shake, a frozen frame, and two moves at once', { skip }, t => {
   const build = build0(t), edit = { mask: { file: 'mask.mkv', model: 'best' } };
-  for (const [name, effects, moves] of [
+  for (const [name, effects, moves, how = /the whole picture, because the effects cover most/] of [
     ['a push', [{ fx: 'slow-push', start: 0.25, end: 1.75 }], true],
     ['a slide', [{ fx: 'split-headline', start: 0.25, end: 1.75, text: 'one|two', pill: 'x' }], true],
     ['a shake', [{ fx: 'reject-stamp', start: 0.25, end: 1.75, text: 'NO', y: 0.02 }], true],
     ['a frozen frame', [{ fx: 'pause-point', start: 0.25, end: 1.75, text: 'x', label_x: 0.1 }], true],
     ['two at once', [{ fx: 'lean-in', start: 0.25, end: 1.75 }, { fx: 'slow-push', start: 0.5, end: 1.5 }], true],
+    ['a short push, drawn in a piece of the picture (effects/fx_windows.py)', [{ fx: 'slow-push', start: 0.75, end: 1.25 }], true, /drawing 24 of 48 frames/],
     ['only a grade', [{ fx: 'moody', start: 0.25, end: 1.75, grade: 'cool' }], false]]) {
     const f = draw(build, effects), r = FM.follow({ build, edit, ...f, python: PY });
-    assert.equal(r.moved > 0, moves, `${name}: ${r.moved} frames moved`); assert.deepEqual(r.off, [], name);
+    assert.match(f.said, how, name); assert.equal(r.moved > 0, moves, `${name}: ${r.moved} frames moved`); assert.deepEqual(r.off, [], name);
     if (!moves) { assert.deepEqual(r.env, {}, name); continue; }
     const worst = file => Math.max(...JSON.parse(py(EDGE, [file, f.after], build)));
     const now = worst(JSON.parse(r.env.FX_MASKS).mask), was = worst('mask.mkv');
