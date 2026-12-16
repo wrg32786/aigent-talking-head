@@ -62,9 +62,11 @@ const WHAT = 'Read every sheet, still by still. Three questions: is what they as
 // board: GET /api/storyboard. more: the findings of reviewDraft, asked for only when this draft is new here
 export async function look(s, board, { look: id, saw, keep } = {}, more = async () => ({})) {
   const build = buildOf(s), P = BP.saved(build), sig = BP.sigOf(build), d = load(s);
+  // still being drawn, however long the tool waited for them: nothing is written down, so the next call finds the draft as new as it is
+  if (!P && (board.previews || {}).status === 'building') return { wait: 'the stills of this draft are still being drawn', next: 'A long video takes several minutes. Nothing is wrong and nothing waits on you: call this again in a minute.' };
   if (!P && (board.previews || {}).status === 'waiting' && process.env.STUDIO_PREVIEWS !== 'off') return { wait: board.previews.why, next: 'The stills are drawn when that is done. Nothing waits on you until then: call this again after it.' };
   if (!P) { const why = (board.previews || {}).why || 'the pictures of this draft could not be made'; save(s, { ...d, sig, done: false, cannot: why }); NOTES.log(s.job, { kind: 'draft', text: `The agent could not look this draft over: ${why}` }); return { cannot: why, next: 'You cannot look this draft over. Tell the person that, in plain words, with why.' }; }
-  if (d.sig !== sig) { const r = await more(); Object.assign(d, { sig, done: false, open: null, stuck: null, cannot: null, compare: (r.sheets || []).filter(x => x.reference && x.file), more: r.flags || [] }); }
+  if (d.sig !== sig || d.cannot) { const r = await more(); Object.assign(d, { sig, done: false, open: null, stuck: null, cannot: null, compare: (r.sheets || []).filter(x => x.reference && x.file), more: r.flags || [] }); }
   const shots = P.shots.map(p => ({ n: p.n, t: p.t, file: p.file, id: hash(readFileSync(p.file)) })), F = findingsOf(board, d.more), by = new Map(F.map(f => [f.id, f]));
   let refused = null;
   if (saw != null) {
