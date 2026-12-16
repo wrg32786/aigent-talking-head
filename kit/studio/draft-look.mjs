@@ -88,6 +88,8 @@ export async function look(s, board, { look: id, saw, keep } = {}, more = async 
 function subject(s) {
   const at = s && s.job && s.drafted && ms(s.drafted.at); if (gated() || !at || process.env.STUDIO_PREVIEWS === 'off' || !C.draftIsCurrent(s) || Date.now() - at > 12 * 3600e3 || !existsSync(join(buildOf(s), 'cut.json'))) return null;
   if (C.outputsOf(s).some(f => { try { return /reel(-fx)?-v\d+\.mp4$/.test(basename(f)) && statSync(join(C.ROOT, f)).mtimeMs > at; } catch { return false; } })) return null;
+  // edits newer than the draft: the agent is past it and on its way to the next one. It may say so; there is no board to sign until then (storyboard-export.mjs)
+  if (['word-edits.json', 'card-edits.json'].some(f => (statSync(join(C.ROOT, 'jobs', s.job, f), { throwIfNoEntry: false }) || {}).mtimeMs > at + 1)) return null;
   const d = load(s); return d.signed === at ? null : { at, d, sig: BP.sigOf(buildOf(s)) }; // signed: this draft, whatever the render that follows writes into its build
 }
 const TOLD = 'Look your draft over first: studio_review_draft, until it answers done. Say what each sheet shows, fix what must be fixed, and answer the other findings.';

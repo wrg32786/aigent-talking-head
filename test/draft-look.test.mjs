@@ -6,7 +6,7 @@ import {asCurrentDraft} from '../tests/fixtures/current-draft.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,6 +66,10 @@ test('the agent cannot speak of a draft, or get a card to sign, before it looked
   assert.equal(there(), 1, 'they asked to see it: Studio says it is there once the look is over'); r = await call('studio_review_draft'); assert.equal(r.j.done, true); assert.equal(there(), 1, 'and says it once');
   r = await req('/api/storyboard/inbox-card'); assert.equal(r.status, 200, JSON.stringify(r.j));
   r = await call('studio_reply', { text: 'Your storyboard is ready.' }); assert.ok(!r.err, r.text); assert.doesNotMatch(said(), /Studio: /);
+
+  // on its way to the next draft it may say what it is doing
+  draft(7, [a, b], [spent]); r = await call('studio_reply', { text: 'Moving two words.' }); assert.ok(r.err); writeFileSync(join(JD, 'card-edits.json'), '{}'); utimesSync(join(JD, 'card-edits.json'), new Date(), new Date(Date.now() + 2000));
+  r = await call('studio_reply', { text: 'Moving two words, then I draft again.' }); assert.ok(!r.err, r.text); r = await req('/api/storyboard/inbox-card'); assert.equal(r.status, 409, 'still nothing to sign'); rmSync(join(JD, 'card-edits.json'));
 
   // they sign the board off on the page before the agent has looked: they have seen it, so it may speak
   draft(8, [a, b], []); const v = (await req('/api/storyboard')).j; r = await req('/api/storyboard/ready', { n: 1, ready: true, revision: v.cards[0].revision }); assert.equal(r.status, 200, JSON.stringify(r.j)); assert.equal(r.j.signoff.allReady, true);
