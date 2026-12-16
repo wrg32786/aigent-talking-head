@@ -54,7 +54,7 @@ const { execFileSync } = require('child_process'); require('./tools.cjs'); // St
 const fs = require('fs');
 const path = require('path');
 // the look comes from kit/look.cjs alone: LOOK for the whole reel, .look on each shot and B-roll clip. C is the edit
-const { look: LOOK, cut: C } = require('./look.cjs').open('.');
+const { look: LOOK, cut: C } = require('./look.cjs').open('.'); require('./fx-mask.cjs').over(C); // after an effects pass: the cut-outs that followed it
 // an insert with no file to play is left out: a fast run whose files are missing (kit/fastrun.cjs marks it "skip")
 if (C.inserts) C.inserts = C.inserts.filter(s => s && s.file && !s.skip);
 const out = process.argv[2] || 'out.mp4';

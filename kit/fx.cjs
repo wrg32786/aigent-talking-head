@@ -203,8 +203,13 @@ if (still) {
   }
   process.exit(0);
 }
-const fxv = path.join(dir, 'base-fx.mp4');
-runFx(['--plan', pf, '--names', NAMES, base, fxv], dir);
+const fxv = path.join(dir, 'base-fx.mp4'), moves = path.join(dir, 'moves.json');
+fs.rmSync(moves, { force: true });
+runFx(['--plan', pf, '--names', NAMES, '--moves', moves, base, fxv], dir);
+// the person cut-out was made before the effects: it goes where they took you, so words behind you are cut along your head (kit/fx-mask.cjs)
+const behind = require('./fx-mask.cjs').follow({ build, edit: cut, moves, before: base, after: fxv, python: PY });
+if (behind.moved) console.log(`> the person cut-out follows the effects on ${behind.moved} frames`);
+if (behind.off.length) console.warn(`WARNING: the person cut-out is off at ${behind.off.map(([f, px]) => `${(f / 24).toFixed(2)} s (${px} px)`).join(', ')}: look at the words behind you there`);
 // the person's sound ask holds here too (kit/sound-rule.cjs): with no sounds the effects bring none (lap5f: two sparkles of moody after "no whooshes")
 const sfxOff = opt('sfx') === 'off' || flag('no-sfx') || process.env.NOSFX || SR.rule(cut) === 'none';
 let sfxHits = [];
@@ -222,5 +227,5 @@ if (!sfxOff) {
 // the effects copy of the newest reel takes its version (reel-v2 -> reel-fx-v2): a version is one pair, and the effects copy is its reel (lap5f)
 const out = require('./exports.cjs').fxFileOf(job);
 // the effects' cues go to the mix from their own file, beside the reel's own sounds; cut.json keeps only the reel's (it was overwritten with them)
-sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, { BASE: fxv, OVL_OFF: ovlOff, ...(sfxOff ? { NOSFX: '1' } : sfxHits.length ? { FX_HITS: path.join(dir, 'sfx-hits.json') } : {}) });
+sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, { BASE: fxv, OVL_OFF: ovlOff, ...behind.env, ...(sfxOff ? { NOSFX: '1' } : sfxHits.length ? { FX_HITS: path.join(dir, 'sfx-hits.json') } : {}) });
 console.log(`\nReel with effects: ${out}${ovlOff ? `  (captions hidden: ${ovlOff})` : ''}${sfxOff ? '  (sfx off)' : sfxHits.length ? `  (${sfxHits.length} pack sounds)` : ''}`);
