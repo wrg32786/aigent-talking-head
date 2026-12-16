@@ -54,3 +54,14 @@ test('on the page: the big word is clear of the face whichever layer it has, and
   assert.ok(clear(up, high), `three lines from ${Math.round(up.final.y0)} to ${Math.round(up.final.y1)}, the head from ${high[4]} to ${high[3]}`);
   const { L } = draw(t, make([{ say: 'got online early won', text: 'got online early | won', hero: 'won', layer: 'front', lock: { at: [0.5, 0.4], width: 0.6 } }]), '2'), k = L.find(e => e.kind === 'title').final; assert.ok(Math.abs((k.y0 + k.y1) / 2 - 768) < 4, 'a locked title stays');
 });
+
+test('a title with no place of its own: the lines to the big word over the head, the big word big, what follows on the chest, and no caption against it', { skip: chrome && ff ? false : 'this needs Chrome and ffmpeg' }, t => {
+  const one = (text, hero, layer, more = {}) => { const { L } = draw(t, make([{ say: 'got online early won', text, hero, layer, seconds: 2.4, ...more }]), '3.1'), x = L.find(e => e.kind === 'title'); return { box: x.final, cap: L.filter(e => e.kind === 'caption'), words: x.words || null }; };
+  const three = one('got online | early | won it all', 'early', 'behind'), two = one('got online | early', 'early', 'behind'), front = one('got online | early', 'early', 'front');
+  assert.ok(two.box.y1 - two.box.y0 > 220 && two.box.x1 - two.box.x0 > 500, `the block over the head is big: ${JSON.stringify(two.box)}`);
+  assert.ok(Math.abs(three.box.y0 - two.box.y0) < 4, 'a third line does not make the rest smaller'); assert.ok(three.box.y1 > FACE[3] + 60, 'it is on the chest'); assert.ok(three.box.y1 < 1920 * 0.8);
+  assert.ok(front.box.y1 <= FACE[4] + 2, 'a title in front stands on the head, never in front of it');
+  for (const c of two.cap.filter(c => c.start < 3 && c.end > 1.4)) assert.ok(c.final.y0 > two.box.y1 + 60 || c.final.y1 < two.box.y0 - 60, `"${c.text}" reads as a line of the title at ${Math.round(c.final.y0)}`);
+  // one word in another font is no place: the layout is the same
+  const font = one('got online | early', 'early', 'behind', { words: [{ word: 'online', font: 'allura' }] }); assert.ok(Math.abs(font.box.y1 - two.box.y1) < 12, JSON.stringify(font.box));
+});
