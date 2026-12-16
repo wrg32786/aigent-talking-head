@@ -27,6 +27,22 @@ PATCHES = [
     # the cloud cut-out mattes every frame the tracking pass will use in one parallel batch first (Tracker.prefetch, matte_tracker)
     ("""trk = Tracker(aw, ah); masks, faces, thumbs = {}, [], []""",
      """trk = Tracker(aw, ah); getattr(trk, 'prefetch', lambda *a: None)(src, aw, ah, fr, fps, inwin, max((f.end for f in fxs), default=0) + 0.5); masks, faces, thumbs = {}, [], []"""),
+    # only the stretches that have effects are read, drawn and encoded; the rest of the picture is copied (effects/fx_windows.py)
+    ("""def read_frames(path, W, H, fr):""", """def read_frames(path, W, H, fr, at=(), n=0):"""),
+    ("""    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', path, '-vf', f'fps=""", """    p = subprocess.Popen(['ffmpeg', '-v', 'error', *at, '-i', path, *(['-frames:v', str(n)] if n else []), '-vf', f'fps="""),
+    ("""    fxs = [Fx(d, fps) for d in plan]""", """    fxs = [Fx(d, fps) for d in plan]; _win = _windows(a, plan, src, dst, (W, H) == (sw, sh))"""),
+    ("""    for i, fr_ in enumerate(read_frames(src, aw, ah, fr)):""",
+     """    for i, fr_ in (_win.frames(read_frames, _win.spans, aw, ah, fr) if _win else enumerate(read_frames(src, aw, ah, fr))):
+        if len(faces) < i: faces.extend([None] * (i - len(faces))); trk.prev = None"""),
+    ("""    sm = smooth(faces, fps)""", """    if _win: faces.extend([None] * (_win.total - len(faces)))
+    sm = smooth(faces, fps)"""),
+    ("""    if not stills:
+        enc = """, """    if not stills and not _win:
+        enc = """),
+    ("""    for i, frame in enumerate(read_frames(src, W, H, fr)):""", """    for i, frame in (_win.frames(read_frames, _win.pieces, W, H, fr) if _win else enumerate(read_frames(src, W, H, fr))):"""),
+    ("""            enc.stdin.write(frame.tobytes())""", """            _win.write(i, frame, W, H, fr) if _win else enc.stdin.write(frame.tobytes())"""),
+    ("""    if enc: enc.stdin.close(); enc.wait(); print('Done:', dst)""", """    if enc: enc.stdin.close(); enc.wait(); print('Done:', dst)
+    if _win: _win.finish(); print('Done:', dst)"""),
     # name-list: draw the running list of effect names last on every frame from its first row on (see name_list below).
     # The caller names the file (--names; kit/fx.cjs and Studio pass the job's), else it is the one beside the plan
     ("""    ap.add_argument('--list', action='store_true')""",
@@ -131,7 +147,7 @@ def glass_widgets_v2(c, e):"""),
             frame = (np.clip(c.img, 0, 1) * 255 + 0.5).astype(np.uint8)"""),
     ("""    if enc: enc.stdin.close(); enc.wait(); print('Done:', dst)""",
      """    if enc: enc.stdin.close(); enc.wait(); print('Done:', dst)
-    if enc and a.moves: _moves_write(a.moves, _mv, W, H)"""),
+    if a.moves and not stills: _moves_write(a.moves, _mv, W, H)"""),
 ]
 
 
@@ -393,6 +409,18 @@ def load(plan=None):
     g['_light_matte'] = light_matte(g)
     g['_move_of'], g['_moved'], g['_moves_write'] = moves(g)
     if missed: g['_moves_write'] = lambda *a: None   # a half-hooked report would say "nothing moved": no file, and kit/fx-mask.cjs says so
+
+    def windows(a, plan, src, dst, same_size):   # the pieces to draw, or None for the whole picture
+        import fx_windows
+        if a.still or not a.plan or not same_size: return None
+        names = a.names if a.names is not None else os.path.join(os.path.dirname(os.path.abspath(a.plan)), 'name-list.json')
+        try: w = fx_windows.Windows.of(plan, src, dst, g['CARD_FX'], bool(names) and os.path.isfile(names))
+        except Exception as e: w, fx_windows.why = None, f'the picture could not be read for it ({e})'
+        if w: print(f"effects: drawing {sum(b - a for a, b in w.pieces)} of {w.total} frames, the rest of the picture is copied", flush=True)
+        elif fx_windows.why: print(f'effects: drawing the whole picture, because {fx_windows.why}', flush=True)
+        g['_win_now'] = w
+        return w
+    g['_windows'] = windows
     g['EFFECTS']['backdrop-word'] = (backdrop_letters(g), 'a giant word in tall type rises in behind you, letter by letter')
     return g
 
@@ -632,8 +660,17 @@ def backdrop_letters(g):
 
 
 if __name__ == '__main__':
+    def run():
+        g = load(json.load(open(sys.argv[sys.argv.index('--plan') + 1], encoding='utf-8')) if '--plan' in sys.argv else None)
+        try: g['main']()
+        except Exception as e:   # a piece that did not come out right: the whole picture is drawn instead, as before
+            if not g.get('_win_now'): raise
+            print(f'note: the effects could not be drawn in pieces ({e}); drawing the whole picture', flush=True)
+            g['_win_now'].drop(); os.environ['FX_WINDOWS'] = 'off'; return run()
+        finally:
+            if g.get('_win_now'): g['_win_now'].drop()
     try:
-        load(json.load(open(sys.argv[sys.argv.index('--plan') + 1], encoding='utf-8')) if '--plan' in sys.argv else None)['main'](); code = 0
+        run(); code = 0
     except SystemExit as e:
         code = e.code if isinstance(e.code, int) else (print(e.code, file=sys.stderr) or 1)
     # MediaPipe's segmenter can raise a harmless error in __del__ at interpreter shutdown; skip it.

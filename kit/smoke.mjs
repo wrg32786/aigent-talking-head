@@ -1309,7 +1309,7 @@ try {
   console.log('\nSMOKE PASS' + (keep ? `  (work folder: ${work})` : ''));
 } catch (e) {
   console.log('FAIL');
-  console.error(e.stderr ? e.stderr.toString() : '', e.message);
+  console.error(e.stdout ? e.stdout.toString().slice(-6000) : '', e.stderr ? e.stderr.toString() : '', e.message); // a test file says which of its tests failed on stdout
   console.error(`work folder kept for inspection: ${work}`);
 } finally {
   if (ok && !keep) rmSync(work, { recursive: true, force: true });
