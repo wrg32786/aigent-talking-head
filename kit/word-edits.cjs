@@ -183,7 +183,8 @@ function applyCaptions(caps, edits, words, log = [], authored = false) {
     if (authored && layer === 'behind' && !e.place && !e.lock && !each.length) look.place = 'face';
     if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
     // a title that was already up here gives way; one that shows its words as they are said keeps the ones round this phrase
-    const free = R.FREE_BUILDS.includes(look.build), next = rows[i + 1], end = r3(Math.max(w.end, Math.min(w.start + (e.seconds || Math.max(look.build === 'ring' ? 3 : 1.4, w.end - w.start + (free ? 1 : 0.6))), next ? next.w.start - 0.04 : Infinity))), me = { start: r3(w.start), end };
+    const free = R.FREE_BUILDS.includes(look.build), next = rows[i + 1], until = next && next.w.start - w.start > 0.3 ? next.w.start - 0.04 : Infinity; // spoken words overlap: the last one may end after the next title began, and that cost this title its place
+    const end = r3(Math.min(until, Math.max(w.end, w.start + (e.seconds || Math.max(look.build === 'ring' ? 3 : 1.4, w.end - w.start + (free ? 1 : 0.6)))))), me = { start: r3(w.start), end };
     if (flips.some(f => f.mode === T && (f.pinned || f.cardEdit) && hits(f,me))) return;
     const donor = flips.find(f => f.mode === T && hits(f, me) && !f.wordEdit);
     const inherited = !authored && donor ? require('./authored-layout.cjs').replacement({...me,text}, [donor]) : {};
@@ -348,6 +349,7 @@ function applyToBuild(build) {
   if (authored) caps.authoredPlan = true; else delete caps.authoredPlan;
   if (edits) { applyCaptions(caps, edits, words, log, authored); applyCut(cut, edits, words, log); }
   PLAN.only(caps, { jobDir, build, words, find, density: (edits || {}).density }, log); // with a plan they said yes to, the draft makes no title of its own
+  for (const e of (edits || {}).titles || []) { const w = find(words, e.say, e.nth || 1); if (w && !caps.flips.some(f => f.mode === R.TITLE_MODE && f.start < w.start + 0.05 && f.end > w.start + 0.05)) log.push(`WARNING: the title "${e.text || e.say}" is not in this draft: nothing is up when its first word is said, at ${r3(w.start)}s`); }
   // "Comment X": X is the big word. Then, where the text is dense, no talk without words on screen
   const max = (cut.locks || {}).maxTitles, ask = authored || max === 0 ? null : R.heroCta(caps, words); if (ask) log.push(`call to action: "${ask.key || ask.text}" is the big word`);
   const dense = (edits || {}).density || caps.density, want = dense === 'dense' || dense === 'filled';
