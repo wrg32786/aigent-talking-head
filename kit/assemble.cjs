@@ -67,7 +67,7 @@ const ENC = { quick: ['-crf', '21', '-preset', 'veryfast'], best: ['-crf', '14',
 const KIT = __dirname;
 const R = require('./rules.cjs');
 const SFXPLAN = require('./sfx-plan.cjs');
-const SFXMAP = require('./sfx-map.cjs');
+const SFXMAP = require('./sfx-map.cjs'), VOL = require('./sound-volume.cjs'); // how loud each sound plays, as a share of its own level
 const SR = require('./sound-rule.cjs');
 const B = require('./beats.cjs');
 const XFX = require('./xfx.cjs'), GLS = require('./gl-seams.cjs');
@@ -461,12 +461,12 @@ if (!process.env.NOSFX) {
     const S = SFX[k], ts = keptEv.filter(e => e.k === k).map(e => e.h); if (!ts.length) continue;
     const n = inp('-i', path.resolve(KIT, S.file));
     f.push(`[${n}:a]${A},asplit=${ts.length}` + ts.map((_, j) => `[${k}s${j}]`).join(''));
-    ts.forEach((h, j) => { const ms = Math.max(0, Math.round((h.t - S.peak) * 1000)); f.push(`[${k}s${j}]volume=${h.g ?? S.vol},adelay=${ms}|${ms}[${k}d${j}]`); lbl.push(`[${k}d${j}]`); });
+    ts.forEach((h, j) => { const ms = Math.max(0, Math.round((h.t - S.peak) * 1000)); f.push(`[${k}s${j}]volume=${VOL.level(h.g ?? S.vol, C, { id: k })},adelay=${ms}|${ms}[${k}d${j}]`); lbl.push(`[${k}d${j}]`); });
   }
   keptEv.filter(e => e.p).map(e => e.p).forEach((h, j) => {
     const S = SFXPLAN.lookup(h.id);
     const n = inp('-i', path.join(KIT, 'sfx', S.file));
-    const hit = h.hit != null ? +h.hit : S.hit, gain = h.gain != null ? +h.gain : S.gain;
+    const hit = h.hit != null ? +h.hit : S.hit, gain = VOL.level(h.gain != null ? +h.gain : S.gain, C, h);
     let st = h.t - hit, cut = 0; if (st < 0) { cut = -st; st = 0; }
     const ms = Math.round(st * 1000);
     f.push(`[${n}:a]atrim=start=${cut.toFixed(3)},asetpts=PTS-STARTPTS,${A},volume=${gain},adelay=${ms}|${ms}[pk${j}]`);

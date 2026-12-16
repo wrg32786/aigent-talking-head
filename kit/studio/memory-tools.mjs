@@ -46,8 +46,8 @@ export function placeOnWords(s, edits, { replace = false, early = false, theySai
   if (cut) {
     const cj = JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')), words = SP.timeline(cj.segs, build), end = WE.reelEnd(cj, replace ? v.edits : WE.merge(old, v.edits), words);
     for (const e of v.edits.sounds) if (e.at != null && +e.at > end) throw new Error(`a sound at ${e.at} s is past the reel's end (${end} s), so it would never play. Read get_spoken_words for the times.`);
-    for (const e of WE.KINDS.flatMap(k => v.edits[k])) { const w = WE.find(words, e.say, e.nth || 1) || (e.at != null && { start: +e.at, end: +e.at }); if (!w) throw new Error(`"${e.say}"${e.nth > 1 ? ` (time ${e.nth})` : ''} is not said in this cut. Read get_spoken_words.`); PINS.guardRange(dir, w.start, w.end, 'titles and cuts'); }
-    if (replace && old) for (const e of WE.KINDS.flatMap(k => old[k])) { const w = WE.find(words, e.say, e.nth || 1) || (e.at != null && { start: +e.at, end: +e.at }); if (w) PINS.guardRange(dir, w.start, w.end, 'titles and cuts (the saved ones there would be dropped)'); }
+    for (const e of WE.KINDS.flatMap(k => v.edits[k]).filter(e => e.all == null)) { const w = WE.find(words, e.say, e.nth || 1) || (e.at != null && { start: +e.at, end: +e.at }); if (!w) throw new Error(`"${e.say}"${e.nth > 1 ? ` (time ${e.nth})` : ''} is not said in this cut. Read get_spoken_words.`); PINS.guardRange(dir, w.start, w.end, 'titles and cuts'); }
+    if (replace && old) for (const e of WE.KINDS.flatMap(k => old[k]).filter(e => e.all == null)) { const w = WE.find(words, e.say, e.nth || 1) || (e.at != null && { start: +e.at, end: +e.at }); if (w) PINS.guardRange(dir, w.start, w.end, 'titles and cuts (the saved ones there would be dropped)'); }
   }
   // AI-first, before the first draft: the words of the take itself, so the first draft has the titles already (a draft only to have words cost a minute and was thrown away)
   else if (!early) {

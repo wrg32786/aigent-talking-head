@@ -7,6 +7,7 @@
     "kit/studio/board-hands.mjs": "The person's locks and hand changes on the storyboard, and the last finished board kept on screen while a new draft runs or after one fails",
     "kit/fx-mask.cjs": "The person cut-outs of a build after the effects: they follow each zoom, slide and freeze, so words behind the presenter are cut along the head",
     "kit/fx_mask.py": "Moves the frames of a mask or person layer by the matrices the effects pass wrote, and measures that the picture lies where they say",
+    "kit/sound-volume.cjs": "How loud a sound effect plays, as a share of its own level: one cue (volume), or every sound of a kind (cut.json sfxVolume)",
     "kit/retime.cjs": "cut.json speed made real: each retimed piece its own clip (kit/retime.py) with its words, and the rebuild stop when captions were drafted with other speeds",
     "kit/retime.py": "One piece of a take at another speed (cut.json speed): RIFE slow motion on the cloud GPU, blended here without it, the sound kept in step",
     "kit/spoken_fx/matte_src.py": "The job's own cutout (video or best on the cloud GPU) as the person matte for the spoken effects where reel and base frames match, the selfie matte elsewhere",
