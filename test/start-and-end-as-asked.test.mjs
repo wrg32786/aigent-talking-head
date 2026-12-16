@@ -10,6 +10,7 @@ test('the hold of a closing title: as long as asked, given back when it goes, an
   const held = run([T(1, 'one'), T(4.4, 'two', { holdLast: 2 })]); assert.deepEqual([held.c.tail, held.c.holdLast, held.caps.flips[1].end], [1.4, true, 99]);
   run([T(1, 'one'), T(4.4, 'two', { holdLast: 2 })], held.c); assert.equal(held.c.tail, 1.4, 'a rebuild adds nothing');
   run([T(1, 'one'), T(4.4, 'two', { holdLast: 3 })], held.c); assert.equal(held.c.tail, 2.4, 'a new length counts from the start'); run([T(1, 'one'), T(4.4, 'two')], held.c); assert.deepEqual([held.c.tail, held.c.holdLast, held.c.heldTail], [0.3, undefined, undefined], 'taken out again');
+  const room = run([T(4.4, 'two', { holdLast: 1 })], { ...cut(), tail: 2 }); assert.deepEqual([room.c.tail, room.c.heldTail, room.caps.flips[0].end], [2, undefined, 99], 'the picture lasts longer than asked already: the title still stands to the end');
   for (const flips of [[T(4.4, 'two')], [T(4.4, 'two', { cta: true, ask: 1 })], [T(1, 'one', { holdLast: 2 }), T(4.4, 'two')]]) { const was = JSON.stringify(flips), r = run(flips); assert.deepEqual([r.c.tail, JSON.stringify(r.caps.flips)], [0.3, was]); }
 });
 
@@ -23,7 +24,7 @@ test('a real draft and render: the first frame is the take, and the last title s
     WE.write(job, { titles: [{ say: 'ends today', text: 'ends | today', hero: 'today', layer: 'front', effect: ['titleBuild:line'], hold: 2 }] });
     reel('--clips', take, '--draft', '--force', '--no-reframe', '--no-grade-match'); assert.equal(JSON.parse(readFileSync(join(b, 'cut.json'), 'utf8')).segs[0].fadeIn, 0);
     const log = reel('--rebuild'), out = join(job, 'reel-v1.mp4'), long = f => +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString(), len = long(out);
-    assert.match(log, /the closing title "ends today" stands to the end, [\d.]+ s after the last word, as asked/); assert.ok(Math.abs(len - 4.2) < 0.15, `"today" is said at 2.2 and 2 s follow it: ${len} s`);
+    assert.match(log, /the closing title "ends today" stands to the end, 2 s or more from its last word on, as asked/); assert.ok(Math.abs(len - 4.2) < 0.15, `"today" is said at 2.2 and 2 s follow it: ${len} s`);
     const light = t => { const px = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', out, '-frames:v', '1', '-vf', 'scale=90:160,format=gray', '-f', 'rawvideo', '-']); return px.reduce((a, x) => a + x, 0) / px.length; };
     assert.ok(light(0) > light(0.5) * 0.8, `the first frame: ${light(0).toFixed(0)}, half a second on: ${light(0.5).toFixed(0)}`);
     const up = JSON.parse(readFileSync(join(b, 'shown.json'), 'utf8')).words.filter(w => /today/i.test(w.w)); assert.ok(Math.max(...up.map(w => w.b)) / 24 > len - 0.15, 'the title is up on the last frames: ' + JSON.stringify(up));

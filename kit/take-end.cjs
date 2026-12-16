@@ -4,7 +4,7 @@
 // In: a take, or a build whose cut.json asks for a longer end ("tail", "holdLast") and its captions (an end card)
 // Out: where the take really ends; and the last piece with the seconds of its own picture that follow ("more"), and no tail that would stand still
 'use strict';
-const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process'); const R = require('./rules.cjs');
 const r3 = x => +(+x).toFixed(3), ff = (...a) => spawnSync('ffmpeg', ['-hide_banner', '-nostats', ...a], { encoding: 'utf8', maxBuffer: 1 << 26 });
 const seen = new Map(); // a file is only looked at once while it stays the same
 // how alike two frames are when one is a copy of the other, as a share of full brightness. Somebody who holds a pose still breathes and blinks: on the owner's office
@@ -53,13 +53,13 @@ function into(build, cut, caps = null) {
   if (hold) { delete cut.ended; return `the end: ${s.more.toFixed(1)} s of your own picture after the last word, then its last frame holds ${(need - s.more).toFixed(1)} s ${card ? 'under the end card' : 'under the closing title, as asked'}`; }
   cut.tail = s.more; cut.ended = true; return `WARNING: the take has only ${s.more.toFixed(1)} s of picture after the last word, so the reel ends there and nothing stands still (the closing title wanted ${need.toFixed(1)} s). A title of the ask can hold the last frame ("hold")`;
 }
-// AI-first mode: the end is as the agent asked. Only a closing title with "hold" stays up, and the picture with it, that many seconds from its last word on. A hold
-// taken out again gives its time back. Returns the title when something changed
+// AI-first mode: the end is as the agent asked. Only a closing title with "hold" stays up, to the last frame, and the picture lasts that many seconds from its last
+// word on. A hold taken out again gives its time back. cut and the title are changed in place. Returns the title when it is held
 function asked(CAP, cut) {
-  const F = CAP.flips || [], t = F.filter(f => +f.holdLast > 0).pop(), was = JSON.stringify([cut.tail, cut.holdLast, t && t.end]), spoken = (cut.segs || []).reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0);
+  const spoken = (cut.segs || []).reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0), h = R.holdWanted(CAP, spoken);
   if (cut.heldTail) { if (cut.tail === cut.heldTail[1]) cut.tail = cut.heldTail[0]; delete cut.heldTail; } delete cut.holdLast;
-  const want = t && +(Math.max(t.start, ...(t.words || []).map(w => +w[0] || 0)) + +t.holdLast - spoken).toFixed(3);
-  if (t && want > (cut.tail ?? 0.3) && !F.some(f => f !== t && f.mode !== 0 && f.start > t.start)) { cut.heldTail = [cut.tail ?? 0.3, want]; cut.tail = want; cut.holdLast = true; t.end = 99; }
-  return JSON.stringify([cut.tail, cut.holdLast, t && t.end]) !== was ? [t].filter(Boolean) : [];
+  if (!h || h.want <= 0 || CAP.flips.some(f => f !== h.f && f.mode !== 0 && f.start > h.f.start)) return [];
+  const tail = cut.tail ?? 0.3; if (h.want > tail) { cut.heldTail = [tail, h.want]; cut.tail = h.want; }
+  cut.holdLast = true; h.f.end = 99; return [h.f];
 }
 module.exports = { good, note, quiet, into, asked };
