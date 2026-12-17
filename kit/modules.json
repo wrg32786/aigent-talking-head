@@ -30,7 +30,6 @@
     "kit/studio/approved-excerpt.mjs": "Map a source selection onto the approved finished reel",
     "kit/studio/storyboard-export.mjs": "Export the consulted sources, executable choices, timed draft events and preview stills",
     "kit/studio/editor-library.mjs": "Search and read the complete local editing library in pages",
-    "kit/studio/connector-age.mjs": "An agent's connection that still runs the code from before a Studio update says so on top of a tool result",
     "kit/studio/consulted.mjs": "Record successful research calls and report missing consultations",
     "kit/studio/decision-credit.mjs": "Validate the editing skill, timed reference or library entry and reason for one storyboard choice",
     "kit/studio/authored-plan.mjs": "Keep the editor’s beat choices and validate their executable word edits",

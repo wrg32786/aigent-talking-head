@@ -50,7 +50,7 @@ import * as RefLib from './studio/library-tools.mjs';
 import * as Names from './studio/names.mjs';
 import * as GradeAsk from './studio/grade-ask.mjs';
 import * as Notes from './studio/notes.mjs';
-import * as StateRead from './studio/state-read.mjs'; import * as Age from './studio/connector-age.mjs';
+import * as StateRead from './studio/state-read.mjs';
 import * as Lane from './studio/lane.mjs';
 import * as RefMem from './studio/ref-memory.mjs';
 import * as Tasks from './studio/build-tasks.mjs';
@@ -684,6 +684,6 @@ export function makeServer(after = r => r) { const server = newServer(); server.
 export const named = server => { const v = server.getClientVersion && server.getClientVersion(); if (v && v.name) clientName = v.name; };
 // Studio imports this file with ?embed for its /mcp: no stdio there (its stdout is its log)
 if (!new URL(import.meta.url).searchParams.has('embed')) {
-  await makeServer(r => Age.note(r)).connect(new StdioServerTransport()); // a connection of its own: it says when it runs code older than Studio's
+  await makeServer(r => StateRead.ageNote(r)).connect(new StdioServerTransport()); // a connection of its own: it says when it runs code older than Studio's
   console.error(`aigent-talking-head MCP server ${PKG.version} on stdio (${TOOLS.map(t => t.name).join(', ')})`);
 }

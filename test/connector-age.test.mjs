@@ -1,4 +1,4 @@
-// After an update of Studio, an agent that is still connected runs the old code: its connection says so (kit/studio/connector-age.mjs)
+// After an update of Studio, an agent that is still connected runs the old code: its connection says so (kit/studio/state-read.mjs ageNote)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'fs';
@@ -6,7 +6,7 @@ import { spawn } from 'child_process';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { note, updatedAt } from '../kit/studio/connector-age.mjs';
+import { ageNote as note, codeUpdatedAt as updatedAt } from '../kit/studio/state-read.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
