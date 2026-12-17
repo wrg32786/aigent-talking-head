@@ -24,6 +24,7 @@ exports.runner = (exec) => {
   const file = process.env.ASSEMBLE_PLAN;
   if (!file) return exec;
   const plan = [];
+  process.stderr.write(`ASSEMBLE_PLAN is set: ffmpeg calls are written to ${file}, and nothing is encoded\n`); // a stray one in a real run is seen, not silent
   process.on('exit', () => fs.writeFileSync(file, JSON.stringify(plan)));
   return (cmd, args, opts) => (cmd === 'ffmpeg' ? (plan.push(args), Buffer.alloc(0)) : exec(cmd, args, opts));
 };
