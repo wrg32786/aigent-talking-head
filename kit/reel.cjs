@@ -59,6 +59,8 @@
 //            skin-protected 3D LUT (kit/grade-match.cjs). --no-reframe / --no-grade-match turn those off.
 //          --no-vignette     no vignette in the grade (keeps the take's brightness)
 //          --no-open-glitch  no glitch hit on the first frames (the reel opens on its own intro)
+//          --canvas WxH  the frame of the edit, e.g. 1920x1080 for a wide (16:9) video; written into cut.json "canvas"
+//            (kit/canvas.cjs). Without it the frame is 1080x1920.
 //          --keep-ends  leave the two ends of every piece as cut: by default the last piece ends with its closing sentence
 //            (a word or two said after it is left out) and a piece starts on the first frame the speaker looks at the
 //            lens, inside the quiet before its first word (kit/piece-edges.cjs). No word is cut either way.
@@ -349,6 +351,8 @@ setJobAliases(recipe);
 // the glossary and brand logos: the kit's list, the pack's or preset's, then --glossary / --brands (later ones win)
 let GLOSS = [], BRANDS = [];
 // --goal: the point of this video, one line. Its words lead the caption and title emphasis and the look's stickers.
+const CANVAS = opt('canvas') ? require('./canvas.cjs').parse(opt('canvas')) : null;
+if (opt('canvas') && !CANVAS) die('--canvas must be WxH, both even and 64 or more, e.g. 1920x1080');
 const GOAL = String(opt('goal') || '').replace(/\s+/g, ' ').trim().slice(0, 300);
 try { GLOSS = GL.merge(GL.shipped(), GL.parse(preset && preset.glossary), ...many('glossary').map(v => GL.read(v))); } catch (e) { die('--glossary: ' + e.message); }
 try { BRANDS = [...BR.parse(preset && preset.brands, (pack && pack.dir) || ROOT), ...many('brands').flatMap(v => /^\s*\[/.test(v) ? BR.parse(JSON.parse(v)) : BR.read(v))]; } catch (e) { die('--brands: ' + e.message); }
@@ -641,6 +645,7 @@ if (!flag('rebuild')) {
   // (kit/reframe.cjs): the last word on zoom, after the recipe's or the look's moves and big punches are set
   if (!authored && RF.capMoves) for (const l of RF.capMoves(segs, { big: R.PUNCH.big })) console.log(l);
   if (GOAL) cut.goal = GOAL;
+  if (CANVAS) cut.canvas = CANVAS;
   // the reference's own transitions, at the matching moments of your edit; every other cut is a plain cut
   if (REF) {
     const first = new Map(RECUT && !LOOK ? RECUT.shotStart.map((k, j) => [k, (recipe.shots[RECUT.shotOf[j]] || {}).start]) : []);

@@ -5,6 +5,7 @@
 // In: the edit (cut.json, as kit/look.cjs reads it); execFileSync, and ASSEMBLE_PLAN from the environment
 // layer(filters, n, name, [w, h]): an overlay drawn at 1080x1920 (captions, titles, panels: kit/overlay.html) on this frame. On a
 // vertical frame it is input n as it is; on another it is scaled to the frame's height and centred, clear at the sides.
+// parse('1920x1080'): kit/reel.cjs --canvas, as [w, h] by the same rule, or null.
 // Out: [width, height] of the frame; a function that runs a command, or for ffmpeg writes it down when planning; a layer's label
 'use strict';
 const fs = require('fs');
@@ -12,6 +13,11 @@ const fs = require('fs');
 exports.canvas = (cut) => {
   const c = cut && cut.canvas;
   return Array.isArray(c) && c.length === 2 && c.every((n) => Number.isInteger(+n) && +n >= 64 && +n % 2 === 0) ? c.map(Number) : [1080, 1920];
+};
+
+exports.parse = (s) => {
+  const c = String(s || '').split('x');
+  return c.length === 2 && exports.canvas({ canvas: c }).join('x') === c.join('x') ? c.map(Number) : null;
 };
 
 exports.runner = (exec) => {

@@ -54,3 +54,24 @@ test('a Wide job fits the caption, title and panel layers into its frame; a vert
   const tall = plan({ segs, tail: 0.3, ...layers }, 'tall-layers', dirs);
   assert.doesNotMatch(tall, /pad=1920:1080|\[(tl|pl|ol)\]/);
 });
+
+// Step three of 16:9: a Studio job made Wide drafts with --canvas 1920x1080 (kit/reel.cjs writes it into cut.json as "canvas"),
+// the old draft goes stale because the frame of every piece changes, and a vertical job sends no --canvas at all.
+test('a Wide job drafts with --canvas 1920x1080; a vertical job sends none', async () => {
+  const C = await import('../kit/studio/core.mjs');
+  const s = C.defaultState(), canvasOf = () => { const a = C.compose(s).args, i = a.indexOf('--canvas'); return i < 0 ? null : a[i + 1]; };
+  assert.equal(canvasOf(), null, 'vertical: no --canvas');
+  assert.deepEqual(C.applyPatch(s, { wide: true }).errs, []);
+  assert.equal(canvasOf(), '1920x1080');
+  assert.equal(s.draftStale, true, 'the frame changed, so the draft on disk is old');
+  assert.deepEqual(C.applyPatch(s, { wide: false }).errs, []);
+  assert.equal(canvasOf(), null);
+  assert.equal(s.wide, undefined, 'vertical leaves no field behind');
+});
+
+test('--canvas takes WxH, both even and 64 or more', async () => {
+  const { createRequire } = await import('node:module'), CV = createRequire(import.meta.url)('../kit/canvas.cjs');
+  assert.deepEqual(CV.parse('1920x1080'), [1920, 1080]);
+  assert.deepEqual(CV.parse('1080x1920'), [1080, 1920]);
+  for (const bad of ['1920', '1921x1080', '32x32', 'widex1080', '', undefined]) assert.equal(CV.parse(bad), null, String(bad));
+});
