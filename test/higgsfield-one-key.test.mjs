@@ -17,7 +17,8 @@ const hf = (env) => KEYS.status(env).find((p) => p.id === 'higgsfield');
 
 test('one credential from either env name; the two-name form still wins', () => {
   assert.equal(KEYS.get('higgsfield', { HF_CREDENTIALS: 'kid:ksecret' }), 'kid:ksecret');
-  assert.equal(KEYS.get('higgsfield', { HF_KEY: ' kid:ksecret ' }), ' kid:ksecret ', 'the value as set; a padded one is still found');
+  assert.equal(KEYS.get('higgsfield', { HF_KEY: ' kid:ksecret ' }), 'kid:ksecret', 'a padded value is found and sent trimmed');
+  assert.equal(KEYS.get('higgsfield', { HF_KEY: 'kid:ksecret\n' }), 'kid:ksecret', 'a trailing newline from a .env file never reaches the auth header');
   assert.equal(hf({ HF_KEY: 'kid:ksecret' }).from, 'env HF_KEY');
   assert.equal(KEYS.get('higgsfield', { HF_API_KEY_ID: 'a', HF_API_KEY_SECRET: 'b', HF_CREDENTIALS: 'kid:ksecret' }), 'a:b');
   assert.equal(hf({ HF_API_KEY_ID: 'a', HF_API_KEY_SECRET: 'b' }).from, 'env HF_API_KEY_ID and HF_API_KEY_SECRET');

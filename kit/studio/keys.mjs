@@ -56,7 +56,7 @@ function writeFile(j) {
 // the key for a provider (env first), or null. Higgsfield is "KEY_ID:KEY_SECRET".
 export function get(id, env = process.env) {
   const p = byId(id); if (!p) return null;
-  if (p.pair) { const [a, b] = p.env; if (env[a] && env[b]) return `${env[a]}:${env[b]}`; const w = wholeEnv(p, env); if (w) return env[w]; }
+  if (p.pair) { const [a, b] = p.env; if (env[a] && env[b]) return `${env[a]}:${env[b]}`; const w = wholeEnv(p, env); if (w) return env[w].trim(); }
   else for (const e of p.env) if (env[e]) return env[e];
   const v = readFile()[id]; return typeof v === 'string' && v ? v : null;
 }
