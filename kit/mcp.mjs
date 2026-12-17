@@ -679,11 +679,11 @@ async function callTool(req, server) {
   return { isError: r.code !== 0, content: [{ type: 'text', text }], ...(json ? { structuredContent: json } : {}) };
 }
 // One MCP server on these tools: on stdio below (npm run mcp), and one per request at Studio's /mcp over HTTP (kit/studio/mcp-http.mjs)
-export function makeServer() { const server = newServer(); server.setRequestHandler(ListToolsRequestSchema, listTools); server.setRequestHandler(CallToolRequestSchema, req => callTool(req, server)); return server; }
+export function makeServer(after = r => r) { const server = newServer(); server.setRequestHandler(ListToolsRequestSchema, listTools); server.setRequestHandler(CallToolRequestSchema, req => callTool(req, server).then(after)); return server; }
 // the agent's name from its MCP handshake. Over HTTP each request has a server of its own, and only the one of the handshake saw it
 export const named = server => { const v = server.getClientVersion && server.getClientVersion(); if (v && v.name) clientName = v.name; };
 // Studio imports this file with ?embed for its /mcp: no stdio there (its stdout is its log)
 if (!new URL(import.meta.url).searchParams.has('embed')) {
-  await makeServer().connect(new StdioServerTransport());
+  await makeServer(r => StateRead.ageNote(r)).connect(new StdioServerTransport()); // a connection of its own: it says when it runs code older than Studio's
   console.error(`aigent-talking-head MCP server ${PKG.version} on stdio (${TOOLS.map(t => t.name).join(', ')})`);
 }

@@ -5,14 +5,20 @@
 //   shortened, theirs never), the reference as its summary (studio_get_reference_teardown has all of it), older lines as a count
 // - every tool result carries the person's unread messages at its top (deliver), and they count as read only then
 // - while they asked to hold off (kit/studio/draft-loop.mjs held), every result says so first, and a tool that changes the edit is refused
+// - a connection (kit/mcp.mjs) loads this code once, when it starts; after an update of Studio it keeps the old code, so a fault that was just
+//   fixed is still there for that agent: the top of its next result says so (ageNote)
 // In: the session (core.mjs load), the parts a state read adds (compose, outputs, savedLook, notes), a tool's result or error text
 // Out: stateRead(s, extra) the state read; deliver(out, tool) the result with { fromPerson, holding } first; deliverText(text) the same for an error;
-//      holdErr(name, args, edits) why a tool that changes the edit waits, or null
+//      holdErr(name, args, edits) why a tool that changes the edit waits, or null;
+//      codeUpdatedAt(dir, since) when a code file of kit or kit/studio changed after since (ms), or 0; ageNote(result) the result, with that said when due
 import * as C from './core.mjs';
 import * as NOTES from './notes.mjs';
 import { take as takeQueued } from './channel.mjs';
 import { answerFirst } from './chat-notes.mjs';
 import { held } from './draft-loop.mjs';
+import { readdirSync, statSync } from 'fs';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
 
 export const BUDGET = 12000, LINE = 400;
 const size = o => JSON.stringify(o).length;
@@ -47,4 +53,24 @@ export function stateRead(extra = {}) {
   // and still over: the biggest other part of the session is said in one line (its own tool reads it whole)
   for (let k = 0; k < 8 && size(out) > BUDGET; k++) { const [key, v] = Object.entries(out.state).filter(([x]) => x !== 'chat' && x !== 'chatOrder').sort((a, b) => size(b[1]) - size(a[1]))[0] || []; if (!key || size(v) < 400) break; out.state[key] = { shortened: `${size(v)} characters, left out to keep this read short` }; }
   return out;
+}
+
+const KIT = join(dirname(fileURLToPath(import.meta.url)), '..'), STARTED = Date.now() - process.uptime() * 1000, LOOK = 60e3, AGAIN = 15 * 60e3;
+
+export function codeUpdatedAt(dir = KIT, since = STARTED) {
+  let last = 0;
+  for (const d of [dir, join(dir, 'studio')]) {
+    let names = []; try { names = readdirSync(d); } catch { continue; }
+    for (const f of names) if (/\.[mc]?js$/.test(f)) last = Math.max(last, (statSync(join(d, f), { throwIfNoEntry: false }) || {}).mtimeMs || 0);
+  }
+  return last > since ? last : 0;
+}
+
+let looked = 0, told = 0, updated = 0;
+export function ageNote(result, { now = Date.now(), at = codeUpdatedAt } = {}) {
+  if (!updated && now - looked > LOOK) { looked = now; updated = at(); }
+  if (!updated || now - told < AGAIN) return result;
+  told = now;
+  const msg = `Studio was updated at ${new Date(updated).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}, and this connection still runs the code from before that. Reconnect the Studio MCP server (in Claude Code: /mcp, then reconnect), or restart the agent. Until then a tool can still have a fault that is fixed.`;
+  return { ...result, content: [{ type: 'text', text: msg }, ...(result.content || [])], ...(result.structuredContent ? { structuredContent: { studioUpdated: msg, ...result.structuredContent } } : {}) };
 }
