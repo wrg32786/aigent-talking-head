@@ -14,17 +14,20 @@ const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit');
 const dir = mkdtempSync(join(tmpdir(), 'wide-canvas-'));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
 
-// the frame sizes in every planned ffmpeg call: w:h and wxh pairs of 3 or 4 digits
-function sizes(cut, name) {
+// every planned ffmpeg call of a dry run; layers: frame folders made with one (empty) frame in each, as render.mjs leaves them
+function plan(cut, name, layers = []) {
   const build = join(dir, name, 'build'); mkdirSync(build, { recursive: true });
+  for (const l of layers) { mkdirSync(join(build, l), { recursive: true }); writeFileSync(join(build, l, '0001.png'), ''); }
   writeFileSync(join(build, 'cut.json'), JSON.stringify(cut));
-  const plan = join(dir, name, 'plan.json'), env = { ...process.env, ASSEMBLE_PLAN: plan, STUDIO_CLOUD: 'off' };
+  const out = join(dir, name, 'plan.json'), env = { ...process.env, ASSEMBLE_PLAN: out, STUDIO_CLOUD: 'off' };
   for (const k of ['SAMPLE_SCALE', 'SAMPLE_FAST', 'BASE', 'BASEONLY']) delete env[k];
   execFileSync(process.execPath, [join(KIT, 'assemble.cjs'), 'out.mp4'], { cwd: build, env, stdio: 'pipe' });
-  const calls = JSON.parse(readFileSync(plan, 'utf8'));
+  const calls = JSON.parse(readFileSync(out, 'utf8'));
   assert.ok(calls.length > 0, 'the dry run planned ffmpeg calls');
-  return calls.flat().join(' ').match(/\b\d{3,4}[:x]\d{3,4}\b/g) || [];
+  return calls.flat().join(' ');
 }
+// the frame sizes in every planned ffmpeg call: w:h and wxh pairs of 3 or 4 digits
+const sizes = (cut, name) => plan(cut, name).match(/\b\d{3,4}[:x]\d{3,4}\b/g) || [];
 const segs = [0, 1, 2].map((i) => ({ file: '../take.mp4', in: i * 2, out: i * 2 + 2, cropX: 0.5, cropY: 0.4 }));
 
 test('a Wide job is assembled in a 1920x1080 frame, zoom punches included', () => {
@@ -39,4 +42,15 @@ test('a job with no canvas, or a bad one, stays 1080x1920', () => {
     assert.ok(s.some((x) => /^1080[:x]1920$/.test(x)), name + ': ' + s.join(' '));
     assert.deepEqual(s.filter((x) => /^1920[:x]1080$/.test(x)), [], name + ': no wide size');
   }
+});
+
+// Step one of 16:9: captions, titles and panels are still drawn at 1080x1920 (kit/overlay.html), so on a Wide job each layer is
+// scaled to the frame's height and centred, clear at the sides; on a vertical job each goes in as it is.
+test('a Wide job fits the caption, title and panel layers into its frame; a vertical job takes them as they are', () => {
+  const layers = { overlay: 'ovl/%04d.png', titles: 'ovlt/%04d.png', panels: 'ovlp/%04d.png' }, dirs = ['ovl', 'ovlt', 'ovlp'];
+  const fit = /format=rgba,scale=-2:1080,pad=1920:1080:\(ow-iw\)\/2:0:color=black@0\[(tl|pl|ol)\]/g;
+  const wide = plan({ canvas: [1920, 1080], segs, tail: 0.3, ...layers }, 'wide-layers', dirs);
+  assert.deepEqual([...wide.matchAll(fit)].map((m) => m[1]).sort(), ['ol', 'pl', 'tl']);
+  const tall = plan({ segs, tail: 0.3, ...layers }, 'tall-layers', dirs);
+  assert.doesNotMatch(tall, /pad=1920:1080|\[(tl|pl|ol)\]/);
 });

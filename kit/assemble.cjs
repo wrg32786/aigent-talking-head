@@ -55,7 +55,7 @@ const fs = require('fs');
 const path = require('path');
 // the look comes from kit/look.cjs alone: LOOK for the whole reel, .look on each shot and B-roll clip. C is the edit
 const { look: LOOK, cut: C } = require('./look.cjs').open('.'); require('./fx-mask.cjs').over(C); // after an effects pass: the cut-outs that followed it
-const [CW, CH] = require('./canvas.cjs').canvas(C), run = require('./canvas.cjs').runner(execFileSync); // the edit's frame (cut.json "canvas"), and a test's dry run
+const CV = require('./canvas.cjs'), [CW, CH] = CV.canvas(C), run = CV.runner(execFileSync); // the edit's frame (cut.json "canvas"), and a test's dry run
 // an insert with no file to play is left out: a fast run whose files are missing (kit/fastrun.cjs marks it "skip")
 if (C.inserts) C.inserts = C.inserts.filter(s => s && s.file && !s.skip);
 const out = process.argv[2] || 'out.mp4';
@@ -245,30 +245,30 @@ if (headFile) { f.push(`[${G0}]split[g0][gh]`); pic = 'g0'; }
 // example once every title was taken off a card, and removed ovlt/): there is nothing to draw behind the person
 { const td = path.dirname(path.resolve(C.titles || '.')); if (C.titles && !(fs.existsSync(td) && fs.readdirSync(td).some(f => f.endsWith('.png')))) { console.warn(`note: no title layer frames (${C.titles}); nothing goes behind the presenter`); delete C.titles; } }
 if (C.titles) {
-  const t = inp('-framerate', '24', '-i', C.titles);
+  const t = inp('-framerate', '24', '-i', C.titles), tl = CV.layer(f, t, 'tl', [CW, CH]);
   const spec = require('./rules.cjs').maskSpec(C);
   const personFile = spec.person && fs.existsSync(spec.person) ? spec.person : null;
   const maskFile = spec.file && fs.existsSync(spec.file) ? spec.file : null;
   if (personFile) {
     const p = inp('-i', personFile);
-    f.push(`[${pic}][${t}:v]overlay=format=auto:eof_action=pass${offEn}[gt]`,
+    f.push(`[${pic}][${tl}]overlay=format=auto:eof_action=pass${offEn}[gt]`,
       `[${p}:v]format=bgra,scale=${CW}:${CH},setsar=1,fps=24,setpts=PTS-STARTPTS${slide(true)}[pr]`,
       `[gt][pr]overlay=format=auto:eof_action=pass[gm]`);
     vcur = 'gm';
   } else if (maskFile) {
     const m = inp('-i', maskFile);
-    f.push(`[${pic}]split[gb][gp]`, `[gb][${t}:v]overlay=format=auto:eof_action=pass${offEn}[gt]`, `[${m}:v]format=gray,scale=${CW}:${CH},setsar=1,fps=24,setpts=PTS-STARTPTS${slide()}[mk]`,
+    f.push(`[${pic}]split[gb][gp]`, `[gb][${tl}]overlay=format=auto:eof_action=pass${offEn}[gt]`, `[${m}:v]format=gray,scale=${CW}:${CH},setsar=1,fps=24,setpts=PTS-STARTPTS${slide()}[mk]`,
       `[gp][mk]alphamerge[person]`, `[gt][person]overlay=format=auto:eof_action=pass[gm]`);
     vcur = 'gm';
   } else {
     if ((spec.file || C.mask) && !process.env.MASK_WARNED) console.warn(`note: mask ${spec.file || C.mask} not found; titles go in front of the picture (run kit/mask.py)`);
-    f.push(`[${pic}][${t}:v]overlay=format=auto:eof_action=pass${offEn}[gm]`); vcur = 'gm';
+    f.push(`[${pic}][${tl}]overlay=format=auto:eof_action=pass${offEn}[gm]`); vcur = 'gm';
   }
 }
 if (vcur === G0) vcur = pic;
 if (panelsOn) {
-  const pp = inp('-framerate', '24', '-i', C.panels);
-  f.push(`[${vcur}][${pp}:v]overlay=format=auto:eof_action=pass${offEn}[gpn]`); vcur = 'gpn';
+  const pp = inp('-framerate', '24', '-i', C.panels), pl = CV.layer(f, pp, 'pl', [CW, CH]);
+  f.push(`[${vcur}][${pl}]overlay=format=auto:eof_action=pass${offEn}[gpn]`); vcur = 'gpn';
   if (headFile) {
     const hm = inp('-i', headFile);
     f.push(`[${hm}:v]format=gray,scale=${CW}:${CH},setsar=1,fps=24,setpts=PTS-STARTPTS${slide()}[hmk]`, `[gh][hmk]alphamerge[head]`, `[${vcur}][head]overlay=format=auto:eof_action=pass[gph]`);
@@ -508,7 +508,7 @@ const pre = C.overlay ? out.replace(/(\.[^.\\/]+)?$/, '.pre.mp4') : null;
 args.push('-filter_complex', SWS + f.join(';'), '-map', '[vo]', ...(MUTE ? [] : ['-map', '[ao]']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ENC), '-pix_fmt', 'yuv420p', ...TAGS, '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
 run('ffmpeg', args, { stdio: 'inherit' });
 if (pre) {
-  const g = [`[0:v][1:v]overlay=format=auto:eof_action=pass${ovlEn}[o]`], v = shake(g, 'o');
+  const g = [], ol = CV.layer(g, 1, 'ol', [CW, CH]); g.push(`[0:v][${ol}]overlay=format=auto:eof_action=pass${ovlEn}[o]`); const v = shake(g, 'o');
   g.push(`[${v}]fps=24,trim=0:${LEN}${TAG}[vo]`);
   run('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', SWS + g.join(';'), '-map', '[vo]', ...(MUTE ? [] : ['-map', '0:a']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...ENC, '-pix_fmt', 'yuv420p', ...TAGS, '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
   fs.rmSync(pre, { force: true });
