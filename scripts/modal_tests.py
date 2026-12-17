@@ -1,6 +1,6 @@
 # Run the repo's test files on Modal: shards of CPU containers (and an optional GPU container for the mask tests),
 # so a full unit + e2e run takes minutes and the local machine stays free for building.
-#   env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET ~/.modal-venv/bin/modal run scripts/modal_tests.py \
+#   env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET STUDIO_ALLOW_LIVE=1 ~/.modal-venv/bin/modal run scripts/modal_tests.py \
 #       [--kind unit|e2e|all] [--shards 12] [--only <regex>] [--gpu <regex>] [--out results.json]
 # It is its own app ("aigent-studio-tests"), separate from Studio's deployed cloud app (kit/cloud/modal_app.py, whose
 # shard() and kit/cloud/shards.mjs this reuses the approach of), so a test run never redeploys what Studio uses.
@@ -14,8 +14,13 @@
 # trusting a cloud-only run.
 # In: the repo in the current directory (git ls-files -co --exclude-standard, no symlinks). Out: a summary on stdout,
 #     every failing file with the tail of its output, and the per-file results as JSON (--out).
-import hashlib, io, json, os, re, subprocess, tarfile, time
+import hashlib, io, json, os, re, subprocess, sys, tarfile, time
 import modal
+
+# billed on Modal: refuse at import on this machine, before `modal run` builds or starts anything (containers skip this)
+if modal.is_local() and os.environ.get("STUDIO_ALLOW_LIVE") != "1":
+    print("refused: this run is billed on Modal. Set STUDIO_ALLOW_LIVE=1 to run it.", file=sys.stderr)
+    sys.exit(78)
 
 ROOT = os.environ.get("TESTS_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # TESTS_ROOT: another checkout
 app = modal.App("aigent-studio-tests")
