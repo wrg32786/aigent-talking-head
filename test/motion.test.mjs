@@ -118,6 +118,18 @@ test('a tiny track renders the same frame twice and a contact sheet', { skip: (!
   const r = await render('tiny', { audio: true }); assert.ok(existsSync(r.file)); assert.equal(r.frames, 12); assert.deepEqual(r.warnings, []);
 });
 
+// a wide track's sheet is readable: each moment 960 wide (960x540 at 16:9), two to a row; a tall track keeps 480, four to a row
+test('a 16:9 track draws its contact sheet at 960x540 a moment, a 9:16 track as before', { skip: (!chromeOk && 'no Chrome') || (!ffOk && 'no ffmpeg with drawtext') }, async () => {
+  const { stills } = await import('../kit/motion/render.mjs');
+  const size = f => { const b = readFileSync(f); for (let i = 2; i < b.length;) { const m = b[i + 1], n = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xc2) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + n; } };
+  for (const [name, w, h, want] of [['wide169', 320, 180, [1920, 1080]], ['tall916', 180, 320, [1920, 853]]]) {
+    E.create({ name, duration: 1, w, h, fps: 12, words: W });
+    E.upsertScene(name, { id: 'a', start: 0, end: 'end', html: '<div style="position:absolute;inset:20px;background:#3a3"></div>' });
+    const s = await stills(name, [0.1, 0.3, 0.5, 0.7], { out: join(E.trackDir(name), 'sheet.jpg') });
+    assert.deepEqual(size(s.file), want, name);
+  }
+});
+
 // a checkout under a folder with a space and an apostrophe (and ffmpeg's [ ] , ; for good measure): the page's font
 // URLs and the drawtext font are still that path. The checkout is reached through a link of that name
 // a directory link, or null where this filesystem or account cannot make one (EPERM, or links not supported)
