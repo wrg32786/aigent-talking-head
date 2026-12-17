@@ -24,7 +24,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const STATE = mkdtempSync(join(tmpdir(), 'studio-broll-test-')), LIB = join(STATE, 'lib'), JOB = 'broll-test-' + process.pid;
 process.env.STUDIO_DIR = join(STATE, 'studio'); process.env.STUDIO_BROLL_LIBRARY = LIB;
-for (const k of ['PEXELS_API_KEY', 'PIXABAY_API_KEY', 'HF_API_KEY_ID', 'HF_API_KEY_SECRET', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'REPLICATE_API_TOKEN', 'FAL_KEY']) process.env[k] = '';
+for (const k of ['PEXELS_API_KEY', 'PIXABAY_API_KEY', 'HF_API_KEY_ID', 'HF_API_KEY_SECRET', 'HF_CREDENTIALS', 'HF_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'REPLICATE_API_TOKEN', 'FAL_KEY']) process.env[k] = '';
 const KEYS = await import('../kit/studio/keys.mjs'), BR = await import('../kit/studio/broll.mjs'), LANE = await import('../kit/studio/lane.mjs'), GEN = await import('../kit/studio/gen.mjs'), MAKE = await import('../kit/studio/broll-make.mjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const wait = ms => new Promise(r => setTimeout(r, ms));

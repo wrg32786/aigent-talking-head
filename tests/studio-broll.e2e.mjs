@@ -57,7 +57,7 @@ const mock = http.createServer((req, res) => {
 });
 await new Promise(r => mock.listen(0, '127.0.0.1', r)); mockUrl = `http://127.0.0.1:${mock.address().port}`;
 
-const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_BROLL_LIBRARY: LIB, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', PEXELS_API_KEY: '', PIXABAY_API_KEY: '', HF_API_KEY_ID: '', HF_API_KEY_SECRET: '',
+const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_BROLL_LIBRARY: LIB, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', PEXELS_API_KEY: '', PIXABAY_API_KEY: '', HF_API_KEY_ID: '', HF_API_KEY_SECRET: '', HF_CREDENTIALS: '', HF_KEY: '',
   STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', FAKE_REEL_MEASURES: '1', STUDIO_BROLL_AUTO: '0', STUDIO_API_BASE_PEXELS: mockUrl, STUDIO_API_BASE_HIGGSFIELD: mockUrl };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 let out = '';
@@ -174,7 +174,8 @@ try {
     await api('/api/broll/slot', { beat: 1, clear: true });
     await pg.click('#broll-lane .beat[data-beat="1"]'); await tab(pg, '#btab-generate'); await pg.waitForSelector('#gen-keys');
     await pg.click('#gen-keys'); await pg.waitForSelector('#keys .key-row[data-id="higgsfield"]');
-    await pg.fill('#key-in-higgsfield', HFID); await pg.fill('#key-in2-higgsfield', HFSEC); await pg.click('#key-save-higgsfield');
+    assert.strictEqual(await pg.locator('#key-in2-higgsfield').count(), 0, 'Higgsfield gives one credential: one box');
+    await pg.fill('#key-in-higgsfield', `${HFID}:${HFSEC}`); await pg.click('#key-save-higgsfield');
     await pg.waitForFunction(() => /Saved on this computer/.test(document.querySelector('#key-status-higgsfield').textContent));
     await pg.click('#allow-generate'); await pg.click('#save-broll-settings'); await until(async () => (await api('/api/broll')).generate.on);
     assert.ok(!(await pg.content()).includes(HFSEC));

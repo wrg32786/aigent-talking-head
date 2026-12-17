@@ -19,7 +19,7 @@ export const PROVIDERS = [
     test: { method: 'GET', path: '/v1/videos/search?query=office&per_page=1', auth: k => ({ Authorization: k }) } },
   { id: 'pixabay', name: 'Pixabay', group: 'stock', for: 'Free stock video for b-roll', env: ['PIXABAY_API_KEY'], base: 'https://pixabay.com', get: 'https://pixabay.com/api/docs/', docs: 'https://pixabay.com/api/docs/#api_search_videos', free: true,
     test: { method: 'GET', path: k => `/api/videos/?key=${encodeURIComponent(k)}&q=office&per_page=3`, auth: () => ({}) } },
-  { id: 'higgsfield', name: 'Higgsfield', group: 'generate', for: 'Generate b-roll video and images (paid)', env: ['HF_API_KEY_ID', 'HF_API_KEY_SECRET'], pair: ['Key ID', 'Key secret'], base: 'https://api.higgsfield.ai', get: 'https://console.higgsfield.ai', docs: 'https://docs.higgsfield.ai/docs/authentication',
+  { id: 'higgsfield', name: 'Higgsfield', group: 'generate', for: 'Generate b-roll video and images (paid)', env: ['HF_API_KEY_ID', 'HF_API_KEY_SECRET'], pair: ['Key ID', 'Key secret'], whole: ['HF_CREDENTIALS', 'HF_KEY'], base: 'https://api.higgsfield.ai', get: 'https://console.higgsfield.ai', docs: 'https://docs.higgsfield.ai/docs/authentication',
     // the estimate endpoint is free and needs a valid key (docs: Billing and retention)
     test: { method: 'POST', path: '/estimate/higgsfield-ai/soul/v2/standard', body: { prompt: 'key check' }, auth: k => ({ Authorization: 'Key ' + k }) } },
   { id: 'openai', name: 'OpenAI', group: 'generate', for: 'Generate b-roll images (paid); the Studio chat too', env: ['OPENAI_API_KEY'], base: 'https://api.openai.com', get: 'https://platform.openai.com/api-keys', docs: 'https://platform.openai.com/docs/api-reference/models/list',
@@ -56,18 +56,21 @@ function writeFile(j) {
 // the key for a provider (env first), or null. Higgsfield is "KEY_ID:KEY_SECRET".
 export function get(id, env = process.env) {
   const p = byId(id); if (!p) return null;
-  if (p.pair) { const [a, b] = p.env; if (env[a] && env[b]) return `${env[a]}:${env[b]}`; }
+  if (p.pair) { const [a, b] = p.env; if (env[a] && env[b]) return `${env[a]}:${env[b]}`; const w = wholeEnv(p, env); if (w) return env[w]; }
   else for (const e of p.env) if (env[e]) return env[e];
   const v = readFile()[id]; return typeof v === 'string' && v ? v : null;
 }
-const fromOf = (p, env) => { if (p.pair ? p.env.every(e => env[e]) : p.env.some(e => env[e])) return 'env ' + (p.pair ? p.env.join(' and ') : p.env.find(e => env[e])); return readFile()[p.id] ? 'settings' : null; };
+// Higgsfield's console now gives one credential, "key-id:key-secret", for HF_CREDENTIALS (their JS client) or HF_KEY (Python)
+const ONE = /^[^:\s]+:[^:\s]+$/;
+const wholeEnv = (p, env) => (p.whole || []).find(e => ONE.test(String(env[e] || '').trim()));
+const fromOf = (p, env) => { if (p.pair ? p.env.every(e => env[e]) : p.env.some(e => env[e])) return 'env ' + (p.pair ? p.env.join(' and ') : p.env.find(e => env[e])); const w = p.pair && wholeEnv(p, env); if (w) return 'env ' + w; return readFile()[p.id] ? 'settings' : null; };
 // a Test result counts only for the key that earned it: a saved key's in keys.json (cleared when it is replaced or
 // removed), a shell key's in memory for this run of Studio. A pass on a saved key never shows for a shell key, or back.
 const shellTests = new Map();
 // what the page and the agent may see: never a value
 export function status(env = process.env) {
   const tests = readFile()._tests || {};
-  return PROVIDERS.map(p => { const from = fromOf(p, env); return { id: p.id, name: p.name, group: p.group, for: p.for, env: p.env, pair: p.pair || null, get: p.get, docs: p.docs, free: !!p.free,
+  return PROVIDERS.map(p => { const from = fromOf(p, env); return { id: p.id, name: p.name, group: p.group, for: p.for, env: p.env, pair: p.pair || null, whole: p.whole || null, get: p.get, docs: p.docs, free: !!p.free,
     set: !!from, from, canTest: !!p.test, tested: (from && from.startsWith('env') ? shellTests.get(p.id) : from ? tests[p.id] : null) || null }; });
 }
 export const isSet = (id, env) => !!get(id, env);
@@ -77,7 +80,8 @@ export function save(id, value) {
   const j = readFile();
   if (value == null || value === '') { delete j[id]; if (j._tests) delete j._tests[id]; writeFile(j); return status(); }
   let v = String(value).trim();
-  if (p.pair && typeof value === 'object') v = `${String(value.id || '').trim()}:${String(value.secret || '').trim()}`;
+  // the whole credential in the first box (the secret box left empty) is taken as it is
+  if (p.pair && typeof value === 'object') { const a = String(value.id || '').trim(), b = String(value.secret || '').trim(); v = ONE.test(a) && !b ? a : `${a}:${b}`; }
   if (p.pair && !/^[^:\s]+:[^:\s]+$/.test(v)) throw Object.assign(new Error(`${p.name} needs the ${p.pair[0]} and the ${p.pair[1]}`), { code: 400 });
   if (!v || /\s/.test(v) || v.length > 400) throw Object.assign(new Error('that does not look like a key'), { code: 400 });
   j[id] = v; if (j._tests) delete j._tests[id]; writeFile(j); return status();
