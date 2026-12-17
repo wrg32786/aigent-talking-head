@@ -32,9 +32,10 @@ export function KeyRow({ k, setKeys }) {
   const [v, setV] = useState(''), [v2, setV2] = useState(''), [busy, setBusy] = useState(''), [res, setRes] = useState(null), [swap, setSwap] = useState(false);
   const gen = useRef(0);   // bumped by a save or a remove: a Test that finishes after either is about the old key and is dropped
   const env = k.from && k.from.startsWith('env');
+  const two = k.pair && !k.whole;   // two boxes only where the provider gives two keys (R2); Higgsfield gives one, key-id:key-secret
   const save = async () => {
     setBusy('save'); setRes(null); gen.current++;
-    try { const j = await api('/api/keys', { id: k.id, value: k.pair ? { id: v.trim(), secret: v2.trim() } : v.trim() }, undefined, false, PAGE); setKeys(j); setV(''); setV2(''); setSwap(false); toast(`${k.name} key saved. Press Test to check it.`, true); } catch {} setBusy('');
+    try { const j = await api('/api/keys', { id: k.id, value: two ? { id: v.trim(), secret: v2.trim() } : v.trim() }, undefined, false, PAGE); setKeys(j); setV(''); setV2(''); setSwap(false); toast(`${k.name} key saved. Press Test to check it.`, true); } catch {} setBusy('');
   };
   const test = async () => { const g = gen.current; setBusy('test'); setRes(null); try { const j = await api('/api/keys/test', { id: k.id }, undefined, false, PAGE); if (g === gen.current) { setRes(j); setKeys(j); } } catch {} setBusy(''); };
   const remove = async () => { setBusy('rm'); gen.current++; try { setKeys(await api('/api/keys', { id: k.id, remove: true }, undefined, false, PAGE)); setRes(null); setSwap(false); } catch {} setBusy(''); };
@@ -46,11 +47,11 @@ export function KeyRow({ k, setKeys }) {
       {k.set && <small className="fine conn-from">{env ? `From ${k.from.slice(4)}` : 'Saved on this computer'}</small>}
     </Head>
     {field && <div className="kr-in">
-      {k.pair ? <>
+      {two ? <>
         <input type="password" id={'key-in-' + k.id} aria-label={`${k.name} ${k.pair[0]}`} placeholder={k.pair[0]} autoComplete="off" spellCheck="false" value={v} onChange={e => setV(e.target.value)} />
         <input type="password" id={'key-in2-' + k.id} aria-label={`${k.name} ${k.pair[1]}`} placeholder={k.pair[1]} autoComplete="off" spellCheck="false" value={v2} onChange={e => setV2(e.target.value)} /></>
-        : <input type="password" id={'key-in-' + k.id} aria-label={`${k.name} key`} placeholder={k.set ? 'Paste the new key' : 'Paste your key'} autoComplete="off" spellCheck="false" value={v} onChange={e => setV(e.target.value)} />}
-      <Button id={'key-save-' + k.id} size="sm" variant={k.set ? 'secondary' : 'primary'} label={k.set ? 'Save' : 'Connect'} isDisabled={!v.trim() || (k.pair && !v2.trim())} isLoading={busy === 'save'} onClick={save} />
+        : <input type="password" id={'key-in-' + k.id} aria-label={`${k.name} key`} placeholder={(k.set ? 'Paste the new key' : 'Paste your key') + (k.whole ? ' (key-id:key-secret)' : '')} autoComplete="off" spellCheck="false" value={v} onChange={e => setV(e.target.value)} />}
+      <Button id={'key-save-' + k.id} size="sm" variant={k.set ? 'secondary' : 'primary'} label={k.set ? 'Save' : 'Connect'} isDisabled={!v.trim() || (two && !v2.trim())} isLoading={busy === 'save'} onClick={save} />
       {swap && <Button size="sm" variant="ghost" label="Cancel" onClick={() => { setSwap(false); setV(''); setV2(''); }} />}
     </div>}
     <div className="kr-act">
