@@ -4,8 +4,8 @@
 // Run: node --test tests/wide-canvas.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,4 +74,55 @@ test('--canvas takes WxH, both even and 64 or more', async () => {
   assert.deepEqual(CV.parse('1920x1080'), [1920, 1080]);
   assert.deepEqual(CV.parse('1080x1920'), [1080, 1920]);
   for (const bad of ['1920', '1921x1080', '32x32', 'widex1080', '', undefined]) assert.equal(CV.parse(bad), null, String(bad));
+});
+
+// The storyboard stills and the quick preview are half the edit's frame: 960x540 on a Wide job. kit/outline.py compose draws
+// each still at that size, with the layers drawn at 1080x1920 (kit/render.mjs) scaled to its height and centred, clear at the sides.
+test('the small picture is half the edit frame: 960x540 on a Wide job, 540x960 otherwise', async () => {
+  const { sizeOf, SIZE } = await import('../kit/studio/quick-render.mjs');
+  assert.deepEqual(sizeOf({ canvas: [1920, 1080] }), [960, 540]);
+  assert.deepEqual(sizeOf({}), SIZE);
+  assert.deepEqual(SIZE, [540, 960]);
+});
+
+const ROOT = dirname(KIT), PY = [join(ROOT, '.venv/bin/python'), join(ROOT, '.venv/Scripts/python.exe')].find((f) => existsSync(f)) || process.env.PYTHON || 'python3';
+const PIL = spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0;
+test('a Wide storyboard still is 960x540, its words layer fitted in the middle; a vertical one is 540x960', { skip: !PIL && 'needs Python with Pillow and OpenCV' }, () => {
+  const d = join(dir, 'stills'); mkdirSync(d, { recursive: true });
+  // a red picture, and a words layer that is solid blue over the whole 1080x1920 frame
+  const draw = `from PIL import Image\nImage.new("RGB", (1920, 1080), (255, 0, 0)).save(r"${join(d, 'pic.png')}")\nImage.new("RGBA", (1080, 1920), (0, 0, 255, 255)).save(r"${join(d, 'front.png')}")`;
+  execFileSync(PY, ['-c', draw]);
+  const still = (name, size) => {
+    const out = join(d, name + '.jpg'), job = join(d, name + '.json');
+    writeFileSync(job, JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), ...(size ? { size } : {}), shots: [{ picture: join(d, 'pic.png'), front: join(d, 'front.png'), out }] }));
+    execFileSync(PY, [join(KIT, 'outline.py'), 'compose', job], { cwd: KIT, env: { ...process.env, PYTHONUTF8: '1' }, stdio: 'pipe' });
+    return JSON.parse(execFileSync(PY, ['-c', `import json\nfrom PIL import Image\nim = Image.open(r"${out}").convert("RGB")\nw, h = im.size\nprint(json.dumps([w, h, im.getpixel((8, h // 2)), im.getpixel((w // 2, h // 2))]))`], { encoding: 'utf8' }));
+  };
+  const [w, h, side, middle] = still('wide', [960, 540]);
+  assert.deepEqual([w, h], [960, 540]);
+  assert.ok(side[0] > 200 && side[2] < 60, 'the picture shows at the side: ' + side);
+  assert.ok(middle[2] > 200 && middle[0] < 60, 'the words layer covers the middle: ' + middle);
+  const [vw, vh, vside] = still('tall');
+  assert.deepEqual([vw, vh], [540, 960]);
+  assert.ok(vside[2] > 200 && vside[0] < 60, 'on a vertical still the layer covers the frame as before: ' + vside);
+});
+
+// The quick preview's cloud compositor (kit/cloud/composite.py) packs the frame only for a Wide job and fits the 1080x1920
+// layers into it; its ffmpeg call is caught, not run, so nothing is encoded here.
+test('the cloud quick preview fits its layers into a 960x540 frame; a vertical archive and graph are as before', { skip: !PIL && 'needs Python with Pillow and OpenCV' }, () => {
+  const d = join(dir, 'composite'); mkdirSync(join(d, 'ovl'), { recursive: true });
+  writeFileSync(join(d, 'pic.mp4'), 'x'); writeFileSync(join(d, 'ovl', '0000.png'), 'x'); writeFileSync(join(d, 'ovl', '0001.png'), 'x');
+  const graph = (name, size) => {
+    const spec = join(d, name + '.json'), zip = join(d, name + '.zip');
+    writeFileSync(spec, JSON.stringify({ picture: join(d, 'pic.mp4'), dir: d, full: [], ...(size ? { size } : {}) }));
+    const code = `import json, subprocess, sys, zipfile\nsys.path.insert(0, r"${join(KIT, 'cloud')}")\nimport composite\ncomposite.pack(r"${spec}", r"${zip}")\nseen = []\nsubprocess.run = lambda args, **k: seen.append(args)\ncomposite.draw(r"${zip}", r"${join(d, name + '.mp4')}", {"start": 0, "end": 2})\nprint(json.dumps(["size.json" in zipfile.ZipFile(r"${zip}").namelist(), seen[-1][seen[-1].index("-filter_complex") + 1]]))`;
+    return JSON.parse(execFileSync(PY, ['-c', code], { encoding: 'utf8' }));
+  };
+  const [packed, wide] = graph('wide', [960, 540]);
+  assert.equal(packed, true);
+  assert.match(wide, /\[1:v\]format=rgba,scale=-2:540,pad=960:540:\(ow-iw\)\/2:0:color=black@0\[ovl\]/);
+  const [packedTall, tall] = graph('tall');
+  assert.equal(packedTall, false, 'a vertical archive has no size.json');
+  assert.match(tall, /\[1:v\]scale=540:960\[ovl\]/);
+  assert.doesNotMatch(tall, /pad=/);
 });

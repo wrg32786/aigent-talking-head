@@ -129,10 +129,22 @@ def compose(job):
     from PIL import Image, ImageDraw, ImageFont
     import cv2
     fn, detector, hid = None, None, []
+    W, H = job.get("size") or (540, 960)  # half the edit's frame: 960 x 540 on a Wide job (kit/canvas.cjs)
+    tall = (W, H) == (540, 960)
+
+    def fitted(f):
+        """A layer drawn at 1080 x 1920 (kit/render.mjs), on this frame: scaled to its height and centred, as kit/canvas.cjs layer() does."""
+        im = Image.open(f).convert("RGBA")
+        if tall:
+            return im.resize((W, H), Image.LANCZOS)
+        out, w = Image.new("RGBA", (W, H)), round(H * 1080 / 1920)
+        out.alpha_composite(im.resize((w, H), Image.LANCZOS), ((W - w) // 2, 0))
+        return out
+
     for s in job["shots"]:
         hid.append(None)
-        im = Image.open(s["picture"]).convert("RGBA").resize((540, 960))
-        layer = lambda k: Image.open(s[k]).convert("RGBA").resize((540, 960), Image.LANCZOS) if s.get(k) and os.path.exists(s[k]) else None
+        im = Image.open(s["picture"]).convert("RGBA").resize((W, H))
+        layer = lambda k: fitted(s[k]) if s.get(k) and os.path.exists(s[k]) else None
         back = layer("behind")
         if back is not None and back.getchannel("A").getextrema()[1] > 8:
             base = im.copy()
@@ -144,6 +156,8 @@ def compose(job):
                 if 150 < ink.sum() < ink.size * 0.5:  # more than that is a scene behind the person, not letters
                     hid[-1] = round(float((ink & (m > 128)).sum()) / float(ink.sum()), 3)
                 zone, box = s.get("zone"), s.get("headBox")
+                if not tall:
+                    s.pop("titleInk", None)  # shortcut: the title check reads faces in the 540 x 960 frame; on a Wide job it is left out (null) until it reads this one
                 if s.get("titleInk") and not box:
                     # A revised cut can put a sample between tracked faces. Measure this picture directly.
                     import facezone as F

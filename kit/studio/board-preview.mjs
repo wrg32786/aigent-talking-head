@@ -128,7 +128,7 @@ async function make(build, cards) {
     }
   }
   for (const frame of shows) delete frame.titleInk;
-  writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots }));
+  writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots, ...(P.size[0] === 540 ? {} : { size: P.size }) }));
   let hid = []; { const o = execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split('\n').pop(); try { hid = JSON.parse(o); } catch {} }
   let motion = [], motionWarning;
   try { motion = await drawMotion(cards,P,dir,sig); }
