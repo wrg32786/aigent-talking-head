@@ -3,8 +3,8 @@
 // containers (kit/cloud/render-chunks.mjs), then held to the same limits: frame for frame by PSNR and SSIM, no frame
 // repeated or dropped at a seam, every click of the sound on its flash, no gap or pop at a seam. Prints the times and
 // the cost. Not in npm run check's list, and not a *.test.mjs, so neither the check nor the test shards run it.
-// Run: env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET STUDIO_CLOUD=modal node tests/cloud-render-live.mjs [--seconds 9]
-// Exit 2 when the cloud is off or not set up (nothing was billed).
+// Run: env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET STUDIO_ALLOW_LIVE=1 STUDIO_CLOUD=modal node tests/cloud-render-live.mjs [--seconds 9]
+// Exit 78 without STUDIO_ALLOW_LIVE=1, and exit 2 when the cloud is off or not set up (nothing was billed either way).
 import assert from 'assert';
 import { execFileSync } from 'child_process';
 import { mkdtempSync, rmSync } from 'fs';
@@ -17,6 +17,8 @@ import { compare, fixture, LIMITS } from './cloud-render.test.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit');
 const i = process.argv.indexOf('--seconds'), SECONDS = i > 0 ? +process.argv[i + 1] : 9;
+// a shell with STUDIO_CLOUD=modal set is not consent to a bill: a reviewer ran this on 12-16
+if (process.env.STUDIO_ALLOW_LIVE !== '1') { console.log('refused: this test is billed on Modal. Set STUDIO_ALLOW_LIVE=1 to run it.'); process.exit(78); }
 const st = createRequire(import.meta.url)('../kit/cloud/index.cjs').status(process.env.PYTHON);
 if (!st.on) { console.log(`skipped: the cloud is not on (${st.why || 'STUDIO_CLOUD=modal turns it on'})`); process.exit(2); }
 
