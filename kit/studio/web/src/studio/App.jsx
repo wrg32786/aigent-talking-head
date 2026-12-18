@@ -23,7 +23,7 @@ function Drawer({ d, onClose, onGone, onAsk }) {
       <button type="button" className="btn icon" aria-label={'Close ' + info.label} onClick={e => onClose(e.detail === 0)}><Icon n="x" /></button></div>
     <p>{info.says}</p>
     {info.link ? <a className="btn" href={info.link.href}>{info.link.label}</a>
-      : <><button type="button" className="btn" onClick={() => onAsk(info.ask)}>Ask in the chat</button><p className="hint">Puts "{info.ask}" in the chat box. Nothing is sent until you press Send.</p></>}
+      : <><button type="button" className="btn" onClick={() => onAsk(info.ask)}>Ask in the chat</button><p className="hint">Puts “{info.ask}” in the chat box. Nothing is sent until you press Send.</p></>}
   </aside>;
 }
 
@@ -33,10 +33,12 @@ function Stage({ v, online }) {
   return <section className="stage" id="stage" aria-label="Storyboard">
     <div className="empty">
       <Icon n="film" />
-      <h2 id="stage-h">{!v ? 'Loading Studio' : job || 'No video yet'}</h2>
-      <p>{!online ? 'Studio stopped. Start it again and this page reconnects by itself.'
-        : job ? 'The storyboard and the player come here in the next update. Until then, the chat does everything and the current page shows the storyboard.'
-          : 'Say what the video is in the chat to start one. The storyboard shows here once there is a draft.'}</p>
+      {/* offline first, then loading, then the open video: one message at a time */}
+      <h2 id="stage-h">{!online ? 'Studio is not running' : !v ? 'Loading Studio' : job || 'No video yet'}</h2>
+      {!online ? <p>Start Studio again and this page reconnects by itself.</p>
+        : !v ? null
+          : <p>{job ? 'The storyboard and the player come here in the next update. Until then, the chat does everything and the current page shows the storyboard.'
+            : 'Say what the video is in the chat to start one. The storyboard shows here once there is a draft.'}</p>}
       {v && online && job ? <a className="btn" href="/chat">Open the current storyboard</a> : null}
     </div>
   </section>;
@@ -69,7 +71,7 @@ export function App() {
       <a className="skip" href="#say" onClick={e => { e.preventDefault(); focusSay(); }}>Skip to the chat box</a>
       <TopBar v={S.v} online={S.online} drawer={drawer && !drawer.closing ? drawer.id : null} onDrawer={openDrawer} onQuick={S.quick} onNew={S.newVideo} onCommands={focusSay} />
       <main className="row">
-        <ChatRail v={S.v} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} />
+        <ChatRail v={S.v} online={S.online} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} />
         <div className="resizer" ref={barRef('studio')} />
         <Stage v={S.v} online={S.online} />
         {drawer && <Drawer d={drawer} onClose={close} onGone={gone} onAsk={ask} />}

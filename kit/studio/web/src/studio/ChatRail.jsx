@@ -1,8 +1,9 @@
 // The chat, the new Studio page's permanent left pane: the thread and the message box. It has no close, hide or collapse
 // control; the bar beside it only resizes it (panels.js, 'studio'). Its rules are the chat page's (static/chat.html
 // drawThread, richText, send), kept as data in thread.js.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, merge, changesOf } from './thread.js';
+import { failure } from './shell.js';
 import { Icon } from './icons.jsx';
 
 const fileUrl = p => '/files/' + String(p).split('/').map(encodeURIComponent).join('/');
@@ -13,10 +14,12 @@ async function copyText(txt) {
   }
 }
 
+// what the chat's status line reads out (a copy that worked or not); ChatRail sets it while it is on the page
+let announce = () => {};
 // a fenced block: a script to film or delivery cues, with a Copy button
 function Block({ p }) {
   const [said, setSaid] = useState('Copy');
-  const copy = async () => { const ok = await copyText(p.body); setSaid(ok ? 'Copied' : 'Select and copy'); setTimeout(() => setSaid('Copy'), 2200); };
+  const copy = async () => { const ok = await copyText(p.body); setSaid(ok ? 'Copied' : 'Select and copy'); announce(ok ? `${p.title} copied` : 'Could not copy. Select the text and copy it.'); setTimeout(() => setSaid('Copy'), 2200); };
   return <div className={'cb ' + p.kind}>
     <div className="cbh"><b>{p.title}</b><span>{p.sub}</span><button type="button" className="btn sm" onClick={copy}>{said}</button></div>
     <pre>{p.body}</pre>
@@ -44,9 +47,10 @@ function agentLine(v) {
   return ['', 'No agent connected'];
 }
 
-export function ChatRail({ v, notes, send, text, setText, sayRef }) {
+export function ChatRail({ v, online, notes, send, text, setText, sayRef }) {
   const chat = (v && v.state && v.state.chat) || [], list = merge(chat.slice(-LAST), notes), key = keyOf(chat);
-  const th = useRef(null), stick = useRef(true), [sending, setSending] = useState(false);
+  const th = useRef(null), stick = useRef(true), [sending, setSending] = useState(false), [said, setSaid] = useState('');
+  useEffect(() => { announce = setSaid; return () => { announce = () => {}; }; }, []);
   // stay at the bottom while the person is there (within 80 px), as the chat page does; reading back stays put
   const onScroll = () => { const t = th.current; stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 80; };
   useLayoutEffect(() => { const t = th.current; if (t && stick.current) t.scrollTop = t.scrollHeight; }, [key, notes.length]);
@@ -54,14 +58,16 @@ export function ChatRail({ v, notes, send, text, setText, sayRef }) {
     if (sending || !text.trim()) return; const t = text; setSending(true); stick.current = true;
     try { if (await send(t)) setText(cur => (cur === t ? '' : cur)); } finally { setSending(false); }
   };
-  const t = v && v.task, [tone, who] = agentLine(v);
+  const t = v && v.task, failed = failure(v), [tone, who] = agentLine(v);
   return <section className="chat" id="chat" aria-labelledby="chat-h">
     <div className="rail-h"><h2 id="chat-h">Chat</h2><span className={'agent ' + tone}>{who}</span></div>
     <div className="thread" ref={th} onScroll={onScroll} role="log" aria-label="Messages" tabIndex={0}>
-      {!v ? <div className="m note">Loading the chat</div> : !chat.length && <div className="m note">{EMPTY}</div>}
+      {!v ? <div className="m note">{online ? 'Loading the chat' : 'The chat comes back when Studio runs again'}</div> : !chat.length && <div className="m note">{EMPTY}</div>}
       {list.map(m => <Message key={(m.note ? '' : 'm') + m.id} m={m} />)}
     </div>
     {t && t.status === 'running' && <p className="task">Working on the {t.kind}: {(t.lines || []).slice(-1)[0] || 'starting'}</p>}
+    {failed && <p className="task bad">{failed}</p>}
+    <p className="vh" role="status">{said}</p>
     <form className="composer" onSubmit={e => { e.preventDefault(); go(); }}>
       <label htmlFor="say">Message Studio</label>
       <div className="say-row">

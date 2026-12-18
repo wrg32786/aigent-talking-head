@@ -26,9 +26,9 @@ test('a message in parts: plain text, a swatch beside a hex colour, and a fenced
 });
 
 test('who said it, and how it is drawn', () => {
-  assert.deepStrictEqual([T.kindOf({ role: 'user' }), T.whoOf({ role: 'user' }), T.whoOf({ role: 'user', to: 'agent' }), T.whoOf({ role: 'user', toAgent: true })], ['me', 'you', 'you, to your agent', 'you, to your agent']);
-  assert.deepStrictEqual([T.kindOf({ role: 'assistant', from: 'agent' }), T.whoOf({ role: 'assistant', from: 'agent' }), T.whoOf({ role: 'assistant', channel: 'agent' })], ['them', 'agent', 'agent']);
-  assert.deepStrictEqual([T.kindOf({ role: 'assistant', kind: 'action' }), T.kindOf({ role: 'assistant', from: 'studio' }), T.whoOf({ role: 'assistant', from: 'studio' }), T.whoOf({ role: 'assistant' })], ['note', 'note', 'studio', 'studio']);
+  assert.deepStrictEqual([T.kindOf({ role: 'user' }), T.whoOf({ role: 'user' }), T.whoOf({ role: 'user', to: 'agent' }), T.whoOf({ role: 'user', toAgent: true })], ['me', 'You', 'You, to your agent', 'You, to your agent']);
+  assert.deepStrictEqual([T.kindOf({ role: 'assistant', from: 'agent' }), T.whoOf({ role: 'assistant', from: 'agent' }), T.whoOf({ role: 'assistant', channel: 'agent' })], ['them', 'Agent', 'Agent']);
+  assert.deepStrictEqual([T.kindOf({ role: 'assistant', kind: 'action' }), T.kindOf({ role: 'assistant', from: 'studio' }), T.whoOf({ role: 'assistant', from: 'studio' }), T.whoOf({ role: 'assistant' })], ['note', 'note', 'Studio', 'Studio']);
   assert.strictEqual(T.textOf({ text: 'Pick a palette\nA\nB', palettes: [{}] }), 'Pick a palette', 'the pickers come later: their first line');
   assert.strictEqual(T.textOf({ text: 'a\nb' }), 'a\nb');
   assert.deepStrictEqual(T.changesOf({ changed: ['captions bigger', 'music softer'], more: 2, same: ['cuts'] }), { changed: 'captions bigger; music softer and 2 more', same: 'cuts' });
@@ -70,6 +70,17 @@ test('the status: what runs with its time, a failure, or where a render goes', (
   assert.strictEqual(S.status(null).text, 'Loading'); assert.strictEqual(S.status(v(null), now, false).text, 'Reconnecting');
   assert.deepStrictEqual([S.busy(v({ status: 'running' })), S.busy(v({ status: 'done' })), S.busy(null)], [true, false, false]);
   assert.deepStrictEqual([S.clock(0), S.clock(65.9), S.clock(3600), S.clock(-5)], ['0:00', '1:05', '60:00', '0:00']);
+  // a failure says what ran last and the way on, under the chat
+  assert.strictEqual(S.failure(v({ kind: 'render', status: 'failed', lines: ['NOTE: cloud off', 'error: ffmpeg exited 1.'] })), 'The render failed: error: ffmpeg exited 1. Ask the chat what to do next, or try again.');
+  assert.strictEqual(S.failure(v({ kind: 'draft', status: 'failed' })), 'The draft failed. Ask the chat what to do next, or try again.');
+  assert.strictEqual(S.failure(v({ kind: 'draft', status: 'running' })), null); assert.strictEqual(S.failure(null), null);
+});
+
+test('Quick render is on only when there is a draft to render, as POST /api/quick asks', () => {
+  assert.ok(!S.hasDraft(null)); assert.ok(!S.hasDraft({ state: {} })); assert.ok(!S.hasDraft({ state: { job: 'a' } }), 'a video with no draft yet');
+  assert.ok(S.hasDraft({ state: { job: 'a', drafted: { key: 'k' } } })); assert.ok(S.hasDraft({ state: { job: 'a' }, draftPreview: { cards: [] } }));
+  assert.ok(!S.hasDraft({ state: { job: null, drafted: { key: 'k' } } }), 'no video open');
+  assert.match(S.NO_DRAFT_TIP, /^Make a draft in the chat first/);
 });
 
 test('the commands key reads the platform, and the buttons post where the chat page posts', () => {
@@ -79,6 +90,6 @@ test('the commands key reads the platform, and the buttons post where the chat p
   assert.strictEqual(S.QUICK_TIP, 'The whole draft small and rough, in one to three minutes');
   const store = read('store.jsx'), bar = read('TopBar.jsx');
   for (const route of ["'/api/state'", "'/api/events'", "'/api/chat'", "'/api/reference/url'", "'/api/quick'", "'/api/videos/new'"]) assert.ok(store.includes(route), route);
-  assert.match(bar, /<Tooltip content=\{QUICK_TIP\}[^>]*>\s*<button[^>]*id="quick" className="btn primary"[^>]*onClick=\{quick\}>Quick render<\/button>/, 'Quick render: the one primary button, with its tooltip');
+  assert.match(bar, /<Tooltip content=\{draft \? QUICK_TIP : NO_DRAFT_TIP\}[^>]*>\s*<button[^>]*id="quick" className="btn primary"[^>]*onClick=\{quick\}>Quick render<\/button>/, 'Quick render: the one primary button, with its tooltip');
   assert.strictEqual(bar.split('btn primary').length, 2, 'one primary button in the top bar');
 });

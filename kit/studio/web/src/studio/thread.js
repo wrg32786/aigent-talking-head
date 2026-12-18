@@ -3,14 +3,15 @@
 // In: state.chat from the server's view (GET /api/state, SSE /api/events), the page's own notes, the text typed.
 // Out: EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, teardownLinks, newer, merge, changesOf.
 
-export const EMPTY = 'Start by saying what the video is. For example: "A 30 second reel about my repo github.com/me/tool". Paste an Instagram reel you like and the agent copies its style.';
+export const EMPTY = 'Start by saying what the video is. For example: \u201cA 30 second reel about my repo github.com/me/tool\u201d. Paste an Instagram reel you like and the agent copies its style.';
 export const LAST = 200; // the chat page draws the last 200 messages too
 
 // changes when the chat does: a new message, or the last one growing while it streams
 export const keyOf = chat => { const l = chat && chat.length ? chat[chat.length - 1] : null; return (chat ? chat.length : 0) + ':' + (l ? l.id + ':' + String(l.text || '').length : ''); };
 // me: what the person typed. note: Studio's own action lines. them: the agent's or the helper's answers
 export const kindOf = m => (m.role === 'user' ? 'me' : m.kind === 'action' || m.from === 'studio' ? 'note' : 'them');
-export const whoOf = m => (m.role === 'user' ? ((m.toAgent || m.to === 'agent') ? 'you, to your agent' : 'you') : m.from === 'agent' || m.channel === 'agent' ? 'agent' : m.from || 'studio');
+const cap = x => x[0].toUpperCase() + x.slice(1);
+export const whoOf = m => (m.role === 'user' ? ((m.toAgent || m.to === 'agent') ? 'You, to your agent' : 'You') : m.from === 'agent' || m.channel === 'agent' ? 'Agent' : cap(String(m.from || 'studio')));
 // a message that offers fonts or palettes shows its first line; the pickers come with a later step
 export const textOf = m => { const t = String(m.text == null ? '' : m.text); return m.palettes || m.fonts ? t.split('\n')[0] : t; };
 
