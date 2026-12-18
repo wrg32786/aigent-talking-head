@@ -1,7 +1,7 @@
-// Resizable panels for both Studio pages: one bar between the chat and what sits beside it. Drag it, move it with the
+// Resizable panels for the Studio pages: one bar between the chat and what sits beside it. Drag it, move it with the
 // arrow keys (Home and End go to the ends), or double-click it (Enter on the keyboard) to go back to the default.
-// The chat page (static/chat.html, not bundled) loads this file as /assets/panels.js and the step-by-step page gets it
-// in its bundle, so it has no imports and no React.
+// The chat page (static/chat.html, not bundled) loads this file as /assets/panels.js; the step-by-step page and the new
+// page (studio.html) get it in their bundles, so it has no imports and no React.
 // The width of the chat is kept per browser in localStorage under studio.panels, in px. The page's CSS reads it as
 // --chat-w and only on a wide page, so a narrow page keeps the layout it had.
 
@@ -14,6 +14,9 @@ export const PANELS = {
   // the step-by-step page: the steps, then the docked chat. From 1280px up the step bar names every step and needs
   // about 690px, so the chat stops at 480
   classic: { size: 340, min: 300, max: 480, rest: 560, grow: -1 },
+  // the new Studio page (studio.html, behind ?ui=next): the chat is always there and never hides. It goes from 320 to
+  // 560 px and the stage beside it always keeps 340 px
+  studio: { size: 380, min: 320, max: 560, rest: 340, grow: 1 },
 };
 const FAR = 10000; // no screen is this wide: a saved size beyond it was not written by us
 
