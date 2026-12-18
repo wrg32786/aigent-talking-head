@@ -64,7 +64,10 @@ def render_sheet(spec: dict, dest: Path) -> list:
     tile_w = int(spec.get("tile_w") or 240)
     # the picture has the shape of the first still (9:16 for a reel, 16:9 for a wide cut), then a label bar under it
     first = next((Path(it["src"]) for it in items if Path(it["src"]).is_file()), None)
-    fw, fh = Image.open(first).size if first else (9, 16)
+    fw, fh = (9, 16)
+    if first:
+        with Image.open(first) as f:
+            fw, fh = f.size
     pic_h = int(round(tile_w * fh / fw))
     label_h = int(spec.get("label_h") or 52)
     tile_h = pic_h + label_h
