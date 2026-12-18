@@ -1,0 +1,76 @@
+// The chat, the new Studio page's permanent left pane: the thread and the message box. It has no close, hide or collapse
+// control; the bar beside it only resizes it (panels.js, 'studio'). Its rules are the chat page's (static/chat.html
+// drawThread, richText, send), kept as data in thread.js.
+import { useLayoutEffect, useRef, useState } from 'react';
+import { EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, merge, changesOf } from './thread.js';
+import { Icon } from './icons.jsx';
+
+const fileUrl = p => '/files/' + String(p).split('/').map(encodeURIComponent).join('/');
+async function copyText(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; } catch {
+    const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); let ok = false;
+    try { ok = document.execCommand('copy'); } catch {} a.remove(); return ok;
+  }
+}
+
+// a fenced block: a script to film or delivery cues, with a Copy button
+function Block({ p }) {
+  const [said, setSaid] = useState('Copy');
+  const copy = async () => { const ok = await copyText(p.body); setSaid(ok ? 'Copied' : 'Select and copy'); setTimeout(() => setSaid('Copy'), 2200); };
+  return <div className={'cb ' + p.kind}>
+    <div className="cbh"><b>{p.title}</b><span>{p.sub}</span><button type="button" className="btn sm" onClick={copy}>{said}</button></div>
+    <pre>{p.body}</pre>
+  </div>;
+}
+const Text = ({ text }) => parts(text).map((p, i) => p.t === 'block' ? <Block key={i} p={p} />
+  : p.t === 'swatch' ? <span key={i}><span className="swatch" style={{ background: p.hex }} aria-hidden="true" /> {p.hex}</span> : <span key={i}>{p.v}</span>);
+
+function Message({ m }) {
+  if (m.note) return <div className="m note">{m.text}</div>;
+  const ch = changesOf(m.changes);
+  return <div className={'m ' + kindOf(m)}>
+    <Text text={textOf(m)} />
+    {[].concat(m.picture || []).map(p => <a key={p} href={fileUrl(p)} target="_blank" rel="noreferrer"><img loading="lazy" src={fileUrl(p)} alt="Picture from your agent" /></a>)}
+    <small>{whoOf(m)}</small>
+    {ch && <div className="chg"><b>Changed:</b> {ch.changed}<div><b>Left alone:</b> {ch.same}</div></div>}
+  </div>;
+}
+
+// who the chat talks to: the agent's presence, as the chat page's header pill said it
+function agentLine(v) {
+  const a = (v && v.env && v.env.agent) || {};
+  if (a.listening) return ['on', `Agent listening: ${a.name || 'agent'}`];
+  if (a.connected) return ['warn', `Agent connected, not listening${a.name ? ': ' + a.name : ''}`];
+  return ['', 'No agent connected'];
+}
+
+export function ChatRail({ v, notes, send, text, setText, sayRef }) {
+  const chat = (v && v.state && v.state.chat) || [], list = merge(chat.slice(-LAST), notes), key = keyOf(chat);
+  const th = useRef(null), stick = useRef(true), [sending, setSending] = useState(false);
+  // stay at the bottom while the person is there (within 80 px), as the chat page does; reading back stays put
+  const onScroll = () => { const t = th.current; stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 80; };
+  useLayoutEffect(() => { const t = th.current; if (t && stick.current) t.scrollTop = t.scrollHeight; }, [key, notes.length]);
+  const go = async () => {
+    if (sending || !text.trim()) return; const t = text; setSending(true); stick.current = true;
+    try { if (await send(t)) setText(cur => (cur === t ? '' : cur)); } finally { setSending(false); }
+  };
+  const t = v && v.task, [tone, who] = agentLine(v);
+  return <section className="chat" id="chat" aria-labelledby="chat-h">
+    <div className="rail-h"><h2 id="chat-h">Chat</h2><span className={'agent ' + tone}>{who}</span></div>
+    <div className="thread" ref={th} onScroll={onScroll} role="log" aria-label="Messages" tabIndex={0}>
+      {!v ? <div className="m note">Loading the chat</div> : !chat.length && <div className="m note">{EMPTY}</div>}
+      {list.map(m => <Message key={(m.note ? '' : 'm') + m.id} m={m} />)}
+    </div>
+    {t && t.status === 'running' && <p className="task">Working on the {t.kind}: {(t.lines || []).slice(-1)[0] || 'starting'}</p>}
+    <form className="composer" onSubmit={e => { e.preventDefault(); go(); }}>
+      <label htmlFor="say">Message Studio</label>
+      <div className="say-row">
+        <textarea id="say" ref={sayRef} rows={2} value={text} onChange={e => setText(e.target.value)} aria-describedby="say-hint"
+          placeholder="Paste a repo or Instagram link, or say what you want"
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
+        <button type="submit" className="btn send" aria-disabled={sending || undefined}><Icon n="send" /><span>Send</span></button>
+      </div>
+      <p className="hint" id="say-hint">Enter sends. Shift and Enter starts a new line.</p>
+    </form>
+  </section>;
+}

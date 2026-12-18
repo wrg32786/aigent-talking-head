@@ -1,0 +1,189 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: project (the darkroom tokens of PR 1, docs/DESIGN.md)
+ * paper: #0e0f11 · accent: #5cf9e2 · display: Hanken Grotesk · body: Hanken Grotesk · mono: JetBrains Mono for times
+ * nav: one-row top bar · signature: the chat that never leaves, beside the stage · states: loading, empty, offline, full
+ * axes: dark/grotesk-sans/chromatic-cyan · posture: tool · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S3 R5 V3 · weakest: S, the stage waits for the storyboard; it names the open video and links the current storyboard instead of an empty box */
+/* Hallmark · dismissed 29 · the drawer is the plan's frosted panel on the stage's edge, so the storyboard stays in view behind it */
+/* Hallmark · dismissed F4 · an app top bar with no hero: New video is a quiet grey fill, the drawer buttons are ghost, Quick render is the one accent fill */
+/* Hallmark · dismissed 28a · the chat's pictures load lazily on purpose: the first paint of this page is the chat's text, never a picture */
+
+/* The new Studio page (studio.html, behind ?ui=next). Tokens first: dark is the design target, light is the brand's
+   Paper. The accent has four roles only: the primary action, the current card, the focus ring and the playhead. */
+@font-face { font-family: "Hanken Grotesk"; src: url("/files/kit/fonts/HankenGrotesk-VF.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/files/kit/fonts/JetBrainsMono-VF.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
+
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0e0f11; --card: #141518; --card-2: #1c1e22; --ctl: #2c2e32; --ctl-hi: #36383d;
+  --foreground: #ece9e4; --muted-foreground: #9a9da3;
+  --border: rgba(255, 255, 255, .09); --field-line: #6a6d74; /* a field's edge: 3.2:1 or more on every dark surface */
+  --primary: #5cf9e2; --primary-foreground: #0e0f11; --ring: #5cf9e2;
+  --me: #1f3b4d; --me-muted: #b0b6bd;
+  --success: oklch(76% 0.13 150); --warning: #f2c14e; --destructive: #ff8a7f;
+  --veil: rgba(20, 21, 24, .92);
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --background: #f1e8dc; --card: #fbf6ef; --card-2: #efe7dc; --ctl: #e6ded2; --ctl-hi: #dcd2c4;
+  --foreground: #0b0907; --muted-foreground: #6b5f53;
+  --border: rgba(11, 9, 7, .12); --field-line: #857868; /* 3.5:1 on cream, 4:1 on the panels */
+  --primary: #0b8168; --primary-foreground: #ffffff; --ring: #0b8168;
+  --me: #e2d6c4; --me-muted: #5a4f45;
+  --success: #276a17; --warning: #7a5600; --destructive: #b02e23;
+  --veil: rgba(251, 246, 239, .94);
+}
+:root {
+  --font-body: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --text-xs: 12px; --text-sm: 13px; --text-md: 14px; --text-h2: 15px; --text-h1: 17px;
+  --radius-sm: 6px; --radius: 8px; --radius-lg: 12px;
+  --bar-h: 56px; --control: 36px; --gap: 12px;
+  --dur-hover: 100ms; --dur-enter: 180ms; --dur-exit: 100ms; --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --slide: 16px;
+}
+[dir="rtl"] { --slide: -16px; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; margin: 0; }
+body { background: var(--background); color: var(--foreground); font: var(--text-md)/1.45 var(--font-body); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+button, input, textarea { font: inherit; color: inherit; }
+.ic { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.skip { position: fixed; inset-inline-start: 8px; top: 8px; z-index: 10; padding: 8px 12px; border-radius: var(--radius); background: var(--card); color: var(--foreground); transform: translateY(-200%); }
+.skip:focus-visible { transform: none; }
+.row, .thread, .stage, .drawer, .cb pre { scrollbar-width: thin; scrollbar-color: var(--field-line) transparent; }
+
+/* the frame: the top bar, then one row with the chat, the bar that resizes it and the stage */
+.shell { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+
+/* ---------- controls: one shape, one height; hover 100 ms, press 0.97 ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0;
+  height: var(--control); padding-inline: 12px; border: 0; border-radius: var(--radius);
+  background: var(--ctl); color: var(--foreground); font-size: var(--text-sm); font-weight: 550; line-height: 1;
+  white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: background-color var(--dur-hover) ease, color var(--dur-hover) ease, transform var(--dur-hover) ease;
+}
+@media (hover: hover) { .btn:hover { background: var(--ctl-hi); } }
+.btn:active { transform: scale(.97); }
+.btn.primary { padding-inline: 16px; background: var(--primary); color: var(--primary-foreground); font-size: var(--text-md); font-weight: 650; }
+@media (hover: hover) { .btn.primary:hover { background: color-mix(in oklab, var(--primary) 86%, var(--foreground)); } }
+.btn[aria-disabled="true"], .btn.primary[aria-disabled="true"] { background: var(--ctl); color: var(--muted-foreground); cursor: not-allowed; transform: none; }
+.btn.icon, .btn.tool, .btn.cmdk { background: transparent; }
+@media (hover: hover) { .btn.icon:hover, .btn.tool:hover, .btn.cmdk:hover { background: var(--ctl); } }
+.btn.icon { width: var(--control); padding: 0; }
+.btn[aria-expanded="true"], .btn.tool[aria-expanded="true"] { background: var(--ctl-hi); box-shadow: inset 0 0 0 1px var(--field-line); }
+.btn.sm { height: 32px; padding-inline: 12px; font-size: var(--text-xs); }
+.hint { margin: 0; font-size: var(--text-xs); color: var(--muted-foreground); }
+
+/* ---------- the top bar: one row, 12 px gaps, Quick render last ---------- */
+.topbar { display: flex; align-items: center; gap: var(--gap); min-height: var(--bar-h); padding: 8px 16px; background: var(--card); border-block-end: 1px solid var(--border); }
+.brand { margin: 0; flex-shrink: 0; font-size: var(--text-h1); font-weight: 700; line-height: 1; }
+.grow { flex: 1 1 0; min-width: 0; }
+.tools { display: flex; gap: var(--gap); }
+.cmdk kbd { padding: 4px 8px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--field-line); color: var(--muted-foreground); font-size: var(--text-xs); font-weight: 500; line-height: 1; }
+.status { margin: 0; display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; flex-shrink: 1; overflow: hidden; color: var(--muted-foreground); font-size: var(--text-sm); white-space: nowrap; }
+.status > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.status.busy { color: var(--foreground); } .status.warn { color: var(--warning); } .status.bad { color: var(--destructive); }
+.status .time { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- the row: a phone stacks the chat over the stage; from 901 px they sit side by side ---------- */
+.row { position: relative; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.chat { flex: 0 0 100%; min-height: 420px; display: flex; flex-direction: column; background: var(--card); }
+.stage { position: relative; flex: 0 0 auto; min-height: 60%; min-width: 0; display: grid; place-items: center; padding: 32px 24px; background: var(--background); border-block-start: 1px solid var(--border); }
+.resizer { display: none; }
+@media (min-width: 901px) {
+  .row { display: grid; grid-template-columns: var(--chat-w, clamp(320px, 380px, min(560px, 100% - 340px))) 0 minmax(0, 1fr); overflow: hidden; }
+  .chat { min-height: 0; border-inline-end: 1px solid var(--border); }
+  .stage { min-height: 0; overflow: auto; border-block-start: 0; }
+  /* the bar lies over the stage's edge, clear of the chat's scrollbar; panels.js sets --chat-w and its keyboard */
+  .resizer { display: block; position: relative; justify-self: start; width: 12px; z-index: 2; cursor: col-resize; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .resizer::after { content: ""; position: absolute; inset: 0; margin: auto; width: 4px; height: 36px; border-radius: 99px; background: var(--field-line); pointer-events: none; transition: transform var(--dur-hover) ease, background-color var(--dur-hover) ease; }
+  .resizer:hover::after, .resizer:active::after { transform: scaleY(1.75); background: var(--muted-foreground); }
+  /* focus rings the grip, not the whole height; the see-through outline is what high contrast shows */
+  .resizer:focus-visible { outline: 2px solid transparent; outline-offset: -2px; }
+  .resizer:focus-visible::after { background: var(--foreground); box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring); }
+}
+@media (min-width: 901px) and (pointer: coarse) { .resizer { width: 28px; justify-self: center; } }
+@media (min-width: 901px) and (forced-colors: active) { .resizer::after { background: CanvasText; } .resizer:hover::after, .resizer:focus-visible::after { background: Highlight; } }
+
+/* ---------- the chat ---------- */
+.rail-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap); padding: 12px 16px 8px; }
+.rail-h h2 { margin: 0; font-size: var(--text-h2); font-weight: 650; text-wrap: balance; }
+.agent { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted-foreground); font-size: var(--text-xs); }
+.agent.on { color: var(--success); } .agent.warn { color: var(--warning); }
+.thread { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 16px 16px; }
+.m { align-self: flex-start; max-width: 85%; padding: 8px 12px; border-radius: var(--radius-lg); background: var(--card-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.m.me { align-self: flex-end; background: var(--me); }
+.m.note { align-self: center; max-width: 95%; padding: 4px 8px; background: none; color: var(--muted-foreground); font-size: var(--text-xs); text-align: center; }
+.m small { display: block; margin-top: 4px; color: var(--muted-foreground); font-size: 11px; }
+.m.me small { color: var(--me-muted); }
+.m img { display: block; max-width: 100%; height: auto; margin-top: 8px; border-radius: var(--radius); }
+.swatch { display: inline-block; width: 1em; height: 1em; border-radius: 3px; border: 1px solid var(--field-line); vertical-align: -.15em; }
+.cb { margin: 8px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); white-space: normal; }
+.cbh { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 12px; border-block-end: 1px solid var(--border); font-size: var(--text-xs); }
+.cbh b { flex-shrink: 0; white-space: nowrap; }
+.cbh span { flex: 1 1 auto; min-width: 0; color: var(--muted-foreground); }
+.cb pre { margin: 0; max-height: 320px; overflow: auto; padding: 8px 12px; font: 12.5px/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chg { margin-top: 4px; color: var(--muted-foreground); font-size: var(--text-xs); white-space: normal; }
+.task { margin: 0; padding: 4px 16px; overflow: hidden; border-block-start: 1px solid var(--border); color: var(--muted-foreground); font-size: var(--text-xs); white-space: nowrap; text-overflow: ellipsis; }
+.composer { display: grid; gap: 8px; padding: 12px 16px 16px; border-block-start: 1px solid var(--border); }
+.composer label { color: var(--muted-foreground); font-size: var(--text-xs); }
+.say-row { display: flex; align-items: flex-end; gap: 8px; }
+.say-row textarea {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; max-height: 160px; field-sizing: content; resize: none;
+  padding: 8px 12px; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--background); line-height: 1.45;
+}
+.say-row textarea::placeholder { color: var(--muted-foreground); }
+.say-row textarea:focus-visible { outline-offset: 1px; }
+.btn.send { height: 44px; }
+
+/* ---------- the stage, calm until the storyboard comes ---------- */
+.empty { display: grid; justify-items: center; gap: 12px; max-width: 44ch; color: var(--muted-foreground); text-align: center; }
+.empty h2 { margin: 0; color: var(--foreground); font-size: var(--text-h2); font-weight: 650; overflow-wrap: anywhere; min-width: 0; text-wrap: balance; }
+.empty p { margin: 0; }
+.empty .ic { width: 28px; height: 28px; color: var(--field-line); }
+
+/* ---------- a drawer: on the stage's right edge, never over the chat; enter 180 ms, leave 100 ms ---------- */
+.drawer {
+  position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 3; width: min(340px, 100%);
+  display: grid; align-content: start; gap: var(--gap); padding: 16px;
+  background: var(--veil); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border-inline-start: 1px solid var(--border);
+  animation: drawer-in var(--dur-enter) var(--ease-out) both;
+}
+.drawer.out { animation: drawer-out var(--dur-exit) ease-in both; }
+.drawer.instant, .drawer.instant.out { animation: none; }
+.drawer-h { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
+.drawer-h h2 { margin: 0; font-size: var(--text-h2); font-weight: 650; text-wrap: balance; }
+.drawer p { margin: 0; }
+.drawer > .btn { justify-self: start; }
+@keyframes drawer-in { from { opacity: 0; transform: translateX(var(--slide)); } }
+@keyframes drawer-out { to { opacity: 0; transform: translateX(var(--slide)); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* ---------- narrower windows ---------- */
+@media (max-width: 1023px) { .tool { width: var(--control); padding: 0; } .tool .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (max-width: 900px) {
+  .topbar { flex-wrap: wrap; row-gap: 8px; }
+  .drawer { position: fixed; inset-block: auto 0; inset-inline: 0; width: auto; max-height: 80dvh; overflow: auto; border-inline-start: 0; border-block-start: 1px solid var(--border); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  @keyframes drawer-in { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes drawer-out { to { opacity: 0; transform: translateY(16px); } }
+}
+@media (max-width: 600px) {
+  .topbar { --gap: 8px; padding-inline: 12px; }
+  .btn { height: 44px; }
+  .btn.new { width: 44px; padding: 0; }
+  .btn.new span, .cmdk kbd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tool, .cmdk, .btn.icon { width: 44px; padding: 0; }
+  .btn.sm { height: 44px; }
+  .status { flex: 1 1 auto; }
+}
+@media (pointer: coarse) { .btn, .btn.sm { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .resizer::after { transition: background-color var(--dur-hover) ease, color var(--dur-hover) ease; }
+  .btn:active { transform: none; }
+  .resizer:hover::after, .resizer:active::after { transform: none; }
+  .drawer { animation-name: fade-in; } .drawer.out { animation-name: fade-out; }
+}

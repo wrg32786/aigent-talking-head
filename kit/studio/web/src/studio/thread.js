@@ -1,0 +1,55 @@
+// The chat thread of the new Studio page as data: the rules of drawThread, richText and send in static/chat.html, with
+// no React and no DOM, so the Node tests read them (test/studio-shell-thread.test.mjs). ChatRail.jsx draws what these return.
+// In: state.chat from the server's view (GET /api/state, SSE /api/events), the page's own notes, the text typed.
+// Out: EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, teardownLinks, newer, merge, changesOf.
+
+export const EMPTY = 'Start by saying what the video is. For example: "A 30 second reel about my repo github.com/me/tool". Paste an Instagram reel you like and the agent copies its style.';
+export const LAST = 200; // the chat page draws the last 200 messages too
+
+// changes when the chat does: a new message, or the last one growing while it streams
+export const keyOf = chat => { const l = chat && chat.length ? chat[chat.length - 1] : null; return (chat ? chat.length : 0) + ':' + (l ? l.id + ':' + String(l.text || '').length : ''); };
+// me: what the person typed. note: Studio's own action lines. them: the agent's or the helper's answers
+export const kindOf = m => (m.role === 'user' ? 'me' : m.kind === 'action' || m.from === 'studio' ? 'note' : 'them');
+export const whoOf = m => (m.role === 'user' ? ((m.toAgent || m.to === 'agent') ? 'you, to your agent' : 'you') : m.from === 'agent' || m.channel === 'agent' ? 'agent' : m.from || 'studio');
+// a message that offers fonts or palettes shows its first line; the pickers come with a later step
+export const textOf = m => { const t = String(m.text == null ? '' : m.text); return m.palettes || m.fonts ? t.split('\n')[0] : t; };
+
+// a fenced block (```script ...``` or ```cues ...```) shows as a box with a Copy button
+const BLOCK = { script: ['Script to film', 'only the words you say, in order'], cues: ['Delivery cues', 'optional: how to match the reference'] };
+const FENCE = /```([A-Za-z]*)[^\n]*\n([\s\S]*?)```/g, HEX = /(^|[^&\w])(#[0-9a-f]{6})\b/gi;
+// plain text with a swatch beside each hex colour, as the chat page shows it
+function swatches(t, out) {
+  let i = 0;
+  for (const m of t.matchAll(HEX)) { const at = m.index + m[1].length; if (at > i) out.push({ t: 'text', v: t.slice(i, at) }); out.push({ t: 'swatch', hex: m[2] }); i = at + m[2].length; }
+  if (i < t.length) out.push({ t: 'text', v: t.slice(i) });
+}
+// a message's text in parts: { t: 'text', v }, { t: 'swatch', hex } and { t: 'block', kind, title, sub, body }
+export function parts(text) {
+  const t = String(text == null ? '' : text), out = []; let i = 0;
+  for (const m of t.matchAll(FENCE)) {
+    swatches(t.slice(i, m.index).replace(/\n+$/, '\n'), out);
+    const k = m[1].toLowerCase(), L = BLOCK[k] || [k ? k[0].toUpperCase() + k.slice(1) : 'Text', ''];
+    out.push({ t: 'block', kind: k, title: L[0], sub: L[1], body: m[2].replace(/\n+$/, '') });
+    i = m.index + m[0].length; if (t[i] === '\n') i++;
+  }
+  swatches(t.slice(i), out);
+  return out.filter(p => p.t !== 'text' || p.v);
+}
+
+// Instagram, TikTok and YouTube links in a message also start a teardown (POST /api/reference/url)
+export const teardownLinks = text => String(text || '').match(/https?:\/\/(www\.)?(instagram\.com|tiktok\.com|youtube\.com|youtu\.be)\/\S+/gi) || [];
+
+// Every view carries a rising seq and the server run's boot id. A view older than one already shown (a POST answer that
+// lands after the SSE state) is dropped; a new boot always wins.
+export const newer = (cur, next) => !!next && (!cur || next.boot !== cur.boot || !(+next.seq < +cur.seq));
+
+// The page's own lines ("Could not send: ...") sit in the thread by time, between the messages around them, and stay
+// for as long as the page is open. On the chat page they went at the next redraw, often before they could be read.
+export function merge(chat, notes) {
+  const out = [], ns = [...(notes || [])].sort((a, b) => a.at - b.at); let j = 0;
+  for (const m of chat || []) { const t = Date.parse(m.at); if (Number.isFinite(t)) while (j < ns.length && ns[j].at < t) out.push(ns[j++]); out.push(m); }
+  return out.concat(ns.slice(j));
+}
+
+// what an edit changed since the last answer, and what it left alone (kit/studio/versions.mjs); Undo comes with the storyboard
+export const changesOf = c => (c && Array.isArray(c.changed) ? { changed: c.changed.join('; ') + (c.more ? ` and ${c.more} more` : ''), same: (c.same || []).join(', ') || 'nothing' } : null);
