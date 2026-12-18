@@ -161,12 +161,14 @@ export async function frames(trackOrName, times, out, { words } = {}) {
   try { for (let i = 0; i < times.length; i++) { await page.evaluate(t => window.seek(t), +times[i]); await page.screenshot({ path: files[i] }); } } finally { await cleanup(); }
   return { files, res, errs };
 }
-// stills at moments, tiled into one sheet with each moment stamped (for the agent to look at: Read the jpg)
-export async function stills(trackOrName, times, { words, out, cols = 4, width = 480 } = {}) {
+// stills at moments, tiled into one sheet with each moment stamped (for the agent to look at: Read the jpg). A wide track's
+// moments are 960 wide, two to a row (960x540 at 16:9, text still readable on a 1920 sheet); a tall one 480, four to a row
+export async function stills(trackOrName, times, { words, out, cols, width } = {}) {
   const track = trackOf(trackOrName);
   const dir = E.trackDir(track.name); out = out || join(dir, 'preview.jpg');
   const tmp = join(dir, `.stills-${process.pid}`), { res, errs } = await frames(track, times, tmp, { words });
   const font = ffFont(join(KIT, 'fonts', 'JetBrainsMono-VF.ttf'));
+  const wide = res.w > res.h; cols = cols || (wide ? 2 : 4); width = width || (wide ? 960 : 480);
   const rows = Math.ceil(times.length / cols), h = Math.round(width * res.h / res.w);
   const inputs = times.flatMap((_, i) => ['-i', join(tmp, `s${String(i).padStart(3, '0')}.png`)]);
   const fc = times.map((t, i) => `[${i}:v]scale=${width}:${h},drawtext=fontfile=${font}:text='${(+t).toFixed(2)}s':x=10:y=10:fontsize=26:fontcolor=yellow:box=1:boxcolor=black@0.6[v${i}]`).join(';') +
