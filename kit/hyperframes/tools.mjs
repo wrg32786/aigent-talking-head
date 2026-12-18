@@ -13,6 +13,7 @@ const SKILLS = 'https://github.com/heygen-com/hyperframes/tree/main/skills';
 export const CONTRACT = [
   'The root element carries data-composition-id, data-start="0", data-duration (the clip length in seconds), data-width and data-height (1080 x 1920 for a 9:16 reel).',
   'Every timed element has class="clip", data-start and data-duration, and shows over [start, start + duration).',
+  'Put every edge on the frame grid, ceil(t x fps) / fps, and give a cut and the insert that meets it the same number: an insert that ends at 28.88 over a cut at 28.895 (25 fps) shows one frame of the shot under it. A render lists such one-frame shots.',
   'Each composition builds one paused GSAP timeline and registers it after its tweens: window.__timelines["<data-composition-id>"] = tl.',
   'Deterministic only: no Date.now(), unseeded Math.random(), timers, network fetches or repeat: -1. Every frame is a function of timeline time.',
   'Nothing from the internet: GSAP is the skeleton\'s script (gsap@3.15.0, which the engine serves from its own copy); a GSAP plugin (SplitText, MorphSVGPlugin, DrawSVGPlugin...) is named at the same gsap@3.15.0/dist/ address and Studio copies it into assets/gsap/; every other file goes in assets/. A scene that names another web address is refused, and Modal renders with the network closed. At most 120 seconds and 3840 pixels a side.',

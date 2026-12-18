@@ -239,6 +239,38 @@ async function seconds(file) {
   try { const { stdout } = await exec('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { timeout: 10e3 }); return +(+stdout.trim()).toFixed(2) || null; } catch { return null; }
 }
 
+// The shots one frame long: two cuts a frame apart. An edge one frame off the cut it meets shows one frame of the shot under it (an insert
+// that ends at 28.88 over a base cut at 28.895, at 25 fps, flashes the presenter). One low-resolution pass; null when it cannot be read.
+// Each frame's change is its mean difference from the frame before, Y + U + V (a cut reads 60 to 400 at 160 px wide, a moving shot under 10).
+// Not ffmpeg's scene score: it scores a cut against the change before it, so two equal cuts in a row read as one.
+// edges: the seconds where this composition's clips start and end. Only a pair of cuts with one of them on an edge counts: a fast wipe or a
+// title leaving also changes two frames in a row (five such in the $9 VSL v5, against its three real flashes, all on an edge).
+const CUT = 20;
+// the seconds where a page's clips start and end, a sub-composition's (data-composition-src) moved by its own data-start
+export function clipEdges(dir, html, at = 0, depth = 0) {
+  return [...html.matchAll(/<[^>]*\bdata-start="[^>]*>/g)].flatMap(([tag]) => {
+    const a = +(tag.match(/\bdata-start="([\d.]+)"/) || [])[1], b = +(tag.match(/\bdata-duration="([\d.]+)"/) || [])[1], src = (tag.match(/\bdata-composition-src="([^"]+)"/) || [])[1];
+    if (!Number.isFinite(a)) return [];
+    let sub = [];
+    if (src && depth < 3 && resolve(dir, src).startsWith(resolve(dir) + sep)) try { sub = clipEdges(dir, readFileSync(join(dir, src), 'utf8'), at + a, depth + 1); } catch { /* missing, a folder: no edges, and the finished render stands */ }
+    return [at + a, ...(Number.isFinite(b) ? [at + a + b] : []), ...sub];
+  });
+}
+export async function oneFrameShots(file, edges = null) {
+  try {
+    const [n, d] = (await exec('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', file], { timeout: 10e3 })).stdout.trim().split('/').map(Number), fps = n / (d || 1);
+    const { stderr } = await exec('ffmpeg', ['-hide_banner', '-nostats', '-threads', '2', '-i', file, '-an', '-vf', 'scale=160:-2,tblend=all_mode=difference,signalstats,metadata=print', '-f', 'null', '-'], { timeout: 300e3, maxBuffer: 1 << 28 });
+    const cut = new Set(); let f = null, sum = 0;
+    for (const m of stderr.matchAll(/pts_time:([\d.]+)|signalstats\.[YUV]AVG=([\d.]+)/g)) {
+      if (m[1] != null) { if (f != null && sum > CUT) cut.add(f); f = Math.round(+m[1] * fps); sum = 0; } else sum += +m[2];
+    }
+    if (f != null && sum > CUT) cut.add(f);
+    // a frame that differs from the one before and the one after, inside a run of frames that do not: a whip pan or a strobe is a run
+    const on = edges && new Set(edges.map(t => Math.ceil(t * fps - 1e-6))); // the first frame a clip shows, or the first after it ends
+    return [...cut].sort((a, b) => a - b).filter(k => cut.has(k + 1) && !cut.has(k - 1) && !cut.has(k + 2) && (!on || on.has(k) || on.has(k + 1))).map(frame => ({ frame, at: +(frame / fps).toFixed(3) }));
+  } catch { return null; }
+}
+
 async function renderHere(dir, file, args, env) {
   const r = await cli(['render', dir, '-o', file, ...args, '--json', '--quiet'], { cwd: dir, env, timeout: 1800e3 });
   if (r.failed || !existsSync(file) || !statSync(file).size) {
@@ -273,7 +305,9 @@ export async function render(root, name, opts = {}, { where = 'auto', env = proc
   } else if (!H.status(env).installed) throw Object.assign(new Error(H.status(env).fix), { code: 501 });
   if (ran === 'local') await renderHere(dir, file, args, env);
   if (statSync(file).size > LIMITS.output) { rmSync(file, { force: true }); throw new Error('The render is over ' + (LIMITS.output >> 20) + ' MB: render it shorter, smaller or as mp4.'); }
-  return { file, where: ran, format, alpha: H.FORMATS[format].alpha, seconds: await seconds(file), ...(fallback ? { fallback } : {}), credit: H.credit(name), source: 'hyperframes:' + name };
+  const flashes = H.FORMATS[format].alpha ? null : await oneFrameShots(file, clipEdges(dir, html)); // a see-through overlay has no cuts of its own to read
+  return { file, where: ran, format, alpha: H.FORMATS[format].alpha, seconds: await seconds(file), ...(fallback ? { fallback } : {}), credit: H.credit(name), source: 'hyperframes:' + name,
+    ...(flashes && flashes.length ? { oneFrameShots: flashes, warning: 'One-frame shot at ' + flashes.map(s => s.at + ' s (frame ' + s.frame + ')').join(', ') + ': a clip edge is one frame off the cut it meets, so one frame of the shot under it shows. Put both edges on the same frame, ceil(t x fps) / fps, and render again.' } : {}) };
 }
 
 // a see-through render (ProRes 4444 .mov) as the numbered PNG frames a motion-track scene layer reads
