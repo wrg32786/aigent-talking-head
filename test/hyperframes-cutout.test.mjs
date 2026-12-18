@@ -1,20 +1,17 @@
 // hyperframes_cutout: the person in a clip as a see-through .webm beside it, for words behind the head. In the $9 VSL v5 the words were cut
 // with shapes traced by hand (one x edge per 5 px row), which cannot follow a cap brim; Will saw the rough edge. The matte here is kit/mask.py
-// at the clip's own size (--native-size; it was 1080x1920 always, so a 16:9 take came out squeezed into a 9:16 mask).
-// Needs ffmpeg with libvpx-vp9; the mask.py test also needs effects/.venv. Run: node --test test/hyperframes-cutout.test.mjs
+// at the clip's own size (MASK_SIZE; it was 1080x1920 always, so a 16:9 take came out squeezed into a 9:16 mask).
+// Needs ffmpeg with libvpx-vp9 (mask.py at the clip size: test/mask-size.test.mjs). Run: node --test test/hyperframes-cutout.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { cutout } from '../kit/hyperframes/engine.mjs';
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const vp9 = spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).stdout?.includes('libvpx-vp9');
 const skip = vp9 ? false : 'this needs ffmpeg with libvpx-vp9';
-const FX = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const dir = mkdtempSync(join(tmpdir(), 'cutout-'));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
 const ff = (...args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args]);
@@ -53,12 +50,3 @@ test('only a video in the composition\'s assets, and only best or video', { skip
   await assert.rejects(cutout(root, 'nope', 'assets/p1.mp4', { matte: standIn() }), /No HyperFrames composition/);
 });
 
-test('mask.py --native-size keeps a 16:9 clip 16:9; without it the mask is 1080x1920 as before', { skip: !existsSync(FX) && 'no effects/.venv (npm run effects:setup)' }, () => {
-  const src = join(dir, 'wide.mp4'), size = f => execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', join(dir, f)], { encoding: 'utf8' }).trim();
-  ff('-f', 'lavfi', '-i', 'testsrc=s=320x180:r=25:d=0.4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', src);
-  const run = (out, ...extra) => execFileSync(FX, [join(ROOT, 'kit', 'mask.py'), src, out, '--windows', '0-0.4', '--fps', '25', '--model', 'mediapipe', '--cache', '', ...extra], { cwd: dir, env: { ...process.env, PYTHONUTF8: '1', STUDIO_CLOUD: 'off' }, stdio: 'pipe' });
-  run('native.mkv', '--native-size', '--person', 'person.mkv');
-  assert.deepEqual([size('native.mkv'), size('person.mkv')], ['320,180', '320,180']);
-  run('tall.mkv');
-  assert.equal(size('tall.mkv'), '1080,1920');
-});

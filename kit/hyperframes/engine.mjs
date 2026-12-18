@@ -333,11 +333,12 @@ async function probeVideo(file) {
   const j = JSON.parse(stdout), s = j.streams[0], [n, d] = String(s.r_frame_rate).split('/').map(Number), tags = Object.fromEntries(Object.entries(s.tags || {}).map(([k, v]) => [k.toLowerCase(), v]));
   return { w: s.width, h: s.height, fps: n / (d || 1), frames: +s.nb_read_frames, seconds: +j.format.duration, alpha: tags.alpha_mode === '1' };
 }
-async function maskPy(src, tmp, { fps, seconds, quality, env }) {
+async function maskPy(src, tmp, { fps, seconds, quality, size, env }) {
   const py = env.FX_PYTHON || join(KIT_ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-  // the cache must be on: the cloud matte lands in it before mask.py reads it; in the temp folder, as a minute of 1080p mattes is gigabytes
+  // the cache must be on: the cloud matte lands in it before mask.py reads it; in the temp folder, as a minute of 1080p mattes is gigabytes.
+  // MASK_SIZE: the clip's own size (mask.py works at 1080x1920 without it, so a 16:9 take would be matted squeezed)
   await exec(py, [join(KIT_ROOT, 'kit', 'mask.py'), src, 'mask.mkv', '--windows', '0-' + (seconds + 0.1).toFixed(2), '--fps', String(fps), '--model', quality,
-    '--person', 'person.mkv', '--native-size', '--cache', join(tmp, 'maskcache')], { cwd: tmp, env: { ...env, PYTHONUTF8: '1' }, timeout: 3600e3, maxBuffer: 1 << 26 });
+    '--person', 'person.mkv', '--cache', join(tmp, 'maskcache')], { cwd: tmp, env: { ...env, PYTHONUTF8: '1', MASK_SIZE: size.join('x') }, timeout: 3600e3, maxBuffer: 1 << 26 });
 }
 export async function cutout(root, name, clip, { quality = 'best', env = process.env, matte = maskPy } = {}) {
   const dir = needDir(root, name);
@@ -346,7 +347,7 @@ export async function cutout(root, name, clip, { quality = 'best', env = process
   const src = join(dir, clip); if (!existsSync(src)) throw new Error('No ' + clip + ' in "' + name + '"');
   const file = clip.replace(/\.[^.]+$/, '') + '-cutout.webm', info = await probeVideo(src), tmp = mkdtempSync(join(root, '.cutout-'));
   try {
-    await matte(src, tmp, { fps: info.fps, seconds: info.seconds, quality, env });
+    await matte(src, tmp, { fps: info.fps, seconds: info.seconds, quality, size: [info.w - info.w % 2, info.h - info.h % 2], env });
     const out = join(tmp, 'out.webm');
     await exec('ffmpeg', ['-v', 'error', '-y', '-i', join(tmp, 'person.mkv'), '-an', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-auto-alt-ref', '0', '-crf', '20', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4', out], { timeout: 3600e3 });
     const got = await probeVideo(out);

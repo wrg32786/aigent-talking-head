@@ -107,14 +107,8 @@ ap.add_argument("--cache", default=os.environ.get("MASK_CACHE", "maskcache"), he
 ap.add_argument("--ids", help="frame-ids.json: which shot and frame each frame of the video is")
 ap.add_argument("--download", action="store_true", help="download the default BiRefNet weights (or --model's) into rembg's cache and exit")
 ap.add_argument("--no-download", action="store_true", help="do not fetch weights; fall back to mediapipe if they are missing")
-ap.add_argument("--native-size", action="store_true", help="keep the source's own frame size (a 16:9 take cut out for HyperFrames) in place of 1080x1920")
 a = ap.parse_args()
-if a.native_size and a.src:
-    # the flow and MediaPipe sizes stay a half and a third of the frame, as they are at 1080x1920
-    _w, _h = map(int, subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", a.src],
-                                     capture_output=True, text=True, check=True).stdout.strip().split(",")[:2])
-    OW, OH = _w // 2 * 2, _h // 2 * 2
-    FW, FH, SW, SH = OW // 2, OH // 2, OW // 3, OH // 3
+if os.environ.get("MASK_SIZE"): OW, OH = map(int, os.environ["MASK_SIZE"].split("x")); FW, FH, SW, SH = OW // 2, OH // 2, OW // 3, OH // 3  # e.g. 1920x1080 for a HyperFrames cutout; flow and MediaPipe stay a half and a third
 
 def cut_json():
     if not os.path.exists("cut.json"):
