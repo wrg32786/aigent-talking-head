@@ -62,8 +62,10 @@ def render_sheet(spec: dict, dest: Path) -> list:
     cols = int(spec.get("cols") or min(6, max(1, len(items))))
     rows = (len(items) + cols - 1) // cols
     tile_w = int(spec.get("tile_w") or 240)
-    # 9:16 picture, then a label bar under it
-    pic_h = int(round(tile_w * 16 / 9))
+    # the picture has the shape of the first still (9:16 for a reel, 16:9 for a wide cut), then a label bar under it
+    first = next((Path(it["src"]) for it in items if Path(it["src"]).is_file()), None)
+    fw, fh = Image.open(first).size if first else (9, 16)
+    pic_h = int(round(tile_w * fh / fw))
     label_h = int(spec.get("label_h") or 52)
     tile_h = pic_h + label_h
     gap = int(spec.get("gap") or 14)
@@ -87,10 +89,13 @@ def render_sheet(spec: dict, dest: Path) -> list:
         src = Path(item["src"])
         if src.is_file():
             im = Image.open(src).convert("RGB")
-            im = im.resize((tile_w, pic_h), Image.Resampling.LANCZOS)
+            # fitted whole, never stretched: a still of another shape sits centered on the empty tile
+            k = min(tile_w / im.width, pic_h / im.height)
+            im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.Resampling.LANCZOS)
             if spec.get("measureLight"):
                 light.append(round(ImageStat.Stat(im.convert("L")).mean[0]))
-            sheet.paste(im, (x, y))
+            draw.rectangle((x, y, x + tile_w, y + pic_h), fill=(28, 26, 32))
+            sheet.paste(im, (x + (tile_w - im.width) // 2, y + (pic_h - im.height) // 2))
         else:
             if spec.get("measureLight"):
                 raise FileNotFoundError(src)
