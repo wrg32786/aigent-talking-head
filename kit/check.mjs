@@ -578,5 +578,5 @@ for (const r of results) {
   r.errs.forEach(e => console.log('  error: ' + e)); r.warns.forEach(w => console.log('  note:  ' + w));
   bad += r.errs.length;
 }
-if (bad && !warnOnly) { console.log(`\n${bad} error(s). Fix the copy or plan, then run again.`); process.exit(1); }
-console.log(bad ? `\n${bad} error(s) (warn-only)` : '\nCHECK PASS');
+if (bad && !warnOnly) { console.log(`\n${bad} error(s). Fix the copy or plan, then run again.`); process.exitCode = 1; } // never exit(): on a pipe (CI) it drops what is not yet written, the FAIL lines too
+else console.log(bad ? `\n${bad} error(s) (warn-only)` : '\nCHECK PASS');
