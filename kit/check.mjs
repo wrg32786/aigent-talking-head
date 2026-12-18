@@ -244,6 +244,8 @@ if (target) {
     runTest('studio-finish.test.mjs', 'Studio finish tests (tests/studio-finish.test.mjs: what the one Render makes, eight steps and their old names, one render path, Your edit, MCP get_edit and studio_run from and exports)', { CI: '1' });
     runTest('studio-publish.test.mjs', 'Studio publish kit tests (tests/studio-publish.test.mjs: cover title off the face, post copy per platform, ZIP of the reel)', { CI: '1' });
     runTest('studio-steps.test.mjs', 'Studio step map tests (tests/studio-steps.test.mjs: the 8 steps, old step names land, one step per layer, menu links, match chips)', { CI: '1' });
+    runTest('hyperframes.test.mjs', 'HyperFrames tests (tests/hyperframes.test.mjs: compose, lint, render on Modal or here, the cloud task, ceilings, registry blocks, MCP tools)');
+    runTest('tar-relative.test.mjs', 'HyperFrames pack (tests/tar-relative.test.mjs: tar gets a relative archive path, so GNU tar never reads C: as a host)');
     runTest('clip-sync.test.mjs', 'Lip sync in the clip cutter (tests/clip-sync.test.mjs: a clip of kit/clip.py starts its picture and its sound on one frame of the take\'s 24 fps grid, so a flash and a click cut from 30 and 29.97 fps takes off the grid stay within half a frame as assemble.cjs plays them, and the voice level is one gain per take, not a loudnorm per clip)');
     for (const [f, what] of [
       ['wizard-steps.test.mjs', 'Studio builder step map (tests/wizard-steps.test.mjs: one decision per screen, every option owned by one step or All options, featured options real, plain copy)'],
