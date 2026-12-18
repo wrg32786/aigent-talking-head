@@ -2,6 +2,8 @@
 // In:  where the open video keeps its compositions (root()), given by kit/mcp.mjs
 // Out: tool definitions for kit/mcp.mjs; each result says how to place the clip and how to credit it on the storyboard
 import { join } from 'node:path';
+import { rmSync, writeFileSync } from 'node:fs';
+import * as WC from '../studio/wide-cut.mjs';
 import { createRequire } from 'node:module';
 import { REGISTRY, addBlock, check, cli, compose, list, render, snapshot, stillsArgs, toFrames } from './engine.mjs';
 
@@ -94,5 +96,13 @@ export function tools({ root, media = () => [] }) {
       inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The composition to add it to.' },
         block: { type: 'string', description: 'A registry item name, such as "grain-overlay" or "data-chart" (the catalog: https://hyperframes.heygen.com/catalog).' } }, required: ['name', 'block'], additionalProperties: false },
       direct: async a => addBlock(root(), a.name, a.block) },
+    { name: 'hyperframes_cut', description: 'Say which HyperFrames compositions make this video\'s cut, in order, and the second of the video each one starts at (a 16:9 cut in two parts: [{ composition: "pressure", at: 0 }, { composition: "relief", at: 70.315 }]). The storyboard then shows each card\'s pictures from the newest render of the part playing then, in the cut\'s own frame, so the person sees the cut as rendered and not a 9:16 draft. Render each part with hyperframes_render first; a part changed after its render is said on the board. parts: [] goes back to the draft\'s own pictures.',
+      inputSchema: { type: 'object', properties: { parts: { type: 'array', maxItems: 20, items: { type: 'object', properties: { composition: { type: 'string' }, at: { type: 'number', minimum: 0 } }, required: ['composition', 'at'], additionalProperties: false } } }, required: ['parts'], additionalProperties: false },
+      direct: async a => {
+        const r = root(), f = join(r, 'cut.json');
+        if (!a.parts.length) { rmSync(f, { force: true }); return { parts: [], next: 'The storyboard shows the draft\'s own pictures again.' }; }
+        const parts = WC.check(r, a.parts); writeFileSync(f, JSON.stringify({ parts: parts.map(({ composition, at }) => ({ composition, at })) }, null, 1) + '\n');
+        return { parts, frame: [parts[0].w, parts[0].h], next: 'The storyboard draws its pictures from the newest render of each part (get_storyboard). A part with no render yet: hyperframes_render it.' };
+      } },
   ];
 }

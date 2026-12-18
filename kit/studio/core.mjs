@@ -246,7 +246,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
   // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
   if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
-  const known = ['fontRoles', 'fontPair', 'keyWords', 'serifI', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'answers', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'safe', 'effort'];
+  const known = ['fontRoles', 'fontPair', 'keyWords', 'serifI', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'answers', 'kind', 'attach', 'asIs', 'keepEnds', 'wide', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'safe', 'effort'];
   for (const k of Object.keys(p)) if (!known.includes(k)) errs.push(`unknown field "${k}" (${known.join(', ')})`);
   if (p.undoChange) {
     const u = s.lastChange && s.lastChange.undo; if (!u) { errs.push('undoChange: nothing to undo'); return { errs, log, noop: false }; }
@@ -444,6 +444,8 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   // keepEnds: the draft leaves the two ends of the take as filmed (kit/reel.cjs --keep-ends): no trimmed intro or tail
   // noBroll: the person said no B-roll for this video: Studio does not pick or offer any after a draft
   if (p.noBroll !== undefined) { const v = !!p.noBroll; if (v !== !!s.noBroll) { s.noBroll = v; log.push(v ? 'no B-roll in this video: Studio will not pick or offer any' : 'B-roll back on for this video'); } }
+  // wide: a 16:9 edit in a 1920x1080 frame (reel.cjs --canvas, kit/canvas.cjs), else 1080x1920; a change makes the draft old (each piece is framed again)
+  if (p.wide !== undefined) { const v = !!p.wide; if (v !== !!s.wide) { if (v) s.wide = true; else delete s.wide; s.draftStale = true; log.push(v ? 'a wide video (16:9, 1920x1080): the next draft is framed for it' : 'a vertical video (9:16, 1080x1920): the next draft is framed for it'); } }
   if (p.keepEnds !== undefined) { const v = !!p.keepEnds; if (v !== !!s.keepEnds) { s.keepEnds = v; log.push(v ? 'the draft keeps the start and the end of the take as filmed' : 'the draft may trim the start and the end'); } }
   if (p.glossary !== undefined) {
     const G = require('../glossary.cjs'), e = typeof p.glossary === 'string' ? [] : G.validate(p.glossary);
@@ -591,6 +593,7 @@ export function compose(s, { refPack = null } = {}) {
   if (Array.isArray(s.pace.keepPauses) && s.pace.keepPauses.length) args.push('--keep-pauses', s.pace.keepPauses.join(','));
   if (s.asIs) args.push('--as-is');
   if (s.keepEnds) args.push('--keep-ends');
+  if (s.wide) args.push('--canvas', '1920x1080');
   // your words and brand logos (kit/glossary.cjs, kit/brands.cjs), short enough for any command line
   if (Array.isArray(s.glossary) && s.glossary.length) args.push('--glossary', s.glossary.map(e => `${e.heard.join(' | ')} = ${e.say}${e.after && e.after.length ? ' after ' + e.after.join(', ') : ''}`).join('; '));
   if (Array.isArray(s.brands) && s.brands.length) args.push('--brands', JSON.stringify(brandFiles(s)));

@@ -30,7 +30,7 @@ test('the preview signature and the effects clip key change with name-list.json;
   assert.equal(new Set([none, one, edited]).size, 3, 'adding and editing the file are edits');
   assert.equal(gone, none, 'removing it is too, back to the signature with no file');
   const qr = readFileSync(join(ROOT, 'kit', 'studio', 'quick-render.mjs'), 'utf8');
-  assert.match(qr, /once\('fx-' \+ key\(basename\(picture0\), fx, SIZE, 'moves', \.\.\.namesOf\(build\)\)/, 'the effects clip key carries the file');
+  assert.match(qr, /once\('fx-' \+ key\(basename\(picture0\), fx, size, 'moves', \.\.\.namesOf\(build\)\)/, 'the effects clip key carries the file');
   assert.match(qr, /'--names', join\(dirname\(build\), 'name-list\.json'\)/, 'the quick preview passes the job\'s file');
 });
 

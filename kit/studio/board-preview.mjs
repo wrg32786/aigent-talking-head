@@ -16,6 +16,7 @@ import { aheadFile, laneFile } from './as-rendered.mjs';
 import {moves as cameraMoves, writeStrips} from './camera-review.mjs';
 import { stage } from './quick-render.mjs';
 import { PY } from '../logo-fetch.mjs';
+import * as WC from './wide-cut.mjs';
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), PFI = require('../plan-fidelity/index.cjs'), LK = require('../look.cjs');
 const Head = require('../head-front.cjs');
 const KIT = dirname(dirname(fileURLToPath(import.meta.url))), ROOT = dirname(KIT), ME = fileURLToPath(import.meta.url);
@@ -37,7 +38,8 @@ export function sigOf(build, version = '10') {
     try { st = statSync(resolve(build,file), {throwIfNoEntry:false}); } catch { /* Unreadable media has no stamp. */ }
     return [file,st?.size,st?.mtimeMs,st?.ctimeMs];
   });
-  return createHash('sha1').update(JSON.stringify([version,inputs,stamps,read(join(build,'..','spoken-fx.json')),...namesOf(build)])).digest('hex').slice(0,16);
+  const wide = WC.stamp(dirname(build)); // a cut in HyperFrames: its parts and their renders (only then, so other boards keep their signature)
+  return createHash('sha1').update(JSON.stringify([version,inputs,stamps,read(join(build,'..','spoken-fx.json')),...namesOf(build),...(wide ? [wide] : [])])).digest('hex').slice(0,16);
 }
 function hasPicture(shot) {
   try {
@@ -97,8 +99,25 @@ export const movesOf = (cut, cards) => cards.flatMap(c => (c.cuts || []).filter(
 // ffmpeg's select for a list of frames. ffmpeg refuses a plain sum of 101 terms (its parser goes 100 deep), so the sum is in groups of 50: good to 2,500 frames
 export const selectOf = frames => { const groups = []; for (let i = 0; i < frames.length; i += 50) groups.push(`(${frames.slice(i, i + 50).map(n => `eq(n,${n})`).join('+')})`); return `select='${groups.join('+')}'`; };
 
+// a video cut in HyperFrames (kit/studio/wide-cut.mjs), every part rendered: each card's pictures are frames of the newest render of
+// the part playing then, half the cut's frame (960x540 at 16:9), so the board shows the cut as rendered and not a 9:16 draft.
+// A second past a part's end, or in a gap, takes the nearest part's frame. -> false when a part has no render yet: the draft's pictures then
+export function makeWide(build, cards, cut = WC.read(dirname(build))) {
+  if (!cut || cut.parts.some(p => !p.render)) return false;
+  const sig = sigOf(build), dir = join(build, 'storyboard'), last = cut.parts.at(-1), w = Math.round(cut.w / 2 / 2) * 2, h = Math.round(cut.h / 2 / 2) * 2; mkdirSync(dir, { recursive: true });
+  // a seek past a render's last frame draws nothing, so every one stays a quarter second inside its part
+  const at = t => { const p = WC.partAt(cut, t) || (t >= last.end ? { part: last, t: Infinity } : { part: cut.parts.find(x => x.at > t), t: 0 }); return { ...p, t: +Math.max(0, Math.min(p.t, p.part.end - p.part.at - 0.25)).toFixed(3) }; };
+  const shots = cards.flatMap(c => [...new Set([c.start + Math.min(0.3, (c.end - c.start) / 4), (c.start + c.end) / 2].map(r3))].map((t, k) => ({ n: c.n, k, t, out: join(dir, `pv-${sig}-${c.n}-${k}.jpg`) })));
+  for (const s of shots) { const p = at(s.t); s.part = p.part.composition; execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(p.t), '-i', p.part.render, '-frames:v', '1', '-vf', `scale=${w}:${h}`, '-q:v', '3', s.out]); }
+  const notes = cut.parts.filter(p => p.stale).map(p => `${p.composition} changed after its last render: its pictures here are that render.`);
+  for (const f of readdirSync(dir)) if ((f.startsWith('pv-') && !f.includes(sig)) || ['shown.json', 'layout.json', 'textflags.json', 'facezone.json'].includes(f)) rmSync(join(dir, f), { force: true }); // the draft's text checks are of another picture
+  writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, wide: { frame: [cut.w, cut.h], parts: cut.parts.map(({ composition, at, end, stale }) => ({ composition, at, end, stale })) }, motion: [], ...(notes.length ? { notes } : {}), shots: shots.map(({ n, k, t, out, part }) => ({ n, k, t, file: out, part })) }));
+  return true;
+}
+
 // cards: [{ n, start, end, cuts, effects }]
 async function make(build, cards) {
+  if (makeWide(build, cards)) return;
   const sig = sigOf(build), dir = join(build, 'storyboard'), tmp = join(dir, 'tmp'); rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });
   const P = stage(build), { caps, real: cut } = P, said = (c, t) => (c.effects || []).filter(e => e.placed === 'spoken' && t >= e.at - 0.1 && t < e.at + e.seconds + 0.1).map(e => `+ ${e.label || e.id}`); // an effect that goes on the finished reel
   const strips = cameraMoves(cut, LK.open(P.dir).look, P.cameraEffects);
@@ -128,7 +147,7 @@ async function make(build, cards) {
     }
   }
   for (const frame of shows) delete frame.titleInk;
-  writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots }));
+  writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots, ...(P.size[0] === 540 ? {} : { size: P.size }) }));
   let hid = []; { const o = execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split('\n').pop(); try { hid = JSON.parse(o); } catch {} }
   let motion = [], motionWarning;
   try { motion = await drawMotion(cards,P,dir,sig); }
