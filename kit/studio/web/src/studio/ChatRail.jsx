@@ -54,6 +54,10 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef }) {
   // stay at the bottom while the person is there (within 80 px), as the chat page does; reading back stays put
   const onScroll = () => { const t = th.current; stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 80; };
   useLayoutEffect(() => { const t = th.current; if (t && stick.current) t.scrollTop = t.scrollHeight; }, [key, notes.length]);
+  // and stay there when what is drawn grows (the fonts swap in, a picture loads, an answer streams) or the window resizes
+  const inner = useRef(null);
+  useEffect(() => { const t = th.current, i = inner.current; if (!t || !i || typeof ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(() => { if (stick.current) t.scrollTop = t.scrollHeight; }); ro.observe(i); ro.observe(t); return () => ro.disconnect(); }, []);
   const go = async () => {
     if (sending || !text.trim()) return; const t = text; setSending(true); stick.current = true;
     try { if (await send(t)) setText(cur => (cur === t ? '' : cur)); } finally { setSending(false); }
@@ -61,10 +65,10 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef }) {
   const t = v && v.task, failed = failure(v), [tone, who] = agentLine(v);
   return <section className="chat" id="chat" aria-labelledby="chat-h">
     <div className="rail-h"><h2 id="chat-h">Chat</h2><span className={'agent ' + tone}>{who}</span></div>
-    <div className="thread" ref={th} onScroll={onScroll} role="log" aria-label="Messages" tabIndex={0}>
+    <div className="thread" ref={th} onScroll={onScroll} role="log" aria-label="Messages" tabIndex={0}><div className="thread-in" ref={inner}>
       {!v ? <div className="m note">{online ? 'Loading the chat' : 'The chat comes back when Studio runs again'}</div> : !chat.length && <div className="m note">{EMPTY}</div>}
       {list.map(m => <Message key={(m.note ? '' : 'm') + m.id} m={m} />)}
-    </div>
+    </div></div>
     {t && t.status === 'running' && <p className="task">Working on the {t.kind}: {(t.lines || []).slice(-1)[0] || 'starting'}</p>}
     {failed && <p className="task bad">{failed}</p>}
     <p className="vh" role="status">{said}</p>
