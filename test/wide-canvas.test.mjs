@@ -1,7 +1,7 @@
 // A Wide job (cut.json "canvas": [1920, 1080]) is assembled in a 1920x1080 frame, and a job without one stays 1080x1920.
 // kit/assemble.cjs runs here as a dry run (ASSEMBLE_PLAN): every ffmpeg call it would make is written to a file and nothing
 // is encoded, and the frame sizes in those calls are read back. STUDIO_CLOUD is cleared so nothing goes to the cloud.
-// Run: node --test tests/wide-canvas.test.mjs
+// Run: node --test test/wide-canvas.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';

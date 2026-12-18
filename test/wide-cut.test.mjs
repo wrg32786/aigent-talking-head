@@ -1,7 +1,7 @@
 // A video cut in HyperFrames: the agent names its parts (hyperframes_cut), and the storyboard draws each card from the newest
 // render of the part playing then, in the cut's own frame (Will, 12-17 15:58 PT: "The studio storyboard did not show me at all what
 // the 16:9 cut did"). Two tiny renders stand in, one red and one blue, so a picture says which part it came from.
-// Run: node --test tests/wide-cut.test.mjs
+// Run: node --test test/wide-cut.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
