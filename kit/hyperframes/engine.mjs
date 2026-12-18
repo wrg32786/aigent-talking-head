@@ -10,6 +10,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import backend from '../cloud/backend.cjs';
 import { dispatch } from '../cloud/stages.mjs';
@@ -320,4 +321,39 @@ export async function toFrames(video, out, { fps, by = 'hyperframes' } = {}) {
   const meta = { by, version: H.PIN.version, count, fps: rate, w: s.width, h: s.height };
   writeFileSync(join(out, 'meta.json'), JSON.stringify(meta, null, 1));
   return meta;
+}
+
+// The person in a clip as a see-through .webm (VP9 with alpha) beside it, for words behind the head. HyperFrames' own pattern stacks the clip,
+// the words, then this, both videos at the same data-start. The matte is kit/mask.py at the clip's own size: best is BiRefNet-portrait on every
+// frame (on the cloud GPU when Studio's cloud is on), video is SAM 2.1 tracking with ViTMatte edges; the edge is decontaminated. It takes the
+// place of shapes traced by hand around a head, which cannot follow a cap brim.
+const KIT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+async function probeVideo(file) {
+  const { stdout } = await exec('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate,nb_read_frames:stream_tags:format=duration', '-of', 'json', file], { timeout: 600e3 });
+  const j = JSON.parse(stdout), s = j.streams[0], [n, d] = String(s.r_frame_rate).split('/').map(Number), tags = Object.fromEntries(Object.entries(s.tags || {}).map(([k, v]) => [k.toLowerCase(), v]));
+  return { w: s.width, h: s.height, fps: n / (d || 1), frames: +s.nb_read_frames, seconds: +j.format.duration, alpha: tags.alpha_mode === '1' };
+}
+async function maskPy(src, tmp, { fps, seconds, quality, env }) {
+  const py = env.FX_PYTHON || join(KIT_ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+  // the cache must be on: the cloud matte lands in it before mask.py reads it; in the temp folder, as a minute of 1080p mattes is gigabytes
+  await exec(py, [join(KIT_ROOT, 'kit', 'mask.py'), src, 'mask.mkv', '--windows', '0-' + (seconds + 0.1).toFixed(2), '--fps', String(fps), '--model', quality,
+    '--person', 'person.mkv', '--native-size', '--cache', join(tmp, 'maskcache')], { cwd: tmp, env: { ...env, PYTHONUTF8: '1' }, timeout: 3600e3, maxBuffer: 1 << 26 });
+}
+export async function cutout(root, name, clip, { quality = 'best', env = process.env, matte = maskPy } = {}) {
+  const dir = needDir(root, name);
+  if (!FILE.test(String(clip)) || !clip.startsWith('assets/') || !/\.(?:mp4|mov|webm|mkv)$/i.test(clip) || /-cutout\.webm$/i.test(clip)) throw new Error('clip: a video in this composition\'s assets/, such as assets/p1.mp4');
+  if (!['best', 'video'].includes(quality)) throw new Error('quality: best or video');
+  const src = join(dir, clip); if (!existsSync(src)) throw new Error('No ' + clip + ' in "' + name + '"');
+  const file = clip.replace(/\.[^.]+$/, '') + '-cutout.webm', info = await probeVideo(src), tmp = mkdtempSync(join(root, '.cutout-'));
+  try {
+    await matte(src, tmp, { fps: info.fps, seconds: info.seconds, quality, env });
+    const out = join(tmp, 'out.webm');
+    await exec('ffmpeg', ['-v', 'error', '-y', '-i', join(tmp, 'person.mkv'), '-an', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-auto-alt-ref', '0', '-crf', '20', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4', out], { timeout: 3600e3 });
+    const got = await probeVideo(out);
+    if (got.frames !== info.frames || got.w !== info.w || got.h !== info.h || !got.alpha) throw new Error(`The cutout came out ${got.w}x${got.h}, ${got.frames} frames${got.alpha ? '' : ', with no alpha'}; ${clip} is ${info.w}x${info.h}, ${info.frames} frames. Nothing was saved.`);
+    if (statSync(out).size > LIMITS.asset) throw new Error('The cutout is over ' + (LIMITS.asset >> 20) + ' MB: cut the clip shorter first.');
+    renameSync(out, join(dir, file));
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+  return { file, frames: info.frames, fps: +info.fps.toFixed(3), w: info.w, h: info.h, quality,
+    use: `In index.html: the clip, then the words, then <video class="clip" src="${file}" muted playsinline> with the clip's own data-start, data-duration and data-media-start, on a higher data-track-index. Never trace the person with clip-path shapes.` };
 }
