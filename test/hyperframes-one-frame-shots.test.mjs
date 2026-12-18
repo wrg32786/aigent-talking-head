@@ -39,6 +39,8 @@ test('a sub-composition\'s clip edges count, moved by where it is mounted; a fil
   const html = '<div data-start="0" data-duration="2"><div data-composition-src="compositions/part.html" data-start="0.5" data-duration="1"></div><div data-composition-src="../outside.html" data-start="0" data-duration="1"></div></div>';
   const edges = clipEdges(comp, html).map(t => +t.toFixed(3)).sort((a, b) => a - b);
   assert.deepEqual(edges, [0, 0, 0.5, 0.7, 1, 1, 1.5, 2], 'the part\'s clip at 0.2 to 0.5 lands at 0.7 to 1; nothing from outside.html (9, 10)');
+  const odd = '<div data-composition-src="compositions" data-start="0.5"></div><div data-composition-src="compositions/gone.html" data-start="1"></div>';
+  assert.deepEqual(clipEdges(comp, odd), [0.5, 1], 'a folder or a missing file adds no edges and throws nothing');
 });
 
 test('a two-frame shot and a plain cut are not', { skip }, async () => {

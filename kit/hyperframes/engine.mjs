@@ -251,7 +251,8 @@ export function clipEdges(dir, html, at = 0, depth = 0) {
   return [...html.matchAll(/<[^>]*\bdata-start="[^>]*>/g)].flatMap(([tag]) => {
     const a = +(tag.match(/\bdata-start="([\d.]+)"/) || [])[1], b = +(tag.match(/\bdata-duration="([\d.]+)"/) || [])[1], src = (tag.match(/\bdata-composition-src="([^"]+)"/) || [])[1];
     if (!Number.isFinite(a)) return [];
-    const sub = src && depth < 3 && existsSync(join(dir, src)) && resolve(dir, src).startsWith(resolve(dir) + sep) ? clipEdges(dir, readFileSync(join(dir, src), 'utf8'), at + a, depth + 1) : [];
+    let sub = [];
+    if (src && depth < 3 && resolve(dir, src).startsWith(resolve(dir) + sep)) try { sub = clipEdges(dir, readFileSync(join(dir, src), 'utf8'), at + a, depth + 1); } catch { /* missing, a folder: no edges, and the finished render stands */ }
     return [at + a, ...(Number.isFinite(b) ? [at + a + b] : []), ...sub];
   });
 }
