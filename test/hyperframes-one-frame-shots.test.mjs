@@ -7,7 +7,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { oneFrameShots, render } from '../kit/hyperframes/engine.mjs';
+import { clipEdges, oneFrameShots, render } from '../kit/hyperframes/engine.mjs';
 
 const skip = spawnSync('ffmpeg', ['-version']).status === 0 ? false : 'this needs ffmpeg';
 const dir = mkdtempSync(join(tmpdir(), 'one-frame-'));
@@ -30,6 +30,15 @@ test('with the composition\'s edges, only a one-frame shot on an edge counts', {
   assert.deepEqual(await oneFrameShots(f, [1]), [{ frame: 25, at: 1 }], 'an edge on the flash frame');
   assert.deepEqual(await oneFrameShots(f, [1.02]), [{ frame: 25, at: 1 }], 'an edge that lands on the frame after it');
   assert.deepEqual(await oneFrameShots(f, [0, 0.4, 2.04]), [], 'no edge there: a wipe or a title leaving, not a flash');
+});
+
+test('a sub-composition\'s clip edges count, moved by where it is mounted; a file outside the composition is not read', () => {
+  const comp = join(dir, 'subs'); mkdirSync(join(comp, 'compositions'), { recursive: true });
+  writeFileSync(join(comp, 'compositions', 'part.html'), '<template><div class="clip" data-start="0.2" data-duration="0.3"></div></template>');
+  writeFileSync(join(dir, 'outside.html'), '<div class="clip" data-start="9" data-duration="1"></div>');
+  const html = '<div data-start="0" data-duration="2"><div data-composition-src="compositions/part.html" data-start="0.5" data-duration="1"></div><div data-composition-src="../outside.html" data-start="0" data-duration="1"></div></div>';
+  const edges = clipEdges(comp, html).map(t => +t.toFixed(3)).sort((a, b) => a - b);
+  assert.deepEqual(edges, [0, 0, 0.5, 0.7, 1, 1, 1.5, 2], 'the part\'s clip at 0.2 to 0.5 lands at 0.7 to 1; nothing from outside.html (9, 10)');
 });
 
 test('a two-frame shot and a plain cut are not', { skip }, async () => {

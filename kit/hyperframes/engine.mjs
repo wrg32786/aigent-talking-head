@@ -246,6 +246,15 @@ async function seconds(file) {
 // edges: the seconds where this composition's clips start and end. Only a pair of cuts with one of them on an edge counts: a fast wipe or a
 // title leaving also changes two frames in a row (five such in the $9 VSL v5, against its three real flashes, all on an edge).
 const CUT = 20;
+// the seconds where a page's clips start and end, a sub-composition's (data-composition-src) moved by its own data-start
+export function clipEdges(dir, html, at = 0, depth = 0) {
+  return [...html.matchAll(/<[^>]*\bdata-start="[^>]*>/g)].flatMap(([tag]) => {
+    const a = +(tag.match(/\bdata-start="([\d.]+)"/) || [])[1], b = +(tag.match(/\bdata-duration="([\d.]+)"/) || [])[1], src = (tag.match(/\bdata-composition-src="([^"]+)"/) || [])[1];
+    if (!Number.isFinite(a)) return [];
+    const sub = src && depth < 3 && existsSync(join(dir, src)) && resolve(dir, src).startsWith(resolve(dir) + sep) ? clipEdges(dir, readFileSync(join(dir, src), 'utf8'), at + a, depth + 1) : [];
+    return [at + a, ...(Number.isFinite(b) ? [at + a + b] : []), ...sub];
+  });
+}
 export async function oneFrameShots(file, edges = null) {
   try {
     const [n, d] = (await exec('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', file], { timeout: 10e3 })).stdout.trim().split('/').map(Number), fps = n / (d || 1);
@@ -295,8 +304,7 @@ export async function render(root, name, opts = {}, { where = 'auto', env = proc
   } else if (!H.status(env).installed) throw Object.assign(new Error(H.status(env).fix), { code: 501 });
   if (ran === 'local') await renderHere(dir, file, args, env);
   if (statSync(file).size > LIMITS.output) { rmSync(file, { force: true }); throw new Error('The render is over ' + (LIMITS.output >> 20) + ' MB: render it shorter, smaller or as mp4.'); }
-  const edges = [...html.matchAll(/<[^>]*\bdata-start="[^>]*>/g)].flatMap(([tag]) => { const a = +(tag.match(/\bdata-start="([\d.]+)"/) || [])[1], b = +(tag.match(/\bdata-duration="([\d.]+)"/) || [])[1]; return Number.isFinite(b) ? [a, a + b] : [a]; }).filter(Number.isFinite);
-  const flashes = H.FORMATS[format].alpha ? null : await oneFrameShots(file, edges); // a see-through overlay has no cuts of its own to read
+  const flashes = H.FORMATS[format].alpha ? null : await oneFrameShots(file, clipEdges(dir, html)); // a see-through overlay has no cuts of its own to read
   return { file, where: ran, format, alpha: H.FORMATS[format].alpha, seconds: await seconds(file), ...(fallback ? { fallback } : {}), credit: H.credit(name), source: 'hyperframes:' + name,
     ...(flashes && flashes.length ? { oneFrameShots: flashes, warning: 'One-frame shot at ' + flashes.map(s => s.at + ' s (frame ' + s.frame + ')').join(', ') + ': a clip edge is one frame off the cut it meets, so one frame of the shot under it shows. Put both edges on the same frame, ceil(t x fps) / fps, and render again.' } : {}) };
 }
