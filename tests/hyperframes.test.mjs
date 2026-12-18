@@ -317,7 +317,7 @@ test('render follows the cloud choice: Modal gets the packed project, a failure 
   mkdirSync(join(root, 'card', 'renders')); writeFileSync(join(root, 'card', 'renders', 'old.mp4'), 'old');
   const sent = [];
   const send = async (stage, choice, src, dst, opts) => {
-    const listed = execFileSync('tar', ['-tzf', src], {encoding: 'utf8'});
+    const listed = execFileSync('tar', ['-tzf', basename(src)], {cwd: dirname(src), encoding: 'utf8'}); // relative: GNU tar (Git Bash on Windows) reads C:\ as a remote host
     sent.push({stage, choice, opts, listed});
     writeFileSync(dst, 'modal video');
   };
@@ -345,7 +345,7 @@ test('render follows the cloud choice: Modal gets the packed project, a failure 
   assert.ok(Object.hasOwn(registry, 'hyperframes'));
 });
 
-test('the cloud task checks the flags again, unpacks the project safely and renders with the CLI', {skip: !py && 'no Python'}, async t => {
+test('the cloud task checks the flags again, unpacks the project safely and renders with the CLI', {skip: (!py && 'no Python') || (process.platform === 'win32' && 'the stand-in CLI is a node script, which Python cannot start as a program on Windows; the cloud task runs on Linux')}, async t => {
   const root = folder(t), {bin, calls} = fakeCli(root);
   compose(root, {name: 'card', html: page()});
   const tar = await pack(join(root, 'card'), join(root, 'project.tar.gz')), dst = join(root, 'out.webm');
