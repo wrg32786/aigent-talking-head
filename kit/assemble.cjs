@@ -55,6 +55,7 @@ const fs = require('fs');
 const path = require('path');
 // the look comes from kit/look.cjs alone: LOOK for the whole reel, .look on each shot and B-roll clip. C is the edit
 const { look: LOOK, cut: C } = require('./look.cjs').open('.'); require('./fx-mask.cjs').over(C); // after an effects pass: the cut-outs that followed it
+const CV = require('./canvas.cjs'), [CW, CH] = CV.canvas(C), run = CV.runner(execFileSync); // the edit's frame (cut.json "canvas"), and a test's dry run
 // an insert with no file to play is left out: a fast run whose files are missing (kit/fastrun.cjs marks it "skip")
 if (C.inserts) C.inserts = C.inserts.filter(s => s && s.file && !s.skip);
 const out = process.argv[2] || 'out.mp4';
@@ -104,11 +105,11 @@ const hasAudio = f => { try { return execFileSync('ffprobe', ['-v', 'error', '-s
 
 const BASE = process.env.BASE, BASEONLY = !!process.env.BASEONLY;
 // a 4:5 or 1:1 version: slide the picture (and every mask of it) so the window sits at FR.y0, black (or clear) outside
-const FR = C.frame && +C.frame.h > 0 && +C.frame.h < 1920 && C.frame.expr ? { h: Math.round(+C.frame.h), y0: Math.round(+C.frame.y0 || 0), expr: String(C.frame.expr).replace(/'/g, ''), top: +((C.frame.safe || {}).top || 0) } : null;
+const FR = C.frame && +C.frame.h > 0 && +C.frame.h < CH && C.frame.expr ? { h: Math.round(+C.frame.h), y0: Math.round(+C.frame.y0 || 0), expr: String(C.frame.expr).replace(/'/g, ''), top: +((C.frame.safe || {}).top || 0) } : null;
 if (FR && !BASE && !BASEONLY) { console.error('cut.json "frame" needs BASE=<the picture> (kit/export-frame.cjs sets it)'); process.exit(1); }
 // on rented CPUs in time chunks when STUDIO_CLOUD asks for it (kit/cloud/render-chunks.mjs); else, and on any cloud error, here
 if (require('./cloud/index.cjs').renderChunks(out)) { console.log('wrote', out, 'len', LEN); process.exit(0); }
-const slide = clear => (FR && !BASEONLY ? `,crop=1080:${FR.h}:0:'${FR.expr}':exact=1,pad=1080:1920:0:${FR.y0}:color=${clear ? 'black@0' : 'black'}` : '');
+const slide = clear => (FR && !BASEONLY ? `,crop=${CW}:${FR.h}:0:'${FR.expr}':exact=1,pad=${CW}:${CH}:0:${FR.y0}:color=${clear ? 'black@0' : 'black'}` : '');
 const args = ['-v', 'error', '-y'];
 const f = [];
 let idx = 0;
@@ -137,7 +138,7 @@ segs.forEach((s, i) => {
   // the end runs on the take's own picture (kit/take-end.cjs "more"); only what it does not have is the last frame held
   const last = i === segs.length - 1, runOn = last ? Math.min(+s.more || 0, tail) : 0, H = HDL[i] || 0, clip = part(s.file, s.in, s.out + runOn + H / 24), n = SF ? inp(...clip.open) : 0;
   const cx = s.cropX ?? 0.5, cy = s.cropY ?? 0.5;
-  const fit = `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-1080)*${cx}:(ih-1920)*${cy},setsar=1`;
+  const fit = `scale=${CW}:${CH}:force_original_aspect_ratio=increase,crop=${CW}:${CH}:(iw-${CW})*${cx}:(ih-${CH})*${cy},setsar=1`;
   const tp = [];
   // whole frames on the output clock: rounded up one by one, 20 pieces ran 0.1 s late
   const at = Math.round(TL.segs[i].start * 24), from = Math.round((TL.segs[i].start + (s.pad || 0)) * 24), N = Math.max(1, Math.round((TL.segs[i].end + runOn) * 24) - from), hold = last ? Math.round(LEN * 24) - from - N : 0;
@@ -153,19 +154,19 @@ segs.forEach((s, i) => {
     // a camera move from the reference (Reel.md shot "move"): the zoom eases from z to z*(1+push) over the segment
     // (a minus push starts closer and pulls out)
     const p = +push, za = p > 0 ? z : z * (1 - p), zb = p > 0 ? z * (1 + p) : z;
-    zf = `,scale=2160:3840,zoompan=z='${za.toFixed(4)}+${(zb - za).toFixed(4)}*min(on/${N},1)':x='(iw-iw/zoom)*${px}':y='(ih-ih/zoom)*${py}':d=1:s=1080x1920:fps=24,setsar=1`;
+    zf = `,scale=${CW * 2}:${CH * 2},zoompan=z='${za.toFixed(4)}+${(zb - za).toFixed(4)}*min(on/${N},1)':x='(iw-iw/zoom)*${px}':y='(ih-ih/zoom)*${py}':d=1:s=${CW}x${CH}:fps=24,setsar=1`;
   } else if (bigPunch) {
     const z1 = z * (1 + R.PUNCH.big), n = Math.round(R.PUNCH.bigDur * 24);
-    zf = `,scale=2160:3840,zoompan=z='${z}+${(z1 - z).toFixed(4)}*(1-pow(1-min(max(on-${delayN},0)/${n},1),3))':x='(iw-iw/zoom)*${px}':y='(ih-ih/zoom)*${py}':d=1:s=1080x1920:fps=24,setsar=1`;
+    zf = `,scale=${CW * 2}:${CH * 2},zoompan=z='${z}+${(z1 - z).toFixed(4)}*(1-pow(1-min(max(on-${delayN},0)/${n},1),3))':x='(iw-iw/zoom)*${px}':y='(ih-ih/zoom)*${py}':d=1:s=${CW}x${CH}:fps=24,setsar=1`;
   } else if (z > 1.0001 && delayN > 0) {
     const nEase = 3;
-    zf = `,scale=2160:3840,zoompan=z='1+${(z - 1).toFixed(4)}*(1-pow(1-min(max(on-${delayN},0)/${nEase},1),3))':x='(iw-iw/zoom)*${px}':y='(ih-ih/zoom)*${py}':d=1:s=1080x1920:fps=24,setsar=1`;
+    zf = `,scale=${CW * 2}:${CH * 2},zoompan=z='1+${(z - 1).toFixed(4)}*(1-pow(1-min(max(on-${delayN},0)/${nEase},1),3))':x='(iw-iw/zoom)*${px}':y='(ih-ih/zoom)*${py}':d=1:s=${CW}x${CH}:fps=24,setsar=1`;
   } else if (z > 1.0001) {
-    const w = Math.round(1080 * z / 2) * 2, h = Math.round(1920 * z / 2) * 2;
+    const w = Math.round(CW * z / 2) * 2, h = Math.round(CH * z / 2) * 2;
     // a reframed shot (kit/reframe.cjs) zooms far closer than a punch: crop first, then scale, so the frame is never
     // blown up to several times 1080x1920 in memory. The same picture as scale then crop.
-    const cw = Math.round(1080 / z / 2) * 2, ch = Math.round(1920 / z / 2) * 2;
-    zf = s.reframed || z > 1.4 ? `,crop=${cw}:${ch}:(iw-ow)*${px}:(ih-oh)*${py},scale=1080:1920:flags=lanczos,setsar=1` : `,scale=${w}:${h},crop=1080:1920:(iw-ow)*${px}:(ih-oh)*${py},setsar=1`;
+    const cw = Math.round(CW / z / 2) * 2, ch = Math.round(CH / z / 2) * 2;
+    zf = s.reframed || z > 1.4 ? `,crop=${cw}:${ch}:(iw-ow)*${px}:(ih-oh)*${py},scale=${CW}:${CH}:flags=lanczos,setsar=1` : `,scale=${w}:${h},crop=${CW}:${CH}:(iw-ow)*${px}:(ih-oh)*${py},setsar=1`;
   }
   // hold the last frame so every segment's picture has all its frames (phone clips often end short of their audio)
   const exact = `,tpad=stop=${N + H}:stop_mode=clone,trim=end_frame=${N + H}`; // and the handle the next blend reads past the cut (H frames)
@@ -185,7 +186,7 @@ segs.forEach((s, i) => {
     if (next) { g.push(`[${v}]split[m${i}][t${i}]`, `[m${i}]trim=end_frame=${total - early(next)}[o${i}]`, `[t${i}]trim=start_frame=${total - (H ? early(next) : Math.max(1, early(next)))},setpts=PTS-STARTPTS,fps=24[e${i + 1}]`); v = `o${i}`; }
     if (SF) { f.push(...g); outs.push(`[${v}]`); }
     else { const args = ['-v', 'error', '-y', ...clip.open, ...(tr ? ['-r', '24', '-i', `${PD}/${i}.h264`] : []), ...(tr && tr.seam ? ['-i', tr.seam.file] : []), '-filter_complex', SWS + g.join(';'), '-map', `[${v}]`, ...RAW, 'pipe:1', ...(next ? ['-map', `[e${i + 1}]`, ...RAW, `${PD}/${i + 1}.h264`] : [])];
-      if (basePieces) basePieces.push({ args, handle: !!tr }); else execFileSync('ffmpeg', args, { stdio: ['ignore', all, 'inherit'] }); }
+      if (basePieces) basePieces.push({ args, handle: !!tr }); else run('ffmpeg', args, { stdio: ['ignore', all, 'inherit'] }); }
   }
   if (MUTE) return; // a picture sample (kit/studio/board-preview.mjs) has no sound: thrown away in the same graph, it cost the picture frames
   const d = s.out - s.in;
@@ -205,7 +206,7 @@ segs.forEach((s, i) => {
 if (!MUTE) f.push(`${segs.map((_, i) => `[a${i}]`).join('')}concat=n=${segs.length}:v=0:a=1[ca]`);
 if (BASE) {
   const b = inp('-i', BASE);
-  f.push(`[${b}:v]${V},scale=1080:1920,setsar=1${slide()},tpad=stop_duration=1:stop_mode=clone[g]`);
+  f.push(`[${b}:v]${V},scale=${CW}:${CH},setsar=1${slide()},tpad=stop_duration=1:stop_mode=clone[g]`);
 } else if (SF) f.push(`${outs.join('')}concat=n=${outs.length}:v=1:a=0,${G}${Gfin}[g]`);
 else {
   if (basePieces) require('./cloud/base-pieces.cjs').joinPieces(PD, basePieces); else fs.closeSync(all);
@@ -215,7 +216,7 @@ let vcur = 'g';
 if (BASEONLY) {
   f.push(`[g]fps=24,trim=0:${LEN}${TAG}[vo]`, `[ca]atrim=0:${LEN},aresample=48000[ao]`);
   args.push('-filter_complex', SWS + f.join(';'), '-map', '[vo]', '-map', '[ao]', '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', out);
-  execFileSync('ffmpeg', args, { stdio: 'inherit' });
+  run('ffmpeg', args, { stdio: 'inherit' });
   console.log('wrote base', out, 'len', LEN);
   process.exit(0);
 }
@@ -244,33 +245,33 @@ if (headFile) { f.push(`[${G0}]split[g0][gh]`); pic = 'g0'; }
 // example once every title was taken off a card, and removed ovlt/): there is nothing to draw behind the person
 { const td = path.dirname(path.resolve(C.titles || '.')); if (C.titles && !(fs.existsSync(td) && fs.readdirSync(td).some(f => f.endsWith('.png')))) { console.warn(`note: no title layer frames (${C.titles}); nothing goes behind the presenter`); delete C.titles; } }
 if (C.titles) {
-  const t = inp('-framerate', '24', '-i', C.titles);
+  const t = inp('-framerate', '24', '-i', C.titles), tl = CV.layer(f, t, 'tl', [CW, CH]);
   const spec = require('./rules.cjs').maskSpec(C);
   const personFile = spec.person && fs.existsSync(spec.person) ? spec.person : null;
   const maskFile = spec.file && fs.existsSync(spec.file) ? spec.file : null;
   if (personFile) {
     const p = inp('-i', personFile);
-    f.push(`[${pic}][${t}:v]overlay=format=auto:eof_action=pass${offEn}[gt]`,
-      `[${p}:v]format=bgra,scale=1080:1920,setsar=1,fps=24,setpts=PTS-STARTPTS${slide(true)}[pr]`,
+    f.push(`[${pic}][${tl}]overlay=format=auto:eof_action=pass${offEn}[gt]`,
+      `[${p}:v]format=bgra,scale=${CW}:${CH},setsar=1,fps=24,setpts=PTS-STARTPTS${slide(true)}[pr]`,
       `[gt][pr]overlay=format=auto:eof_action=pass[gm]`);
     vcur = 'gm';
   } else if (maskFile) {
     const m = inp('-i', maskFile);
-    f.push(`[${pic}]split[gb][gp]`, `[gb][${t}:v]overlay=format=auto:eof_action=pass${offEn}[gt]`, `[${m}:v]format=gray,scale=1080:1920,setsar=1,fps=24,setpts=PTS-STARTPTS${slide()}[mk]`,
+    f.push(`[${pic}]split[gb][gp]`, `[gb][${tl}]overlay=format=auto:eof_action=pass${offEn}[gt]`, `[${m}:v]format=gray,scale=${CW}:${CH},setsar=1,fps=24,setpts=PTS-STARTPTS${slide()}[mk]`,
       `[gp][mk]alphamerge[person]`, `[gt][person]overlay=format=auto:eof_action=pass[gm]`);
     vcur = 'gm';
   } else {
     if ((spec.file || C.mask) && !process.env.MASK_WARNED) console.warn(`note: mask ${spec.file || C.mask} not found; titles go in front of the picture (run kit/mask.py)`);
-    f.push(`[${pic}][${t}:v]overlay=format=auto:eof_action=pass${offEn}[gm]`); vcur = 'gm';
+    f.push(`[${pic}][${tl}]overlay=format=auto:eof_action=pass${offEn}[gm]`); vcur = 'gm';
   }
 }
 if (vcur === G0) vcur = pic;
 if (panelsOn) {
-  const pp = inp('-framerate', '24', '-i', C.panels);
-  f.push(`[${vcur}][${pp}:v]overlay=format=auto:eof_action=pass${offEn}[gpn]`); vcur = 'gpn';
+  const pp = inp('-framerate', '24', '-i', C.panels), pl = CV.layer(f, pp, 'pl', [CW, CH]);
+  f.push(`[${vcur}][${pl}]overlay=format=auto:eof_action=pass${offEn}[gpn]`); vcur = 'gpn';
   if (headFile) {
     const hm = inp('-i', headFile);
-    f.push(`[${hm}:v]format=gray,scale=1080:1920,setsar=1,fps=24,setpts=PTS-STARTPTS${slide()}[hmk]`, `[gh][hmk]alphamerge[head]`, `[${vcur}][head]overlay=format=auto:eof_action=pass[gph]`);
+    f.push(`[${hm}:v]format=gray,scale=${CW}:${CH},setsar=1,fps=24,setpts=PTS-STARTPTS${slide()}[hmk]`, `[gh][hmk]alphamerge[head]`, `[${vcur}][head]overlay=format=auto:eof_action=pass[gph]`);
     vcur = 'gph';
   }
 }
@@ -299,13 +300,13 @@ const rgCrop = (s, place) => { const r = place === 'full' && Array.isArray(s.reg
 // eight handles, and the cut-out person over it, so the head, hair and a raised hand spill over its top edge (kit/split.cjs).
 const bands = [];
 if (splitIns.length && splitMask) {
-  if (pmPerson) { const pi = inp('-i', pmPerson); f.push(`[${pi}:v]format=bgra,scale=1080:1920,setsar=1,fps=24,setpts=PTS-STARTPTS${slide(true)}[pq0]`); }
-  else { const mi = inp('-i', pmMask); f.push(`[${mi}:v]format=gray,scale=1080:1920,setsar=1,fps=24,setpts=PTS-STARTPTS${slide()}[mq]`, '[gq][mq]alphamerge[pq0]'); }
+  if (pmPerson) { const pi = inp('-i', pmPerson); f.push(`[${pi}:v]format=bgra,scale=${CW}:${CH},setsar=1,fps=24,setpts=PTS-STARTPTS${slide(true)}[pq0]`); }
+  else { const mi = inp('-i', pmMask); f.push(`[${mi}:v]format=gray,scale=${CW}:${CH},setsar=1,fps=24,setpts=PTS-STARTPTS${slide()}[mq]`, '[gq][mq]alphamerge[pq0]'); }
   if (splitIns.length === 1) bands.push('pq0'); else { const ls = splitIns.map((_, j) => `pq${j + 1}`); f.push(`[pq0]split=${ls.length}${ls.map(l => `[${l}]`).join('')}`); bands.push(...ls); }
 } else if (splitIns.length && !process.env.MASK_WARNED) console.warn('note: no person mask for the split b-roll; your head stays under the panel instead of over it (kit/mask.py)');
 const chromeFile = g => {
   const ex = SPL.chromeGeq(g), file = `frame-chrome-${require('crypto').createHash('sha1').update(ex).digest('hex').slice(0, 10)}.png`;
-  if (!fs.existsSync(file)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=black:s=1080x1920,format=rgba', '-vf', ex, '-frames:v', '1', file]);
+  if (!fs.existsSync(file)) run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=c=black:s=${CW}x${CH},format=rgba`, '-vf', ex, '-frames:v', '1', file]);
   return file;
 };
 (C.inserts || []).forEach((s, k) => {
@@ -314,7 +315,7 @@ const chromeFile = g => {
   const g = SPL.layout({ ...s, place }, SPL.faceOver(FZ, a0, d), { mask: splitMask || !!process.env.SPLIT_AS_MASKED, frame: FR }); // AS_MASKED: a preview puts you where the render will, with no cutout to lay over the panel
   const pw = Math.round((+s.pipW || 460) / 2) * 2, ph = Math.round(pw * 9 / 32) * 2;
   // full b-roll fills the frame it is shown in: the whole reel, or the 4:5 or 1:1 window
-  const [W, H] = g ? [g.panel.w, g.panel.h] : place === 'pip' ? [pw, ph] : [1080, FR ? FR.h : 1920];
+  const [W, H] = g ? [g.panel.w, g.panel.h] : place === 'pip' ? [pw, ph] : [CW, FR ? FR.h : CH];
   const clip = part(s.file, i0, Math.min(i0 + d, +s.playTo || Infinity)), n = still ? inp('-loop', '1', '-framerate', '24', '-t', (d + 0.5).toFixed(3), '-i', s.file) : inp(...clip.open);
   const fit = still ? `scale=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2}:force_original_aspect_ratio=increase,crop=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2},zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24`
     : `${rgCrop(s, place)}crop='min(iw,ih*${W}/${H})':'min(ih,iw*${H}/${W})',scale=${W}:${H}`;
@@ -367,7 +368,7 @@ const chromeFile = g => {
   const alphaIn = X.in === 'fade' || X.in === 'pop', alphaOut = X.out === 'fade' || X.out === 'pop';
   if (alphaIn || alphaOut) fxl.push('format=yuva420p', ...(alphaIn ? [`fade=t=in:st=0:d=${X.in === 'pop' ? 0.12 : 0.3}:alpha=1`] : []), ...(alphaOut ? [`fade=t=out:st=${Math.max(0, d - 0.3).toFixed(3)}:d=0.3:alpha=1`] : []));
   // slides move the whole insert: its place on your picture is worked out per frame (t on the reel's clock)
-  const sl = (v, axis) => { const span = axis === 'x' ? 1080 : (FR ? FR.h : 1920), tin = `max(0\,1-(t-${a0})/0.3)`, tout = `max(0\,(t-${(a0 + d - 0.3).toFixed(3)})/0.3)`, sq = e => `${e}*${e}`;
+  const sl = (v, axis) => { const span = axis === 'x' ? CW : (FR ? FR.h : CH), tin = `max(0\,1-(t-${a0})/0.3)`, tout = `max(0\,(t-${(a0 + d - 0.3).toFixed(3)})/0.3)`, sq = e => `${e}*${e}`;
     const m = { x: { 'slide-left': 1, 'slide-right': -1 }, y: { 'slide-up': 1, 'slide-down': -1 } }[axis], i = m[X.in] || 0, o = m[X.out] || 0;
     return `${v}${i ? `${i > 0 ? '+' : '-'}${span}*${sq(tin)}` : ''}${o ? `${o > 0 ? '-' : '+'}${span}*${sq(tout)}` : ''}`; };
   const slides = /^slide-/.test(X.in || '') || /^slide-/.test(X.out || '');
@@ -376,15 +377,15 @@ const chromeFile = g => {
   // the top of your head over the panel (or the card's top edge): rows y0..y1 of your picture, moved like it
   const band = (cur, scale) => {
     if (!g.band || !bands.length) return cur;
-    const lbl = bands.shift(), sy0 = Math.max(0, Math.round((g.band.y0 - g.dy) / g.s)), sy1 = Math.min(1920, Math.round((g.band.y1 - g.dy) / g.s));
+    const lbl = bands.shift(), sy0 = Math.max(0, Math.round((g.band.y0 - g.dy) / g.s)), sy1 = Math.min(CH, Math.round((g.band.y1 - g.dy) / g.s));
     if (sy1 - sy0 < 8) { f.push(`[${lbl}]nullsink`); return cur; }
     const hgt = Math.round((sy1 - sy0) * g.s / 2) * 2, oy = Math.round(sy0 * g.s + g.dy);
-    f.push(`[${lbl}]${win},crop=1080:${sy1 - sy0}:0:${sy0}${scale ? `,scale=${g.sw}:${hgt}` : ''},${lead}[hb${k}]`, `[${cur}][hb${k}]overlay=${g.dx}:${oy}:format=auto:eof_action=pass:${on}[hv${k}]`);
+    f.push(`[${lbl}]${win},crop=${CW}:${sy1 - sy0}:0:${sy0}${scale ? `,scale=${g.sw}:${hgt}` : ''},${lead}[hb${k}]`, `[${cur}][hb${k}]overlay=${g.dx}:${oy}:format=auto:eof_action=pass:${on}[hv${k}]`);
     return `hv${k}`;
   };
   if (g && place === 'top') {
-    const seam = g.seam, y = seam - g.dy, sh = `color=c=black:s=1080x${SPL.SHADOW_H}:r=24:d=${(d + 0.1).toFixed(3)},format=rgba,${SPL.shadowGeq()},setpts=PTS+${a0}/TB[shd${k}]`;
-    const wide = g.s !== 1 ? SPL.speakerFilters(g, `vs${k}b`, `spw${k}`, win).concat(`[spw${k}]${lead}[spk${k}]`) : [`[vs${k}b]crop=1080:${g.panel.h}:0:${y}[spk${k}]`];
+    const seam = g.seam, y = seam - g.dy, sh = `color=c=black:s=${CW}x${SPL.SHADOW_H}:r=24:d=${(d + 0.1).toFixed(3)},format=rgba,${SPL.shadowGeq()},setpts=PTS+${a0}/TB[shd${k}]`;
+    const wide = g.s !== 1 ? SPL.speakerFilters(g, `vs${k}b`, `spw${k}`, win).concat(`[spw${k}]${lead}[spk${k}]`) : [`[vs${k}b]crop=${CW}:${g.panel.h}:0:${y}[spk${k}]`];
     f.push(`[${vcur}]split[vs${k}a][vs${k}b]`, ...wide, `[vs${k}a][spk${k}]overlay=0:${seam}:eof_action=pass:${on}[vt${k}]`, `[vt${k}][ins${k}]overlay=0:${g.panel.y}:eof_action=pass:${on}[vp${k}]`, sh, `[vp${k}][shd${k}]overlay=0:${seam}:format=auto:eof_action=pass:${on}[vq${k}]`);
     vcur = band(`vq${k}`, g.s !== 1);
   } else if (g && place === 'frame') {
@@ -396,13 +397,13 @@ const chromeFile = g => {
     // what rises over the top edge spills. A close take's shoulders run off its own frame, and past the box sides that
     // showed as a hard vertical cut.
     if (g.box) {
-      const c = g.card, e = Math.round((g.handle || 22) / 2) + 3, /* rx even: overlay rounds an odd x down in yuv */ top = c.y, hgt = (FR ? FR.y0 + FR.h : 1920) - top, rx = c.x + c.w - e;
-      f.push(`[chs${k}]crop=1080:${hgt}:0:${top},split[csl${k}][csr${k}]`, `[csl${k}]crop=${c.x + e}:${hgt}:0:0[cl${k}]`, `[csr${k}]crop=${1080 - rx}:${hgt}:${rx}:0[cr${k}]`,
+      const c = g.card, e = Math.round((g.handle || 22) / 2) + 3, /* rx even: overlay rounds an odd x down in yuv */ top = c.y, hgt = (FR ? FR.y0 + FR.h : CH) - top, rx = c.x + c.w - e;
+      f.push(`[chs${k}]crop=${CW}:${hgt}:0:${top},split[csl${k}][csr${k}]`, `[csl${k}]crop=${c.x + e}:${hgt}:0:0[cl${k}]`, `[csr${k}]crop=${CW - rx}:${hgt}:${rx}:0[cr${k}]`,
         `[${vcur}][cl${k}]overlay=0:${top}:format=auto:eof_action=pass:${on}[bl${k}]`, `[bl${k}][cr${k}]overlay=${rx}:${top}:format=auto:eof_action=pass:${on}[br${k}]`);
       vcur = `br${k}`;
     }
   } else if (place === 'pip') {
-    const x = s.pipX != null ? Math.round(+s.pipX) : 1080 - pw - 8 - 44, y = FR ? Math.round(FR.y0 + (s.pipY != null ? +s.pipY * FR.h / 1920 : FR.top + 30)) : s.pipY != null ? Math.round(+s.pipY) : 170;
+    const x = s.pipX != null ? Math.round(+s.pipX) : CW - pw - 8 - 44, y = FR ? Math.round(FR.y0 + (s.pipY != null ? +s.pipY * FR.h / CH : FR.top + 30)) : s.pipY != null ? Math.round(+s.pipY) : 170;
     f.push(`[${vcur}][ins${k}]overlay=${x}:${y}:eof_action=pass:${on}[vi${k}]`); vcur = `vi${k}`;
   } else if (place === 'stacked-bands') { const r = BP.drawBands({ k, vcur, ins: `ins${k}`, g: BP.bands(s, FZ, FR), on, color: s.look.frameColor }); f.push(...r.lines); vcur = r.out;
   } else { f.push(`[${vcur}][ins${k}]overlay=${slides ? `x='${sl('0', 'x')}':y='${sl(String(FR ? FR.y0 : 0), 'y')}':eval=frame` : `0:${FR ? FR.y0 : 0}`}:eof_action=pass:${on}[vi${k}]`); vcur = `vi${k}`; }
@@ -505,11 +506,11 @@ if (lbl.length || bed) {
 if (!MUTE) f.push(`${mix.join('')}amix=inputs=${mix.length}:normalize=0:duration=first,atrim=0:${LEN},loudnorm=I=-14:TP=-1:LRA=11,aresample=48000${LN}[ao]`);
 const pre = C.overlay ? out.replace(/(\.[^.\\/]+)?$/, '.pre.mp4') : null;
 args.push('-filter_complex', SWS + f.join(';'), '-map', '[vo]', ...(MUTE ? [] : ['-map', '[ao]']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ENC), '-pix_fmt', 'yuv420p', ...TAGS, '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
-execFileSync('ffmpeg', args, { stdio: 'inherit' });
+run('ffmpeg', args, { stdio: 'inherit' });
 if (pre) {
-  const g = [`[0:v][1:v]overlay=format=auto:eof_action=pass${ovlEn}[o]`], v = shake(g, 'o');
+  const g = [], ol = CV.layer(g, 1, 'ol', [CW, CH]); g.push(`[0:v][${ol}]overlay=format=auto:eof_action=pass${ovlEn}[o]`); const v = shake(g, 'o');
   g.push(`[${v}]fps=24,trim=0:${LEN}${TAG}[vo]`);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', SWS + g.join(';'), '-map', '[vo]', ...(MUTE ? [] : ['-map', '0:a']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...ENC, '-pix_fmt', 'yuv420p', ...TAGS, '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
+  run('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', SWS + g.join(';'), '-map', '[vo]', ...(MUTE ? [] : ['-map', '0:a']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...ENC, '-pix_fmt', 'yuv420p', ...TAGS, '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
   fs.rmSync(pre, { force: true });
 }
 console.log('wrote', out, 'len', LEN);

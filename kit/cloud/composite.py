@@ -27,6 +27,8 @@ def pack(manifest, dst):
                 if re.fullmatch(r"\d{4,}\.png", file.name):
                     put(file, layer + "/" + file.name)
         z.writestr(zipfile.ZipInfo("full.json"),json.dumps(spec["full"]))
+        if spec.get("size", [540, 960]) != [540, 960]:  # a Wide job; a vertical archive stays as it was
+            z.writestr(zipfile.ZipInfo("size.json"),json.dumps(spec["size"]))
 
 def draw(src, dst, opts):
     a,b = opts["start"],opts["end"]
@@ -35,6 +37,9 @@ def draw(src, dst, opts):
     with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(src) as z:
         root = Path(tmp)
         names = set(z.namelist())
+        w, h = json.loads(z.read("size.json")) if "size.json" in names else (540, 960)
+        # the overlay is drawn at 1080x1920: on another frame it is scaled to the height and centred, as kit/canvas.cjs layer() does
+        fit = "scale=540:960" if (w, h) == (540, 960) else f"format=rgba,scale=-2:{h},pad={w}:{h}:(ow-iw)/2:0:color=black@0"
         def get(name):
             p = root / name
             p.parent.mkdir(exist_ok=True)
@@ -56,7 +61,7 @@ def draw(src, dst, opts):
                     get(name)
             args += ["-framerate","12","-start_number",str(first),"-i",layer+"/%04d.png"]
             layers[layer]=n
-            graph.append(f"[{n}:v]scale=540:960[{layer}]")
+            graph.append(f"[{n}:v]{fit}[{layer}]")
             n+=1
         base="0:v"
         if "ovlt" in layers:
@@ -67,7 +72,7 @@ def draw(src, dst, opts):
                 get("mask.mkv")
                 args+=["-ss",str(t),"-i","mask.mkv"]
                 graph+=["[0:v]split[bg][person]",f"[bg][ovlt]overlay=eof_action=repeat{on}[under]",
-                        f"[{n}:v]format=gray,scale=540:960,fps=24[m]","[person][m]alphamerge[p]","[under][p]overlay=eof_action=pass[g]"]
+                        f"[{n}:v]format=gray,scale={w}:{h},fps=24[m]","[person][m]alphamerge[p]","[under][p]overlay=eof_action=pass[g]"]
             else:
                 graph+=[f"[0:v][ovlt]overlay=eof_action=repeat{on}[g]"]
             base="g"

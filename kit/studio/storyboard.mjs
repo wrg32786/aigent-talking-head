@@ -17,7 +17,7 @@ import * as SBR from './sb-ready.mjs';
 import { placeLane, laneFile } from './as-rendered.mjs';
 import { goneClips } from './broll-run.mjs';
 const require = createRequire(import.meta.url);
-const SP = require('../spoken.cjs'), BT = require('../beats.cjs'), WE = require('../word-edits.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs'), CS = require('../cut-sense/index.cjs');
+const SP = require('../spoken.cjs'), BT = require('../beats.cjs'), WE = require('../word-edits.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs'), CS = require('../cut-sense/index.cjs'), CV = require('../canvas.cjs');
 
 const rd = f => { try { const j = JSON.parse(readFileSync(f, 'utf8')); return j && typeof j === 'object' ? j : null; } catch { return null; } };
 const rel = (root, abs) => { const r = relative(root, abs).split(sep).join('/'); return r.startsWith('..') ? null : r; };
@@ -222,5 +222,5 @@ function boardOf(root, s, catalog) {
   spans.push(...sceneSpans);
   for (const c of cards) c.own = createHash('sha1').update(JSON.stringify([pieces.filter(over(c)).map(([a, b, x]) => ({ file: x.file, bytes: bytes(x.file), from: r2((+x.in || 0) + Math.max(0, c.start - a)), to: r2((+x.in || 0) + Math.min(b, c.end) - a), pad: +x.pad || 0 })),
     spans.filter(over(c)).map(x => x[2])])).digest('hex').slice(0, 12);
-  return { ready: true, signature: sig, events, snapWindow: BT.wantBeatSync(cut) ? BT.windowOf(cut) : 0, changedAt: cutM, job: s.job, seconds, words: words.length, pace, cards, music, preview, motion, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length + onWord.filter(x => !fxPlan.some(q => q.fx === x.id && Math.abs(q.start - x.start) < 0.1)).length, seams, take, thumbsPending: stillsPending() };
+  return { ready: true, signature: sig, canvas: CV.canvas(cut), events, snapWindow: BT.wantBeatSync(cut) ? BT.windowOf(cut) : 0, changedAt: cutM, job: s.job, seconds, words: words.length, pace, cards, music, preview, motion, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length + onWord.filter(x => !fxPlan.some(q => q.fx === x.id && Math.abs(q.start - x.start) < 0.1)).length, seams, take, thumbsPending: stillsPending() };
 }
