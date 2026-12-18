@@ -108,6 +108,7 @@ ap.add_argument("--ids", help="frame-ids.json: which shot and frame each frame o
 ap.add_argument("--download", action="store_true", help="download the default BiRefNet weights (or --model's) into rembg's cache and exit")
 ap.add_argument("--no-download", action="store_true", help="do not fetch weights; fall back to mediapipe if they are missing")
 a = ap.parse_args()
+if os.environ.get("MASK_SIZE"): OW, OH = map(int, os.environ["MASK_SIZE"].split("x")); FW, FH, SW, SH = OW // 2, OH // 2, OW // 3, OH // 3  # e.g. 1920x1080 for a HyperFrames cutout; flow and MediaPipe stay a half and a third
 
 def cut_json():
     if not os.path.exists("cut.json"):

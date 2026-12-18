@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { rmSync, writeFileSync } from 'node:fs';
 import * as WC from '../studio/wide-cut.mjs';
 import { createRequire } from 'node:module';
-import { REGISTRY, addBlock, check, cli, compose, list, render, snapshot, stillsArgs, toFrames } from './engine.mjs';
+import { REGISTRY, addBlock, check, cli, compose, cutout, list, render, snapshot, stillsArgs, toFrames } from './engine.mjs';
 
 const require = createRequire(import.meta.url), H = require('./index.cjs'), E = require('../motion/engine.cjs');
 const TOPICS = ['data-attributes', 'gsap', 'compositions', 'rendering', 'examples', 'troubleshooting'];
@@ -14,6 +14,7 @@ export const CONTRACT = [
   'The root element carries data-composition-id, data-start="0", data-duration (the clip length in seconds), data-width and data-height (1080 x 1920 for a 9:16 reel).',
   'Every timed element has class="clip", data-start and data-duration, and shows over [start, start + duration).',
   'Put every edge on the frame grid, ceil(t x fps) / fps, and give a cut and the insert that meets it the same number: an insert that ends at 28.88 over a cut at 28.895 (25 fps) shows one frame of the shot under it. A render lists such one-frame shots.',
+  'Words behind the person: hyperframes_cutout makes the person in a clip a see-through .webm; stack the clip, the words, then the cutout with the clip\'s own timing. Never trace a person with clip-path shapes: they cannot follow hair or a cap brim.',
   'Each composition builds one paused GSAP timeline and registers it after its tweens: window.__timelines["<data-composition-id>"] = tl.',
   'Deterministic only: no Date.now(), unseeded Math.random(), timers, network fetches or repeat: -1. Every frame is a function of timeline time.',
   'Nothing from the internet: GSAP is the skeleton\'s script (gsap@3.15.0, which the engine serves from its own copy); a GSAP plugin (SplitText, MorphSVGPlugin, DrawSVGPlugin...) is named at the same gsap@3.15.0/dist/ address and Studio copies it into assets/gsap/; every other file goes in assets/. A scene that names another web address is refused, and Modal renders with the network closed. At most 120 seconds and 3840 pixels a side.',
@@ -97,6 +98,10 @@ export function tools({ root, media = () => [] }) {
       inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The composition to add it to.' },
         block: { type: 'string', description: 'A registry item name, such as "grain-overlay" or "data-chart" (the catalog: https://hyperframes.heygen.com/catalog).' } }, required: ['name', 'block'], additionalProperties: false },
       direct: async a => addBlock(root(), a.name, a.block) },
+    { name: 'hyperframes_cutout', description: 'Cut the person out of a video in a composition\'s assets/, for words behind the head: writes assets/<clip>-cutout.webm (VP9 with alpha, the clip\'s own size, frame rate and frame count) beside it. best is BiRefNet-portrait on every frame (the finest hair and cap edge); video is SAM 2.1 tracking with ViTMatte edges, quicker. The matte runs on the cloud GPU when Studio\'s cloud is on (best at 1920x1080: about 1.3 s of GPU a frame, about 45 cents a minute of video), and the edge clean-up here; a 3 s clip took about 2 minutes, most of it the cloud starting. Cut one clip a call. Then stack the clip, the words, and the cutout on a higher data-track-index with the clip\'s own data-start, data-duration and data-media-start.',
+      inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The composition the clip is in.' },
+        clip: { type: 'string', description: 'The video, as the page names it: assets/p1.mp4.' }, quality: { type: 'string', enum: ['best', 'video'], description: 'best (default) or video.' } }, required: ['name', 'clip'], additionalProperties: false },
+      direct: async a => cutout(root(), a.name, a.clip, { quality: a.quality || 'best' }) },
     { name: 'hyperframes_cut', description: 'Say which HyperFrames compositions make this video\'s cut, in order, and the second of the video each one starts at (a 16:9 cut in two parts: [{ composition: "pressure", at: 0 }, { composition: "relief", at: 70.315 }]). The storyboard then shows each card\'s pictures from the newest render of the part playing then, in the cut\'s own frame, so the person sees the cut as rendered and not a 9:16 draft. Render each part with hyperframes_render first; a part changed after its render is said on the board. parts: [] goes back to the draft\'s own pictures.',
       inputSchema: { type: 'object', properties: { parts: { type: 'array', maxItems: 20, items: { type: 'object', properties: { composition: { type: 'string' }, at: { type: 'number', minimum: 0 } }, required: ['composition', 'at'], additionalProperties: false } } }, required: ['parts'], additionalProperties: false },
       direct: async a => {
