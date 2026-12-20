@@ -94,6 +94,7 @@ import { remoteReader } from '../cloud/teardown.mjs';
 import { bankReads } from '../cloud/bank-reads.mjs';
 import { warmReference } from '../cloud/stages.mjs';
 import * as WHOLE from '../cloud/whole.mjs';
+import * as CR from './cut-reel.mjs';
 import * as REFMEM from './ref-memory.mjs';
 import { mount as mountMemory } from './memory-api.mjs';
 import * as MCPH from './mcp-http.mjs';
@@ -1835,6 +1836,7 @@ async function api(req, res, u) {
     let sb = gated() ? sbGateErr(s0) : null;
     const fin = { ...C.defaultState().finish, ...(s0.finish || {}), ...(b.exports && typeof b.exports === 'object' ? Object.fromEntries(['reel', 'clips', 'plain'].filter(k => b.exports[k] !== undefined).map(k => [k, !!b.exports[k]])) : {}) };
     if (!fin.reel && !fin.clips && !fin.plain) return json(res, 400, { error: 'pick something to make: the reel, clips or plain clips' });
+    const hc = fin.reel && s0.job ? CR.plan(join(ROOT, 'jobs', s0.job)) : null; if (hc && hc.refuse) return json(res, 409, { error: hc.refuse }); // a video cut in HyperFrames: its reel is that cut (kit/studio/cut-reel.mjs)
     const combo = comboOf(s0,false); // independent clips keep the selected ranges and get their own book plan
     if (!fin.reel && !combo.pieces.length) return json(res, 400, { error: 'keep a clip on the Cut step first, or turn the reel back on' });
     const master = fin.reel || (!gated() && fin.clips);
@@ -1847,13 +1849,13 @@ async function api(req, res, u) {
       return json(res, 202, { ...view(C.load()), exports: fin, plan: x.plan });
     }
     const s = s0; neededErr(s);
-    const r = renderSteps(s, b.memory), xs = exportSteps(s, combo, fin);
+    const r0 = renderSteps(s, b.memory), r = hc ? { ...r0, fx: null, effects: [] } : r0, xs = exportSteps(s, combo, fin);
     // a render with a worse cutout than the full one is told to the person first (in the chat, by Studio) and kept in the task log
-    const notes = RN.jobNotes(ROOT, s.job, { mem: MC.preflight(), choice: b.memory, hasMaskTitles: mem.needed, installed: RN.fullMaskInstalled(), cloud: require('../cloud/backend.cjs').pick('setup').name === 'modal' });
+    const notes = [...RN.jobNotes(ROOT, s.job, { mem: MC.preflight(), choice: b.memory, hasMaskTitles: mem.needed, installed: RN.fullMaskInstalled(), cloud: require('../cloud/backend.cjs').pick('setup').name === 'modal' }), ...(hc ? [hc.note] : [])];
     if (notes.length) update(st => { C.applyPatch(st, { reply: notes.join(' '), from: 'assistant', kind: 'action' }); });
     const reply = renderReply({ exports: fin, plan: xs.plan, notes, fx: r.fx, effects: r.effects }); // before the render starts: a throw here starts nothing
     const est = estimateNow(s), began = Date.now(), here = est && !est.cloud;
-    runTask('render', () => [...WHOLE.steps(ROOT, s.job, r.steps, S.load().cloudRender), ...xs.steps], out => { if (here && !xs.steps.length) EST.learn(est.planned, (Date.now() - began) / 1000); const st = C.load(), outputs = C.outputsOf(st), effectsCutout = RN.cutoutNote(out); if (effectsCutout) update(x => { C.applyPatch(x, { reply: effectsCutout, from: 'studio', kind: 'action' }); }); saveSettings(st); NOTES.log(st.job, { kind: 'render', text: `Rendered ${basename(outputs[0] || '')}. ${JUDGE.inWords(JUDGE.labelOf(st, outputs[0] || 'x')).replace(/^./, c => c.toUpperCase())}.` }); judgedNote(st, outputs[0]); const cuts = xs.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })); return { outputs, cuts, plain: xs.plain || [], copiedTo: copyRenders([...outputs, ...cuts.flatMap(y => y.outputs.slice(0, 1))]), fx: r.fx, effects: r.effects, effectsCutout }; }, { notes, end });
+    runTask('render', () => [...(hc ? CR.steps(s.job, r.steps) : WHOLE.steps(ROOT, s.job, r.steps, S.load().cloudRender)), ...xs.steps], out => { if (here && !xs.steps.length && !hc) EST.learn(est.planned, (Date.now() - began) / 1000); const st = C.load(), outputs = C.outputsOf(st), effectsCutout = RN.cutoutNote(out); if (effectsCutout) update(x => { C.applyPatch(x, { reply: effectsCutout, from: 'studio', kind: 'action' }); }); saveSettings(st); NOTES.log(st.job, { kind: 'render', text: `Rendered ${basename(outputs[0] || '')}. ${JUDGE.inWords(JUDGE.labelOf(st, outputs[0] || 'x')).replace(/^./, c => c.toUpperCase())}.` }); judgedNote(st, outputs[0]); const cuts = xs.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })); return { outputs, cuts, plain: xs.plain || [], copiedTo: copyRenders([...outputs, ...cuts.flatMap(y => y.outputs.slice(0, 1))]), fx: r.fx, effects: r.effects, effectsCutout }; }, { notes, end });
     return json(res, 202, { ...view(C.load()), ...reply }); // after the start, so the view shows the render running
   }
   // the quick render: the whole draft small and rough, made to look at, so no storyboard sign-off (Will 12-12); only Render waits for it
