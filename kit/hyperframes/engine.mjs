@@ -125,6 +125,25 @@ export function list(root) {
   try { return readdirSync(root).filter(n => H.okName(n) && existsSync(join(root, n, 'index.html'))).sort(); } catch { return []; }
 }
 
+// read one text file of a composition back, a window of lines at a time, so the agent changes what is there instead of pasting it
+// in again (the chat cut long pastes, 12-17). Only the composition's own text files, judged by where the file really is
+export const READ = { lines: 400, most: 2000, chars: 100000 };
+const readable = f => f === 'index.html' || f === 'blocks.json' || (FILE.test(f) && TEXT.test(f));
+export function readText(root, name, { file = 'index.html', offset = 1, limit = READ.lines } = {}) {
+  const dir = needDir(root, name), files = walk(dir).filter(readable).sort();
+  if (!readable(String(file))) throw new Error('file: index.html, blocks.json or a text file under compositions/ or assets/ (.html .css .js .json .svg .txt .md), such as compositions/intro.html');
+  if (!Number.isInteger(offset) || offset < 1) throw new Error('offset: the first line to read, 1 or more');
+  if (!Number.isInteger(limit) || limit < 1 || limit > READ.most) throw new Error('limit: lines to read, 1 to ' + READ.most);
+  const at = join(dir, file);
+  if (!existsSync(at) || !within(at, [dir]) || !statSync(at).isFile()) throw new Error('No ' + file + ' in "' + name + '". Its text files: ' + files.join(', '));
+  const all = readFileSync(at, 'utf8').split(/\r?\n/), out = { name, file, lines: all.length, offset };
+  let i = offset - 1, size = 0;
+  const take = [];
+  for (; i < all.length && take.length < limit; i++) { size += all[i].length + 1; if (size > READ.chars + 1) break; take.push(all[i]); }
+  if (!take.length && i < all.length) { take.push(all[i].slice(0, READ.chars)); out.cut = 'line ' + (i + 1) + ' is longer than ' + READ.chars + ' characters; this is its start'; i++; }
+  return { ...out, text: take.join('\n'), ...(i < all.length ? { next_offset: i + 1 } : {}), files };
+}
+
 // one CLI call; the CLI's JSON comes back parsed when it printed some
 export async function cli(args, { cwd, env = process.env, timeout = 600e3 } = {}) {
   const st = H.status(env);
