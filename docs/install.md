@@ -143,10 +143,12 @@ Check it: `claude mcp get aigent-talking-head`, `codex mcp list`, `agent mcp lis
 
 Claude Desktop does not run this install for you the way Claude Code does. Get the kit onto disk first (steps 2 to 4), then register the MCP server, then start Studio in step 7 (`npm run studio:agent` in a terminal, or the desktop shortcut if the one-line installer made one).
 
+**No terminal: the Code tab.** Claude Desktop's Code tab is Claude Code inside the app. Open the kit folder there and accept the folder's trust prompt and the prompt to use its MCP server: the kit's `.mcp.json` starts Studio's MCP server (`node kit/mcp.mjs`, from the kit folder, with the kit's venv), so nothing has to be registered by hand. Then ask it to start Studio (step 7). Project `.mcp.json` servers load in the Code tab as in the CLI (https://code.claude.com/docs/en/mcp, https://code.claude.com/docs/en/desktop). The steps below are for the Chat tab.
+
 1. In the kit folder run `npm run studio:connect -- print`. It prints a `mcpServers` object with this install's `node` path, `kit/mcp.mjs` and `PYTHON` when the venv exists.
 2. Open Claude Desktop's MCP config. The documented way is the Claude menu in the system menu bar (not the settings inside the chat window), Settings, Developer, Edit Config. That creates the file if it is missing. The file is:
    - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
-   - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+   - Windows: `%APPDATA%\Claude\claude_desktop_config.json`; the Microsoft Store build keeps it in `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json` instead (found on a Store install, December 2026), so prefer Edit Config, which opens the right file
 3. Merge the printed `mcpServers.aigent-talking-head` entry into that file. Keep any other servers that are already there. Do not replace the whole file if it already has entries.
 4. Fully quit Claude Desktop and open it again. A window reload is not enough.
 
