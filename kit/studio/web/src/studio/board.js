@@ -117,17 +117,17 @@ export function editRows(c) {
   const ov = (c.pin && c.pin.overrides) || { titles: [], captions: [], broll: [] }, out = [];
   for (const t of c.titles || []) {
     const o = (ov.titles || []).find(x => x.start < t.end && t.at < x.end);
-    out.push({ id: `t-${t.at}`, at: t.at, kind: 'title', label: 'Title', shown: `Title at ${ts(t.at)}`, more: `, card ${c.n}`, name: `Title at ${ts(t.at)}, card ${c.n}`, value: o ? o.text : t.text, mine: !!o,
+    out.push({ id: `t-${t.at}`, at: t.at, kind: 'title', label: 'Title', shown: `Title at ${ts(t.at)}`, more: `, card ${c.n}`, name: `Title at ${ts(t.at)}, card ${c.n}`, value: o ? o.text : t.text, mine: !!o, was: o ? o.text : null,
       set: text => ({ action: 'set', kind: 'title', start: t.at, end: t.end, text }), clear: o ? { action: 'clear', kind: 'title', start: o.start, end: o.end } : null });
   }
   for (const t of c.captions || []) {
     const o = (ov.captions || []).find(x => x.start === t.at && x.end === t.end);
-    out.push({ id: `c-${t.at}`, at: t.at, kind: 'caption', label: 'Caption', shown: `Caption at ${ts(t.at)}`, more: `, card ${c.n}`, name: `Caption at ${ts(t.at)}, card ${c.n}`, value: o ? o.text : t.text, mine: !!o,
+    out.push({ id: `c-${t.at}`, at: t.at, kind: 'caption', label: 'Caption', shown: `Caption at ${ts(t.at)}`, more: `, card ${c.n}`, name: `Caption at ${ts(t.at)}, card ${c.n}`, value: o ? o.text : t.text, mine: !!o, was: o ? o.text : null,
       set: text => ({ action: 'set', kind: 'caption', start: t.at, end: t.end, text }), clear: o ? { action: 'clear', kind: 'caption', start: o.start, end: o.end } : null });
   }
   for (const x of c.broll || []) {
     const o = (ov.broll || []).find(y => Math.abs(y.at - x.at) < 0.01);
-    out.push({ id: `b-${x.at}`, at: x.at, kind: 'broll', label: 'B-roll', shown: `B-roll at ${ts(x.at)}: ${o ? o.name : x.name}`, more: `, card ${c.n}. Swap it for`, name: `B-roll at ${ts(x.at)}: ${o ? o.name : x.name}, card ${c.n}. Swap it for`, value: '', now: o ? o.name : x.name, mine: !!o,
+    out.push({ id: `b-${x.at}`, at: x.at, kind: 'broll', label: 'B-roll', shown: `B-roll at ${ts(x.at)}: ${o ? o.name : x.name}`, more: `, card ${c.n}. Swap it for`, name: `B-roll at ${ts(x.at)}: ${o ? o.name : x.name}, card ${c.n}. Swap it for`, value: '', now: o ? o.name : x.name, mine: !!o, was: o ? o.clip || null : null,
       set: clip => ({ action: 'set', kind: 'broll', at: x.at, clip }), clear: o ? { action: 'clear', kind: 'broll', at: x.at } : null });
   }
   return out;

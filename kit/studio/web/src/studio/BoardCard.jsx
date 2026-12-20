@@ -33,11 +33,15 @@ function Credits({ c }) {
 // Edit by hand: each field names what it is, when and on which card, for a screen reader as much as on screen
 function EditByHand({ c, act }) {
   const rows = editRows(c), mine = mineCount(c), [unfolded, setUnfolded] = useState(false), [lib, setLib] = useState(null), [busy, setBusy] = useState('');
-  const [vals, setVals] = useState({});
+  const [vals, setVals] = useState({}), [undo, setUndo] = useState(null);
   if (!rows.length) return null;
   const onToggle = async e => { const o = e.currentTarget.open; setUnfolded(o); if (o && !lib && rows.some(r => r.kind === 'broll')) setLib(await act.library()); };
-  const save = async r => { const v = String(vals[r.id] ?? r.value).trim(); if (!v || busy) return; setBusy(r.id); try { await act.pin(r.set(v)); } finally { setBusy(''); } };
-  const clear = async r => { if (busy) return; setBusy(r.id); try { await act.pin(r.clear); } finally { setBusy(''); } };
+  // once the server answers, the field shows what it holds again, not what was typed
+  const drop = id => setVals(x => { const { [id]: _, ...rest } = x; return rest; });
+  const save = async r => { const v = String(vals[r.id] ?? r.value).trim(); if (!v || busy) return; setBusy(r.id); try { if (await act.pin(r.set(v))) { drop(r.id); setUndo(null); } } finally { setBusy(''); } };
+  // Take back removes the person's own change, so it says what it did and can put it back (the pin route keeps no version of it)
+  const clear = async r => { if (busy) return; setBusy(r.id); try { if (await act.pin(r.clear)) { drop(r.id); setUndo(r.was ? { r, was: r.was } : null); } } finally { setBusy(''); } };
+  const putBack = async () => { if (!undo || busy) return; setBusy(undo.r.id); try { if (await act.pin(undo.r.set(undo.was))) { drop(undo.r.id); setUndo(null); } } finally { setBusy(''); } };
   return <details className="edit" open={unfolded} onToggle={onToggle}>
     <summary>Edit by hand<span className="vh">, card {c.n}</span>{mine ? `, ${mine} of yours` : ''}</summary>
     <p className="hint">What you change here is saved as yours: the agent&rsquo;s later drafts put it back instead of wiping it. It shows in the video on the next draft.</p>
@@ -53,6 +57,7 @@ function EditByHand({ c, act }) {
       <button type="button" className="btn sm" aria-label={`${r.kind === 'broll' ? 'Swap' : 'Save'} the ${r.label.toLowerCase()} at ${ts(r.at)}`} aria-disabled={busy === r.id || undefined} onClick={() => save(r)}>{r.kind === 'broll' ? 'Swap' : 'Save'}</button>
       {r.clear && <button type="button" className="btn sm" aria-label={`Take back your ${r.label.toLowerCase()} at ${ts(r.at)}`} aria-disabled={busy === r.id || undefined} onClick={() => clear(r)}>Take back</button>}
     </div>)}
+    <p className="hint" role="status">{undo ? <>Took back your {undo.r.label.toLowerCase()} at {ts(undo.r.at)}. <button type="button" className="link" onClick={putBack}>Put it back</button></> : null}</p>
   </details>;
 }
 

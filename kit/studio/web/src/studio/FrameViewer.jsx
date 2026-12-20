@@ -32,7 +32,7 @@ export function FrameViewer({ b, frames, open, onClose }) {
   const media = frames.map((f, k) => ({
     src: fileUrl(f.file), alt: f.alt,
     caption: <span className="lb-cap">
-      <span><b>Card {f.card}</b>, frame {k + 1} of {frames.length}{f.at != null ? `, ${ts(f.at)}` : ''}{f.fires.length ? `: ${f.fires.join(', ')}` : ''}</span>
+      <span><b>Card {f.card}</b>{f.at != null ? `, ${ts(f.at)}` : ''}{f.fires.length ? `: ${f.fires.join(', ')}` : ''}</span>
       {can && <button type="button" className="btn sm" aria-pressed={playing} onClick={toggle}>{playing ? 'Pause the animatic' : 'Play the animatic'}</button>}
     </span>,
   }));

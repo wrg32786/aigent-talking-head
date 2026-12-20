@@ -45,9 +45,9 @@ function SignOff({ b, B, note }) {
     </div>
     <p>{line.text}</p>
     {shown && <div className="so-step" id="so-step" role="group" aria-label="Sign all the cards">
-      <p>{planSaid(shown.plan)}</p>
+      <p id="so-plan">{planSaid(shown.plan)}</p>
       <div className="so-btns">
-        {shown.plan.sign.length > 0 && <button type="button" className="btn" aria-disabled={busy || undefined} onClick={go}>{busy ? 'Signing' : `Sign ${shown.plan.sign.length === 1 ? 'one card' : shown.plan.sign.length + ' cards'}`}</button>}
+        {shown.plan.sign.length > 0 && <button type="button" className="btn" aria-describedby="so-plan" aria-disabled={busy || undefined} onClick={go}>{busy ? 'Signing' : `Sign ${shown.plan.sign.length === 1 ? 'one card' : shown.plan.sign.length + ' cards'}`}</button>}
         <button type="button" className="btn ghost" onClick={close}>{shown.plan.sign.length ? 'Cancel' : 'Close'}</button>
       </div>
     </div>}
@@ -100,6 +100,9 @@ export function Storyboard({ S, ask }) {
     setCur(x => (x === n ? x : n));
   }, [b]);
   // a jump is instant: the strip is how the board is crossed, often, and from the keyboard too
+  // focus and a jump land below the stuck strip, however many rows it wraps to
+  useEffect(() => { const s = stripRef.current, root = document.documentElement; if (!s || typeof ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(() => root.style.setProperty('--strip-h', s.offsetHeight + 'px')); ro.observe(s); return () => { ro.disconnect(); root.style.removeProperty('--strip-h'); }; }, [view, ready]);
   const jump = n => { const el = document.getElementById('card-' + n); if (!el) return; el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); };
   const asks = { chat: ask, pin: B.pin, dismissLost: () => B.pin({ action: 'dismiss-lost' }) };
   const act = { ready: B.ready, textOk: B.textOk, sendNote: B.sendNote, pin: B.pin, library: B.library };

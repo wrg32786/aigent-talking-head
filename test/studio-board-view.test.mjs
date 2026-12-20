@@ -60,6 +60,9 @@ test('Edit by hand: every field names what it is, when and on which card, and sa
   assert.deepStrictEqual(rows[0].clear, { action: 'clear', kind: 'title', start: 8.6, end: 9.6 });
   assert.deepStrictEqual(rows[2].set('clip-9'), { action: 'set', kind: 'broll', at: 11, clip: 'clip-9' });
   assert.strictEqual(B.mineCount(C), 1);
+  // Take back removes the person's own change: the row keeps what it was, and the card offers Put it back with it
+  assert.deepStrictEqual(rows.map(r => r.was), ['SIGN 2', null, null]);
+  assert.deepStrictEqual(B.editRows({ ...C, pin: { overrides: { titles: [], captions: [], broll: [{ at: 11, clip: 'clip-7', name: 'office.mp4' }] } } })[2].was, 'clip-7');
   // the page: each field is named by the label tied to it (what you see, then the card in hidden text), with no aria-label over it,
   // and its buttons say which field they act on
   const jsx = read('BoardCard.jsx'), edit = jsx.slice(jsx.indexOf('function EditByHand'), jsx.indexOf('function Note'));
@@ -68,6 +71,8 @@ test('Edit by hand: every field names what it is, when and on which card, and sa
   assert.doesNotMatch(edit, /aria-label=\{r\.name\}/, 'an aria-label would hide the label you see');
   assert.match(edit, /aria-label=\{`\$\{r\.kind === 'broll' \? 'Swap' : 'Save'\} the \$\{r\.label\.toLowerCase\(\)\} at \$\{ts\(r\.at\)\}`\}/);
   assert.match(edit, /aria-label=\{`Take back your \$\{r\.label\.toLowerCase\(\)\} at \$\{ts\(r\.at\)\}`\}/);
+  assert.match(edit, /if \(await act\.pin\(r\.clear\)\) \{ drop\(r\.id\); setUndo\(r\.was \? \{ r, was: r\.was \} : null\); \}/);
+  assert.match(edit, /Took back your \{undo\.r\.label\.toLowerCase\(\)\} at \{ts\(undo\.r\.at\)\}\. <button type="button" className="link" onClick=\{putBack\}>Put it back<\/button>/);
   assert.match(jsx, /<label htmlFor=\{id\}>Ask or change something on card \{c\.n\}<\/label>/, 'the note under a card has a label you can see, not only a placeholder');
 });
 

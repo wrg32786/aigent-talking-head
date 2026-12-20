@@ -21,7 +21,7 @@ function Versions({ vs, versions, compare }) {
       <button type="button" className="btn sm" aria-expanded={!!cmp} aria-disabled={!vs.undo || !!busy || undefined}
         onClick={() => { if (cmp) return setCmp(null); if (vs.undo && !busy) go('cmp', async () => setCmp(await compare())); }}>Before and after</button>
     </div>
-    {cmp && <section className="cmp" aria-label={`Version ${cmp.from} and version ${cmp.to}`}>
+    {cmp && <section className="cmp" tabIndex={0} aria-label={`Version ${cmp.from} and version ${cmp.to}`}>
       <h3>Version {cmp.from} and version {cmp.to}</h3>
       <p>{(cmp.changed || []).join('; ') || 'The same.'}</p>
       <p className="hint">The same in both: {(cmp.same || []).join(', ') || 'nothing'}</p>
