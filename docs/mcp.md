@@ -167,7 +167,7 @@ Then enable it under Settings, MCP.
 command = "node"
 args = ["/path/to/aigent-talking-head/kit/mcp.mjs"]
 env = { PYTHON = "/path/to/aigent-talking-head/.venv/bin/python" }
-tool_timeout_sec = 900
+tool_timeout_sec = 3600
 ```
 
 Or `codex mcp add aigent-talking-head --env PYTHON=/path/to/aigent-talking-head/.venv/bin/python -- node /path/to/aigent-talking-head/kit/mcp.mjs`, then add `tool_timeout_sec` to the entry it writes.

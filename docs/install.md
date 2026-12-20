@@ -128,7 +128,7 @@ Run the line for the agent you are, in the kit folder. Each one only adds what i
 | You are | Run | What it does |
 |---|---|---|
 | Claude Code | `npm run studio:connect -- claude --user` | `claude mcp add` for `aigent-talking-head` (with `PYTHON` set to the kit's venv) and the Studio hook in `~/.claude/settings.json` |
-| Codex CLI | `npm run studio:connect -- codex` | adds `[mcp_servers.aigent-talking-head]` to `~/.codex/config.toml` with `tool_timeout_sec = 300` |
+| Codex CLI | `npm run studio:connect -- codex` | adds `[mcp_servers.aigent-talking-head]` to `~/.codex/config.toml` with `tool_timeout_sec = 3600` |
 | Cursor | `npm run studio:connect -- cursor --user` | adds the server to `~/.cursor/mcp.json` (the editor and `cursor-agent` read the same file) |
 | Gemini CLI | `gemini mcp add --scope user -e PYTHON=<kit python> aigent-talking-head node <kit>/kit/mcp.mjs` | the user scope, so it works in every folder |
 | OpenCode | `opencode mcp add aigent-talking-head --global --env PYTHON=<kit python> -- node <kit>/kit/mcp.mjs` | a global local server |

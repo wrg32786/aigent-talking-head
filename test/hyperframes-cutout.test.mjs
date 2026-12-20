@@ -111,6 +111,11 @@ test('estimate: true says how long before anything runs, from the cutouts timed 
   const best = await cutouts(root, 'card', ['assets/p1.mp4'], { estimate: true, pick: modal, matte });
   assert.deepEqual([best.estimate_s, best.basis], [10, '2 best cutouts timed for this video: 400 frames in 160 s, 0.4 s a frame']);
   assert.equal((await cutouts(root, 'card', ['assets/p1.mp4'], { estimate: true, quality: 'video', pick: modal, matte })).estimate_s, 3);
+  assert.equal(best.warning, undefined, 'a short call has no warning');
+  writeFileSync(join(root, 'cutout-times.json'), JSON.stringify([{ quality: 'best', frames: 25, seconds: 1501 }]));
+  const long = await cutouts(root, 'card', ['assets/p1.mp4', 'assets/p2.mp4'], { estimate: true, pick: modal, matte });
+  assert.equal(long.estimate_s, 3002);
+  assert.match(long.warning, /^About 50 minutes in one call[\s\S]*stop waiting[\s\S]*tool_timeout_sec[\s\S]*split the clips over more calls/);
   assert.equal(ran, 0, 'an estimate runs nothing');
 });
 

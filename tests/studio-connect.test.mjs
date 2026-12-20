@@ -135,7 +135,7 @@ try {
     }
     assert.match(c.agents.find(a => a.id === 'claude').steps[0].code, /^claude mcp add .*--transport stdio --scope user aigent-talking-head -- /);
     assert.match(c.agents.find(a => a.id === 'claude').steps[1].code, /connect\.mjs claude --user$/);
-    assert.match(c.agents.find(a => a.id === 'codex').steps[1].code, /\[mcp_servers\.aigent-talking-head\]\ncommand = ".+"\nargs = \[".+mcp\.mjs"\]\ntool_timeout_sec = 300/);
+    assert.match(c.agents.find(a => a.id === 'codex').steps[1].code, /\[mcp_servers\.aigent-talking-head\]\ncommand = ".+"\nargs = \[".+mcp\.mjs"\]\ntool_timeout_sec = 3600/);
     assert.ok(JSON.parse(c.agents.find(a => a.id === 'cursor').steps[0].code).mcpServers['aigent-talking-head'].args[0].endsWith('mcp.mjs'));
     assert.strictEqual(JSON.parse(c.agents.find(a => a.id === 'opencode').steps[1].code).mcp.servers['aigent-talking-head'].type, 'local');
     assert.strictEqual(c.agents.find(a => a.id === 'windsurf').verified, false);
