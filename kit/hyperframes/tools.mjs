@@ -1,11 +1,11 @@
-// The plugged-in AI's HyperFrames tools: read the contract, write a composition, add a registry block, check it, render it.
+// The plugged-in AI's HyperFrames tools: read the contract, write a composition and read it back, add a registry block, check it, render it.
 // In:  where the open video keeps its compositions (root()), given by kit/mcp.mjs
 // Out: tool definitions for kit/mcp.mjs; each result says how to place the clip and how to credit it on the storyboard
 import { join } from 'node:path';
 import { rmSync, writeFileSync } from 'node:fs';
 import * as WC from '../studio/wide-cut.mjs';
 import { createRequire } from 'node:module';
-import { REGISTRY, addBlock, check, cli, compose, cutout, list, render, snapshot, stillsArgs, toFrames } from './engine.mjs';
+import { READ, REGISTRY, addBlock, check, cli, compose, cutout, list, readText, render, snapshot, stillsArgs, toFrames } from './engine.mjs';
 
 const require = createRequire(import.meta.url), H = require('./index.cjs'), E = require('../motion/engine.cjs');
 const TOPICS = ['data-attributes', 'gsap', 'compositions', 'rendering', 'examples', 'troubleshooting'];
@@ -110,5 +110,9 @@ export function tools({ root, media = () => [] }) {
         const parts = WC.check(r, a.parts); writeFileSync(f, JSON.stringify({ parts: parts.map(({ composition, at }) => ({ composition, at })) }, null, 1) + '\n');
         return { parts, frame: [parts[0].w, parts[0].h], next: 'The storyboard draws its pictures from the newest render of each part (get_storyboard). A part with no render yet: hyperframes_render it.' };
       } },
+    { name: 'hyperframes_read', description: 'Read back a composition written with hyperframes_compose, by you or an earlier session, to change it instead of writing it again from memory: file is index.html (default) or one of its text files (a sub-composition, css, js, json or svg; the answer lists them), from line offset (default 1), limit lines (default ' + READ.lines + ', at most ' + READ.most + '; about ' + READ.chars.toLocaleString('en-US') + ' characters an answer). next_offset says where to read on when there is more. Media is never read here: look at a composition with hyperframes_check at: [seconds].',
+      inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The composition.' }, file: { type: 'string', description: 'index.html (default), or a path the answer lists, such as compositions/intro.html.' },
+        offset: { type: 'integer', minimum: 1, description: 'The first line, from 1.' }, limit: { type: 'integer', minimum: 1, maximum: READ.most, description: 'How many lines.' } }, required: ['name'], additionalProperties: false },
+      direct: async a => ({ ...readText(root(), a.name, a), next: 'Change it with hyperframes_compose under the same name: send index.html and the files you change; the others stay.' }) },
   ];
 }

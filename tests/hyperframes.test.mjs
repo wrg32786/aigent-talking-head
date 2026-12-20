@@ -10,7 +10,7 @@ import {tmpdir} from 'node:os';
 import {basename, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
-import {LIMITS, REGISTRY, addBlock, check, cli, compose, list, pack, render, snapshot, toFrames} from '../kit/hyperframes/engine.mjs';
+import {LIMITS, READ, REGISTRY, addBlock, check, cli, compose, list, pack, readText, render, snapshot, toFrames} from '../kit/hyperframes/engine.mjs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {CONTRACT, SKELETON, tools} from '../kit/hyperframes/tools.mjs';
@@ -132,6 +132,31 @@ test('an asset is copied only from where Studio takes this video\'s media, by wh
   await assert.rejects(write.direct(one(join(other, 'secret.txt'))), /assets: .*only from/, 'the agent tool passes the places');
   assert.deepEqual((await write.direct({...one(join(mine, 'logo.png')), name: 'tool'})).written, ['index.html', 'assets/x.png']);
   await assert.rejects(tools({root: () => join(root, 'hf')})[1].direct({...one(join(mine, 'logo.png')), name: 'none'}), /assets: .*only from/, 'no places given to the tool: nothing is copied');
+});
+
+test('hyperframes_read gives back a composition\'s own text a window of lines at a time, and only its text files', async t => {
+  const root = folder(t), other = folder(t), sub = Array.from({length: 9}, (_, i) => 'line ' + (i + 1)).join('\n');
+  writeFileSync(join(root, 'logo.png'), 'png'); writeFileSync(join(other, 'secret.txt'), 'secret');
+  compose(root, {name: 'hook', html: page(), files: [{path: 'compositions/intro.html', text: sub}], assets: [{from: join(root, 'logo.png'), to: 'assets/logo.png'}]}, {media: [root]});
+  const whole = readText(root, 'hook');
+  assert.equal(whole.text, readFileSync(join(root, 'hook', 'index.html'), 'utf8'), 'index.html by default, as it is on disk');
+  assert.deepEqual([whole.file, whole.offset, whole.next_offset, whole.files], ['index.html', 1, undefined, ['compositions/intro.html', 'index.html']], 'its text files, no media');
+  assert.deepEqual(readText(root, 'hook', {file: 'compositions/intro.html', offset: 3, limit: 4}), {name: 'hook', file: 'compositions/intro.html', lines: 9, offset: 3, text: 'line 3\nline 4\nline 5\nline 6', next_offset: 7, files: whole.files});
+  assert.equal(readText(root, 'hook', {file: 'compositions/intro.html', offset: 7}).text, 'line 7\nline 8\nline 9', 'the rest');
+  READ.chars = 15; t.after(() => { READ.chars = 100000; });
+  assert.deepEqual(['text', 'next_offset'].map(k => readText(root, 'hook', {file: 'compositions/intro.html'})[k]), ['line 1\nline 2', 3], 'a window stops at the size cap on a whole line');
+  writeFileSync(join(root, 'hook', 'assets', 'min.js'), 'x'.repeat(40));
+  assert.deepEqual(['text', 'next_offset', 'cut'].map(k => readText(root, 'hook', {file: 'assets/min.js'})[k]), ['x'.repeat(15), undefined, 'line 1 is longer than 15 characters; this is its start'], 'one long line comes back cut, and says so');
+  READ.chars = 100000;
+  for (const [file, why] of [['assets/logo.png', /file: index\.html, blocks\.json or a text file/], ['../x.html', /file: /], ['compositions/../../x.html', /file: /], ['C:/x.html', /file: /], ['compositions/none.html', /No compositions\/none\.html in "hook"\. Its text files: assets\/min\.js, compositions\/intro\.html, index\.html/]])
+    assert.throws(() => readText(root, 'hook', {file}), why, file);
+  for (const bad of [{offset: 0}, {offset: 1.5}, {limit: 0}, {limit: 2001}]) assert.throws(() => readText(root, 'hook', bad), /offset|limit/, JSON.stringify(bad));
+  assert.throws(() => readText(root, 'nope'), /No HyperFrames composition called "nope"/);
+  let linked = false; try { symlinkSync(other, join(root, 'hook', 'assets', 'out'), 'junction'); linked = true; } catch { /* no links here */ }
+  if (process.platform === 'win32') assert.ok(linked, 'a junction needs no rights on Windows');
+  if (linked) assert.throws(() => readText(root, 'hook', {file: 'assets/out/secret.txt'}), /No assets\/out\/secret\.txt in "hook"/, 'a link inside the composition reaches past it');
+  const tool = tools({root: () => root}).find(x => x.name === 'hyperframes_read');
+  assert.deepEqual(await tool.direct({name: 'hook', file: 'compositions/intro.html', limit: 1}), {...readText(root, 'hook', {file: 'compositions/intro.html', limit: 1}), next: 'Change it with hyperframes_compose under the same name: send index.html and the files you change; the others stay.'});
 });
 
 test('tool input never becomes command text: topic from its list, frames and at checked, and no shell for a .cmd shim', async t => {
@@ -405,7 +430,7 @@ test('the effect library offers the engine three ways, each optional guidance wi
   for (const id of ids) assert.match(effectDetail(id).how, /hyperframes_guide[\s\S]*hyperframes_compose[\s\S]*hyperframes_check[\s\S]*hyperframes_render[\s\S]*hyperframes:<composition-name>/);
   assert.match(effectDetail('hyperframes-engine:layer').how, /build_scene/);
   const text = read('skills/aigent-studio/topics/hyperframes.md');
-  for (const word of ['hyperframes_guide', 'hyperframes_compose', 'hyperframes_add', 'hyperframes_check', 'hyperframes_render', 'hyperframes:<name>', 'HyperFrames: <name>', 'npm run hyperframes:setup', 'Modal']) assert.ok(text.includes(word), word);
+  for (const word of ['hyperframes_guide', 'hyperframes_compose', 'hyperframes_read', 'hyperframes_add', 'hyperframes_check', 'hyperframes_render', 'hyperframes:<name>', 'HyperFrames: <name>', 'npm run hyperframes:setup', 'Modal']) assert.ok(text.includes(word), word);
   assert.ok(!text.includes('\u2014'), 'no em dashes');
   assert.ok(read('skills/aigent-studio/SKILL-INDEX.md').includes('topics/hyperframes.md'));
 });
