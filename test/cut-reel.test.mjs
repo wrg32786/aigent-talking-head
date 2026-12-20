@@ -57,6 +57,9 @@ test('Render refuses a cut it cannot make: a part with no render, a part changed
   const d = job('late'); cutOf(d.hf, [{ composition: 'p1', at: 1 }]);
   assert.match(CR.plan(d.jd).refuse, /no part from 0 to 1 s/);
   assert.throws(() => CR.make(a.jd), /p2 has no render/);
+  // parts that overlap are no cut at all (wide-cut.check refuses them, and the board shows the draft), so the reel never plays a second twice
+  const e = job('overlap'); cutOf(e.hf, [{ composition: 'p1', at: 0 }, { composition: 'p2', at: 1 }]);
+  assert.equal(CR.plan(e.jd), null);
 });
 
 test('the steps: the cut reel and the judge; the draft reel, its effects and the plan refix do not run', () => {
