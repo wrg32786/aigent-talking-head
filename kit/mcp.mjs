@@ -60,7 +60,7 @@ import { outside as outsidePoint } from './studio/point-at.mjs';
 import { draftNotSeen, notJudged, frameGate } from './studio/render-review.mjs'; import * as DraftLook from './studio/draft-look.mjs'; // a new render's frames and a new draft's stills are looked at before the agent speaks of them
 
 const REF = { type: ['number', 'string'], description: 'a reference: its queue id, teardown folder or library name; left out, the one in use' };
-const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT);
+const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT); if (!process.env.PYTHON && existsSync(PYTHON)) process.env.PYTHON = PYTHON; // started from the kit's .mcp.json (no env): what it runs still uses the kit's venv
 const Rules = createRequire(import.meta.url)('./rules.cjs'), Phrases = createRequire(import.meta.url)('./teardown/phrases.cjs');
 const C = JSON.parse(readFileSync(join(ROOT, 'contract.json'), 'utf8'));
 const PKG = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));

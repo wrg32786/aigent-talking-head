@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "aigent-talking-head": {
+      "command": "node",
+      "args": ["kit/mcp.mjs"]
+    }
+  }
+}
