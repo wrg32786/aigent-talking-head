@@ -1,6 +1,6 @@
 // The new Studio page (studio.html), shown only behind the switch (/?ui=next, or STUDIO_UI=next for the server): the
 // top bar, the chat as the permanent left pane, the bar that resizes it and the stage beside it. The chat never hides;
-// the stage holds the storyboard from the next step on. The step-by-step page and the chat page are untouched.
+// the stage holds the storyboard and the video (Storyboard.jsx). The step-by-step page and the chat page are untouched.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Theme } from '@astryxdesign/core/theme';
 import { aigentTheme } from '../theme.js';
@@ -10,6 +10,7 @@ import { useStudio } from './store.jsx';
 import { TopBar } from './TopBar.jsx';
 import { ChatRail } from './ChatRail.jsx';
 import { Icon } from './icons.jsx';
+import { Storyboard } from './Storyboard.jsx';
 
 // One drawer at a time, on the right edge of the stage, never over the chat. It says what it is for and gives a real
 // way in until a later step fills it. instant: opened or closed from the keyboard, so nothing animates.
@@ -27,23 +28,6 @@ function Drawer({ d, onClose, onGone, onAsk }) {
   </aside>;
 }
 
-// the stage: the open video, and where its storyboard comes in the next step
-function Stage({ v, online }) {
-  const job = v && v.state && v.state.job;
-  return <section className="stage" id="stage" aria-label="Storyboard">
-    <div className="empty">
-      <Icon n="film" />
-      {/* offline first, then loading, then the open video: one message at a time */}
-      <h2 id="stage-h">{!online ? 'Studio is not running' : !v ? 'Loading Studio' : job || 'No video yet'}</h2>
-      {!online ? <p>Start Studio again and this page reconnects by itself.</p>
-        : !v ? null
-          : <p>{job ? 'The storyboard and the player come here in the next update. Until then, the chat does everything and the current page shows the storyboard.'
-            : 'Say what the video is in the chat to start one. The storyboard shows here once there is a draft.'}</p>}
-      {v && online && job ? <a className="btn" href="/chat">Open the current storyboard</a> : null}
-    </div>
-  </section>;
-}
-
 export function App() {
   const S = useStudio(), say = useRef(null), opener = useRef(null);
   const [text, setText] = useState(''), [drawer, setDrawer] = useState(null);
@@ -58,6 +42,8 @@ export function App() {
   const gone = useCallback(() => { setDrawer(null); opener.current?.focus?.({ preventScroll: true }); opener.current = null; }, []);
   // Ask in the chat: the question goes in the chat box, unsent, and the focus goes there when the drawer closes
   const ask = q => { setText(cur => (cur.trim() ? cur.replace(/\s*$/, '\n') : '') + q); opener.current = say.current; close(true); };
+  // the storyboard's Ask buttons: the question goes in the chat box, unsent, and the focus goes there
+  const askChat = q => { setText(cur => (cur.trim() ? cur.replace(/\s*$/, '\n') : '') + q); focusSay(); };
   // the commands key goes to the chat box until the palette comes (shell.js KEYS); Escape closes the drawer
   useEffect(() => {
     const onKey = e => {
@@ -73,7 +59,7 @@ export function App() {
       <main className="row">
         <ChatRail v={S.v} online={S.online} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} />
         <div className="resizer" ref={barRef('studio')} />
-        <Stage v={S.v} online={S.online} />
+        <Storyboard S={S} ask={askChat} />
         {drawer && <Drawer d={drawer} onClose={close} onGone={gone} onAsk={ask} />}
       </main>
     </div>

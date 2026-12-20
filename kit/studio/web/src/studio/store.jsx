@@ -6,9 +6,9 @@ import { newer, teardownLinks } from './thread.js';
 
 const OFFLINE = 'Studio is not running, so this could not be done. Start Studio again and this page reconnects by itself.';
 // a request to Studio: the answer's JSON, or an Error with what the server said
-async function call(path, body) {
+export async function call(path, body, headers) {
   let r;
-  try { r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
+  try { r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); }
   catch { throw new Error(OFFLINE); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Studio said ' + r.status);
@@ -58,5 +58,5 @@ export function useStudio() {
     catch (e) { note(e.message); }
   }, [apply, note]);
 
-  return { v, online, notes, send, quick, newVideo };
+  return { v, online, notes, send, quick, newVideo, note, apply };
 }

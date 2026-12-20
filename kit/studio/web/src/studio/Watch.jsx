@@ -1,0 +1,90 @@
+// Watching on the new Studio page: one Media Chrome player for the draft and the finished video (the newest one, labelled
+// rough or final, as the chat page's stage was), and the versions of the edit under it (undo, redo, before and after).
+// A card's Play button plays that card's moment here and stops at its end, so there is one transport for the whole stage;
+// the moment last watched inside a card goes with a note written under it. Keys: Space, the arrows and the player's own.
+// In: the board (preview, canvas, versions, cards), apiRef (filled with playCard and watching), onTime(t, card) as it plays
+import { useEffect, useRef, useState } from 'react';
+import { MediaController, MediaControlBar, MediaPlayButton, MediaTimeRange, MediaTimeDisplay, MediaMuteButton, MediaFullscreenButton } from 'media-chrome/react';
+import { fileUrl, previewLabel, ratio, isWide, cardAt } from './board.js';
+
+const RECENT = 120000; // a moment watched in the last 2 minutes goes with a note on its card (the chat page's playAt)
+
+function Versions({ vs, versions, compare }) {
+  const [cmp, setCmp] = useState(null), [busy, setBusy] = useState('');
+  if (!vs || !vs.count) return null;
+  const go = async (a, fn) => { setBusy(a); try { await fn(); } finally { setBusy(''); } };
+  return <div className="versions">
+    <p className="vline"><span>Version {vs.at}{vs.count > 1 ? ` of ${vs.count}` : ''}</span></p>
+    <div className="vbtns" role="group" aria-label="Versions of the edit">
+      <button type="button" className="btn sm" aria-disabled={!vs.undo || !!busy || undefined} onClick={() => vs.undo && !busy && go('undo', () => versions('undo'))}>Undo</button>
+      <button type="button" className="btn sm" aria-disabled={!vs.redo || !!busy || undefined} onClick={() => vs.redo && !busy && go('redo', () => versions('redo'))}>Redo</button>
+      <button type="button" className="btn sm" aria-expanded={!!cmp} aria-disabled={!vs.undo || !!busy || undefined}
+        onClick={() => { if (cmp) return setCmp(null); if (vs.undo && !busy) go('cmp', async () => setCmp(await compare())); }}>Before and after</button>
+    </div>
+    {cmp && <section className="cmp" aria-label={`Version ${cmp.from} and version ${cmp.to}`}>
+      <h3>Version {cmp.from} and version {cmp.to}</h3>
+      <p>{(cmp.changed || []).join('; ') || 'The same.'}</p>
+      <p className="hint">The same in both: {(cmp.same || []).join(', ') || 'nothing'}</p>
+      {(cmp.cards || []).filter(x => x.before || x.after).map(x => <figure key={x.card} className="cmp-card">
+        <figcaption>Card {x.card}, before and after</figcaption>
+        <div className="cmp-pair">{[['before', x.before], ['after', x.after]].map(([k, u]) => u ? <img key={k} loading="lazy" src={u} alt={`Card ${x.card} ${k}`} /> : <span key={k} className="cmp-none">No picture {k}</span>)}</div>
+      </figure>)}
+    </section>}
+  </div>;
+}
+
+export function Watch({ b, apiRef, onTime, versions, compare }) {
+  const p = b && b.preview, L = previewLabel(p), vid = useRef(null), mc = useRef(null), stopAt = useRef(null), seen = useRef({}), raf = useRef(0);
+  const src = p ? fileUrl(p.file) : '';
+  useEffect(() => {
+    apiRef.current = {
+      // play one card's moment, from its start to its end
+      // (checked every frame while it plays, so it stops on the card's last frame, not up to a quarter second into the next)
+      playCard(c) {
+        const v = vid.current; if (!v || !src) return false; stopAt.current = c.end; v.currentTime = c.start; v.play().catch(() => {});
+        cancelAnimationFrame(raf.current); const watch = () => { if (stopAt.current == null) return; if (v.currentTime >= stopAt.current - 0.03) { v.pause(); stopAt.current = null; return; } raf.current = requestAnimationFrame(watch); };
+        raf.current = requestAnimationFrame(watch); return true;
+      },
+      // the moment of card n last watched, when it was a moment ago
+      watching(n) { const s = seen.current[n]; return s && Date.now() - s.ts < RECENT ? +s.t.toFixed(2) : null; },
+      hasVideo: !!src,
+    };
+  }, [apiRef, src]);
+  useEffect(() => { seen.current = {}; stopAt.current = null; return () => cancelAnimationFrame(raf.current); }, [src]);
+  // the controls stay on screen while it plays: an editor reads the time all the time (Media Chrome hides them after 2 s)
+  useEffect(() => { if (mc.current) mc.current.setAttribute('autohide', '-1'); });
+  const tick = () => {
+    const v = vid.current; if (!v) return; const t = v.currentTime;
+    if (stopAt.current != null && t >= stopAt.current - 0.03) { v.pause(); stopAt.current = null; }
+    const n = b && b.ready ? cardAt(b, t) : null; if (n != null && !v.paused) seen.current[n] = { t, ts: Date.now() };
+    onTime && onTime(t, n);
+  };
+  const paused = () => { const v = vid.current; if (!v) return; const n = b && b.ready ? cardAt(b, v.currentTime) : null; if (n != null) seen.current[n] = { t: v.currentTime, ts: Date.now() }; };
+  if (!p) return <section className="watch" aria-labelledby="watch-h"><h2 id="watch-h" className="vh">The video</h2>
+    <div className="mat empty-mat" style={{ aspectRatio: ratio(b) }}><p>No video of this draft yet. Quick render, in the top bar, makes one in one to three minutes.</p></div></section>;
+  return <section className={'watch' + (isWide(b) ? ' wide' : '')} aria-labelledby="watch-h">
+    <h2 id="watch-h" className="vh">The video</h2>
+    {/* the controls sit under the picture, never over it: the bottom of a reel is where its captions are */}
+    <div className="player">
+    <MediaController id="sb-player" ref={mc} className="mat" style={{ aspectRatio: ratio(b) }}>
+      <video slot="media" ref={vid} src={src} poster={b && b.cards && b.cards[0] && b.cards[0].thumb ? fileUrl(b.cards[0].thumb) : undefined} playsInline preload="metadata" aria-label={`${L.kind} ${L.what} of this video`}
+        onTimeUpdate={tick} onSeeked={tick} onPause={() => { stopAt.current = null; paused(); }} />
+    </MediaController>
+      {/* the scrub bar the full width of the picture, the buttons and the time under it: fits a player 220 px wide */}
+      <MediaControlBar mediacontroller="sb-player" className="mc-range"><MediaTimeRange /></MediaControlBar>
+      <MediaControlBar mediacontroller="sb-player">
+        <MediaPlayButton />
+        <MediaTimeDisplay showDuration />
+        <span className="mc-grow" />
+        <MediaMuteButton />
+        <MediaFullscreenButton />
+      </MediaControlBar>
+    </div>
+    <p className="vh" role="status">{L.old ? L.note : ''}</p>
+    <div className={'wbar' + (L.old ? ' old' : '')}>
+      <p><b>{L.kind}</b>, {L.what}{L.old ? '. ' + L.note : ''}</p>
+      {L.checked && <p className={'checked ' + L.checked.tone}>{L.checked.text}</p>}
+    </div>
+    <Versions vs={b && b.versions} versions={versions} compare={compare} />
+  </section>;
+}

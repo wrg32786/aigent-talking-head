@@ -17,6 +17,7 @@ import * as SBR from './sb-ready.mjs';
 import { placeLane, laneFile } from './as-rendered.mjs';
 import { goneClips } from './broll-run.mjs';
 import * as WC from './wide-cut.mjs';
+import * as TD from './title-doubles.mjs';
 const require = createRequire(import.meta.url);
 const SP = require('../spoken.cjs'), BT = require('../beats.cjs'), WE = require('../word-edits.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs'), CS = require('../cut-sense/index.cjs'), CV = require('../canvas.cjs');
 
@@ -171,6 +172,7 @@ function boardOf(root, s, catalog) {
     if (pv?.motionWarning) c.motionWarning = pv.motionWarning;
     c.thumb = (shots[0] && rel(root, shots[0].file)) || null;   // the first frame previews.json lists for the card, as before the time sort
   }
+  TD.mark(build, cards); // doubles: a title whose words the running captions say again at the same time (kit/studio/title-doubles.mjs)
   // music: what the draft plays, with a file the page can play
   const bedId = cut.bed || (ch.music || {}).bed || null;
   const bedF = bedId ? ((catalog && catalog.beds) || []).find(x => x.id === bedId) : null;
