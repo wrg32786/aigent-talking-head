@@ -96,7 +96,7 @@ export function BoardCard({ b, c, view, size, first, cur, act, watch, onEnlarge 
       <div className="checks">
         <label className="chk"><input type="checkbox" checked={want.ready ?? !!c.ready} aria-disabled={busy === 'ready' || undefined}
           onChange={e => { const on = e.target.checked; if (busy) return; setWant(w => ({ ...w, ready: on })); tick('ready', async () => { if (!(await act.ready(c, on))) setWant(w => ({ ...w, ready: undefined })); }); }} /> Looks good<span className="vh">, card {c.n}</span></label>
-        <label className="chk lock" title="The agent can't change a locked card until you unlock it"><input type="checkbox" checked={want.lock ?? locked} aria-disabled={busy === 'lock' || undefined}
+        <label className="chk lock"><input type="checkbox" checked={want.lock ?? locked} aria-disabled={busy === 'lock' || undefined}
           onChange={e => { const on = e.target.checked; if (busy) return; setWant(w => ({ ...w, lock: on })); tick('lock', async () => { if (!(await act.pin({ action: on ? 'lock' : 'unlock', n: c.n }))) setWant(w => ({ ...w, lock: undefined })); }); }} /> Lock<span className="vh"> card {c.n}</span></label>
         {watch.current && watch.current.hasVideo ? <button type="button" className="btn sm icon-l" onClick={() => watch.current.playCard(c)}><Icon n="play" />Play card {c.n}</button> : null}
       </div>

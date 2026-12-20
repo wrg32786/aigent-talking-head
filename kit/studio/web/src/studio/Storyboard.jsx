@@ -99,10 +99,10 @@ export function Storyboard({ S, ask }) {
       s.style.setProperty('--hx', (seg.offsetLeft + (rtl ? 1 - f : f) * seg.offsetWidth).toFixed(1) + 'px'); s.style.setProperty('--hy', seg.offsetTop + 'px'); s.style.setProperty('--hh', seg.offsetHeight + 'px'); }
     setCur(x => (x === n ? x : n));
   }, [b]);
-  // a jump is instant: the strip is how the board is crossed, often, and from the keyboard too
   // focus and a jump land below the stuck strip, however many rows it wraps to
   useEffect(() => { const s = stripRef.current, root = document.documentElement; if (!s || typeof ResizeObserver !== 'function') return;
     const ro = new ResizeObserver(() => root.style.setProperty('--strip-h', s.offsetHeight + 'px')); ro.observe(s); return () => { ro.disconnect(); root.style.removeProperty('--strip-h'); }; }, [view, ready]);
+  // a jump is instant: the strip is how the board is crossed, often, and from the keyboard too
   const jump = n => { const el = document.getElementById('card-' + n); if (!el) return; el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); };
   const asks = { chat: ask, pin: B.pin, dismissLost: () => B.pin({ action: 'dismiss-lost' }) };
   const act = { ready: B.ready, textOk: B.textOk, sendNote: B.sendNote, pin: B.pin, library: B.library };
@@ -111,6 +111,11 @@ export function Storyboard({ S, ask }) {
   if (!S.online || !S.v || (B.loading && !b)) return <section className="stage" id="stage" aria-labelledby="stage-h"><div className="empty">
     <Icon n="film" /><h2 id="stage-h">{!S.online ? 'Studio is not running' : 'Loading the storyboard'}</h2>
     {!S.online ? <p>Start Studio again and this page reconnects by itself.</p> : null}
+  </div></section>;
+  // the board could not be read: say so, with what Studio said and a way to try again (nothing else reloads it until the video changes)
+  if (b && b.failed) return <section className="stage" id="stage" aria-labelledby="stage-h"><div className="empty">
+    <Icon n="film" /><h2 id="stage-h">The storyboard did not load</h2><p>{b.failed}</p>
+    <button type="button" className="btn" onClick={B.reload}>Load it again</button>
   </div></section>;
   if (!ready) return <section className="stage" id="stage" aria-labelledby="stage-h"><div className="sb">
     {b && b.preview ? <Watch b={b} apiRef={watch} versions={B.versions} compare={B.compare} /> : null}
@@ -131,7 +136,7 @@ export function Storyboard({ S, ask }) {
             <div className="seg-ctl" role="group" aria-label="How the cards are shown">
               {[['board', 'Board'], ['detail', 'Detail']].map(([k, l]) => <button key={k} type="button" className="btn sm" aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>)}
             </div>
-            {view === 'board' && canPlay(b) && frames.length > 0 && <button type="button" className="btn sm icon-l" title="The stills in time with the take's sound, no render" onClick={() => setLb({ i: 0, play: true })}><Icon n="play" />Play the animatic</button>}
+            {view === 'board' && canPlay(b) && frames.length > 0 && <button type="button" className="btn sm icon-l" onClick={() => setLb({ i: 0, play: true })}><Icon n="play" />Play the animatic</button>}
             {view === 'board' && <div className="size"><Slider label="Frame size" min={SIZE.min} max={SIZE.max} step={SIZE.step} value={size} onChange={x => setSize(clampSize(x))} valueDisplay="none" width={140} /></div>}
           </div>
         </div>

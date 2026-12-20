@@ -15,7 +15,7 @@ export function useBoard(v, note, apply) {
   const load = useCallback((wait = 600) => {
     clearTimeout(timer.current); clearTimeout(again.current);
     timer.current = setTimeout(async () => {
-      let nb; try { nb = await call('/api/storyboard'); } catch (e) { nb = { ready: false, why: e.message }; }
+      let nb; try { nb = await call('/api/storyboard'); } catch (e) { nb = { ready: false, failed: e.message }; } // kept apart from a board not drafted yet: the stage offers to load it again
       if (!live.current) return;
       setB(nb); setLoading(false);
       if (nb && nb.thumbsPending) again.current = setTimeout(() => load(0), 2000);

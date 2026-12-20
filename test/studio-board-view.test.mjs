@@ -113,8 +113,13 @@ test('the page: one Media Chrome player, Astryx Lightbox and Slider, no default 
   assert.strictEqual((all.match(/<MediaController\b/g) || []).length, 1, 'one player for the draft and the finished video');
   assert.match(read('FrameViewer.jsx'), /from '@astryxdesign\/core\/Lightbox'/);
   assert.match(read('Storyboard.jsx'), /from '@astryxdesign\/core\/Slider'/);
+  // a board that could not be read says so and offers to load it again, apart from one not drafted yet
+  assert.match(read('useBoard.jsx'), /catch \(e\) \{ nb = \{ ready: false, failed: e\.message \}; \}/);
+  assert.match(read('Storyboard.jsx'), /if \(b && b\.failed\)[^\n]*\r?\n[^\n]*The storyboard did not load<\/h2><p>\{b\.failed\}<\/p>\r?\n[^\n]*onClick=\{B\.reload\}>Load it again<\/button>/);
   const css = read('board.css').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const m of css.matchAll(/(\d+(?:\.\d+)?)(ms|s)\b/g)) assert.ok((m[2] === 's' ? +m[1] * 1000 : +m[1]) <= 300, 'board.css: ' + m[0]);
   assert.doesNotMatch(css, /transition:\s*all/);
   assert.match(css, /prefers-reduced-motion: reduce/);
+  // the player is clipped, never a scroll container the capped column could squeeze
+  assert.match(css, /\.player \{[^}]*overflow: clip;/); assert.doesNotMatch(css, /\.player \{[^}]*overflow: hidden/);
 });
