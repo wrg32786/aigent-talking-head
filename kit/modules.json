@@ -7,6 +7,7 @@
     "kit/studio/inbox-approve.mjs": "A storyboard sign-off given in the AIgent Inbox, counted only when signed with the person's pinned key and made for the board as it is",
     "kit/studio/board-hands.mjs": "The person's locks and hand changes on the storyboard, and the last finished board kept on screen while a new draft runs or after one fails",
     "kit/studio/wide-cut.mjs": "A video cut in HyperFrames: its parts (hyperframes_cut, assets/hyperframes/cut.json), the second each starts at and its newest render, for the storyboard to show the cut as rendered in its own frame",
+    "kit/studio/cut-reel.mjs": "Render's reel for a video cut in HyperFrames: the newest render of each part joined in order without encoding again, or why it cannot be made (a part unrendered, changed since its render, a gap)",
     "kit/canvas.cjs": "The frame of an edit from cut.json \"canvas\" ([w, h], else 1080x1920; a Wide job is 1920x1080), and a dry run of kit/assemble.cjs (ASSEMBLE_PLAN=<file>) that writes its ffmpeg calls instead of running them",
     "kit/fx-mask.cjs": "The person cut-outs of a build after the effects: they follow each zoom, slide and freeze, so words behind the presenter are cut along the head",
     "kit/fx_mask.py": "Moves the frames of a mask or person layer by the matrices the effects pass wrote, and measures that the picture lies where they say",
