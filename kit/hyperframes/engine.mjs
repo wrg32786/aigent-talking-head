@@ -4,10 +4,10 @@
 // In:  a folder of compositions (one project folder per name), the composition HTML and files, render options, env
 // Out: { dir, notes } from compose, { written, licences, snippet } from addBlock (a registry block), the CLI's own JSON from
 //      lint/check/snapshot, { file, where, ... } from render
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -337,17 +337,27 @@ async function maskPy(src, tmp, { fps, seconds, quality, size, env }) {
   const py = env.FX_PYTHON || join(KIT_ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
   // the cache must be on: the cloud matte lands in it before mask.py reads it; in the temp folder, as a minute of 1080p mattes is gigabytes.
   // MASK_SIZE: the clip's own size (mask.py works at 1080x1920 without it, so a 16:9 take would be matted squeezed)
+  // STUDIO_CLOUD, the token file and a Python with modal said outright: an agent's MCP child can start with almost no environment, and
+  // mask.py's cloud is off by default, so it once ran BiRefNet on this computer's CPU at about 25 s a frame
+  const cloudPy = env.STUDIO_CLOUD_PYTHON || (backend.python(env) !== 'python3' ? backend.python(env) : null);
+  if (!cloudPy || spawnSync(cloudPy, ['-c', 'import modal'], { stdio: 'ignore', timeout: 60e3 }).status !== 0) throw new Error('hyperframes_cutout needs a Python with the modal package for the cloud matte (STUDIO_CLOUD_PYTHON, as Studio\'s own server has it). Without one the matte would run on this computer\'s CPU, so it did not start.');
+  const cloud = { STUDIO_CLOUD: 'modal', STUDIO_CLOUD_PYTHON: cloudPy, MODAL_CONFIG_PATH: env.MODAL_CONFIG_PATH || join(homedir(), '.modal.toml') };
   await exec(py, [join(KIT_ROOT, 'kit', 'mask.py'), src, 'mask.mkv', '--windows', '0-' + (seconds + 0.1).toFixed(2), '--fps', String(fps), '--model', quality,
-    '--person', 'person.mkv', '--cache', join(tmp, 'maskcache')], { cwd: tmp, env: { ...env, PYTHONUTF8: '1', MASK_SIZE: size.join('x') }, timeout: 3600e3, maxBuffer: 1 << 26 });
+    '--person', 'person.mkv', '--cache', join(tmp, 'maskcache')], { cwd: tmp, env: { ...env, ...cloud, PYTHONUTF8: '1', MASK_SIZE: size.join('x') }, timeout: 3600e3, maxBuffer: 1 << 26 });
 }
-export async function cutout(root, name, clip, { quality = 'best', env = process.env, matte = maskPy } = {}) {
+export async function cutout(root, name, clip, { quality = 'best', env = process.env, matte = maskPy, pick = backend.pick } = {}) {
   const dir = needDir(root, name);
   if (!FILE.test(String(clip)) || !clip.startsWith('assets/') || !/\.(?:mp4|mov|webm|mkv)$/i.test(clip) || /-cutout\.webm$/i.test(clip)) throw new Error('clip: a video in this composition\'s assets/, such as assets/p1.mp4');
   if (!['best', 'video'].includes(quality)) throw new Error('quality: best or video');
   const src = join(dir, clip); if (!existsSync(src)) throw new Error('No ' + clip + ' in "' + name + '"');
+  const where = pick('matte', env);
+  if (where.name !== 'modal') throw new Error('hyperframes_cutout mattes on the cloud GPU, and Studio\'s cloud is not on here (' + where.why + '). On this computer\'s CPU it is about 25 s a frame, so it did not start.');
   const file = clip.replace(/\.[^.]+$/, '') + '-cutout.webm', info = await probeVideo(src), tmp = mkdtempSync(join(root, '.cutout-'));
+  let local = 0;
   try {
     await matte(src, tmp, { fps: info.fps, seconds: info.seconds, quality, size: [info.w - info.w % 2, info.h - info.h % 2], env });
+    let made = null; try { made = JSON.parse(readFileSync(join(tmp, 'mask.json'), 'utf8')); } catch { /* a stand-in matte writes none */ }
+    local = made ? info.frames - Math.min(info.frames, made.cloud?.matted ?? 0) - Math.min(info.frames, made.cloud?.cached ?? 0) : 0;
     const out = join(tmp, 'out.webm');
     await exec('ffmpeg', ['-v', 'error', '-y', '-i', join(tmp, 'person.mkv'), '-an', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-auto-alt-ref', '0', '-crf', '20', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4', out], { timeout: 3600e3 });
     const got = await probeVideo(out);
@@ -355,6 +365,6 @@ export async function cutout(root, name, clip, { quality = 'best', env = process
     if (statSync(out).size > LIMITS.asset) throw new Error('The cutout is over ' + (LIMITS.asset >> 20) + ' MB: cut the clip shorter first.');
     renameSync(out, join(dir, file));
   } finally { rmSync(tmp, { recursive: true, force: true }); }
-  return { file, frames: info.frames, fps: +info.fps.toFixed(3), w: info.w, h: info.h, quality,
+  return { file, frames: info.frames, fps: +info.fps.toFixed(3), w: info.w, h: info.h, quality, ...(local > 0 ? { warning: local + ' frames were matted on this computer, not on the cloud GPU: the cloud did not answer for them.' } : {}),
     use: `In index.html: the clip, then the words, then <video class="clip" src="${file}" muted playsinline> with the clip's own data-start, data-duration and data-media-start, on a higher data-track-index. Never trace the person with clip-path shapes.` };
 }

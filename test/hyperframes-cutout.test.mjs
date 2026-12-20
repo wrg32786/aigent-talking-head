@@ -24,10 +24,11 @@ function comp(name) {
   return root;
 }
 // a stand-in for the cloud matte: a half see-through red person layer of `frames` frames
+const modal = () => ({ name: 'modal', why: 'Studio uses Modal' });
 const standIn = (frames = 25) => async (src, tmp) => ff('-f', 'lavfi', '-i', `color=c=red:s=320x180:r=25:d=${frames / 25}`, '-vf', 'format=bgra,colorchannelmixer=aa=0.5', '-c:v', 'ffv1', join(tmp, 'person.mkv'));
 
 test('the cutout lands beside the clip, its size, rate and frame count, with real alpha', { skip }, async () => {
-  const root = comp('ok'), got = await cutout(root, 'card', 'assets/p1.mp4', { matte: standIn() });
+  const root = comp('ok'), got = await cutout(root, 'card', 'assets/p1.mp4', { pick: modal, matte: standIn() });
   assert.deepEqual([got.file, got.frames, got.fps, got.w, got.h], ['assets/p1-cutout.webm', 25, 25, 320, 180]);
   assert.match(got.use, /assets\/p1-cutout\.webm[\s\S]*Never trace/);
   const means = [...String(spawnSync('ffmpeg', ['-v', 'info', '-c:v', 'libvpx-vp9', '-i', join(root, 'card', got.file), '-vf', 'alphaextract,signalstats,metadata=print:key=lavfi.signalstats.YAVG', '-f', 'null', '-'], { encoding: 'utf8' }).stderr).matchAll(/YAVG=([\d.]+)/g)].map(m => +m[1]);
@@ -38,15 +39,28 @@ test('the cutout lands beside the clip, its size, rate and frame count, with rea
 
 test('a cutout that does not match the clip is refused and nothing is saved', { skip }, async () => {
   const root = comp('short');
-  await assert.rejects(cutout(root, 'card', 'assets/p1.mp4', { matte: standIn(20) }), /20 frames[\s\S]*25 frames[\s\S]*Nothing was saved/);
+  await assert.rejects(cutout(root, 'card', 'assets/p1.mp4', { pick: modal, matte: standIn(20) }), /20 frames[\s\S]*25 frames[\s\S]*Nothing was saved/);
   assert.equal(existsSync(join(root, 'card', 'assets', 'p1-cutout.webm')), false);
 });
 
 test('only a video in the composition\'s assets, and only best or video', { skip }, async () => {
   const root = comp('names');
-  for (const clip of ['../p1.mp4', 'p1.mp4', 'assets/../index.html', 'assets/p1.png', 'assets/p1-cutout.webm']) await assert.rejects(cutout(root, 'card', clip, { matte: standIn() }), /clip: a video/, clip);
-  await assert.rejects(cutout(root, 'card', 'assets/gone.mp4', { matte: standIn() }), /No assets\/gone\.mp4/);
-  await assert.rejects(cutout(root, 'card', 'assets/p1.mp4', { quality: 'fast', matte: standIn() }), /quality: best or video/);
-  await assert.rejects(cutout(root, 'nope', 'assets/p1.mp4', { matte: standIn() }), /No HyperFrames composition/);
+  for (const clip of ['../p1.mp4', 'p1.mp4', 'assets/../index.html', 'assets/p1.png', 'assets/p1-cutout.webm']) await assert.rejects(cutout(root, 'card', clip, { pick: modal, matte: standIn() }), /clip: a video/, clip);
+  await assert.rejects(cutout(root, 'card', 'assets/gone.mp4', { pick: modal, matte: standIn() }), /No assets\/gone\.mp4/);
+  await assert.rejects(cutout(root, 'card', 'assets/p1.mp4', { pick: modal, quality: 'fast', matte: standIn() }), /quality: best or video/);
+  await assert.rejects(cutout(root, 'nope', 'assets/p1.mp4', { pick: modal, matte: standIn() }), /No HyperFrames composition/);
 });
 
+
+test('with no cloud it refuses before any work: BiRefNet on the CPU here is about 25 s a frame', { skip }, async () => {
+  const root = comp('nocloud'); let ran = false;
+  await assert.rejects(cutout(root, 'card', 'assets/p1.mp4', { pick: () => ({ name: 'local', why: 'Cloud processing is switched off' }), matte: async () => { ran = true; } }), /cloud GPU[\s\S]*switched off[\s\S]*did not start/);
+  assert.equal(ran, false, 'the matte never started');
+});
+
+test('frames the cloud did not matte are named in the result', { skip }, async () => {
+  const root = comp('partly'), part = async (src, tmp) => { await standIn()(src, tmp); writeFileSync(join(tmp, 'mask.json'), JSON.stringify({ cloud: { matted: 10, cached: 5 } })); };
+  const got = await cutout(root, 'card', 'assets/p1.mp4', { pick: modal, matte: part });
+  assert.match(got.warning, /^10 frames were matted on this computer/);
+  assert.equal((await cutout(comp('whole'), 'card', 'assets/p1.mp4', { pick: modal, matte: async (src, tmp) => { await standIn()(src, tmp); writeFileSync(join(tmp, 'mask.json'), JSON.stringify({ cloud: { matted: 25, cached: 0 } })); } })).warning, undefined);
+});
