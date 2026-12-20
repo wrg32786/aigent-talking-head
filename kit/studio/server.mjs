@@ -2287,8 +2287,9 @@ const server = http.createServer(async (req, res) => {
       try { return await api(req, res, u); } finally { if (changing) activeRequests--; }
     }
     // Studio is the chat page (chat.html). The step-by-step page is still there at /classic (no link to it), and /record
-    // is its recorder and teleprompter alone, which the chat page shows in a panel. /chat stays for old links.
-    if (u.pathname === '/' || u.pathname === '/chat' || u.pathname === '/chat.html') return serveFile(req, res, join(STUDIO, 'public', 'chat.html'), {});
+    // is its recorder and teleprompter alone, which the chat page shows in a panel. /chat stays for old links. The new page
+    // (studio.html, the chat always on the left) is / only behind the switch: /?ui=next, or STUDIO_UI=next for the server
+    if (u.pathname === '/' || u.pathname === '/chat' || u.pathname === '/chat.html') return serveFile(req, res, join(STUDIO, 'public', u.pathname === '/' && (u.searchParams.get('ui') === 'next' || process.env.STUDIO_UI === 'next') ? 'studio.html' : 'chat.html'), {});
     if (u.pathname === '/classic' || u.pathname === '/index.html' || u.pathname === '/record' || u.pathname === '/memory' || u.pathname === '/connectors') return serveFile(req, res, join(STUDIO, 'public', 'index.html'), {});
     if (/^\/(favicon\.svg|assets\/[\w.-]+\.(js|css))$/.test(u.pathname)) return serveFile(req, res, join(STUDIO, 'public', u.pathname.slice(1)), {});
     if (u.pathname.startsWith('/files/')) {

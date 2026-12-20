@@ -34,7 +34,7 @@ function page(id, rowWidth, { wide = true, saved } = {}) {
 
 t('the default favors the storyboard: the chat gets clearly less than the old 1 to 1.25 split at every desktop width', () => {
   assert.strictEqual(P.KEY, 'studio.panels');
-  assert.deepStrictEqual(Object.keys(P.PANELS), ['chat', 'classic']);
+  assert.deepStrictEqual(Object.keys(P.PANELS), ['chat', 'classic', 'studio'], 'studio: the new page, its rules in test/studio-shell-panels.test.mjs');
   for (const w of [1024, 1280, 1366, 1440, 1536, 1728, 1920, 2560]) {
     const old = Math.max(340, w / 2.25), now = P.clamp('chat', P.load('chat', store()), w);
     assert.strictEqual(now, 380, 'the chat page chat is 380 px wide at ' + w);
@@ -58,7 +58,8 @@ t('a size is held between the minimum of the chat and the room its neighbour kee
   // the two ends fit every page that is wide enough to show the bar, and both sides stay usable there
   for (const [id, p] of Object.entries(P.PANELS)) {
     assert.ok(p.min + p.rest <= P.WIDE - 20, id + ': both minimums fit a 901 px window with a scrollbar');
-    assert.ok(p.min >= 300 && p.rest >= 420, id + ': messages and the message box fit the chat, the board fits its side');
+    // the new page's stage keeps 340 px (its storyboard comes later); the two pages of today keep 420
+    assert.ok(p.min >= 300 && p.rest >= (id === 'studio' ? 340 : 420), id + ': messages and the message box fit the chat, the board fits its side');
     assert.ok(p.size >= p.min && p.size <= P.maxOf(id, 1024), id + ': the default fits a small laptop');
   }
   // the step-by-step page names every step in its step bar from 1280 px up: with the widest chat the steps still get 690 px

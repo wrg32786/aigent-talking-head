@@ -9,11 +9,14 @@
 <link rel="icon" href="/favicon.svg">
 <script>try { var t = localStorage.getItem('studio.theme'); if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) t = 'light'; if (t) document.documentElement.dataset.theme = t; if (localStorage.getItem('studio.glass') === '0') document.documentElement.dataset.glass = 'off'; } catch (e) {}</script>
   <script type="module" crossorigin src="/assets/app.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime.js">
+  <link rel="modulepreload" crossorigin href="/assets/shared.js">
   <link rel="modulepreload" crossorigin href="/assets/panels.js">
+  <link rel="stylesheet" crossorigin href="/assets/shared.css">
   <link rel="stylesheet" crossorigin href="/assets/index2.css">
   <link rel="stylesheet" crossorigin href="/assets/astryx-stylex-e42aa7c4.css">
   </head>
 <body>
-<div id="root"></div>
+<div id="root"></div>
 </body>
 </html>
