@@ -2,10 +2,10 @@
 // In:  where the open video keeps its compositions (root()), given by kit/mcp.mjs
 // Out: tool definitions for kit/mcp.mjs; each result says how to place the clip and how to credit it on the storyboard
 import { join } from 'node:path';
-import { rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as WC from '../studio/wide-cut.mjs';
 import { createRequire } from 'node:module';
-import { READ, REGISTRY, addBlock, check, cli, compose, cutout, list, readText, render, snapshot, stillsArgs, toFrames } from './engine.mjs';
+import { READ, REGISTRY, addBlock, check, clipSrc, cli, compose, cutout, list, needDir, onCloud, probeVideo, readText, render, snapshot, stillsArgs, toFrames } from './engine.mjs';
 
 const require = createRequire(import.meta.url), H = require('./index.cjs'), E = require('../motion/engine.cjs');
 const TOPICS = ['data-attributes', 'gsap', 'compositions', 'rendering', 'examples', 'troubleshooting'];
@@ -40,6 +40,41 @@ export const SKELETON = `<!doctype html>
 </script>
 </body></html>`;
 const where = { type: 'string', enum: ['auto', 'modal', 'remote', 'local'], description: 'auto (default) renders on Modal when Studio\'s cloud is set up, else on this computer; modal or local insist.' };
+
+// Several clips in one call, one after another (one clip already spreads over the cloud's GPUs), every clip checked before any matte
+// starts. Each cutout is timed into cutout-times.json, so an estimate is this machine's own pace; estimate: true runs nothing. The VSL run
+// cut one clip a call and was told about 2 minutes for a clip that took 7 to 9
+// shortcut: the record is per video (root is the job's own folder), so each video's first estimate uses PACE; keep one record for the
+// whole install if those first estimates are often wrong
+export const PACE = 1.6; // s a frame, start-up included, before anything was timed: a 3 s clip at 25 fps took about 2 minutes
+export async function cutouts(root, name, clips, { quality = 'best', estimate = false, env = process.env, matte, pick } = {}) { // matte and pick left out: cutout()'s own
+  const dir = needDir(root, name);
+  if (!Array.isArray(clips) || clips.length < 1 || clips.length > 8) throw new Error('clips: 1 to 8 videos in this composition\'s assets/');
+  const twice = clips.find((c, i) => clips.indexOf(c) !== i); if (twice) throw new Error('clips: ' + twice + ' twice');
+  if (!['best', 'video'].includes(quality)) throw new Error('quality: best or video');
+  const srcs = clips.map(c => clipSrc(dir, name, c)), log = join(root, 'cutout-times.json');
+  let past = []; try { past = JSON.parse(readFileSync(log, 'utf8')).filter(t => t?.frames > 0 && t.seconds > 0); } catch { /* none timed yet */ }
+  if (estimate) {
+    const mine = past.filter(t => t.quality === quality), frames = mine.reduce((n, t) => n + t.frames, 0), seconds = mine.reduce((n, t) => n + t.seconds, 0), pace = frames ? seconds / frames : PACE;
+    const each = [];
+    for (const [i, clip] of clips.entries()) { const f = (await probeVideo(srcs[i])).frames; each.push({ clip, frames: f, estimate_s: Math.round(f * pace) }); }
+    return { cutouts: each, estimate_s: each.reduce((n, c) => n + c.estimate_s, 0), basis: frames ? `${mine.length} ${quality} cutouts timed for this video: ${frames} frames in ${Math.round(seconds)} s, ${+pace.toFixed(2)} s a frame`
+      : `no cutout timed for this video yet: ${PACE} s a frame, start-up included (a 3 s clip took about 2 minutes)` };
+  }
+  onCloud(pick, env);
+  const done = [], start = Date.now();
+  for (const clip of clips) {
+    const t = Date.now();
+    try {
+      const r = await cutout(root, name, clip, { quality, env, matte, pick }), s = (Date.now() - t) / 1000;
+      done.push({ ...r, took_s: Math.round(s) });
+      past.push({ quality, frames: r.frames, seconds: Math.round(s * 10) / 10, at: new Date().toISOString() });
+      try { writeFileSync(log, JSON.stringify(past.slice(-20)) + '\n'); } catch { /* only the next estimate's record; the cutout is saved */ }
+    } catch (e) { done.push({ clip, error: e.message }); }
+  }
+  if (done.every(d => d.error)) throw new Error(done.map(d => d.clip + ': ' + d.error).join(' | '));
+  return { cutouts: done, took_s: Math.round((Date.now() - start) / 1000) };
+}
 
 // media: the folders and files Studio takes this video's media from; an asset is copied only from there
 export function tools({ root, media = () => [] }) {
@@ -98,10 +133,16 @@ export function tools({ root, media = () => [] }) {
       inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The composition to add it to.' },
         block: { type: 'string', description: 'A registry item name, such as "grain-overlay" or "data-chart" (the catalog: https://hyperframes.heygen.com/catalog).' } }, required: ['name', 'block'], additionalProperties: false },
       direct: async a => addBlock(root(), a.name, a.block) },
-    { name: 'hyperframes_cutout', description: 'Cut the person out of a video in a composition\'s assets/, for words behind the head: writes assets/<clip>-cutout.webm (VP9 with alpha, the clip\'s own size, frame rate and frame count) beside it. best is BiRefNet-portrait on every frame (the finest hair and cap edge); video is SAM 2.1 tracking with ViTMatte edges, quicker. The matte runs on the cloud GPU when Studio\'s cloud is on (best at 1920x1080: about 1.3 s of GPU a frame, about 45 cents a minute of video), and the edge clean-up here; a 3 s clip took about 2 minutes, most of it the cloud starting. Cut one clip a call. Then stack the clip, the words, and the cutout on a higher data-track-index with the clip\'s own data-start, data-duration and data-media-start.',
+    { name: 'hyperframes_cutout', description: 'Cut the person out of a video in a composition\'s assets/, for words behind the head: writes assets/<clip>-cutout.webm (VP9 with alpha, the clip\'s own size, frame rate and frame count) beside it. best is BiRefNet-portrait on every frame (the finest hair and cap edge); video is SAM 2.1 tracking with ViTMatte edges, quicker. The matte runs on the cloud GPU when Studio\'s cloud is on (best at 1920x1080: about 1.3 s of GPU a frame, about 45 cents a minute of video), and the edge clean-up here. It is slow: about ' + PACE + ' s a frame here, start-up included, so a 3 s clip took about 2 minutes and a 10 s clip at 25 fps is about 7. Before you start, call it with estimate: true and tell the person how long; the estimate comes from the cutouts already timed for this video and runs nothing. clips (up to 8) cuts several in one call, one after another; one that fails does not stop the others, and each says how long it took. Then stack the clip, the words, and the cutout on a higher data-track-index with the clip\'s own data-start, data-duration and data-media-start.',
       inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The composition the clip is in.' },
-        clip: { type: 'string', description: 'The video, as the page names it: assets/p1.mp4.' }, quality: { type: 'string', enum: ['best', 'video'], description: 'best (default) or video.' } }, required: ['name', 'clip'], additionalProperties: false },
-      direct: async a => cutout(root(), a.name, a.clip, { quality: a.quality || 'best' }) },
+        clip: { type: 'string', description: 'The video, as the page names it: assets/p1.mp4.' }, clips: { type: 'array', minItems: 1, maxItems: 8, items: { type: 'string' }, description: 'Several videos instead of clip, cut one after another.' },
+        quality: { type: 'string', enum: ['best', 'video'], description: 'best (default) or video.' }, estimate: { type: 'boolean', description: 'Say how long it would take, and run nothing.' } }, required: ['name'], additionalProperties: false },
+      direct: async a => {
+        if (a.clip != null && a.clips != null) throw new Error('clip or clips, not both');
+        if (a.clip == null && a.clips == null) throw new Error('clip or clips: the video in the composition\'s assets/, or up to 8 of them');
+        const r = await cutouts(root(), a.name, a.clips ?? [a.clip], { quality: a.quality || 'best', estimate: a.estimate });
+        return a.clip != null && !a.estimate ? { ...r.cutouts[0], took_s: r.took_s } : r;
+      } },
     { name: 'hyperframes_cut', description: 'Say which HyperFrames compositions make this video\'s cut, in order, and the second of the video each one starts at (a 16:9 cut in two parts: [{ composition: "pressure", at: 0 }, { composition: "relief", at: 70.315 }]). The storyboard then shows each card\'s pictures from the newest render of the part playing then, in the cut\'s own frame, so the person sees the cut as rendered and not a 9:16 draft. Render each part with hyperframes_render first; a part changed after its render is said on the board. parts: [] goes back to the draft\'s own pictures.',
       inputSchema: { type: 'object', properties: { parts: { type: 'array', maxItems: 20, items: { type: 'object', properties: { composition: { type: 'string' }, at: { type: 'number', minimum: 0 } }, required: ['composition', 'at'], additionalProperties: false } } }, required: ['parts'], additionalProperties: false },
       direct: async a => {

@@ -158,7 +158,7 @@ export async function cli(args, { cwd, env = process.env, timeout = 600e3 } = {}
   return { json, stdout: text.slice(-4000), stderr: String(out.stderr || '').trim().slice(-4000), failed: out.failed || null };
 }
 
-const needDir = (root, name) => { const dir = projectDir(root, name); if (!existsSync(join(dir, 'index.html'))) throw new Error('No HyperFrames composition called "' + name + '". Write it with hyperframes_compose first.'); return dir; };
+export const needDir = (root, name) => { const dir = projectDir(root, name); if (!existsSync(join(dir, 'index.html'))) throw new Error('No HyperFrames composition called "' + name + '". Write it with hyperframes_compose first.'); return dir; };
 
 // A ready-made block or component from the official HyperFrames registry, at the CLI's own version (never a mirror), added to a
 // composition: installed by the CLI into a scratch project first, then taken only when nothing in it loads from the internet and
@@ -347,7 +347,7 @@ export async function toFrames(video, out, { fps, by = 'hyperframes' } = {}) {
 // frame (on the cloud GPU when Studio's cloud is on), video is SAM 2.1 tracking with ViTMatte edges; the edge is decontaminated. It takes the
 // place of shapes traced by hand around a head, which cannot follow a cap brim.
 const KIT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-async function probeVideo(file) {
+export async function probeVideo(file) {
   const { stdout } = await exec('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate,nb_read_frames:stream_tags:format=duration', '-of', 'json', file], { timeout: 600e3 });
   const j = JSON.parse(stdout), s = j.streams[0], [n, d] = String(s.r_frame_rate).split('/').map(Number), tags = Object.fromEntries(Object.entries(s.tags || {}).map(([k, v]) => [k.toLowerCase(), v]));
   return { w: s.width, h: s.height, fps: n / (d || 1), frames: +s.nb_read_frames, seconds: +j.format.duration, alpha: tags.alpha_mode === '1' };
@@ -364,13 +364,16 @@ async function maskPy(src, tmp, { fps, seconds, quality, size, env }) {
   await exec(py, [join(KIT_ROOT, 'kit', 'mask.py'), src, 'mask.mkv', '--windows', '0-' + (seconds + 0.1).toFixed(2), '--fps', String(fps), '--model', quality,
     '--person', 'person.mkv', '--cache', join(tmp, 'maskcache')], { cwd: tmp, env: { ...env, ...cloud, PYTHONUTF8: '1', MASK_SIZE: size.join('x') }, timeout: 3600e3, maxBuffer: 1 << 26 });
 }
-export async function cutout(root, name, clip, { quality = 'best', env = process.env, matte = maskPy, pick = backend.pick } = {}) {
-  const dir = needDir(root, name);
+export const clipSrc = (dir, name, clip) => {
   if (!FILE.test(String(clip)) || !clip.startsWith('assets/') || !/\.(?:mp4|mov|webm|mkv)$/i.test(clip) || /-cutout\.webm$/i.test(clip)) throw new Error('clip: a video in this composition\'s assets/, such as assets/p1.mp4');
-  if (!['best', 'video'].includes(quality)) throw new Error('quality: best or video');
   const src = join(dir, clip); if (!existsSync(src)) throw new Error('No ' + clip + ' in "' + name + '"');
-  const where = pick('matte', env);
-  if (where.name !== 'modal') throw new Error('hyperframes_cutout mattes on the cloud GPU, and Studio\'s cloud is not on here (' + where.why + '). On this computer\'s CPU it is about 25 s a frame, so it did not start.');
+  return src;
+};
+export const onCloud = (pick = backend.pick, env) => { const where = pick('matte', env); if (where.name !== 'modal') throw new Error('hyperframes_cutout mattes on the cloud GPU, and Studio\'s cloud is not on here (' + where.why + '). On this computer\'s CPU it is about 25 s a frame, so it did not start.'); };
+export async function cutout(root, name, clip, { quality = 'best', env = process.env, matte = maskPy, pick = backend.pick } = {}) {
+  const dir = needDir(root, name), src = clipSrc(dir, name, clip);
+  if (!['best', 'video'].includes(quality)) throw new Error('quality: best or video');
+  onCloud(pick, env);
   const file = clip.replace(/\.[^.]+$/, '') + '-cutout.webm', info = await probeVideo(src), tmp = mkdtempSync(join(root, '.cutout-'));
   let local = 0;
   try {
