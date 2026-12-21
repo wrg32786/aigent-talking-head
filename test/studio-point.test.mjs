@@ -70,7 +70,17 @@ test('an area without a drag, and nothing typed is lost', () => {
   assert.match(po, /r = corner && region\(corner, cross\);[^\n]*place\(r \? \{ region: r \} : \{ \.\.\.cross \}/, 'Enter places the area from the corner');
   assert.match(po, /if \(area\) \{ setCorner\(a\); setCross\(a\); return; \}/, 'Mark an area: a first click is a corner');
   assert.match(po, />Mark an area<\/button>/);
-  assert.match(po, /const leave = keep => \{ const words = textRef\.current\.trim\(\); if \(pinRef\.current && words\) \{ onClose\(true\); onPin\(pinRef\.current, words, false\); \} else onClose\(keep\); \};/);
+  assert.match(po, /const leave = keep => \{ if \(gone\.current\) return; gone\.current = true; const words = textRef\.current\.trim\(\); if \(pinRef\.current && words\) \{ onClose\(keep\); onPin\(pinRef\.current, words, false\); \} else onClose\(keep\); \};/);
   assert.match(po, /onClick=\{\(\) => \{ const words = text\.trim\(\); onClose\(true\); onPin\(pin, words, true\); \}\}>Pin to the chat box/);
   assert.match(read('App.jsx'), /const pin = \(p, words, focus = true\) => \{ setPinned\(p\); if \(words\) setText\(/);
+});
+
+test('one point waits in the chat box at a time; the steps of an area are said; the mark is drawn once the crosshair is on screen', () => {
+  const app = read('App.jsx'), w = read('Watch.jsx'), po = read('PointOverlay.jsx');
+  assert.match(w, /if \(pinWaiting\) \{ onPinWaiting\(\); return false; \}/, 'pointing again with a point waiting says so instead');
+  assert.match(app, /const pointWaits = \(\) => \{ S\.note\('A point already waits in the chat box\. Send it, or take it out, before you point again\.'\); showSay\(\); \};/);
+  assert.match(app, /pinWaiting=\{!!pinned\} onPinWaiting=\{pointWaits\}/);
+  assert.match(po, /if \(e\.key === 'Enter' && area && !corner\) \{ e\.preventDefault\(\); return setCorner\(\{ \.\.\.cross \}\); \}/, 'in area mode Enter marks the first corner');
+  assert.match(po, /<p className="vh" role="status">\{corner \? 'Corner marked\. Move to the other corner and press Enter\.' : area \?/);
+  assert.match(po, /const ro = new ResizeObserver\(\(\) => redraw\(n => n \+ 1\)\); ro\.observe\(el\.current\);/);
 });

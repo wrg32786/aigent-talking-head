@@ -28,7 +28,9 @@ export function PointOverlay({ video, on, onClose, onPin, send, videoPath }) {
   const textRef = useRef(''), pinRef = useRef(null); textRef.current = text; pinRef.current = pin;
   // The box closes by itself (the focus left, the stage scrolled): words typed in it go to the chat box with the point, so
   // nothing typed is lost. keep: leave the focus where it went; otherwise it goes back to what opened the crosshair.
-  const leave = keep => { const words = textRef.current.trim(); if (pinRef.current && words) { onClose(true); onPin(pinRef.current, words, false); } else onClose(keep); };
+  // once per box: a scroll close moves the focus, and that blur must not carry the words a second time
+  const gone = useRef(false);
+  const leave = keep => { if (gone.current) return; gone.current = true; const words = textRef.current.trim(); if (pinRef.current && words) { onClose(keep); onPin(pinRef.current, words, false); } else onClose(keep); };
   // the box closes when the stage scrolls under it (it would stand over other controls), keeping the focus where it went
   // only the stage's or the page's own scroll, never the chat's
   useEffect(() => {
@@ -41,6 +43,9 @@ export function PointOverlay({ video, on, onClose, onPin, send, videoPath }) {
   // the box takes the focus when it opens; when it closes and the crosshair stays, the crosshair takes it back
   const had = useRef(false);
   useEffect(() => { if (pin) { had.current = true; field.current?.focus({ preventScroll: true }); } else if (had.current && on) { had.current = false; el.current?.focus({ preventScroll: true }); } }, [pin, on]);
+  // the crosshair's mark needs its size: drawn again once it is on screen, and whenever it is resized
+  const [, redraw] = useState(0);
+  useLayoutEffect(() => { if (!on || !el.current || typeof ResizeObserver !== 'function') return; redraw(n => n + 1); const ro = new ResizeObserver(() => redraw(n => n + 1)); ro.observe(el.current); return () => ro.disconnect(); }, [on]);
   // the box as drawn (its buttons wrap on a phone): moved up and in until all of it is inside the window
   useLayoutEffect(() => { const p = ptRef.current; if (!p) return; const r = p.getBoundingClientRect();
     if (r.bottom > innerHeight - 8) { const above = pin.pos.y - r.height - 14; p.style.top = (above >= 8 ? above : Math.max(8, innerHeight - r.height - 8)) + 'px'; } if (r.right > innerWidth - 8) p.style.left = Math.max(8, innerWidth - r.width - 8) + 'px'; }, [pin, what, err]);
@@ -51,7 +56,7 @@ export function PointOverlay({ video, on, onClose, onPin, send, videoPath }) {
   const place = (p, sx, sy) => {
     const pos = { ...pinBox(sx, sy, innerWidth, innerHeight), y: sy };
     const full = p.region ? { ...p, t, video: videoPath, image: grab(v, p.region) } : { ...p, t };
-    setPin({ ...full, pos }); setWhat(p.region ? `A region of the frame at ${at(t)}` : at(t)); setErr('');
+    gone.current = false; setPin({ ...full, pos }); setWhat(p.region ? `A region of the frame at ${at(t)}` : at(t)); setErr('');
     if (!p.region) call(`/api/point?t=${t}&x=${p.x}&y=${p.y}`).then(w => { setWhat(`${at(t)}, card ${w.card}: ${w.what}`); setPin(q => (q ? { ...q, card: w.card, what: w.what } : q)); }).catch(e => setWhat(e.message));
   };
   const down = e => { if (pin || e.button !== 0) return; const [w, h] = size(), s = spot(box(), w, h, e.clientX, e.clientY); if (!s) return; e.currentTarget.setPointerCapture(e.pointerId); setDrag({ a: s, b: s }); };
@@ -69,6 +74,7 @@ export function PointOverlay({ video, on, onClose, onPin, send, videoPath }) {
     if (e.key === ' ') { e.preventDefault(); return setCorner(c => (c ? null : { ...cross })); }
     const d = e.shiftKey ? BIG : STEP, mv = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (mv) { e.preventDefault(); setCross(c => ({ x: Math.min(1, Math.max(0, +(c.x + mv[0]).toFixed(4))), y: Math.min(1, Math.max(0, +(c.y + mv[1]).toFixed(4))) })); }
+    if (e.key === 'Enter' && area && !corner) { e.preventDefault(); return setCorner({ ...cross }); }
     if (e.key === 'Enter') { e.preventDefault(); const b = box(), [w, h] = size(), o = boxAt(b, w, h, { ...cross }), r = corner && region(corner, cross); setCorner(null); setArea(false); place(r ? { region: r } : { ...cross }, b.left + o.left, b.top + o.top); }
   };
   // the focus left the crosshair and its box for something else on the page: both close, and the focus stays where it went
@@ -80,7 +86,8 @@ export function PointOverlay({ video, on, onClose, onPin, send, videoPath }) {
   return <>
     <div ref={el} className="aim" tabIndex={0} role="application" aria-label="Point at the picture. Click a spot or drag round an area; or move with the arrow keys and press Enter, and press Space first to mark one corner of an area. Escape closes."
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onKeyDown={key} onBlur={blur}>
-      {!pin && <span className="aim-says" aria-hidden="true">{corner ? 'Now the other corner: click, or move and press Enter' : area ? 'Click one corner of the area' : 'Click a spot or drag round an area. Arrows and Enter; Space marks a corner.'}</span>}
+      {!pin && <span className="aim-says" aria-hidden="true">{corner ? 'Now the other corner: click, or move and press Enter' : area ? 'Click one corner, or move and press Enter' : 'Click a spot or drag round an area. Arrows and Enter; Space marks a corner.'}</span>}
+      <p className="vh" role="status">{corner ? 'Corner marked. Move to the other corner and press Enter.' : area ? 'Mark an area is on. Click one corner, or press Enter.' : ''}</p>
       {!pin && <button type="button" className="btn sm aim-area" aria-pressed={area || !!corner} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setCorner(null); setArea(x => !x); }}>Mark an area</button>}
       {corner && <i className="aim-dot set" style={{ left: mark(corner).left, top: mark(corner).top }} />}
       {live && <i className="aim-box" style={mark(live)} />}

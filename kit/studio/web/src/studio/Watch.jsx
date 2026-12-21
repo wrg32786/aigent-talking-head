@@ -37,13 +37,13 @@ function Versions({ vs, versions, compare }) {
   </div>;
 }
 
-export function Watch({ b, apiRef, onTime, versions, compare, onPin, send }) {
+export function Watch({ b, apiRef, onTime, versions, compare, onPin, send, pinWaiting, onPinWaiting }) {
   const p = b && b.preview, L = previewLabel(p), vid = useRef(null), mc = useRef(null), stopAt = useRef(null), seen = useRef({}), raf = useRef(0);
   const [aiming, setAiming] = useState(false), aimFrom = useRef(null), aimingRef = useRef(false);
   aimingRef.current = aiming;
   // point at the frame on screen: the video pauses and the crosshair opens over it; closing it gives the focus back
   // the opener is the control itself, also inside the player's own controls (the scrub bar's input is in its shadow root)
-  const point = () => { const v = vid.current; if (!v || !src || !b || !b.ready) return false; v.pause(); stopAt.current = null; let f = document.activeElement; while (f && f.shadowRoot && f.shadowRoot.activeElement) f = f.shadowRoot.activeElement; aimFrom.current = f; setAiming(true); return true; };
+  const point = () => { const v = vid.current; if (!v || !src || !b || !b.ready) return false; if (pinWaiting) { onPinWaiting(); return false; } v.pause(); stopAt.current = null; let f = document.activeElement; while (f && f.shadowRoot && f.shadowRoot.activeElement) f = f.shadowRoot.activeElement; aimFrom.current = f; setAiming(true); return true; };
   // keep: the focus already went somewhere the person chose (or the chat box takes it), so it is not moved back
   const unaim = keep => { setAiming(false); const f = aimFrom.current; aimFrom.current = null; if (!keep && f && f.isConnected && f !== document.body) f.focus({ preventScroll: true }); };
   const src = p ? fileUrl(p.file) : '';
@@ -69,7 +69,7 @@ export function Watch({ b, apiRef, onTime, versions, compare, onPin, send }) {
       time() { const v = vid.current; return v ? v.currentTime : 0; },
       jump: JUMP,
     };
-  }, [apiRef, src, b]);
+  }, [apiRef, src, b, pinWaiting]);
   useEffect(() => { seen.current = {}; stopAt.current = null; return () => cancelAnimationFrame(raf.current); }, [src]);
   // the controls stay on screen while it plays: an editor reads the time all the time (Media Chrome hides them after 2 s)
   useEffect(() => { if (mc.current) mc.current.setAttribute('autohide', '-1'); });

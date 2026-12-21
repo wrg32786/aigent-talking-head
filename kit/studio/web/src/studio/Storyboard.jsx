@@ -86,7 +86,7 @@ function Extras({ b, ask }) {
 
 // keysRef: filled with what the keys and the commands do on the stage (keys.js); onPin: a point pinned to the chat box;
 // send(route, body): a point sent from the picture; onMode(editorMode): for the chat's colour question
-export function Storyboard({ S, ask, keysRef, onPin, send, onMode }) {
+export function Storyboard({ S, ask, keysRef, onPin, send, onMode, pinWaiting, onPinWaiting }) {
   const B = useBoard(S.v, S.note, S.apply), b = B.b;
   const [view, setView] = useKept('sbview', 'board', s => (s === 'detail' ? 'detail' : 'board')), [size, setSize] = useKept('sbsize', SIZE.start, clampSize);
   const watch = useRef({}), stripRef = useRef(null), [cur, setCur] = useState(null), [lb, setLb] = useState(null);
@@ -150,7 +150,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onMode }) {
 
   return <section className="stage" id="stage" aria-labelledby="stage-h" style={{ '--ar': b.canvas ? `${+b.canvas[0]} / ${+b.canvas[1]}` : undefined, '--fk': b.canvas && +b.canvas[0] > +b.canvas[1] ? 2 : 1 }}>
     <div className="sb">
-      <Watch b={b} apiRef={watch} onTime={onTime} versions={B.versions} compare={B.compare} onPin={onPin} send={send} />
+      <Watch b={b} apiRef={watch} onTime={onTime} versions={B.versions} compare={B.compare} onPin={onPin} send={send} pinWaiting={pinWaiting} onPinWaiting={onPinWaiting} />
       <div className="board">
         <div className="sb-head">
           <div className="sb-title"><h2 id="stage-h" tabIndex={-1}>Storyboard</h2><p className="hint">{head(b)}</p></div>

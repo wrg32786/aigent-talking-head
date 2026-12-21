@@ -52,7 +52,11 @@ export function App() {
   // a point on the picture sent from the picture, or with the words of the chat box when it was pinned there
   const sendPoint = async (route, body) => { const r = await call(route, body); if (r && r.state) S.apply(r); if (r && r.via === 'agent' && !(r.agent && r.agent.listening)) S.note('Queued for the agent. It is not listening right now; it reads this when it next checks.'); return r; };
   // a point pinned to the chat box, with any words typed beside it; focus: the chat box takes the focus
-  const pin = (p, words, focus = true) => { setPinned(p); if (words) setText(cur => (cur.trim() ? cur.replace(/\s*$/, '\n') : '') + words); if (focus) focusSay(); };
+  // One point waits in the chat box at a time: pointing again first says so (Watch.jsx), so a new point never replaces it
+  const pointWaits = () => { S.note('A point already waits in the chat box. Send it, or take it out, before you point again.'); showSay(); };
+  // the chat box comes into view with its chip, then takes the focus (on a phone the column may be scrolled away from it)
+  const showSay = () => { say.current?.closest('.composer')?.scrollIntoView({ block: 'nearest' }); focusSay(); };
+  const pin = (p, words, focus = true) => { setPinned(p); if (words) setText(cur => (cur.trim() ? cur.replace(/\s*$/, '\n') : '') + words); if (focus) showSay(); };
   const sendPinned = async words => { try { await sendPoint(...routeOf(pinned, words)); setPinned(null); return true; } catch (e) { S.note('Could not send: ' + e.message); return false; } };
   // The commands, as the palette lists them; the keys do the same (keys.js). Signing cards is never one of them.
   const draft = hasDraft(S.v), commands = useMemo(() => [
@@ -91,10 +95,11 @@ export function App() {
         <ChatRail v={S.v} online={S.online} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} pinned={pinned} unpin={() => { setPinned(null); focusSay(); }} sendPinned={sendPinned} sendRef={sendRef}
           cards={<ChatCards v={S.v} editorMode={editorMode} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />} />
         <div className="resizer" ref={barRef('studio')} />
-        <Storyboard S={S} ask={askChat} keysRef={boardKeys} onPin={pin} send={sendPoint} onMode={setMode} />
+        <Storyboard S={S} ask={askChat} keysRef={boardKeys} onPin={pin} send={sendPoint} onMode={setMode} pinWaiting={!!pinned} onPinWaiting={pointWaits} />
         {drawer && <Drawer d={drawer} onClose={close} onGone={gone} onAsk={ask} />}
       </main>
-      <Palette open={pal} onOpenChange={setPal} commands={commands} run={run} />
+      {/* closed with the focus nowhere (the box it came from is gone): the chat box takes it, once the dialog has handed it back */}
+      <Palette open={pal} onOpenChange={o => { setPal(o); if (!o) setTimeout(() => { if (document.activeElement === document.body) focusSay(); }, 60); }} commands={commands} run={run} />
     </div>
   </Theme>;
 }
