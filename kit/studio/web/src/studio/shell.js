@@ -49,5 +49,5 @@ export function status(v, now = Date.now(), online = true) {
   if (t && t.status === 'failed') return { text: `${NAME[t.kind] || cap(t.kind)} failed`, tone: 'bad', title: 'What went wrong, and what to do next, is under the chat' };
   if (st.cloudRender && !st.cloudReady) return { text: 'Modal not set up', tone: 'warn', title: 'Cloud renders are on, but Modal is not set up, so renders run on this computer. Ask the chat to set it up' };
   if (st.cloudRender) return { text: 'Renders on Modal', tone: 'quiet', title: 'Full renders run on your own Modal account' };
-  return { text: 'Renders locally', tone: 'quiet', title: 'Full renders run on this computer' };
+  return { text: 'Renders locally', tone: 'quiet', title: 'Full renders run on this computer' + (st.cloudReady ? ', and some steps may run on your Modal account' : '') };
 }

@@ -42,7 +42,8 @@ try {
   });
 
   await t('the line on the board: how long, how much work, and what costs money; it learns from this computer', () => {
-    const board = { seconds: 30, cards: [{ effects: [{ seconds: 2 }] }] }, e = EST.estimate(s, board); assert.ok(/about \d+ minutes?/.test(e.text) && /CPU minute/.test(e.text) && /No paid services/.test(e.text), e.text); assert.strictEqual(e.work.effects, 16);
+    const board = { seconds: 30, cards: [{ effects: [{ seconds: 2 }] }] }, e = EST.estimate(s, board, false, false); assert.ok(/about \d+ minutes?/.test(e.text) && /CPU minute/.test(e.text) && /No paid services/.test(e.text), e.text); assert.strictEqual(e.work.effects, 16);
+    const some = EST.estimate(s, board, false, true).text; assert.ok(/No clips to pay for\. Some steps may run on your Modal account\.$/.test(some) && !/runs on this computer/.test(some), some); // steps on Modal are paid for, so it never says free
     const paid = EST.estimate({ ...s, broll: { [JOB]: { asks: [{ prompt: 'a lake', estimate: { usd: 0.28 } }, { prompt: 'a sky' }] } } }, board); assert.ok(/2 clips to generate wait for your yes, about \$0\.28 \(not every price is known\)/.test(paid.text), paid.text);
     for (let i = 0; i < 3; i++) EST.learn(100, 200); assert.strictEqual(EST.pace(), 2); assert.ok(EST.estimate(s, board).seconds > e.seconds * 1.9); EST.learn(100, 5); assert.strictEqual(EST.pace(), 2, 'a render that stopped at once teaches nothing');
   });
