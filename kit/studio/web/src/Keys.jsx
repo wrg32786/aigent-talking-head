@@ -120,7 +120,7 @@ export function KeysBody({ V, apply, open, close, openConnect, openVault }) {
         <FolderField id="broll-lib" label="Vault folder" value={f.library} onChange={v => setF(x => ({ ...x, library: v }))} placeholder={V.broll ? V.broll.library.dir : 'vault in the kit'} defaultPath={V.broll ? V.broll.library.dir : undefined} note="A full path. Your Vault lives here and every job uses it. Empty uses vault in the kit, which is never committed." />
         <Switch id="vault-pictures" label="Let my agent see Vault pictures" description="Off: your agent gets words about each item. Pictures stay here unless you turn this on." value={f.vaultPictures} onChange={v => setF(x => ({ ...x, vaultPictures: v }))} />
         {openVault && <Button id="open-vault-keys" size="sm" variant="secondary" label="Open the Vault" icon={<Icon n="grid" />} onClick={openVault} />}
-        <p id="keys-msg" className="fine" role="status">{msg}</p>
+        <p id="keys-msg" className="fine">{msg}</p>
       </fieldset>}
     </div>
     <footer className="sheet-f"><Button variant="ghost" label="Close" onClick={close} /><Button id="save-broll-settings" variant="primary" label="Save" isDisabled={!f} onClick={save} /></footer>

@@ -14,7 +14,7 @@ function Words({ id, title, text }) {
   const [done, setDone] = useState(false), t = useRef(0);
   useEffect(() => () => clearTimeout(t.current), []);
   const copy = async () => { await copyText(text, title + ' copied.'); setDone(true); clearTimeout(t.current); t.current = setTimeout(() => setDone(false), 2000); };
-  return <section className="dsec" aria-labelledby={id}>
+  return <section className="dsec">
     <div className="dsec-h"><h4 id={id}>{title}</h4><button type="button" className="btn sm ghost" onClick={copy}><Icon n="copy" /><span>{done ? 'Copied' : 'Copy'}<span className="vh"> the {title.toLowerCase()}</span></span></button></div>
     <pre className="words" tabIndex={0} role="region" aria-labelledby={id}>{text}</pre>
   </section>;
@@ -31,7 +31,7 @@ export function BankDrawer() {
   }, [one]);
   const open = async slug => {
     if (busy) return; setBusy(slug); setErr(''); from.current = slug;
-    try { const r = await call('/api/teardowns/bank/' + encodeURIComponent(slug)); moved.current = true; setOne(bankOne(r.teardown)); } catch (e) { toast(`Could not open that teardown. ${said(e.message)} Choose it again to retry.`, false); } finally { setBusy(''); }
+    try { const r = await call('/api/teardowns/bank/' + encodeURIComponent(slug)); moved.current = true; setOne(bankOne(r.teardown)); toast(''); } catch (e) { toast(`Could not open that teardown. ${said(e.message)} Choose it again to retry.`, false); } finally { setBusy(''); }
   };
   if (one) return <>
     <button type="button" className="btn sm ghost" onClick={() => { moved.current = true; setOne(null); }}><Icon n="back" /><span>All teardowns</span></button>
@@ -39,7 +39,7 @@ export function BankDrawer() {
     <p className="hint">{one.line}{one.url ? <>{one.line ? ', ' : ''}<a href={one.url} target="_blank" rel="noreferrer">the reel<span className="vh">, opens in a new tab</span></a></> : null}</p>
     {one.script ? <Words id="bk-script" title="Script" text={one.script} /> : <p className="hint">No script saved yet. Ask the agent in the chat for the script.</p>}
     {one.cues ? <Words id="bk-cues" title="Cues" text={one.cues} /> : null}
-    {one.breakdown ? <section className="dsec" aria-labelledby="bk-bd"><h4 id="bk-bd">Breakdown</h4><pre className="words" tabIndex={0} role="region" aria-labelledby="bk-bd">{one.breakdown}</pre></section> : null}
+    {one.breakdown ? <section className="dsec"><h4 id="bk-bd">Breakdown</h4><pre className="words" tabIndex={0} role="region" aria-labelledby="bk-bd">{one.breakdown}</pre></section> : null}
     {one.frames.length ? <section className="dsec" aria-labelledby="bk-fr"><h4 id="bk-fr">Frames</h4>
       <ul className="dlist frames">{one.frames.map((f, i) => <li key={f}><a href={f} target="_blank" rel="noreferrer" aria-label={`Frame sheet ${i + 1}, opens in a new tab`}><img src={f} alt="" loading="lazy" /></a></li>)}</ul></section> : null}
   </>;

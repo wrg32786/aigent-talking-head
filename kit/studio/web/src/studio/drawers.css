@@ -44,7 +44,7 @@
 .bed-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bed-h p, .beds p { margin: 0; min-width: 0; }
 .bed-btns { display: flex; gap: 8px; }
-.drawer-said { flex: none; margin: 0; padding: 8px 16px; border-block-end: 1px solid var(--border); color: var(--muted-foreground); font-size: var(--text-xs); }
+.drawer-said { flex: none; margin: 0; padding: 8px 16px; border-block-start: 1px solid var(--border); color: var(--muted-foreground); font-size: var(--text-xs); }
 .drawer-said:empty { padding: 0; border: 0; }
 .drawer-said.bad { color: var(--destructive); }
 .drawer-b, #drawer .sheet-b { scroll-padding-block: 8px; }
@@ -105,6 +105,7 @@
 #drawer .model-in .fine { margin: 0; }
 #drawer .ffield { display: flex; flex-direction: column; gap: 4px; margin-block-end: 8px; }
 #drawer .ff-row { display: flex; align-items: center; gap: 8px; }
+#drawer .ff-row .astryx-button { flex-shrink: 0; }
 #drawer .ff-row input { flex: 1 1 auto; min-width: 0; }
 #drawer .ff-act { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; }
 #drawer a.fine, #drawer .conn-docs a { color: var(--foreground); text-decoration: underline; text-underline-offset: 2px; } /* a link, not a caption */
@@ -158,6 +159,7 @@ dialog.fb::backdrop { background: var(--scrim); }
 .fb-list button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border: 0; border-radius: var(--radius); background: transparent; text-align: start; cursor: pointer; }
 .fb-list button:focus-visible { background: var(--ctl); }
 .fb-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-f { position: sticky; bottom: 0; background: var(--card); } /* the way to choose stays in view in a short window */
 .fb-new, .fb-f { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-block-start: 1px solid var(--border); }
 .fb-new input { flex: 1; min-width: 0; }
 .fb-err { margin: 0; padding: 0 16px; color: var(--destructive); } .fb-err:empty { display: none; }

@@ -68,5 +68,5 @@ test('the thread rests on the last message when the cards after it would push it
   const rail = read('ChatRail.jsx');
   assert.match(rail, /if \(t && stick\.current\) t\.scrollTop = end\(\); \}, \[key\]\);/);
   assert.match(rail, /if \(!t \|\| !lastNote\) return; stick\.current = true; t\.scrollTop = end\(\); \}, \[lastNote\]\);/, 'the page\u2019s own line always comes into view');
-  assert.match(rail, /stick\.current = Math\.abs\(end\(\) - t\.scrollTop\) < 80;/, 'down in the cards stays put');
+  assert.match(rail, /const gap = end\(\) - t\.scrollTop; stick\.current = gap > -2 && gap < 80;/, 'down in the cards stays put');
 });

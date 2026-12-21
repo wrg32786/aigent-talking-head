@@ -15,7 +15,7 @@ const SRC = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit', 'studi
 const CAT = {
   items: {
     'effect:backdrop-word': { kind: 'effect', id: 'backdrop-word', label: 'A giant word rises in behind you.', preview: { src: 'docs/menu/effects/backdrop-word.webp', still: 'showcase/media/effect/backdrop-word.jpg' } },
-    'effect:tape-label': { kind: 'effect', id: 'tape-label', label: 'A strip of yellow tape with your line.', preview: { still: 'showcase/media/effect/tape label.jpg' } },
+    'effect:tape-label': { kind: 'effect', id: 'tape-label', label: 'A strip of yellow tape with your line. look=sparkle adds glitter.', preview: { still: 'showcase/media/effect/tape label.jpg' } },
     'transition:whip': { kind: 'transition', id: 'whip', label: 'A whip pan.' },
   },
   beds: [{ id: 'awaken-freedom', title: 'Awaken Freedom', seconds: 51.2, energy: 'high', file: 'kit/music/awaken-freedom.mp3' }, { id: 'vinyl', title: 'Vinyl Sunrise', seconds: 120, energy: 'mid', file: 'kit/music/vinyl.mp3' }],
@@ -32,6 +32,7 @@ test('Effects: only the effects, every word of the search in the name or the lin
   assert.strictEqual(a.src, '/files/docs/menu/effects/backdrop-word.webp');
   assert.strictEqual(a.still, '/files/showcase/media/effect/backdrop-word.jpg');
   assert.strictEqual(b.src, '/files/showcase/media/effect/tape%20label.jpg', 'no moving preview: its still, encoded');
+  assert.strictEqual(b.label, 'A strip of yellow tape with your line.', 'no setting only the agent sets');
 });
 
 test('Music: the kit\u2019s beds with the one this video plays marked, and this video\u2019s own music with a file to play', () => {
@@ -87,6 +88,7 @@ test('the drawer moves inside the plan\u2019s bounds: in 150 to 200 ms, out in 1
   assert.match(css, /@keyframes fade-in \{ from \{ opacity: 0; \} \}/);
   // a drawer the keyboard opens: TopBar passes Enter and Space (detail 0), the commands pass instant
   assert.match(read('TopBar.jsx'), /onDrawer\(d\.id, e\.detail === 0, e\.currentTarget\)/);
+  assert.match(read('App.jsx'), /setDrawer\(\{ id, instant: instant \|\| !!drawer \}\);/, 'from one drawer to another nothing slides');
   assert.match(read('App.jsx'), /openDrawer\(id\.slice\(7\), true,/);
 });
 

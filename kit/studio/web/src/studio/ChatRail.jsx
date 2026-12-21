@@ -57,7 +57,7 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
   // stays put. The end keeps the last message in view above the cards (thread.js endScroll)
   const end = () => { const t = th.current, ms = t.querySelectorAll('.m'), last = ms[ms.length - 1];
     return endScroll({ scrollHeight: t.scrollHeight, clientHeight: t.clientHeight, lastTop: last ? last.getBoundingClientRect().top - t.getBoundingClientRect().top + t.scrollTop : null }); };
-  const onScroll = () => { const t = th.current; if (t) stick.current = Math.abs(end() - t.scrollTop) < 80; };
+  const onScroll = () => { const t = th.current; if (!t) return; const gap = end() - t.scrollTop; stick.current = gap > -2 && gap < 80; }; // below the end, the person is down in the cards
   useLayoutEffect(() => { const t = th.current; if (t && stick.current) t.scrollTop = end(); }, [key]);
   // the page's own line answers what the person just did (a look refused, a render started): it always comes into view
   const lastNote = notes.length ? notes[notes.length - 1].id : '';

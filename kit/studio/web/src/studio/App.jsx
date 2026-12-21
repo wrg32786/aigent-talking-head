@@ -30,8 +30,8 @@ export function App() {
   useEffect(() => onToast(t => { if (!document.getElementById('drawer')) S.note(t.msg); }), [S.note]); // an open drawer says it itself
   // the button that opened a drawer gets the focus back when it closes; pressing it again closes it
   const openDrawer = (id, instant, from) => {
-    if (drawer && drawer.id === id && !drawer.closing) return setDrawer({ ...drawer, closing: true, instant });
-    opener.current = from; setDrawer({ id, instant });
+    if (drawer && drawer.id === id && !drawer.closing) { opener.current = from; return setDrawer({ ...drawer, closing: true, instant }); }
+    opener.current = from; setDrawer({ id, instant: instant || !!drawer }); // from one drawer to another: nothing slides
   };
   const close = useCallback(instant => setDrawer(d => (d && !d.closing ? { ...d, closing: true, instant } : d)), []);
   // under 901 px the drawer is a sheet over an inert page: what acts behind it closes the sheet first, then acts (true if so)

@@ -113,7 +113,13 @@ function useMatch(q) {
 function useSheet() {
   const sheet = useMatch(SHEET), full = useMatch(FULL);
   // after every render: the stage's element can change under the sheet (its loading, failed and ready states)
-  useEffect(() => { const set = (q, on) => document.querySelectorAll(q).forEach(el => { el.inert = on; }); set('#chat, #stage, .resizer', sheet); set('.topbar', full); return () => { set('#chat, #stage, .resizer, .topbar', false); }; });
+  // (the focus in a pane that goes inert, as when the window turns narrow: the drawer's name takes it)
+  useEffect(() => {
+    const set = (q, on) => document.querySelectorAll(q).forEach(el => { el.inert = on; }), a = document.activeElement;
+    const lost = sheet && a && a.closest && a.closest('#chat, #stage, .resizer');
+    set('#chat, #stage, .resizer', sheet); set('.topbar', full); if (lost) document.getElementById('drawer-h')?.focus({ preventScroll: true });
+    return () => { set('#chat, #stage, .resizer, .topbar', false); };
+  });
   return sheet;
 }
 
@@ -130,8 +136,9 @@ export function Drawer({ d, onClose, onGone, ask, v, apply, music }) {
     onAnimationEnd={e => { if (d.closing && e.target === e.currentTarget) onGone(); }}>
     <div className="drawer-h"><h2 id="drawer-h" tabIndex={-1} ref={h}>{info.label}</h2>
       <button type="button" className="btn icon" aria-label={'Close ' + info.label} onClick={e => onClose(e.detail === 0)}><Icon n="x" /></button></div>
-    <p className={'drawer-said' + (said && said.ok === false ? ' bad' : '')} role="status">{said && said.msg ? <span key={said.at}>{said.msg}</span> : ''}</p>
     {d.id === 'connectors' ? <Connectors v={v} apply={apply} close={onClose} />
       : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} music={music} /> : d.id === 'effects' ? <Effects ask={ask} /> : <BankDrawer />}</div>}
+    {/* after the list, so what it says never moves the rows the person is reaching for */}
+    <p className={'drawer-said' + (said && said.ok === false ? ' bad' : '')} role="status">{said && said.msg ? <span key={said.at}>{said.msg}</span> : ''}</p>
   </div></>;
 }

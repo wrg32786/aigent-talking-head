@@ -9,12 +9,15 @@ import { fileUrl } from './board.js';
 const secs = x => (x ? Math.round(+x) + ' s' : '');
 const join = (...xs) => xs.filter(Boolean).join(', ');
 
+// an effect's line in plain words: a sentence that names a setting only the agent sets (look=sparkle) is left out
+const plain = s => { const keep = String(s || '').split(/(?<=[.!?])\s+/).filter(x => !/\b[a-z_]+=/i.test(x)).join(' '); return keep || String(s || ''); };
+
 // the effects of the kit, those whose name or line has every word of the search
 export function effectsOf(cat, q = '') {
   const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
   return Object.values((cat && cat.items) || {}).filter(x => x && x.kind === 'effect')
     .filter(x => { const t = (x.id + ' ' + (x.label || '')).toLowerCase(); return words.every(w => t.includes(w)); })
-    .map(x => { const p = x.preview || {}; return { id: x.id, name: String(x.id).replace(/[-_]+/g, ' '), label: x.label || '', src: fileUrl(p.src || p.still), still: fileUrl(p.still), ask: `Use the ${x.id} effect` }; });
+    .map(x => { const p = x.preview || {}; return { id: x.id, name: String(x.id).replace(/[-_]+/g, ' '), label: plain(x.label), src: fileUrl(p.src || p.still), still: fileUrl(p.still), ask: `Use the ${x.id} effect` }; });
 }
 
 // the music beds of the kit, with the one this video plays marked
