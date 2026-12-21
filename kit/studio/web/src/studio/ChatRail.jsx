@@ -66,9 +66,11 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
   const inner = useRef(null);
   useEffect(() => { const t = th.current, i = inner.current; if (!t || !i || typeof ResizeObserver !== 'function') return;
     const ro = new ResizeObserver(() => { if (stick.current) t.scrollTop = end(); }); ro.observe(i); ro.observe(t); return () => ro.disconnect(); }, []);
+  // at the end at once, so the chat box shrinking when its words clear does not read as the person scrolling away
+  const land = () => { const t = th.current; if (!t) return; stick.current = true; t.scrollTop = end(); };
   const go = async () => {
-    if (sending || !text.trim()) return; const t = text; setSending(true); stick.current = true;
-    try { if (await (pinned ? sendPinned(t) : send(t))) setText(cur => (cur === t ? '' : cur)); } finally { setSending(false); }
+    if (sending || !text.trim()) return; const t = text; setSending(true); land();
+    try { if (await (pinned ? sendPinned(t) : send(t))) { setText(cur => (cur === t ? '' : cur)); land(); } } finally { setSending(false); }
   };
   // Cmd or Ctrl and Enter sends the chat box from anywhere on the page (keys.js)
   useEffect(() => { if (sendRef) sendRef.current = go; });

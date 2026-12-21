@@ -83,7 +83,7 @@
 #drawer .conn-list { display: contents; }
 #drawer .conn-list[hidden] { display: none; }
 #drawer .sheet-b { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; }
-#drawer .sheet-f { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-block-start: 1px solid var(--border); }
+#drawer .sheet-f { order: 1; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-block-start: 1px solid var(--border); }
 #drawer fieldset { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; margin: 16px 0 0; padding: 0; border: 0; }
 #drawer legend { margin-block-end: 8px; padding: 0; color: var(--muted-foreground); font-size: var(--text-xs); font-weight: 600; }
 #drawer .fine, .vault-wrap .fine { margin: 8px 0 0; color: var(--muted-foreground); font-size: var(--text-xs); }
@@ -142,6 +142,7 @@
 /* the folder list, a dialog over the page from the Vault folder field */
 dialog.fb { width: min(620px, calc(100% - 24px)); max-height: min(640px, calc(100% - 24px)); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); color: var(--foreground); flex-direction: column; }
 dialog.fb[open] { display: flex; }
+dialog.fb { scroll-padding-block-end: 200px; } /* the footer below covers nothing the focus lands on */
 dialog.fb::backdrop { background: var(--scrim); }
 .fb-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 4px; }
 .fb-h h2 { margin: 0; font-size: var(--text-h2); }
@@ -202,7 +203,7 @@ dialog.fb::backdrop { background: var(--scrim); }
   #drawer .ff-act .linkish, #drawer .conn-docs a, .drawer .hint a { display: inline-flex; align-items: center; min-height: 44px; }
   #drawer .icon-btn, #connect-mode [role=radio] { min-width: 44px; min-height: 44px; }
   .fb-places .chip, .fb-list button { min-height: 44px; } .fb-crumbs button, #drawer .kr-act a { display: inline-flex; align-items: center; min-height: 44px; }
-  #vault-search, #vault-link { min-height: 44px; font-size: 16px; }
+  #vault-search, #vault-link, .vault-wrap .chip-in, #vault-rights { min-height: 44px; font-size: 16px; }
   .vault-wrap .icon-btn { min-width: 44px; min-height: 44px; } .vault-wrap :is(.chip, .linkish) { min-height: 44px; } .vault-wrap .linkish { display: inline-flex; align-items: center; }
   .chip-x { position: relative; } .chip-x::after { content: ''; position: absolute; inset: -16px; }
   #drawer .astryx-button, .vault-wrap .astryx-button { min-height: 44px; }

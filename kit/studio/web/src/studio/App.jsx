@@ -27,7 +27,7 @@ export function App() {
   // the commands remember where the focus was, so a drawer they open gives it back there
   const palFrom = useRef(null), openPal = () => { const a = document.activeElement; palFrom.current = a && a !== document.body ? a : null; setPal(true); };
   // the step-by-step page's parts in the Connectors drawer say what happened in a toast; here it is a line in the chat
-  useEffect(() => onToast(t => { if (!document.getElementById('drawer')) S.note(t.msg); }), [S.note]); // an open drawer says it itself
+  useEffect(() => onToast(t => { if (t.msg && !document.getElementById('drawer')) S.note(t.msg); }), [S.note]); // an open drawer says it itself
   // the button that opened a drawer gets the focus back when it closes; pressing it again closes it
   const openDrawer = (id, instant, from) => {
     if (drawer && drawer.id === id && !drawer.closing) { opener.current = from; return setDrawer({ ...drawer, closing: true, instant }); }
@@ -101,7 +101,7 @@ export function App() {
           cards={<ChatCards v={S.v} editorMode={editorMode} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />} />
         <div className="resizer" ref={barRef('studio')} />
         <Storyboard S={S} ask={askChat} keysRef={boardKeys} onPin={pin} send={sendPoint} onBoard={setBoard} pinWaiting={!!pinned} onPinWaiting={pointWaits} />
-        {drawer && <Drawer d={drawer} onClose={close} onGone={gone} ask={ask} v={S.v} apply={S.apply} music={board && board.music} />}
+        {drawer && <Drawer d={drawer} onClose={close} onGone={gone} ask={ask} v={S.v} apply={S.apply} board={board} />}
       </main>
       {/* closed with the focus nowhere (the box it came from is gone): the chat box takes it, once the dialog has handed it back */}
       <Palette open={pal} onOpenChange={o => { setPal(o); if (!o) setTimeout(() => { if (document.activeElement === document.body) focusSay(); }, 60); }} commands={commands} run={run} />

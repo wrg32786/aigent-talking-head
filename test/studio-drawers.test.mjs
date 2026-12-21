@@ -36,14 +36,16 @@ test('Effects: only the effects, every word of the search in the name or the lin
 });
 
 test('Music: the kit\u2019s beds with the one this video plays marked, and this video\u2019s own music with a file to play', () => {
-  const beds = bedsOf(CAT, { bed: 'vinyl', title: 'Vinyl Sunrise', file: 'kit/music/vinyl.mp3' });
+  const beds = bedsOf(CAT, { bed: 'vinyl', title: 'Vinyl Sunrise', file: 'kit/music/vinyl.mp3' }), at = m => ({ ready: true, music: m });
   assert.deepStrictEqual(beds.map(b => [b.title, b.line, b.on]), [['Awaken Freedom', 'high energy, 51 s', false], ['Vinyl Sunrise', 'mid energy, 120 s', true]]);
   assert.strictEqual(beds[0].ask, 'Use the Awaken Freedom music');
   assert.strictEqual(beds[0].file, '/files/kit/music/awaken-freedom.mp3');
   assert.strictEqual(bedsOf(CAT, null).some(b => b.on), false);
-  assert.deepStrictEqual(musicNow({ bed: 'vinyl', title: 'Vinyl Sunrise', file: 'kit/music/vinyl.mp3', beatSync: true }), { title: 'Vinyl Sunrise', line: 'Cuts on the beat', file: '/files/kit/music/vinyl.mp3' });
-  assert.deepStrictEqual(musicNow({ bed: 'none' }), { title: 'No music', line: '', file: '' });
-  assert.strictEqual(musicNow(undefined).title, 'Studio picks when it drafts', 'no board yet');
+  assert.deepStrictEqual(musicNow(at({ bed: 'vinyl', title: 'Vinyl Sunrise', file: 'kit/music/vinyl.mp3', beatSync: true })), { title: 'Vinyl Sunrise', line: 'Cuts on the beat', file: '/files/kit/music/vinyl.mp3' });
+  assert.deepStrictEqual(musicNow(at({ bed: 'none' })), { title: 'No music', line: '', file: '' });
+  assert.strictEqual(musicNow(at({})).title, 'Studio picks when it drafts');
+  assert.strictEqual(musicNow(null).title, 'Loading this video\u2019s music', 'no board yet: not "no music"');
+  assert.strictEqual(musicNow({ ready: false, failed: 'Studio said 500' }).title, 'Could not read this video\u2019s music');
   // the drawer plays it, with one Play button on the drawer's one player: the player the storyboard's music line left out
   assert.match(read('Drawer.jsx'), /\{now\.file \? <Play p=\{p\} id="now" src=\{now\.file\}/);
   assert.match(read('Drawer.jsx'), /audio: <audio ref=\{el\} preload="none"/);
@@ -101,7 +103,7 @@ test('Escape closes the drawer at every width, its sheet too; only a dialog over
 
 test('a drawer says what happened inside itself, and one that cannot load says so with Try again', () => {
   const app = read('App.jsx'), dr = read('Drawer.jsx'), bank = read('BankDrawer.jsx'), old = f => readFileSync(join(SRC, '..', f), 'utf8'), keys = old('Keys.jsx'), con = old('Connect.jsx');
-  assert.match(app, /onToast\(t => \{ if \(!document\.getElementById\('drawer'\)\) S\.note\(t\.msg\); \}\)/, 'the chat gets them only with no drawer open');
+  assert.match(app, /onToast\(t => \{ if \(t\.msg && !document\.getElementById\('drawer'\)\) S\.note\(t\.msg\); \}\)/, 'the chat gets them only with no drawer open, never an empty one');
   assert.match(dr, /useEffect\(\(\) => onToast\(setSaid\), \[\]\);/);
   assert.match(dr, /<p className=\{'drawer-said'[^\n]*\} role="status">/);
   for (const [src, what] of [[dr, 'the effects'], [dr, "the kit's music"], [bank, 'the teardowns'], [keys, 'your connectors'], [con, 'the steps']]) assert.ok(src.includes(`<Failed what="${what}"`), what);
@@ -125,7 +127,8 @@ test('an effect\u2019s preview moves only while its row is pointed at or focused
 test('the Connectors list stays under the Connect agent steps, and a short window gives the sheet the whole screen', () => {
   assert.match(read('Drawer.jsx'), /<div className="conn-list" hidden=\{steps\}>\s*<KeysBody /, 'what was typed in the list is still there on the way back');
   assert.match(read('drawers.css'), /#drawer \.conn-list\[hidden\] \{ display: none; \}/, 'hidden wins over display: contents');
-  assert.match(read('shell.css'), /@media \(max-height: 480px\) \{ \.drawer \{ max-height: 100dvh; \} \}/);
+  assert.match(read('shell.css'), /@media \(max-height: 480px\) \{ \.drawer \{ height: 100dvh; \} \}/);
+  assert.match(read('shell.css'), /\.drawer \{ position: fixed;[^}]* height: min\(80dvh, 100dvh - var\(--top-h, 0px\) - 44px\);/, 'one height whatever the list holds, so nothing moves under the finger');
   assert.match(read('Drawer.jsx'), /FULL = '\(max-width: 900px\) and \(max-height: 480px\)'/);
   assert.match(read('Drawer.jsx'), /set\('\.topbar', full\)/, 'the top bar it covers there takes no focus');
 });

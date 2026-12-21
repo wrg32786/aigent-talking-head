@@ -2,7 +2,7 @@
 // reads them: Effects and Music (the chat page's drawLib and drawMusic, with the board's own music and its player) and
 // Teardowns (drawBank). Drawer.jsx and BankDrawer.jsx only draw what these return. Nothing here sends: a "use" puts a line
 // in the chat box, unsent, as the chat page's data-ask did.
-// In:  the catalog (GET /api/catalog), the board's music (GET /api/storyboard), the bank (GET /api/teardowns/bank[/<slug>])
+// In:  the catalog (GET /api/catalog), the board (GET /api/storyboard, its music), the bank (GET /api/teardowns/bank[/<slug>])
 // Out: effectsOf, bedsOf, musicNow, bankImg, bankRows, bankOne, hasLine
 import { fileUrl } from './board.js';
 
@@ -16,7 +16,7 @@ const plain = s => { const keep = String(s || '').split(/(?<=[.!?])\s+/).filter(
 export function effectsOf(cat, q = '') {
   const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
   return Object.values((cat && cat.items) || {}).filter(x => x && x.kind === 'effect')
-    .filter(x => { const t = (x.id + ' ' + (x.label || '')).toLowerCase(); return words.every(w => t.includes(w)); })
+    .filter(x => { const t = (x.id + ' ' + plain(x.label)).toLowerCase(); return words.every(w => t.includes(w)); }) // the words shown, so a match can be seen
     .map(x => { const p = x.preview || {}; return { id: x.id, name: String(x.id).replace(/[-_]+/g, ' '), label: plain(x.label), src: fileUrl(p.src || p.still), still: fileUrl(p.still), ask: `Use the ${x.id} effect` }; });
 }
 
@@ -26,9 +26,12 @@ export function bedsOf(cat, music) {
   return ((cat && cat.beds) || []).map(b => ({ id: b.id, title: b.title || b.id, line: join(b.energy && b.energy + ' energy', secs(b.seconds)), file: fileUrl(b.file), on: !!on && on === b.id, ask: `Use the ${b.title || b.id} music` }));
 }
 
-// this video's music as the board has it (the chat page's board Music row): a file to play, or what happens instead
-export function musicNow(music) {
-  const m = music || {};
+// this video's music as the board has it (the chat page's board Music row): a file to play, or what happens instead; a board
+// not here yet, or one that could not be read, says so, never that the video has no music
+export function musicNow(board) {
+  if (!board) return { title: 'Loading this video\u2019s music', line: '', file: '' };
+  if (board.failed) return { title: 'Could not read this video\u2019s music', line: 'Load the storyboard again', file: '' };
+  const m = board.music || {};
   if (m.file) return { title: m.title || 'Your music', line: m.beatSync ? 'Cuts on the beat' : '', file: fileUrl(m.file) };
   return { title: m.bed === 'none' ? 'No music' : m.title || 'Studio picks when it drafts', line: '', file: '' };
 }

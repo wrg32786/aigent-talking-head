@@ -3,7 +3,7 @@
 // .instant). Escape closes it (App.jsx) and the focus goes back to what opened it. Connectors is the step-by-step page's
 // own list (Keys.jsx), its Connect agent steps (Connect.jsx) and its Vault (Vault.jsx); Music and Effects list the kit's
 // catalog; Teardowns is BankDrawer.jsx. A "use" puts a line in the chat box, unsent, and the drawer closes.
-// In: d ({ id, instant, closing }), onClose(instant), onGone(), ask(text), the view (v), apply(view), the board's music
+// In: d ({ id, instant, closing }), onClose(instant), onGone(), ask(text), the view (v), apply(view), the board (its music)
 import { useEffect, useRef, useState } from 'react';
 import { DRAWERS } from './shell.js';
 import { Icon } from './icons.jsx';
@@ -59,8 +59,8 @@ function usePlayer() {
 const Play = ({ p, id, src, title }) => <button type="button" className="btn sm ghost" onClick={() => p.toggle(id, src, title)}>
   <Icon n={p.on === id ? 'pause' : 'play'} /><span>{p.on === id ? 'Pause' : 'Play'}</span><span className="vh"> {title}</span></button>;
 
-function Music({ ask, music }) {
-  const [cat, err, retry] = useCatalog(), now = musicNow(music), beds = bedsOf(cat, music), p = usePlayer();
+function Music({ ask, board }) {
+  const [cat, err, retry] = useCatalog(), now = musicNow(board), beds = bedsOf(cat, board && board.music), p = usePlayer();
   return <>
     {p.audio}
     <section className="dsec" aria-labelledby="mu-now">
@@ -116,14 +116,14 @@ function useSheet() {
   // (the focus in a pane that goes inert, as when the window turns narrow: the drawer's name takes it)
   useEffect(() => {
     const set = (q, on) => document.querySelectorAll(q).forEach(el => { el.inert = on; }), a = document.activeElement;
-    const lost = sheet && a && a.closest && a.closest('#chat, #stage, .resizer');
+    const lost = sheet && a && a.closest && a.closest(full ? '#chat, #stage, .resizer, .topbar' : '#chat, #stage, .resizer');
     set('#chat, #stage, .resizer', sheet); set('.topbar', full); if (lost) document.getElementById('drawer-h')?.focus({ preventScroll: true });
     return () => { set('#chat, #stage, .resizer, .topbar', false); };
   });
   return sheet;
 }
 
-export function Drawer({ d, onClose, onGone, ask, v, apply, music }) {
+export function Drawer({ d, onClose, onGone, ask, v, apply, board }) {
   const info = DRAWERS.find(x => x.id === d.id), h = useRef(null), sheet = useSheet(), [said, setSaid] = useState(null);
   // what the drawer's parts say (a key saved or refused, a folder picked, words copied) shows in the drawer itself,
   // where the person is: under 901 px the chat is behind the sheet (App.jsx sends toasts there only with no drawer open)
@@ -137,7 +137,7 @@ export function Drawer({ d, onClose, onGone, ask, v, apply, music }) {
     <div className="drawer-h"><h2 id="drawer-h" tabIndex={-1} ref={h}>{info.label}</h2>
       <button type="button" className="btn icon" aria-label={'Close ' + info.label} onClick={e => onClose(e.detail === 0)}><Icon n="x" /></button></div>
     {d.id === 'connectors' ? <Connectors v={v} apply={apply} close={onClose} />
-      : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} music={music} /> : d.id === 'effects' ? <Effects ask={ask} /> : <BankDrawer />}</div>}
+      : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} board={board} /> : d.id === 'effects' ? <Effects ask={ask} /> : <BankDrawer />}</div>}
     {/* after the list, so what it says never moves the rows the person is reaching for */}
     <p className={'drawer-said' + (said && said.ok === false ? ' bad' : '')} role="status">{said && said.msg ? <span key={said.at}>{said.msg}</span> : ''}</p>
   </div></>;
