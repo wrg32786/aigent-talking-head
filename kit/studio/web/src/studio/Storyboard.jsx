@@ -115,12 +115,14 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onMode }) {
   const act = { ready: B.ready, textOk: B.textOk, sendNote: B.sendNote, pin: B.pin, library: B.library };
   const job = S.v && S.v.state && S.v.state.job;
   // the card the keys act on: the one playing, else the last one gone to
-  const curCard = () => ready && b.cards.find(c => c.n === (cur ?? focused.current));
-  const step = d => { if (!ready) return; const n = stepTo(b.cards, cur ?? focused.current, d), c = b.cards.find(x => x.n === n); if (!c) return; jump(n); if (watch.current.seek) watch.current.seek(c.start); };
+  // the card the focus is in comes first, then the one playing, then the last one gone to
+  const inFocus = () => { const a = document.activeElement, el = a && a.closest && a.closest('.bcard'); return el ? +el.id.slice(5) : null; };
+  const curCard = () => ready && b.cards.find(c => c.n === (inFocus() ?? cur ?? focused.current));
+  const step = d => { if (!ready) return; const n = stepTo(b.cards, inFocus() ?? cur ?? focused.current, d), c = b.cards.find(x => x.n === n); if (!c) return; jump(n); if (watch.current.seek) watch.current.seek(c.start); };
   useEffect(() => { if (!keysRef) return; keysRef.current = {
     prev: () => step(-1), next: () => step(1), view: () => setView(view === 'board' ? 'detail' : 'board'),
     point: () => (watch.current.point ? watch.current.point() : false), unpoint: () => (watch.current.unpoint ? watch.current.unpoint() : false),
-    approve: () => { const c = curCard(); if (!c) return S.note('Play a card or go to one with [ and ] first: A says Looks good on it.'); if (c.ready) return S.note(`Card ${c.n} is already signed.`); act.ready(c, true); },
+    approve: () => { const c = curCard(); if (!c) return S.note('Play a card or go to one with [ and ] first: A says Looks good on it.'); if (c.ready) return S.note(`Card ${c.n} is already signed.`); act.ready(c, true).then(ok => ok && S.note(`Card ${c.n}: looks good, signed.`)); },
     play: () => watch.current.toggle && watch.current.toggle(), pause: () => watch.current.pause && watch.current.pause(),
     back: () => watch.current.seek && watch.current.seek(-watch.current.jump, true), forward: () => watch.current.seek && watch.current.seek(watch.current.jump, true),
   }; }); // eslint-disable-line react-hooks/exhaustive-deps

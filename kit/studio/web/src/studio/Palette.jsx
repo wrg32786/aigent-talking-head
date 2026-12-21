@@ -9,7 +9,7 @@ import { createStaticSource } from '@astryxdesign/core/Typeahead';
 
 export function Palette({ open, onOpenChange, commands, run }) {
   const source = useMemo(() => createStaticSource(commands.map(c => ({ id: c.id, label: c.label, auxiliaryData: { hint: c.hint || '' } }))), [commands]);
-  return <CommandPalette className="palette" isOpen={open} onOpenChange={onOpenChange} label="Commands" searchSource={source} value=""
+  return <CommandPalette className="palette" isOpen={open} onOpenChange={onOpenChange} label="Commands" searchSource={source} value="" maxHeight="min(480px, calc(100dvh - 32px))"
     onValueChange={id => { if (!id) return; onOpenChange(false); requestAnimationFrame(() => run(id)); }} // after the palette has given the focus back
     emptySearchText="No command by that name"
     onKeyDown={e => { if (e.key !== 'Enter') return; const box = e.currentTarget, input = box.querySelector('input'), first = box.querySelector('[role=option]');

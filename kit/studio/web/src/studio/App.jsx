@@ -51,7 +51,8 @@ export function App() {
   const askChat = q => { setText(cur => (cur.trim() ? cur.replace(/\s*$/, '\n') : '') + q); focusSay(); };
   // a point on the picture sent from the picture, or with the words of the chat box when it was pinned there
   const sendPoint = async (route, body) => { const r = await call(route, body); if (r && r.state) S.apply(r); if (r && r.via === 'agent' && !(r.agent && r.agent.listening)) S.note('Queued for the agent. It is not listening right now; it reads this when it next checks.'); return r; };
-  const pin = p => { setPinned(p); focusSay(); };
+  // a point pinned to the chat box, with any words typed beside it; focus: the chat box takes the focus
+  const pin = (p, words, focus = true) => { setPinned(p); if (words) setText(cur => (cur.trim() ? cur.replace(/\s*$/, '\n') : '') + words); if (focus) focusSay(); };
   const sendPinned = async words => { try { await sendPoint(...routeOf(pinned, words)); setPinned(null); return true; } catch (e) { S.note('Could not send: ' + e.message); return false; } };
   // The commands, as the palette lists them; the keys do the same (keys.js). Signing cards is never one of them.
   const draft = hasDraft(S.v), commands = useMemo(() => [

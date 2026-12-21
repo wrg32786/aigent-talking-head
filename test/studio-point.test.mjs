@@ -43,7 +43,7 @@ test('a spot goes to /api/point and a region with its grab to /api/comment, as t
 
 test('the page: the crosshair works from the keyboard, the box is named, and a pinned point goes with the chat box\u2019s words', () => {
   const po = read('PointOverlay.jsx');
-  assert.match(po, /role="application" aria-label="Point at the picture\. Click a spot or drag round an area; or move with the arrow keys and press Enter\. Escape closes\."/);
+  assert.match(po, /role="application" aria-label="Point at the picture\. Click a spot or drag round an area; or move with the arrow keys and press Enter, and press Space first to mark one corner of an area\. Escape closes\."/);
   assert.match(po, /ArrowLeft: \[-d, 0\], ArrowRight: \[d, 0\], ArrowUp: \[0, -d\], ArrowDown: \[0, d\]/);
   assert.match(po, /if \(e\.key === 'Enter'\) \{ e\.preventDefault\(\); const b = box\(\)/);
   assert.match(po, /role="dialog" aria-modal="false" aria-labelledby="pt-what"/);
@@ -58,8 +58,19 @@ test('the page: the crosshair works from the keyboard, the box is named, and a p
 test('the box never stands over other controls: it closes when the focus leaves it or the stage scrolls under it', () => {
   const po = read('PointOverlay.jsx');
   assert.match(po, /const timer = setTimeout\(\(\) => window\.addEventListener\('scroll', off, true\), 150\);/, 'the stage\u2019s scroll closes it');
-  assert.match(po, /const off = e => \{ const s = e\.target; if \(s === document \|\| \(s && s\.contains && s\.contains\(el\.current\)\)\) onClose\(true\); \};/, 'only the stage\u2019s or the page\u2019s scroll, never the chat\u2019s');
+  assert.match(po, /const off = e => \{ const s = e\.target; if \(s === document \|\| \(s && s\.contains && s\.contains\(el\.current\)\)\) leave\(false\); \};/, 'only the stage\u2019s or the page\u2019s scroll, never the chat\u2019s');
   assert.match(po, /onKeyDown=\{key\} onBlur=\{blur\}>/, 'the crosshair and the box both watch the focus');
-  assert.match(po, /if \(!box \|\| \(a && a !== document\.body && \(box\.contains\(a\) \|\| \(ptRef\.current && ptRef\.current\.contains\(a\)\)\)\)\) return; onClose\(true\);/);
+  assert.match(po, /if \(!box \|\| \(a && a !== document\.body && \(box\.contains\(a\) \|\| \(ptRef\.current && ptRef\.current\.contains\(a\)\)\)\)\) return; leave\(true\);/);
   assert.match(po, /<div ref=\{ptRef\} tabIndex=\{-1\} className="pt"/, 'a click on the box\u2019s own text keeps the focus in it');
+});
+
+test('an area without a drag, and nothing typed is lost', () => {
+  const po = read('PointOverlay.jsx');
+  assert.match(po, /if \(e\.key === ' '\) \{ e\.preventDefault\(\); return setCorner\(c => \(c \? null : \{ \.\.\.cross \}\)\); \}/, 'Space marks a corner');
+  assert.match(po, /r = corner && region\(corner, cross\);[^\n]*place\(r \? \{ region: r \} : \{ \.\.\.cross \}/, 'Enter places the area from the corner');
+  assert.match(po, /if \(area\) \{ setCorner\(a\); setCross\(a\); return; \}/, 'Mark an area: a first click is a corner');
+  assert.match(po, />Mark an area<\/button>/);
+  assert.match(po, /const leave = keep => \{ const words = textRef\.current\.trim\(\); if \(pinRef\.current && words\) \{ onClose\(true\); onPin\(pinRef\.current, words, false\); \} else onClose\(keep\); \};/);
+  assert.match(po, /onClick=\{\(\) => \{ const words = text\.trim\(\); onClose\(true\); onPin\(pin, words, true\); \}\}>Pin to the chat box/);
+  assert.match(read('App.jsx'), /const pin = \(p, words, focus = true\) => \{ setPinned\(p\); if \(words\) setText\(/);
 });

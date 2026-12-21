@@ -45,7 +45,7 @@ export function keyAction(e, platform = '') {
     if (s.key.length === 1 ? k.toLowerCase() !== s.key : k !== s.key) continue; // a letter in either case; a named key as it is named
     if (!s.mod && e.shiftKey) continue;
     if (typing && !s.typing) return null;
-    if (s.id === 'play' && e.target && /^(BUTTON|A|SUMMARY|INPUT|SELECT|MEDIA-)/i.test(String(e.target.tagName || ''))) return null;
+    if (s.id === 'play' && e.target && /^(?:(?:BUTTON|A|SUMMARY|INPUT|SELECT|TEXTAREA)$|MEDIA-)/i.test(String(e.target.tagName || ''))) return null;
     return s.id;
   }
   return null;

@@ -66,3 +66,14 @@ test('[ and ] go card by card from the one playing or last gone to, and stop at 
   assert.deepStrictEqual([stepTo(cards, null, 1), stepTo(cards, null, -1), stepTo(cards, 9, 1)], [1, 3, 1], 'with no card yet: ] the first, [ the last');
   assert.strictEqual(stepTo([], 1, 1), null);
 });
+
+test('Space plays on a card (an ARTICLE is no link), A and the brackets act on the focused card first, and the player keeps no C, J, K or L of its own', () => {
+  assert.strictEqual(keyAction(key(' ', { target: el('ARTICLE') }), 'Win32'), 'play');
+  assert.strictEqual(keyAction(key(' ', { target: el('ASIDE') }), 'Win32'), 'play');
+  assert.strictEqual(keyAction(key(' ', { target: el('A') }), 'Win32'), null);
+  const sb = read('Storyboard.jsx');
+  assert.match(sb, /const curCard = \(\) => ready && b\.cards\.find\(c => c\.n === \(inFocus\(\) \?\? cur \?\? focused\.current\)\);/);
+  assert.match(sb, /act\.ready\(c, true\)\.then\(ok => ok && S\.note\(`Card \$\{c\.n\}: looks good, signed\.`\)\)/, 'A says what it signed');
+  assert.match(read('Watch.jsx'), /mc\.current\.setAttribute\('hotkeys', 'noc noj nok nol'\)/);
+  assert.match(read('Palette.jsx'), /maxHeight="min\(480px, calc\(100dvh - 32px\)\)"/, 'the commands fit the window at 200% zoom');
+});

@@ -13,7 +13,8 @@
 .aim:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .aim-says { position: absolute; inset-inline: 8px; top: 8px; padding: 4px 8px; border-radius: var(--radius-sm); background: var(--aim-veil); color: var(--mat-ink); font-size: var(--text-xs); text-align: center; pointer-events: none; }
 .aim-dot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2px solid var(--mat-accent); border-radius: 50%; box-shadow: 0 0 0 2px var(--aim-ring); pointer-events: none; }
-.aim-dot:not(.set) { opacity: .7; }
+.aim-area { position: absolute; inset-inline-end: 8px; bottom: 8px; z-index: 1; }
+.aim-area[aria-pressed="true"] { background: var(--ctl-hi); box-shadow: inset 0 0 0 1px var(--field-line); }
 .aim-box { position: absolute; border: 2px solid var(--mat-accent); border-radius: 2px; box-shadow: 0 0 0 1px var(--aim-ring); pointer-events: none; }
 
 /* ---------- the box that asks what should change there ---------- */
