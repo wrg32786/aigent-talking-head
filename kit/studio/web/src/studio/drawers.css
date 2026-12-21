@@ -188,10 +188,9 @@ dialog.fb::backdrop { background: var(--scrim); }
 }
 @media (prefers-reduced-motion: reduce) { .fx, .bank-row { transition: none; } }
 @media (pointer: coarse) {
-  .drawer .find { height: 44px; font-size: 16px; } .fcard > summary { min-height: 44px; } .fcard a { padding-block: 14px; }
+  .drawer .find { height: 44px; font-size: 16px; } .fcard > summary { min-height: 44px; } .fcard a { display: inline-flex; align-items: center; min-height: 44px; }
   #drawer :is(.key-row input, .model-in input, #broll-lib, .fb-new input) { min-height: 44px; font-size: 16px; } /* under 16 px a phone zooms the page into the field */
-  #drawer .ff-act .linkish { padding-block: 13px; }
-  #drawer .conn-docs a, .drawer .hint a { display: inline-block; padding-block: 14px; }
+  #drawer .ff-act .linkish, #drawer .conn-docs a, .drawer .hint a { display: inline-flex; align-items: center; min-height: 44px; }
   #drawer .icon-btn, #connect-mode [role=radio] { min-width: 44px; min-height: 44px; }
   #drawer .astryx-button, .vault-wrap .astryx-button { min-height: 44px; }
 }
