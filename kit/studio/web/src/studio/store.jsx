@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { newer, teardownLinks } from './thread.js';
 
-const OFFLINE = 'Studio is not running, so this could not be done. Start Studio again and this page reconnects by itself.';
+export const OFFLINE = 'Studio is not running, so this could not be done. Start Studio again and this page reconnects by itself.';
 // a request to Studio: the answer's JSON, or an Error with what the server said
 export async function call(path, body, headers) {
   let r;

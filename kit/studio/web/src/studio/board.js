@@ -3,7 +3,7 @@
 // draws (test/studio-board-view.test.mjs). Storyboard.jsx and BoardCard.jsx only draw what these return.
 // In:  the board GET /api/storyboard sends: cards, preview, signoff, pins, take, versions, canvas, editorMode, music
 // Out: ts, fileUrl, ratio, isWide, head, readyLine, stopsOf, firing, framesOf, stripOf, cardAt, tagsOf, creditsOf, keptOf,
-//      doublesOf, uncheckedOf, editRows, mineCount, previewLabel, lostLine, list, SIZE, clampSize
+//      doublesOf, uncheckedOf, editRows, mineCount, previewLabel, lostLine, list, stepTo, SIZE, clampSize
 
 // 1:03.5, from seconds (the chat page's ts)
 export const ts = x => { x = +x || 0; return Math.floor(x / 60) + ':' + String((x % 60).toFixed(1)).padStart(4, '0'); };
@@ -59,6 +59,12 @@ export function stripOf(b) {
     return { n: c.n, grow: +d.toFixed(2), ticks: ev.map(t => +Math.min(100, Math.max(0, (t - c.start) / d * 100)).toFixed(1)), ready: !!c.ready, locked,
       label: `Card ${c.n}, ${ts(c.start)} to ${ts(c.end)}${ev.length ? `, ${ev.length} placed on it` : ''}${c.ready ? ', signed' : ''}${locked ? ', locked' : ''}` };
   });
+}
+// [ and ]: the card before or after the one playing (or last gone to); with neither, the first or the last card
+export function stepTo(cards, from, d) {
+  const ns = (cards || []).map(c => c.n); if (!ns.length) return null;
+  const at = from == null ? -1 : ns.indexOf(from);
+  return at < 0 ? (d > 0 ? ns[0] : ns[ns.length - 1]) : ns[Math.min(ns.length - 1, Math.max(0, at + d))];
 }
 // the card a moment of the video is in
 export const cardAt = (b, t) => { const cs = (b && b.cards) || []; const c = cs.find(x => t >= x.start && t < x.end) || (cs.length && t >= cs[cs.length - 1].end ? cs[cs.length - 1] : null); return c ? c.n : null; };

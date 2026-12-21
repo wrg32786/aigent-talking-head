@@ -4,7 +4,7 @@
 // In:  the view (useStudio's v), note(text) for the page's own lines in the chat, apply(view) for an answer that carries the state
 // Out: { b, loading, reload, ready, textOk, sendNote, pin, versions, compare, library, signAll }
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { call } from './store.jsx';
+import { call, OFFLINE } from './store.jsx';
 import { signAll as signEach } from './signoff.js';
 
 const PAGE = { 'x-studio-page': '1' }; // locks, hand changes and versions are the person's, on the page only
@@ -12,20 +12,26 @@ export const boardKey = v => { const s = (v && v.state) || {}, t = v && v.task; 
 
 export function useBoard(v, note, apply) {
   const [b, setB] = useState(null), [loading, setLoading] = useState(true), timer = useRef(0), again = useRef(0), live = useRef(true), seen = useRef(false);
+  // one read of the board; a failure is kept apart from a board not drafted yet (the stage offers to load it again), and a
+  // page that could not reach Studio is told apart from what Studio said
+  const fetchNow = useCallback(async () => {
+    let nb; try { nb = await call('/api/storyboard'); } catch (e) { nb = { ready: false, failed: e.message, offline: e.message === OFFLINE }; }
+    if (!live.current) return nb;
+    setB(nb); setLoading(false);
+    if (nb && nb.thumbsPending) again.current = setTimeout(() => load(0), 2000);
+    return nb;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const load = useCallback((wait = 600) => {
     clearTimeout(timer.current); clearTimeout(again.current);
-    timer.current = setTimeout(async () => {
-      let nb; try { nb = await call('/api/storyboard'); } catch (e) { nb = { ready: false, failed: e.message }; } // kept apart from a board not drafted yet: the stage offers to load it again
-      if (!live.current) return;
-      setB(nb); setLoading(false);
-      if (nb && nb.thumbsPending) again.current = setTimeout(() => load(0), 2000);
-    }, wait);
-  }, []);
+    timer.current = setTimeout(fetchNow, wait);
+  }, [fetchNow]);
   const key = boardKey(v);
   // the first board at once; after that, 600 ms after the last change, as the chat page waits, so a burst of changes loads once
   useEffect(() => { if (v) load(seen.current ? 600 : 0); seen.current = seen.current || !!v; }, [key, load, !!v]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { live.current = false; clearTimeout(timer.current); clearTimeout(again.current); }, []);
   const reload = useCallback(() => load(0), [load]);
+  // Load it again: at once, and the stage waits on it to say it is loading and where the focus goes
+  const retry = useCallback(() => { clearTimeout(timer.current); return fetchNow(); }, [fetchNow]);
 
   // Looks good on one card: its revision as the page shows it, so a card that changed since is not signed blind
   const ready = useCallback(async (c, on) => { try { await call('/api/storyboard/ready', { n: c.n, ready: on, revision: c.revision }); return true; } catch (e) { note(e.message); return false; } finally { reload(); } }, [note, reload]);
@@ -43,5 +49,5 @@ export function useBoard(v, note, apply) {
   const library = useCallback(async () => { if (lib.current) return lib.current; try { const r = await call('/api/broll/library'); lib.current = (r.clips || []).filter(c => c.id).slice(0, 200); } catch { lib.current = []; } return lib.current; }, []);
   // "Looks good, sign all": the person's click only. Each card through the same route as its checkbox, one after the other
   const signAll = useCallback(async board => { try { return await signEach(board, body => call('/api/storyboard/ready', body)); } finally { reload(); } }, [reload]);
-  return { b, loading, reload, ready, textOk, sendNote, pin, versions, compare, library, signAll };
+  return { b, loading, reload, retry, ready, textOk, sendNote, pin, versions, compare, library, signAll };
 }

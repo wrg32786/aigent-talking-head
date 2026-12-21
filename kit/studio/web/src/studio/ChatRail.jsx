@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, merge, changesOf } from './thread.js';
 import { failure } from './shell.js';
 import { Icon } from './icons.jsx';
+import { chipOf } from './point.js';
 
 const fileUrl = p => '/files/' + String(p).split('/').map(encodeURIComponent).join('/');
 async function copyText(txt) {
@@ -47,7 +48,8 @@ function agentLine(v) {
   return ['', 'No agent connected'];
 }
 
-export function ChatRail({ v, online, notes, send, text, setText, sayRef }) {
+// pinned: a point on the picture waiting in the chat box (PointOverlay); it goes with the words when they are sent
+export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned, unpin, sendPinned, sendRef, cards }) {
   const chat = (v && v.state && v.state.chat) || [], list = merge(chat.slice(-LAST), notes), key = keyOf(chat);
   const th = useRef(null), stick = useRef(true), [sending, setSending] = useState(false), [said, setSaid] = useState('');
   useEffect(() => { announce = setSaid; return () => { announce = () => {}; }; }, []);
@@ -60,23 +62,27 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef }) {
     const ro = new ResizeObserver(() => { if (stick.current) t.scrollTop = t.scrollHeight; }); ro.observe(i); ro.observe(t); return () => ro.disconnect(); }, []);
   const go = async () => {
     if (sending || !text.trim()) return; const t = text; setSending(true); stick.current = true;
-    try { if (await send(t)) setText(cur => (cur === t ? '' : cur)); } finally { setSending(false); }
+    try { if (await (pinned ? sendPinned(t) : send(t))) setText(cur => (cur === t ? '' : cur)); } finally { setSending(false); }
   };
+  // Cmd or Ctrl and Enter sends the chat box from anywhere on the page (keys.js)
+  useEffect(() => { if (sendRef) sendRef.current = go; });
   const t = v && v.task, failed = failure(v), [tone, who] = agentLine(v);
   return <section className="chat" id="chat" aria-labelledby="chat-h">
     <div className="rail-h"><h2 id="chat-h">Chat</h2><span className={'agent ' + tone}>{who}</span></div>
     <div className="thread" ref={th} onScroll={onScroll} role="log" aria-label="Messages" tabIndex={0}><div className="thread-in" ref={inner}>
       {!v ? <div className="m note">{online ? 'Loading the chat' : 'The chat comes back when Studio runs again'}</div> : !chat.length && <div className="m note">{EMPTY}</div>}
       {list.map(m => <Message key={(m.note ? '' : 'm') + m.id} m={m} />)}
+      {cards}
     </div></div>
     {t && t.status === 'running' && <p className="task">Working on the {t.kind}: {(t.lines || []).slice(-1)[0] || 'starting'}</p>}
     {failed && <p className="task bad">{failed}</p>}
     <p className="vh" role="status">{said}</p>
     <form className="composer" onSubmit={e => { e.preventDefault(); go(); }}>
       <label htmlFor="say">Message Studio</label>
+      {pinned && <p className="chip" id="say-pin"><span>{chipOf(pinned)}</span><button type="button" className="btn icon sm" aria-label="Take the pinned point out of the chat box" onClick={unpin}><Icon n="x" /></button></p>}
       <div className="say-row">
-        <textarea id="say" ref={sayRef} rows={2} value={text} onChange={e => setText(e.target.value)} aria-describedby="say-hint"
-          placeholder="Paste a repo or Instagram link, or say what you want"
+        <textarea id="say" ref={sayRef} rows={2} value={text} onChange={e => setText(e.target.value)} aria-describedby={pinned ? 'say-pin say-hint' : 'say-hint'}
+          placeholder={pinned ? 'Say what should change there' : 'Paste a repo or Instagram link, or say what you want'}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
         <button type="submit" className="btn send" aria-disabled={sending || undefined}><Icon n="send" /><span>Send</span></button>
       </div>

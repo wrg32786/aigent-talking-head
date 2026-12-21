@@ -5,7 +5,7 @@
 // In: the page's store (useStudio: v, online, note, apply), ask(text) to put a question in the chat box unsent
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Slider } from '@astryxdesign/core/Slider';
-import { ts, framesOf, stripOf, head, readyLine, lostLine, SIZE, clampSize } from './board.js';
+import { ts, framesOf, stripOf, head, readyLine, lostLine, stepTo, SIZE, clampSize } from './board.js';
 import { signPlan, planSaid, signSaid } from './signoff.js';
 import { framesInOrder, canPlay } from './animatic.js';
 import { useBoard } from './useBoard.jsx';
@@ -84,7 +84,9 @@ function Extras({ b, ask }) {
   </>;
 }
 
-export function Storyboard({ S, ask }) {
+// keysRef: filled with what the keys and the commands do on the stage (keys.js); onPin: a point pinned to the chat box;
+// send(route, body): a point sent from the picture; onMode(editorMode): for the chat's colour question
+export function Storyboard({ S, ask, keysRef, onPin, send, onMode, pinWaiting, onPinWaiting }) {
   const B = useBoard(S.v, S.note, S.apply), b = B.b;
   const [view, setView] = useKept('sbview', 'board', s => (s === 'detail' ? 'detail' : 'board')), [size, setSize] = useKept('sbsize', SIZE.start, clampSize);
   const watch = useRef({}), stripRef = useRef(null), [cur, setCur] = useState(null), [lb, setLb] = useState(null);
@@ -103,10 +105,27 @@ export function Storyboard({ S, ask }) {
   useEffect(() => { const s = stripRef.current, root = document.documentElement; if (!s || typeof ResizeObserver !== 'function') return;
     const ro = new ResizeObserver(() => root.style.setProperty('--strip-h', s.offsetHeight + 'px')); ro.observe(s); return () => { ro.disconnect(); root.style.removeProperty('--strip-h'); }; }, [view, ready]);
   // a jump is instant: the strip is how the board is crossed, often, and from the keyboard too
-  const jump = n => { const el = document.getElementById('card-' + n); if (!el) return; el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); };
+  const focused = useRef(null), [retrying, setRetrying] = useState(false), tries = useRef(0), refocus = useRef(false);
+  const jump = n => { const el = document.getElementById('card-' + n); if (!el) return; el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); focused.current = n; };
+  useEffect(() => { onMode && onMode(b && b.editorMode); }, [b && b.editorMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  // after Load it again works, the focus goes to the board's heading, so a screen reader is told where it is
+  useEffect(() => { if (refocus.current && ready) { refocus.current = false; document.getElementById('stage-h')?.focus({ preventScroll: true }); } }, [ready]);
+  const retry = async () => { if (retrying) return; setRetrying(true); refocus.current = true; try { const nb = await B.retry(); if (nb && nb.failed) { tries.current++; refocus.current = false; } } finally { setRetrying(false); } };
   const asks = { chat: ask, pin: B.pin, dismissLost: () => B.pin({ action: 'dismiss-lost' }) };
   const act = { ready: B.ready, textOk: B.textOk, sendNote: B.sendNote, pin: B.pin, library: B.library };
   const job = S.v && S.v.state && S.v.state.job;
+  // the card the keys act on: the one playing, else the last one gone to
+  // the card the focus is in comes first, then the one playing, then the last one gone to
+  const inFocus = () => { const a = document.activeElement, el = a && a.closest && a.closest('.bcard'); return el ? +el.id.slice(5) : null; };
+  const curCard = () => ready && b.cards.find(c => c.n === (inFocus() ?? cur ?? focused.current));
+  const step = d => { if (!ready) return; const n = stepTo(b.cards, inFocus() ?? cur ?? focused.current, d), c = b.cards.find(x => x.n === n); if (!c) return; jump(n); if (watch.current.seek) watch.current.seek(c.start); };
+  useEffect(() => { if (!keysRef) return; keysRef.current = {
+    prev: () => step(-1), next: () => step(1), view: () => setView(view === 'board' ? 'detail' : 'board'),
+    point: () => (watch.current.point ? watch.current.point() : false), unpoint: () => (watch.current.unpoint ? watch.current.unpoint() : false),
+    approve: () => { const c = curCard(); if (!c) return S.note('Play a card or go to one with [ and ] first: A says Looks good on it.'); if (c.ready) return S.note(`Card ${c.n} is already signed.`); act.ready(c, true).then(ok => ok && S.note(`Card ${c.n}: looks good, signed.`)); },
+    play: () => watch.current.toggle && watch.current.toggle(), pause: () => watch.current.pause && watch.current.pause(),
+    back: () => watch.current.seek && watch.current.seek(-watch.current.jump, true), forward: () => watch.current.seek && watch.current.seek(watch.current.jump, true),
+  }; }); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!S.online || !S.v || (B.loading && !b)) return <section className="stage" id="stage" aria-labelledby="stage-h"><div className="empty">
     <Icon n="film" /><h2 id="stage-h">{!S.online ? 'Studio is not running' : 'Loading the storyboard'}</h2>
@@ -114,8 +133,11 @@ export function Storyboard({ S, ask }) {
   </div></section>;
   // the board could not be read: say so, with what Studio said and a way to try again (nothing else reloads it until the video changes)
   if (b && b.failed) return <section className="stage" id="stage" aria-labelledby="stage-h"><div className="empty">
-    <Icon n="film" /><h2 id="stage-h">The storyboard did not load</h2><p>{b.failed}</p>
-    <button type="button" className="btn" onClick={B.reload}>Load it again</button>
+    <Icon n="film" /><h2 id="stage-h" tabIndex={-1}>{tries.current ? 'The storyboard still did not load' : 'The storyboard did not load'}</h2>
+    <p>{b.offline ? 'Studio did not answer the page. If it just restarted, load it again.' : 'Studio said: ' + b.failed}</p>
+    <p className="hint">If it still does not load, ask in the chat to draft the storyboard again.</p>
+    <button type="button" className="btn" aria-disabled={retrying || undefined} onClick={retry}>{retrying ? 'Loading' : 'Load it again'}</button>
+    <p className="vh" role="status">{retrying ? 'Loading the storyboard' : tries.current ? 'The storyboard still did not load' : ''}</p>
   </div></section>;
   if (!ready) return <section className="stage" id="stage" aria-labelledby="stage-h"><div className="sb">
     {b && b.preview ? <Watch b={b} apiRef={watch} versions={B.versions} compare={B.compare} /> : null}
@@ -128,10 +150,10 @@ export function Storyboard({ S, ask }) {
 
   return <section className="stage" id="stage" aria-labelledby="stage-h" style={{ '--ar': b.canvas ? `${+b.canvas[0]} / ${+b.canvas[1]}` : undefined, '--fk': b.canvas && +b.canvas[0] > +b.canvas[1] ? 2 : 1 }}>
     <div className="sb">
-      <Watch b={b} apiRef={watch} onTime={onTime} versions={B.versions} compare={B.compare} />
+      <Watch b={b} apiRef={watch} onTime={onTime} versions={B.versions} compare={B.compare} onPin={onPin} send={send} pinWaiting={pinWaiting} onPinWaiting={onPinWaiting} />
       <div className="board">
         <div className="sb-head">
-          <div className="sb-title"><h2 id="stage-h">Storyboard</h2><p className="hint">{head(b)}</p></div>
+          <div className="sb-title"><h2 id="stage-h" tabIndex={-1}>Storyboard</h2><p className="hint">{head(b)}</p></div>
           <div className="sb-tools">
             <div className="seg-ctl" role="group" aria-label="How the cards are shown">
               {[['board', 'Board'], ['detail', 'Detail']].map(([k, l]) => <button key={k} type="button" className="btn sm" aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>)}
