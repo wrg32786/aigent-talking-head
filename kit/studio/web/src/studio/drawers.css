@@ -12,48 +12,49 @@
 .drawer .find::placeholder { color: var(--muted-foreground); }
 .drawer audio { width: 100%; height: 36px; }
 .drawer .btn.ghost .ic { margin-inline-end: 2px; }
-.dlist { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.dsec { display: grid; gap: 8px; }
-.dsec + .dsec { padding-block-start: 12px; border-block-start: 1px solid var(--border); }
-.dsec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.dsec > p { margin: 0; overflow-wrap: anywhere; }
-.dsec > .btn, .drawer-b > .btn { justify-self: start; }
-.failed { display: grid; gap: 8px; justify-items: start; padding: 12px; border: 1px solid color-mix(in oklab, var(--destructive) 50%, transparent); border-radius: var(--radius); }
-.failed p { margin: 0; }
+#drawer .dlist { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#drawer .dsec { display: grid; gap: 8px; }
+#drawer .dsec + .dsec { padding-block-start: 12px; border-block-start: 1px solid var(--border); }
+#drawer .dsec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#drawer .dsec > p { margin: 0; overflow-wrap: anywhere; }
+#drawer .dsec > .btn, .drawer-b > .btn { justify-self: start; }
+#drawer .failed { display: grid; gap: 8px; justify-items: start; padding: 12px; border: 1px solid color-mix(in oklab, var(--destructive) 50%, transparent); border-radius: var(--radius); }
+#drawer .failed p { margin: 0; }
 .drawer-sub { display: grid; gap: 8px; justify-items: start; padding: 12px 16px 0; }
-.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--ctl); color: var(--foreground); font-size: var(--text-xs); }
+#drawer .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--ctl); color: var(--foreground); font-size: var(--text-xs); }
 
 /* a row of a list: its picture, then its name and one line; the whole row is the button */
-.fx, .bank-row {
+#drawer .fx, #drawer .bank-row {
   display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; padding: 4px;
   border: 1px solid transparent; border-radius: var(--radius); background: transparent; text-align: start; cursor: pointer;
   transition: background-color var(--dur-hover) ease;
 }
 
-.fx img, .bank-row img { width: 56px; height: 56px; border-radius: var(--radius-sm); object-fit: cover; background: var(--card-2); }
-.fx span, .bank-row span { display: grid; gap: 2px; min-width: 0; }
-.fx b, .bank-row b { font-weight: 600; overflow-wrap: anywhere; }
-.fx small, .bank-row small { color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.4; }
-.bank-row .has { color: var(--foreground); }
-.bank-row[aria-busy="true"] { opacity: .6; }
+#drawer .fx img, #drawer .bank-row img { width: 56px; height: 56px; border-radius: var(--radius-sm); object-fit: cover; background: var(--card-2); }
+#drawer .fx span, #drawer .bank-row span { display: grid; gap: 2px; min-width: 0; }
+#drawer .fx b, #drawer .bank-row b { font-weight: 600; overflow-wrap: anywhere; }
+#drawer .fx small, #drawer .bank-row small { color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.4; }
+#drawer .bank-row .has { color: var(--foreground); }
+#drawer .bank-row[aria-busy="true"] { opacity: .6; }
 
 /* the music: each bed's name, its player and Use; the one this video plays is marked */
-.beds { gap: 16px; }
-.beds > li { display: grid; gap: 8px; border-radius: var(--radius); }
-.beds > li.on { outline: 1px solid var(--field-line); outline-offset: 4px; }
-.bed-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.bed-h p, .beds p { margin: 0; min-width: 0; }
-.bed-btns { display: flex; gap: 8px; }
+#drawer .beds { gap: 16px; }
+#drawer .beds > li { display: grid; gap: 8px; border-radius: var(--radius); }
+#drawer .beds > li.on { outline: 1px solid var(--field-line); outline-offset: 4px; }
+#drawer .bed-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#drawer .bed-h p, #drawer .beds p { margin: 0; min-width: 0; }
+#drawer .bed-btns { display: flex; gap: 8px; }
 .drawer-said { flex: none; margin: 0; padding: 8px 16px; border-block-start: 1px solid var(--border); color: var(--muted-foreground); font-size: var(--text-xs); }
 .drawer-said:empty { padding: 0; border: 0; }
 .drawer-said.bad { color: var(--destructive); }
 .drawer-b, #drawer .sheet-b { scroll-padding-block: 8px; }
 
 /* one teardown */
-.bank-t { overflow-wrap: anywhere; }
+#drawer .bank-t { overflow-wrap: anywhere; }
 .drawer a { color: var(--foreground); text-decoration-line: underline; text-underline-offset: 2px; }
-.words { max-height: 320px; overflow: auto; margin: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--card-2); font: var(--text-xs)/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.frames img { width: 100%; height: auto; border-radius: var(--radius-sm); background: var(--card-2); }
+#drawer .words { max-height: 320px; overflow: auto; margin: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--card-2); font: var(--text-xs)/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+#drawer .frames { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+#drawer .frames img { width: 100%; height: auto; border-radius: var(--radius-sm); background: var(--card-2); }
 
 /* ---------- the chat's Looks and Files cards ---------- */
 .qlooks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -191,11 +192,11 @@ dialog.fb::backdrop { background: var(--scrim); }
 
 /* hover only where there is one: on touch a tapped row would keep it */
 @media (hover: hover) {
-  .fx:hover, .bank-row:hover, #drawer .agent-card:hover, .fb-crumbs button:hover, .fb-list button:hover, .vault-wrap .chip:hover { background: var(--ctl); }
+  #drawer .fx:hover, #drawer .bank-row:hover, #drawer .agent-card:hover, .fb-crumbs button:hover, .fb-list button:hover, .vault-wrap .chip:hover { background: var(--ctl); }
   #drawer .icon-btn:hover, .vault-wrap .icon-btn:hover { background: var(--ctl); color: var(--foreground); }
   .fb-places .chip:hover, .vault-wrap .bthumb:hover { border-color: var(--field-line); }
 }
-@media (prefers-reduced-motion: reduce) { .fx, .bank-row { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #drawer .fx, #drawer .bank-row { transition: none; } }
 @media (forced-colors: active) { #drawer .agent-card.on, .vault-wrap .chip.on { outline: 2px solid Highlight; outline-offset: -2px; } }
 @media (pointer: coarse) {
   .drawer .find { height: 44px; font-size: 16px; } .fcard > summary { min-height: 44px; } .fcard a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -207,4 +208,5 @@ dialog.fb::backdrop { background: var(--scrim); }
   .vault-wrap .icon-btn { min-width: 44px; min-height: 44px; } .vault-wrap :is(.chip, .linkish) { min-height: 44px; } .vault-wrap .linkish { display: inline-flex; align-items: center; }
   .chip-x { position: relative; } .chip-x::after { content: ''; position: absolute; inset: -16px; }
   #drawer .astryx-button, .vault-wrap .astryx-button { min-height: 44px; }
+  #drawer .astryx-switch-field label { min-height: 44px; } /* the label is the switch's target */
 }

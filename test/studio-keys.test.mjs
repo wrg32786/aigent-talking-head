@@ -46,13 +46,13 @@ test('none while the person types in a field; Cmd or Ctrl and Enter and Escape s
 test('the page runs them: the commands list every key but never a sign-off, and A from a script signs nothing', () => {
   const app = read('App.jsx');
   assert.match(app, /const id = keyAction\(e, platform\); if \(!id\) return;/);
-  assert.match(app, /if \(document\.querySelector\('\.vault-wrap'\) \|\| \(id !== 'commands' && \(pal \|\| document\.querySelector\('dialog\[open\], \.aim'\)\)\)\) return;/, 'the Vault, an open dialog or the crosshair takes its own keys');
+  assert.match(app, /if \(document\.querySelector\('\.vault-wrap, dialog\.fb\[open\]'\) \|\| \(id !== 'commands' && \(pal \|\| document\.querySelector\('dialog\[open\], \.aim'\)\)\)\) return;/, 'the Vault, an open dialog or the crosshair takes its own keys');
   assert.match(app, /if \(!k\.mod && k\.key\.length === 1 && !\(e\.target && e\.target\.closest && e\.target\.closest\('#stage'\)\)\) return;/, 'a single key acts on the stage only (WCAG 2.1.4)');
   assert.match(app, /if \(id === 'approve' && !\(e && e\.isTrusted\)\) return;/, 'no event (a command) or a script\u2019s key: no sign-off');
   assert.match(read('keys.js'), /KEYS\.filter\(k => !\['commands', 'send', 'close', 'pause', 'approve'\]\.includes\(k\.id\)\)/, 'Looks good is no command');
   assert.ok(!commandList('Win32').some(c => /sign|approve|looks good/i.test(c.id + ' ' + c.label)), 'no command signs cards');
   assert.match(app, /onCommands=\{openPal\}/, 'the top bar\u2019s commands key opens the palette');
-  assert.match(app, /openPal = \(\) => \{ const a = document\.activeElement; palFrom\.current = a && a !== document\.body \? a : null; setPal\(true\); \};/, 'and remembers where the focus was');
+  assert.match(app, /openPal = \(\) => \{ if \(pal\) return; const a = document\.activeElement; palFrom\.current = a && a !== document\.body \? a : null; setPal\(true\); \};/, 'and remembers where the focus was');
   assert.deepStrictEqual(KEYS.map(k => k.id), ['commands', 'send', 'prev', 'next', 'view', 'point', 'approve', 'play', 'back', 'pause', 'forward', 'close']);
   // the commands are Astryx's palette; nothing in it animates, since the keyboard opens it
   assert.match(read('Palette.jsx'), /from '@astryxdesign\/core\/CommandPalette'/);

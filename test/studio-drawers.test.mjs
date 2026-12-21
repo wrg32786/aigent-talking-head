@@ -94,6 +94,12 @@ test('the drawer moves inside the plan\u2019s bounds: in 150 to 200 ms, out in 1
   assert.match(read('App.jsx'), /openDrawer\(id\.slice\(7\), true,/);
 });
 
+test('the drawer\u2019s own classes stay in the drawer: the storyboard has tags, effects, words and frames of its own', () => {
+  const css = read('drawers.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const c of ['tag', 'fx', 'words', 'frames']) assert.doesNotMatch(css, new RegExp('(?:^|[\\n,}])\\s*\\.' + c + '\\b'), '.' + c);
+  assert.match(read('shell.css'), /main\.row:has\(\.aim\) > \.drawer \{ visibility: hidden; \}/, 'pointing at the picture under the drawer shows the crosshair');
+});
+
 test('Escape closes the drawer at every width, its sheet too; only a dialog over it (the Vault, the folder list) keeps its own Escape', () => {
   const app = read('App.jsx');
   // asked of the page, not of the key's target: opening an item in the Vault leaves the focus nowhere
@@ -120,7 +126,8 @@ test('under 901 px what acts behind the sheet closes it first, then acts', () =>
 
 test('an effect\u2019s preview moves only while its row is pointed at or focused, and never with reduced motion', () => {
   const src = read('Drawer.jsx');
-  assert.match(src, /<img src=\{live === x\.id && !isPaused\(\) \? x\.src : x\.still \|\| x\.src\}/, 'the still by default');
+  assert.match(src, /<img src=\{live === x\.id && !still\(\) \? x\.src : x\.still \|\| x\.src\}/, 'the still by default');
+  assert.match(src, /const still = \(\) => matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches;/, 'the setting itself, not a choice kept from the other page');
   assert.match(src, /onPointerEnter=\{e => \{ if \(e\.pointerType === 'mouse'\) setLive\(x\.id\); \}\}/, 'a finger does not start one');
 });
 

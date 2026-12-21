@@ -13,7 +13,7 @@ import { toast } from '../lib.jsx';
 function Words({ id, title, text }) {
   const [done, setDone] = useState(false), t = useRef(0);
   useEffect(() => () => clearTimeout(t.current), []);
-  const copy = async () => { await copyText(text, title + ' copied.'); setDone(true); clearTimeout(t.current); t.current = setTimeout(() => setDone(false), 2000); };
+  const copy = async () => { if (!(await copyText(text, title + ' copied.'))) return; setDone(true); clearTimeout(t.current); t.current = setTimeout(() => setDone(false), 2000); };
   return <section className="dsec">
     <div className="dsec-h"><h4 id={id}>{title}</h4><button type="button" className="btn sm ghost" onClick={copy}><Icon n="copy" /><span>{done ? 'Copied' : 'Copy'}<span className="vh"> the {title.toLowerCase()}</span></span></button></div>
     <pre className="words" tabIndex={0} role="region" aria-labelledby={id}>{text}</pre>

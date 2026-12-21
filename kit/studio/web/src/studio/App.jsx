@@ -25,7 +25,7 @@ export function App() {
   const mode = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   const focusSay = () => say.current?.focus({ preventScroll: true }), editorMode = modeOf(board);
   // the commands remember where the focus was, so a drawer they open gives it back there
-  const palFrom = useRef(null), openPal = () => { const a = document.activeElement; palFrom.current = a && a !== document.body ? a : null; setPal(true); };
+  const palFrom = useRef(null), openPal = () => { if (pal) return; const a = document.activeElement; palFrom.current = a && a !== document.body ? a : null; setPal(true); };
   // the step-by-step page's parts in the Connectors drawer say what happened in a toast; here it is a line in the chat
   useEffect(() => onToast(t => { if (t.msg && !document.getElementById('drawer')) S.note(t.msg); }), [S.note]); // an open drawer says it itself
   // the button that opened a drawer gets the focus back when it closes; pressing it again closes it
@@ -86,7 +86,7 @@ export function App() {
           e.preventDefault(); const a = document.activeElement; // the focus is somewhere else on the page: it stays there
           if (a && a !== document.body && !a.closest('#drawer')) opener.current = null; close(true);
         } else if (boardKeys.current.unpoint && boardKeys.current.unpoint()) e.preventDefault(); return; }
-      if (document.querySelector('.vault-wrap') || (id !== 'commands' && (pal || document.querySelector('dialog[open], .aim')))) return; // the Vault, the commands, the enlarged frame or the crosshair take their own keys
+      if (document.querySelector('.vault-wrap, dialog.fb[open]') || (id !== 'commands' && (pal || document.querySelector('dialog[open], .aim')))) return; // the Vault, the commands, the enlarged frame or the crosshair take their own keys
       const k = KEYS.find(x => x.id === id); if (!k.mod && k.key.length === 1 && !(e.target && e.target.closest && e.target.closest('#stage'))) return; // a single key acts on the stage only
       e.preventDefault(); run(id, e);
     };
@@ -101,7 +101,7 @@ export function App() {
           cards={<ChatCards v={S.v} editorMode={editorMode} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />} />
         <div className="resizer" ref={barRef('studio')} />
         <Storyboard S={S} ask={askChat} keysRef={boardKeys} onPin={pin} send={sendPoint} onBoard={setBoard} pinWaiting={!!pinned} onPinWaiting={pointWaits} />
-        {drawer && <Drawer d={drawer} onClose={close} onGone={gone} ask={ask} v={S.v} apply={S.apply} board={board} />}
+        {drawer && <Drawer d={drawer} onClose={close} onGone={gone} ask={ask} v={S.v} apply={S.apply} board={board} reload={() => boardKeys.current.retry && boardKeys.current.retry()} />}
       </main>
       {/* closed with the focus nowhere (the box it came from is gone): the chat box takes it, once the dialog has handed it back */}
       <Palette open={pal} onOpenChange={o => { setPal(o); if (!o) setTimeout(() => { if (document.activeElement === document.body) focusSay(); }, 60); }} commands={commands} run={run} />

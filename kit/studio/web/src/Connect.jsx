@@ -6,10 +6,17 @@ import { StatusDot } from '@astryxdesign/core/StatusDot';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { api, toast, Icon, IconBtn } from './lib.jsx';
 
+// says in a toast whether it worked (true when it did); the focus stays where it was (the fallback selects a field of its own)
 export async function copyText(t, said) {
+  const at = document.activeElement; let ok = true;
   try { await navigator.clipboard.writeText(t); }
-  catch { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
-  toast(said || 'Copied', true);
+  catch {
+    const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    a.remove(); if (at && at.focus) at.focus({ preventScroll: true });
+  }
+  if (ok) toast(said || 'Copied', true); else toast('Could not copy. Select the text and copy it.', false);
+  return ok;
 }
 export function CopyBlock({ code, label, id }) {
   return <div className="copyblock" id={id}><pre><code>{code}</code></pre><IconBtn n="copy" label={'Copy ' + (label || '')} onClick={() => copyText(code)} /></div>;

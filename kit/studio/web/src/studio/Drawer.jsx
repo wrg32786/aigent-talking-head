@@ -4,11 +4,12 @@
 // own list (Keys.jsx), its Connect agent steps (Connect.jsx) and its Vault (Vault.jsx); Music and Effects list the kit's
 // catalog; Teardowns is BankDrawer.jsx. A "use" puts a line in the chat box, unsent, and the drawer closes.
 // In: d ({ id, instant, closing }), onClose(instant), onGone(), ask(text), the view (v), apply(view), the board (its music)
+// and reload(), which reads the board again
 import { useEffect, useRef, useState } from 'react';
 import { DRAWERS } from './shell.js';
 import { Icon } from './icons.jsx';
 import { call } from './store.jsx';
-import { onToast, toast, isPaused } from '../lib.jsx';
+import { onToast, toast } from '../lib.jsx';
 import { effectsOf, bedsOf, musicNow } from './drawers.js';
 import { BankDrawer } from './BankDrawer.jsx';
 import { KeysBody } from '../Keys.jsx';
@@ -24,7 +25,8 @@ function useCatalog() {
   return [cat, err, () => setN(x => x + 1)];
 }
 
-// a preview moves only while its row is pointed at or focused, and never with reduced motion (lib.jsx isPaused); otherwise its still
+// a preview moves only while its row is pointed at or focused, and never with reduced motion; otherwise its still
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function Effects({ ask }) {
   const [cat, err, retry] = useCatalog(), [q, setQ] = useState(''), [live, setLive] = useState(''), list = effectsOf(cat, q);
   if (err) return <Failed what="the effects" err={err} retry={retry} />;
@@ -35,7 +37,7 @@ function Effects({ ask }) {
     <p className="vh" role="status">{q ? `${list.length} ${list.length === 1 ? 'effect' : 'effects'}` : ''}</p>
     {list.length ? <ul className="dlist fx-list">{list.map(x => <li key={x.id} onPointerEnter={e => { if (e.pointerType === 'mouse') setLive(x.id); }} onPointerLeave={() => setLive('')} onFocus={() => setLive(x.id)} onBlur={() => setLive('')}>
       <button type="button" className="fx" aria-describedby="fx-hint" onClick={() => ask(x.ask)}>
-        <img src={live === x.id && !isPaused() ? x.src : x.still || x.src} alt="" loading="lazy" onError={e => { if (x.still && !e.currentTarget.src.endsWith(x.still)) e.currentTarget.src = x.still; }} />
+        <img src={live === x.id && !still() ? x.src : x.still || x.src} alt="" loading="lazy" onError={e => { if (x.still && !e.currentTarget.src.endsWith(x.still)) e.currentTarget.src = x.still; }} />
         <span><b>{x.name}</b><small>{x.label}</small></span>
       </button></li>)}</ul>
       : <p className="hint">{q ? `No effect has “${q}” in its name or what it does. Try fewer words, or ask the chat for it.` : 'This kit has no effects yet. Ask the chat for one.'}</p>}
@@ -59,14 +61,14 @@ function usePlayer() {
 const Play = ({ p, id, src, title }) => <button type="button" className="btn sm ghost" onClick={() => p.toggle(id, src, title)}>
   <Icon n={p.on === id ? 'pause' : 'play'} /><span>{p.on === id ? 'Pause' : 'Play'}</span><span className="vh"> {title}</span></button>;
 
-function Music({ ask, board }) {
+function Music({ ask, board, reload }) {
   const [cat, err, retry] = useCatalog(), now = musicNow(board), beds = bedsOf(cat, board && board.music), p = usePlayer();
   return <>
     {p.audio}
     <section className="dsec" aria-labelledby="mu-now">
       <h3 id="mu-now">This video</h3>
-      <div className="bed-h"><p><b>{now.title}</b>{now.line ? <span className="hint">, {now.line.toLowerCase()}</span> : null}</p>
-        {now.file ? <Play p={p} id="now" src={now.file} title={now.title} /> : null}</div>
+      {board && board.failed ? <Failed what="this video's music" err={board.failed} retry={reload} /> : <div className="bed-h"><p><b>{now.title}</b>{now.line ? <span className="hint">, {now.line.toLowerCase()}</span> : null}</p>
+        {now.file ? <Play p={p} id="now" src={now.file} title={now.title} /> : null}</div>}
       <button type="button" className="btn sm" onClick={() => ask('Change the music: ')}>Ask for other music</button>
     </section>
     <section className="dsec" aria-labelledby="mu-kit">
@@ -84,13 +86,20 @@ function Music({ ask, board }) {
   </>;
 }
 
+// the page's view not here yet (Studio starting, or gone): read it again, or say so with Try again
+function NoView({ apply }) {
+  const [err, setErr] = useState(''), [n, setN] = useState(0);
+  useEffect(() => { let live = true; setErr(''); call('/api/state').then(j => live && apply(j), e => live && setErr(e.message)); return () => { live = false; }; }, [n]);
+  return <div className="drawer-b">{err ? <Failed what="your connectors" err={err} retry={() => setN(x => x + 1)} /> : <p className="hint" role="status">Loading your connectors</p>}</div>;
+}
+
 // the step-by-step page's Connectors list, its Connect agent steps in the same drawer, and its Vault over the page
 function Connectors({ v, apply, close }) {
   const [view, setView] = useState('keys'), [vault, setVault] = useState(null), back = useRef(null), moved = useRef(false), steps = view === 'connect';
   // the focus follows a move between the list and the steps: to Back, or to the button that opened the steps
   useEffect(() => { if (!moved.current) return; if (view === 'connect') back.current?.focus(); else document.getElementById('conn-agent-open')?.focus(); }, [view]);
   const go = to => { moved.current = true; setView(to); };
-  if (!v) return <p className="hint drawer-b" role="status">Loading</p>;
+  if (!v) return <NoView apply={apply} />;
   // the list stays mounted under the steps, so what was typed in it is still there on the way back
   return <>
     {steps && <><div className="drawer-sub"><button type="button" className="btn sm ghost" ref={back} onClick={() => go('keys')}><Icon n="back" /><span>All connectors</span></button>
@@ -123,7 +132,7 @@ function useSheet() {
   return sheet;
 }
 
-export function Drawer({ d, onClose, onGone, ask, v, apply, board }) {
+export function Drawer({ d, onClose, onGone, ask, v, apply, board, reload }) {
   const info = DRAWERS.find(x => x.id === d.id), h = useRef(null), sheet = useSheet(), [said, setSaid] = useState(null);
   // what the drawer's parts say (a key saved or refused, a folder picked, words copied) shows in the drawer itself,
   // where the person is: under 901 px the chat is behind the sheet (App.jsx sends toasts there only with no drawer open)
@@ -137,7 +146,7 @@ export function Drawer({ d, onClose, onGone, ask, v, apply, board }) {
     <div className="drawer-h"><h2 id="drawer-h" tabIndex={-1} ref={h}>{info.label}</h2>
       <button type="button" className="btn icon" aria-label={'Close ' + info.label} onClick={e => onClose(e.detail === 0)}><Icon n="x" /></button></div>
     {d.id === 'connectors' ? <Connectors v={v} apply={apply} close={onClose} />
-      : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} board={board} /> : d.id === 'effects' ? <Effects ask={ask} /> : <BankDrawer />}</div>}
+      : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} board={board} reload={reload} /> : d.id === 'effects' ? <Effects ask={ask} /> : <BankDrawer />}</div>}
     {/* after the list, so what it says never moves the rows the person is reaching for */}
     <p className={'drawer-said' + (said && said.ok === false ? ' bad' : '')} role="status">{said && said.msg ? <span key={said.at}>{said.msg}</span> : ''}</p>
   </div></>;

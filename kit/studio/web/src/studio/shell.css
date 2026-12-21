@@ -117,6 +117,8 @@ main.row { position: relative; min-height: 0; display: flex; flex-direction: col
 .agent.on { color: var(--success); } .agent.warn { color: var(--warning); }
 .thread { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 16px 16px; }
 .thread-in { display: flex; flex-direction: column; gap: 8px; }
+/* a message that came while the person was reading elsewhere in the thread: over its last line, never moving it */
+.thread > .fresh { position: sticky; bottom: 0; display: flex; margin: -32px auto 0; height: 32px; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
 .m { align-self: flex-start; max-width: 85%; padding: 8px 12px; border-radius: var(--radius-lg); background: var(--card-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .m.me { align-self: flex-end; background: var(--me); }
 .m.note { align-self: center; max-width: 95%; padding: 4px 8px; background: none; color: var(--muted-foreground); font-size: var(--text-xs); text-align: center; }
@@ -164,6 +166,8 @@ main.row { position: relative; min-height: 0; display: flex; flex-direction: col
 .drawer-h h2 { margin: 0; font-size: var(--text-h2); font-weight: 650; text-wrap: balance; }
 .drawer-b { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: var(--gap); padding: 16px; }
 .drawer p { margin: 0; }
+/* pointing at the picture is on the stage the drawer covers: the drawer waits out of sight until the crosshair closes */
+main.row:has(.aim) > .drawer { visibility: hidden; }
 .drawer-scrim { display: none; }
 @media (min-width: 901px) { .drawer[data-d="connectors"] { width: min(440px, calc(100% - var(--chat-w, 380px))); } } /* the keys need the room; never over the chat */
 @keyframes drawer-in { from { opacity: 0; transform: translateX(var(--slide)); } }

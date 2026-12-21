@@ -120,7 +120,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
   const curCard = () => ready && b.cards.find(c => c.n === (inFocus() ?? cur ?? focused.current));
   const step = d => { if (!ready) return; const n = stepTo(b.cards, inFocus() ?? cur ?? focused.current, d), c = b.cards.find(x => x.n === n); if (!c) return; jump(n); if (watch.current.seek) watch.current.seek(c.start); };
   useEffect(() => { if (!keysRef) return; keysRef.current = {
-    prev: () => step(-1), next: () => step(1), view: () => setView(view === 'board' ? 'detail' : 'board'),
+    retry: B.retry, prev: () => step(-1), next: () => step(1), view: () => setView(view === 'board' ? 'detail' : 'board'),
     point: () => (watch.current.point ? watch.current.point() : false), unpoint: () => (watch.current.unpoint ? watch.current.unpoint() : false),
     approve: () => { const c = curCard(); if (!c) return S.note('Play a card or go to one with [ and ] first: A says Looks good on it.'); if (c.ready) return S.note(`Card ${c.n} is already signed.`); act.ready(c, true).then(ok => ok && S.note(`Card ${c.n}: looks good, signed.`)); },
     play: () => watch.current.toggle && watch.current.toggle(), pause: () => watch.current.pause && watch.current.pause(),
