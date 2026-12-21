@@ -143,3 +143,17 @@ test('the agent sends the open video, and never without one', { skip: !FF && 'no
   const { hf: elsewhere } = job('motion/none'); await assert.rejects(tools({ root: () => elsewhere }).find((x) => x.name === 'send_to_review').direct({}), /Open a video first/);
   assert.ok(CONTRACT.some((l) => /Music sits about 10 dB under the voice/.test(l)));
 });
+
+// A gain that would push the peaks too high must not turn into one that rides the sound: loudnorm's linear mode does that quietly, and
+// the music under a pause comes up. Voice with sharp peaks for 4 s, then the bed alone for 4 s: both must move by the same amount
+test('the level is one gain: the music stays where it was under the voice, even when the peaks need holding down', { skip: !FF && 'no ffmpeg' }, () => {
+  const { jd, hf } = job('balance'); const part = join(hf, 'renders', 'p1-a1b2c3d4.mp4'), later = Date.now() / 1000 + 60;
+  writeFileSync(join(hf, 'p1', 'index.html'), readFileSync(join(hf, 'p1', 'index.html'), 'utf8').replace('data-duration="2"', 'data-duration="8"'));
+  const voice = "if(lt(t,4),0.1*sin(2*PI*440*t)+0.6*exp(-900*mod(t,0.5)),0)", bed = '0.0126*sin(2*PI*2000*t)';
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=320x180:r=10:d=8', '-f', 'lavfi', '-i', `aevalsrc='${voice}+${bed}':s=48000:d=8`, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-c:a', 'aac', '-b:a', '256k', part]); utimesSync(part, later, later);
+  cutOf(hf, [{ composition: 'p1', at: 0 }]);
+  const mean = (file, from) => +/mean_volume: (-?[\d.]+)/.exec(spawnSync('ffmpeg', ['-hide_banner', '-ss', String(from), '-t', '3', '-i', file, '-map', '0:a', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' }).stderr)[1];
+  const out = CR.make(jd), voiceUp = mean(out, 0.5) - mean(part, 0.5), bedUp = mean(out, 4.5) - mean(part, 4.5);
+  assert.ok(voiceUp > 4, `the test needs a real gain, got ${voiceUp} dB`);
+  assert.ok(Math.abs(voiceUp - bedUp) < 0.7, `voice +${voiceUp.toFixed(1)} dB, music +${bedUp.toFixed(1)} dB`);
+});

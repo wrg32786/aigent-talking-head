@@ -41,14 +41,15 @@ function joined(parts, out, work) {
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', out], { stdio: ['ignore', 'inherit', 'inherit'] });
 }
 
-// The sound at the level kit/assemble.cjs delivers (-14 LUFS, peaks under -1 dBTP): one gain for the whole video, so the music stays
-// where it was under the voice. ffmpeg's two passes; null when there is nothing to change (no sound, silence, already there)
-const LOUD = 'loudnorm=I=-14:TP=-1:LRA=11';
+// The sound at the level kit/assemble.cjs delivers (-14 LUFS, peaks under -1 dBTP): measured, then one gain for the whole video and a
+// limiter on the peaks alone, so the music stays where it was under the voice. Not loudnorm's own second pass: when the gain would push
+// a peak too high its linear mode turns dynamic without a word and rides the sound (a real part needed +4.65 dB and did, 12-21).
+// null when there is nothing to change (no sound, silence, already there)
 function level(file) {
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', LOUD + ':print_format=json', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 26 });
   const m = r.status === 0 && /\{[^{}]*"input_i"[^{}]*\}/.exec(r.stderr), j = m && JSON.parse(m[0]);
   if (!j || !(+j.input_i > -70) || (Math.abs(+j.input_i + 14) <= 0.5 && +j.input_tp <= -1)) return null;
-  return `${LOUD}:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true,aresample=48000`;
+  return `volume=${(-14 - j.input_i).toFixed(2)}dB,aresample=192000,alimiter=limit=0.87:level=false,aresample=48000`; // -1.2 dB: the AAC adds a little back
 }
 
 export function make(jobDir) {
