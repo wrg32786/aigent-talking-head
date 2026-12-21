@@ -69,9 +69,9 @@ main.row, .thread, .stage, .drawer-b, #drawer .sheet-b, .cb pre { scrollbar-widt
 .btn.primary { padding-inline: 16px; background: var(--primary); color: var(--primary-foreground); font-weight: 650; }
 @media (hover: hover) { .btn.primary:hover { background: color-mix(in oklab, var(--primary) 86%, var(--foreground)); } }
 .btn[aria-disabled="true"], .btn.primary[aria-disabled="true"] { background: var(--ctl); color: var(--muted-foreground); cursor: not-allowed; transform: none; }
-.btn.icon, .btn.tool, .btn.cmdk { background: transparent; }
-.btn.tool, .btn.cmdk { padding-inline: 8px; }
-@media (hover: hover) { .btn.icon:hover, .btn.tool:hover, .btn.cmdk:hover { background: var(--ctl); } }
+.btn.icon, .btn.tool { background: transparent; }
+.btn.tool { padding-inline: 8px; }
+@media (hover: hover) { .btn.icon:hover, .btn.tool:hover { background: var(--ctl); } }
 .btn.icon { width: var(--control); padding: 0; }
 .btn[aria-expanded="true"], .btn.tool[aria-expanded="true"] { background: var(--ctl-hi); box-shadow: inset 0 0 0 1px var(--field-line); }
 .btn.sm { height: 32px; padding-inline: 12px; font-size: var(--text-xs); }
@@ -82,7 +82,6 @@ main.row, .thread, .stage, .drawer-b, #drawer .sheet-b, .cb pre { scrollbar-widt
 .brand { margin: 0; flex-shrink: 0; font-size: var(--text-h1); font-weight: 700; line-height: 1; }
 .grow { flex: 1 1 0; min-width: 0; }
 .tools { display: flex; gap: var(--gap); }
-.cmdk kbd { padding: 4px 8px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--field-line); color: var(--muted-foreground); font: 500 var(--text-xs)/1 var(--font-body); }
 .status { margin: 0; display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; flex-shrink: 1; overflow: hidden; color: var(--muted-foreground); font-size: var(--text-xs); white-space: nowrap; }
 .status > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .status.busy { color: var(--foreground); } .status.warn { color: var(--warning); } .status.bad { color: var(--destructive); }
@@ -118,7 +117,7 @@ main.row { position: relative; min-height: 0; display: flex; flex-direction: col
 .thread { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 16px 16px; }
 .thread-in { display: flex; flex-direction: column; gap: 8px; }
 /* a message that came while the person was reading elsewhere in the thread: over its last line, never moving it */
-.thread > .fresh { position: sticky; bottom: 0; display: flex; margin: -32px auto 0; height: 32px; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.thread > .fresh { position: sticky; bottom: 0; display: flex; margin: -32px auto 0; height: 32px; box-shadow: 0 2px 8px color-mix(in srgb, var(--scrim) 35%, transparent); }
 .m { align-self: flex-start; max-width: 85%; padding: 8px 12px; border-radius: var(--radius-lg); background: var(--card-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .m.me { align-self: flex-end; background: var(--me); }
 .m.note { align-self: center; max-width: 95%; padding: 4px 8px; background: none; color: var(--muted-foreground); font-size: var(--text-xs); text-align: center; }
@@ -190,13 +189,13 @@ main.row:has(.aim) > .drawer { visibility: hidden; }
   .topbar { --gap: 8px; padding-inline: 12px; }
   .btn { height: 44px; }
   .btn.new { width: 44px; padding: 0; }
-  .btn.new span, .cmdk kbd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .tool, .cmdk, .btn.icon { width: 44px; padding: 0; }
+  .btn.new span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tool, .btn.icon { width: 44px; padding: 0; }
   .btn.sm { height: 44px; }
   .status { flex: 1 1 auto; justify-content: flex-end; }
   .say-row textarea { font-size: 16px; } /* under 16 px, a phone zooms the page when the box gets the focus */
 }
-@media (pointer: coarse) { .btn, .btn.sm { min-height: 44px; } .say-row textarea { font-size: 16px; } .kb-only { display: none; } }
+@media (pointer: coarse) { .btn, .btn.sm { min-height: 44px; } .say-row textarea { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) {
   .btn, .resizer::after { transition: background-color var(--dur-hover) ease, color var(--dur-hover) ease; }
   .btn:active { transform: none; }

@@ -40,7 +40,7 @@ export function App() {
   const back = useRef(null);
   const gone = useCallback(() => { back.current = opener.current; opener.current = null; setDrawer(null); }, []);
   // (an opener that is gone by then, a field in the Vault: the commands button)
-  useEffect(() => { if (drawer || !back.current) return; const to = back.current; back.current = null; (to.isConnected === false ? document.querySelector('.btn.cmdk') : to)?.focus?.({ preventScroll: true }); }, [drawer]);
+  useEffect(() => { if (drawer || !back.current) return; const to = back.current; back.current = null; (to.isConnected === false ? document.getElementById('say') : to)?.focus?.({ preventScroll: true }); }, [drawer]);
   // Ask in the chat: the question goes in the chat box, unsent, and the focus goes there when the drawer closes
   const ask = q => { setText(cur => (cur.trim() ? cur.replace(/\s*$/, '\n') : '') + q); opener.current = { focus: () => showSay() }; close(true); };
   // the storyboard's Ask buttons: the question goes in the chat box, unsent, and the focus goes there
@@ -69,7 +69,7 @@ export function App() {
       // Open, never close: the drawer already open just takes the focus. The focus comes back to where the person was before
       // the commands, unless that was inside a drawer, which is gone by then
       if (drawer && drawer.id === id.slice(7) && !drawer.closing) return document.getElementById('drawer-h')?.focus();
-      const f = palFrom.current; return openDrawer(id.slice(7), true, f && f.isConnected && !f.closest('#drawer') ? f : document.querySelector('.btn.cmdk'));
+      const f = palFrom.current; return openDrawer(id.slice(7), true, f && f.isConnected && !f.closest('#drawer') ? f : document.getElementById('say'));
     }
     if (id === 'approve' && !(e && e.isTrusted)) return; // only the person's own key signs; a script's, or a command, never does
     const f = boardKeys.current[id]; if (f) f();
@@ -95,7 +95,7 @@ export function App() {
   return <Theme theme={aigentTheme} mode={mode}>
     <div className="shell">
       <a className="skip" href="#say" onClick={e => { e.preventDefault(); if (!behind(showSay)) focusSay(); }}>Skip to the chat box</a>
-      <TopBar v={S.v} online={S.online} drawer={drawer && !drawer.closing ? drawer.id : null} onDrawer={openDrawer} onQuick={() => run('quick')} onNew={() => run('new')} onCommands={openPal} />
+      <TopBar v={S.v} online={S.online} drawer={drawer && !drawer.closing ? drawer.id : null} onDrawer={openDrawer} onQuick={() => run('quick')} onNew={() => run('new')} />
       <main className="row">
         <ChatRail v={S.v} online={S.online} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} pinned={pinned} unpin={() => { setPinned(null); focusSay(); }} sendPinned={sendPinned} sendRef={sendRef}
           cards={<ChatCards v={S.v} editorMode={editorMode} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />} />

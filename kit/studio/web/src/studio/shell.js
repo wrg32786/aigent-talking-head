@@ -2,7 +2,7 @@
 // says, in plain JS with no React and no DOM, so the Node tests (test/studio-shell-*.test.mjs) read the rules the page
 // draws. TopBar.jsx and App.jsx only draw what this returns.
 // In: the view the server sends (GET /api/state, SSE /api/events): task, env.settings.cloudRender and cloudReady.
-// Out: DRAWERS, QUICK_TIP, NO_DRAFT_TIP, KEYS, keyHint, isCommands, status, busy, hasDraft, failure, clock.
+// Out: DRAWERS, QUICK_TIP, NO_DRAFT_TIP, KEYS, isCommands, status, busy, hasDraft, failure, clock.
 
 // The four tucked-away drawers, opened from the top bar or the commands, each on the page itself (Drawer.jsx)
 export const DRAWERS = [
@@ -19,7 +19,6 @@ export const NO_DRAFT_TIP = 'Make a draft in the chat first. Quick render then m
 // The page's keyboard. The chat is always there: no key hides, collapses or moves it (the keys themselves: keys.js).
 export const KEYS = { commands: 'Mod+K', send: 'Enter or Mod+Enter', newLine: 'Shift+Enter', closeDrawer: 'Escape' };
 export const isMac = (platform = '') => /mac|iphone|ipad/i.test(platform);
-export const keyHint = (platform = '') => (isMac(platform) ? '⌘K' : 'Ctrl K');
 export const isCommands = (e, platform = '') => (isMac(platform) ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k';
 
 // 1:05, from seconds

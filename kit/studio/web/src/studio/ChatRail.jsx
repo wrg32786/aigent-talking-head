@@ -3,7 +3,7 @@
 // drawThread, richText, send), kept as data in thread.js.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, merge, changesOf, endScroll } from './thread.js';
-import { failure, isMac } from './shell.js';
+import { failure } from './shell.js';
 import { Icon } from './icons.jsx';
 import { chipOf } from './point.js';
 
@@ -95,7 +95,7 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
         <button type="submit" className="btn send" aria-disabled={sending || undefined}><Icon n="send" /><span>Send</span></button>
       </div>
-      <p className="hint" id="say-hint">Enter sends. Shift and Enter starts a new line.<span className="kb-only"> {isMac(navigator.platform) ? 'Cmd' : 'Ctrl'} and Enter sends from anywhere on the page.</span></p>
+      <p className="hint" id="say-hint">Enter sends. Shift and Enter starts a new line.</p>
     </form>
   </section>;
 }

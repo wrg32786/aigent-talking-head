@@ -95,7 +95,7 @@ export function BoardCard({ b, c, view, size, first, cur, act, watch, onEnlarge 
       {uncheckedOf(c) && <div className="look" role="note" aria-label={`Card ${c.n} was not checked for words shown twice`}><Icon n="alert" /><div><p>{uncheckedOf(c)}</p><p className="hint">Ask in the note below to draft it again, or look at its titles and captions yourself before you sign it.</p></div></div>}
       {stops.map((p, i) => <p key={i} className="stop"><Icon n="alert" /><span>{ts(p.at)} {p.what}</span></p>)}
       <div className="checks">
-        <label className="chk" title="Looks good. A does it for the card you are on."><input type="checkbox" checked={want.ready ?? !!c.ready} aria-disabled={busy === 'ready' || undefined} aria-keyshortcuts="A"
+        <label className="chk" title="Looks good: sign this card."><input type="checkbox" checked={want.ready ?? !!c.ready} aria-disabled={busy === 'ready' || undefined} aria-keyshortcuts="A"
           onChange={e => { const on = e.target.checked; if (busy) return; setWant(w => ({ ...w, ready: on })); tick('ready', async () => { if (!(await act.ready(c, on))) setWant(w => ({ ...w, ready: undefined })); }); }} /> Looks good<span className="vh">, card {c.n}</span></label>
         <label className="chk lock"><input type="checkbox" checked={want.lock ?? locked} aria-disabled={busy === 'lock' || undefined}
           onChange={e => { const on = e.target.checked; if (busy) return; setWant(w => ({ ...w, lock: on })); tick('lock', async () => { if (!(await act.pin({ action: on ? 'lock' : 'unlock', n: c.n }))) setWant(w => ({ ...w, lock: undefined })); }); }} /> Lock<span className="vh"> card {c.n}</span></label>

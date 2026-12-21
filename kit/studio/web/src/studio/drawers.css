@@ -68,7 +68,7 @@
 .fcard[open] > summary { color: var(--foreground); }
 .fcard > :not(summary) { margin-inline: 12px; }
 .fcard > :last-child { margin-block-end: 12px; }
-.fcard h4 { margin-block: 8px 2px; font-size: var(--text-xs); font-weight: 650; }
+.fcard h3 { margin-block: 8px 2px; font-size: var(--text-xs); font-weight: 650; }
 .fcard ul { margin-block: 0; padding: 0; list-style: none; }
 .fcard li { display: grid; justify-items: start; overflow-wrap: anywhere; } /* a render's link on its line, its checks under it */
 .fcard a { display: inline-block; padding-block: 4px; color: var(--foreground); text-decoration-line: underline; text-underline-offset: 2px; }

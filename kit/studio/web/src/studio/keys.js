@@ -9,20 +9,22 @@
 import { isMac, DRAWERS } from './shell.js';
 
 export const JUMP = 5; // seconds J and L move the player
-// what each key does, in the order the commands list shows them; mod: Cmd on a Mac, Ctrl elsewhere
+// what each key does, in the order the commands list shows them; mod: Cmd on a Mac, Ctrl elsewhere. click: the control on the page that
+// does the same, by its label and the file that draws it. Members click and chat; they do not run commands, so a key or a
+// command is an extra for something already on the page, and test/studio-keys.test.mjs fails one with no control
 export const KEYS = [
   { id: 'commands', key: 'k', mod: true, says: 'Open the commands', typing: true },
-  { id: 'send', key: 'Enter', mod: true, says: 'Send to the AI', typing: true },
-  { id: 'prev', key: '[', says: 'Previous card' },
-  { id: 'next', key: ']', says: 'Next card' },
-  { id: 'view', key: 'b', says: 'Board or Detail' },
-  { id: 'point', key: 'c', says: 'Point at the frame on screen' },
-  { id: 'approve', key: 'a', says: 'Looks good on the current card' },
-  { id: 'play', key: ' ', says: 'Play or pause' },
-  { id: 'back', key: 'j', says: `Back ${JUMP} seconds` },
-  { id: 'pause', key: 'k', says: 'Pause' },
-  { id: 'forward', key: 'l', says: `Forward ${JUMP} seconds` },
-  { id: 'close', key: 'Escape', says: 'Close', typing: true },
+  { id: 'send', key: 'Enter', mod: true, says: 'Send to the AI', typing: true, click: { label: 'Send', in: 'ChatRail.jsx' } },
+  { id: 'prev', key: '[', says: 'Previous card', click: { label: 'The whole video, card by card', in: 'Storyboard.jsx' } },
+  { id: 'next', key: ']', says: 'Next card', click: { label: 'The whole video, card by card', in: 'Storyboard.jsx' } },
+  { id: 'view', key: 'b', says: 'Board or Detail', click: { label: 'How the cards are shown', in: 'Storyboard.jsx' } },
+  { id: 'point', key: 'c', says: 'Point at the frame on screen', click: { label: 'Point at something', in: 'Watch.jsx' } },
+  { id: 'approve', key: 'a', says: 'Looks good on the current card', click: { label: 'Looks good', in: 'BoardCard.jsx' } },
+  { id: 'play', key: ' ', says: 'Play or pause', click: { label: 'MediaPlayButton', in: 'Watch.jsx' } },
+  { id: 'back', key: 'j', says: `Back ${JUMP} seconds`, click: { label: 'MediaTimeRange', in: 'Watch.jsx' } },
+  { id: 'pause', key: 'k', says: 'Pause', click: { label: 'MediaPlayButton', in: 'Watch.jsx' } },
+  { id: 'forward', key: 'l', says: `Forward ${JUMP} seconds`, click: { label: 'MediaTimeRange', in: 'Watch.jsx' } },
+  { id: 'close', key: 'Escape', says: 'Close', typing: true, click: { label: 'Close ', in: 'Drawer.jsx' } },
 ];
 
 // a field the person types in: their keys are theirs, not shortcuts (a checkbox or a button is no field)
@@ -62,9 +64,9 @@ export function hintOf(id, platform = '') {
 // that changes under the person runs the palette's search again (Quick render says why when it cannot start, App.jsx).
 // Signing a card is never a command, and neither are the keys the palette itself takes (Send, Close) or K's Pause.
 export const commandList = platform => [
-  { id: 'quick', label: 'Quick render' }, { id: 'new', label: 'New video' },
-  ...DRAWERS.map(d => ({ id: 'drawer:' + d.id, label: 'Open ' + d.label })), { id: 'chat', label: 'Go to the chat box' },
-  ...KEYS.filter(k => !['commands', 'send', 'close', 'pause', 'approve'].includes(k.id)).map(k => ({ id: k.id, label: k.says, hint: hintOf(k.id, platform) })),
+  { id: 'quick', label: 'Quick render', click: { label: 'Quick render', in: 'TopBar.jsx' } }, { id: 'new', label: 'New video', click: { label: 'New video', in: 'TopBar.jsx' } },
+  ...DRAWERS.map(d => ({ id: 'drawer:' + d.id, label: 'Open ' + d.label, click: { label: d.label, in: 'shell.js' } })), { id: 'chat', label: 'Go to the chat box', click: { label: 'Message Studio', in: 'ChatRail.jsx' } },
+  ...KEYS.filter(k => !['commands', 'send', 'close', 'pause', 'approve'].includes(k.id)).map(k => ({ id: k.id, label: k.says, hint: hintOf(k.id, platform), click: k.click })),
 ];
 
 // Enter in the palette with no row chosen by the arrows: the first match runs, but only for words the person typed. With

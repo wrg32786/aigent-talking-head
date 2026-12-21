@@ -83,8 +83,7 @@ test('Quick render is on only when there is a draft to render, as POST /api/quic
   assert.match(S.NO_DRAFT_TIP, /^Make a draft in the chat first/);
 });
 
-test('the commands key reads the platform, and the buttons post where the chat page posts', () => {
-  assert.deepStrictEqual([S.keyHint('MacIntel'), S.keyHint('Win32'), S.keyHint('Linux x86_64'), S.keyHint('iPad')], ['⌘K', 'Ctrl K', 'Ctrl K', '⌘K']);
+test('Ctrl or Cmd and K is read by platform, and the buttons post where the chat page posts', () => {
   assert.ok(S.isCommands({ ctrlKey: true, key: 'k' }, 'Win32')); assert.ok(S.isCommands({ metaKey: true, key: 'K' }, 'MacIntel'));
   assert.ok(!S.isCommands({ metaKey: true, key: 'k' }, 'Win32')); assert.ok(!S.isCommands({ ctrlKey: true, shiftKey: true, key: 'k' }, 'Win32')); assert.ok(!S.isCommands({ key: 'k' }, 'Win32'));
   assert.strictEqual(S.QUICK_TIP, 'The whole draft small and rough, in one to three minutes');

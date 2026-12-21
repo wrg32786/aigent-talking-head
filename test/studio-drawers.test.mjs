@@ -143,6 +143,6 @@ test('the Connectors list stays under the Connect agent steps, and a short windo
 test('Escape gives the focus back only when it is in the drawer or nowhere; a gone opener sends it to the commands button', () => {
   const app = read('App.jsx');
   assert.match(app, /if \(a && a !== document\.body && !a\.closest\('#drawer'\)\) opener\.current = null; close\(true\);/);
-  assert.match(app, /\(to\.isConnected === false \? document\.querySelector\('\.btn\.cmdk'\) : to\)\?\.focus/);
+  assert.match(app, /\(to\.isConnected === false \? document\.getElementById\('say'\) : to\)\?\.focus/);
   assert.match(app, /onQuick=\{\(\) => run\('quick'\)\} onNew=\{\(\) => run\('new'\)\}/, 'the top bar goes the way of the commands: a sheet closes first');
 });

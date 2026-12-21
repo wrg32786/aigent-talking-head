@@ -1,9 +1,9 @@
-// The new Studio page's top bar, one row: New video, the four drawers and the commands key on the left; the render
+// The new Studio page's top bar, one row: New video and the four drawers on the left; the render
 // status and Quick render, the page's one primary button, on the right. The space between them takes up a status that
 // grows, so the buttons on the left never move. What it holds and what the status says come from shell.js.
 import { useEffect, useRef, useState } from 'react';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
-import { DRAWERS, QUICK_TIP, NO_DRAFT_TIP, keyHint, status, busy, hasDraft } from './shell.js';
+import { DRAWERS, QUICK_TIP, NO_DRAFT_TIP, status, busy, hasDraft } from './shell.js';
 import { Icon } from './icons.jsx';
 
 // the time now, once a second while a task runs, so the status shows how long it has taken
@@ -20,8 +20,8 @@ function useNarrow() {
 }
 
 // keyboard: a click with detail 0 came from Enter or Space, and opens its drawer with no animation
-export function TopBar({ v, online, drawer, onDrawer, onQuick, onNew, onCommands }) {
-  const running = busy(v), now = useNow(running), st = status(v, now, online), hint = keyHint(navigator.platform), narrow = useNarrow();
+export function TopBar({ v, online, drawer, onDrawer, onQuick, onNew }) {
+  const running = busy(v), now = useNow(running), st = status(v, now, online), narrow = useNarrow();
   const [starting, setStarting] = useState(false), draft = hasDraft(v), off = running || starting || !draft;
   const quick = async () => { if (off) return; setStarting(true); try { await onQuick(); } finally { setStarting(false); } };
   // its height, as it wraps on a phone: a drawer's sheet stops below it (shell.css --top-h)
@@ -36,8 +36,6 @@ export function TopBar({ v, online, drawer, onDrawer, onQuick, onNew, onCommands
           onClick={e => onDrawer(d.id, e.detail === 0, e.currentTarget)}><Icon n={d.icon} /><span className="lbl">{d.label}</span></button>
       </Tooltip>)}
     </div>
-    <button type="button" className="btn cmdk" aria-label={`Commands, ${hint}`} aria-keyshortcuts={hint === '⌘K' ? 'Meta+K' : 'Control+K'}
-      title="Commands, by name, with their keys" onClick={onCommands}><Icon n="search" /><kbd>{hint}</kbd></button>
     <span className="grow" />
     <p className={'status ' + st.tone} role="status" title={st.title}><span>{st.text}</span>{st.time ? <span className="time" aria-hidden="true">{st.time}</span> : null}</p>
     <Tooltip content={draft ? QUICK_TIP : NO_DRAFT_TIP} placement="below" alignment="end">
