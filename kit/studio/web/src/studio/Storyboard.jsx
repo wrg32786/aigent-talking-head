@@ -56,11 +56,12 @@ function SignOff({ b, B, note }) {
   </section>;
 }
 
-// the whole video as one bar: a stretch per card as long as it is, ticks for what is placed on it, the playhead
-function Strip({ b, cur, stripRef, onJump }) {
+// the whole video as one bar: a stretch per card as long as it is, ticks for what is placed on it, a dashed line over a card
+// an effect waits on, the playhead
+function Strip({ b, cur, stripRef, onJump, waits }) {
   return <nav className="strip" aria-label="The whole video, card by card" ref={stripRef}>
-    <div className="segs">{stripOf(b).map(s => <button key={s.n} data-n={s.n} type="button" className={'seg' + (s.ready ? ' ok' : '') + (s.locked ? ' lk' : '') + (cur === s.n ? ' cur' : '')}
-      style={{ flexGrow: s.grow }} aria-label={s.label} aria-current={cur === s.n ? 'true' : undefined} onClick={() => onJump(s.n)}>
+    <div className="segs">{stripOf(b).map(s => <button key={s.n} data-n={s.n} type="button" className={'seg' + (s.ready ? ' ok' : '') + (s.locked ? ' lk' : '') + (cur === s.n ? ' cur' : '') + (waits.has(s.n) ? ' wait' : '')}
+      style={{ flexGrow: s.grow }} aria-label={s.label + (waits.has(s.n) ? ', an effect waits here' : '')} aria-current={cur === s.n ? 'true' : undefined} onClick={() => onJump(s.n)}>
       <span>{s.n}</span>{s.ticks.map((t, i) => <i key={i} style={{ insetInlineStart: t + '%' }} />)}
     </button>)}</div>
     <span className="head" aria-hidden="true" />
@@ -164,7 +165,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
         </div>
         <SignOff b={b} B={B} note={S.note} />
         <Extras b={b} ask={asks} />
-        {view === 'board' && <Strip b={b} cur={cur} stripRef={stripRef} onJump={jump} />}
+        {view === 'board' && <Strip b={b} cur={cur} stripRef={stripRef} onJump={jump} waits={new Set(place.waiting.map(r => r.n))} />}
         <div className="cards">{b.cards.map(c => <BoardCard key={c.n} b={b} c={c} view={view} size={size} first={firsts[c.n] || 0} cur={cur === c.n} act={act} watch={watch} place={place}
           onEnlarge={i => setLb({ i, play: false })} />)}</div>
       </div>

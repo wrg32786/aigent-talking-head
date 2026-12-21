@@ -120,6 +120,7 @@ summary { cursor: pointer; }
 .seg.lk { border-color: var(--field-line); border-style: dashed; }
 .seg.cur { border-color: var(--primary); color: var(--foreground); }
 .seg i { position: absolute; bottom: 4px; width: 2px; height: 10px; margin-inline-start: -1px; border-radius: 1px; background: var(--muted-foreground); }
+.seg.wait::after { content: ""; position: absolute; inset: 3px 4px auto; border-block-start: 2px dashed var(--primary); } /* an effect waits on this card */
 .strip .head { position: absolute; top: calc(8px + var(--hy, 0px)); left: var(--hx, 0px); height: var(--hh, 32px); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary); pointer-events: none; }
 
 /* ---------- a card: Board, a row of its frames beside its words; Detail, the take beside the words ---------- */
@@ -160,12 +161,14 @@ summary { cursor: pointer; }
 .tag.mine { color: var(--foreground); box-shadow: inset 0 0 0 1px var(--field-line); }
 .tag.lock { color: var(--foreground); box-shadow: inset 0 0 0 1px var(--field-line); }
 .tag.ask { padding: 1px 8px; border: 1px dashed var(--primary); background: none; color: var(--foreground); }
-.waiting { display: grid; justify-items: start; gap: 4px; }
+.waiting { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 4px; }
+.waiting .hint { overflow-wrap: anywhere; }
 .waiting label { color: var(--muted-foreground); font-size: var(--text-xs); }
 .waiting input { width: 100%; }
 .tag.ask.x { display: inline-flex; align-items: center; gap: 4px; padding-block: 0; padding-inline-end: 0; }
 .tag.ask .btn { width: 24px; height: 24px; border-radius: 99px; }
 .tag.ask .ic { width: 14px; height: 14px; }
+.waiting input:read-only { color: var(--muted-foreground); cursor: progress; }
 .tag.bad { color: var(--destructive); background: color-mix(in oklab, var(--destructive) 14%, var(--card)); }
 .look, .stop { display: flex; gap: 8px; align-items: flex-start; }
 .look .ic, .stop .ic { margin-top: 2px; }

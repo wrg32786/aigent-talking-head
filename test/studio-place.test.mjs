@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import { FX_TYPE, waitSaid, whySaid, putOn, onBoard, goneSaid, noteOf, readNote, shortNote, held, sendAsks, failSaid, asksOf, cardRows } from '../kit/studio/web/src/studio/place.js';
+import { FX_TYPE, waitSaid, whySaid, putOn, onBoard, standing, goneSaid, noteOf, readNote, shortNote, held, sendAsks, failSaid, asksOf, cardRows } from '../kit/studio/web/src/studio/place.js';
 import { tagsOf } from '../kit/studio/web/src/studio/board.js';
 import { textOf } from '../kit/studio/web/src/studio/thread.js';
 
@@ -25,13 +25,14 @@ test('sending posts the card\u2019s note: its number, its text with its own word
   const board = { ready: true, cards: [card(3, [fx('whip-zoom', 31)]), card(5)] }, posts = [], on = r => onBoard({ ...r, said: card(1).said, from: r.n * 10 }, board);
   const r = await sendAsks([on(req('tape-label', 3, { words: ' keep it short ' })), on(req('led-sign', 5, { at: 52.25 }))], { post: async b => { posts.push(b); return { ok: true }; } });
   assert.deepStrictEqual(posts, [
-    { n: 3, text: 'Requested effect: tape-label on this card. Place it where it fits. On the card now: whip-zoom.\nkeep it short' },
-    { n: 5, text: 'Requested effect: led-sign on this card at 0:52.3. Place it there, timed to the words.', at: 52.25 },
+    { n: 3, text: 'Requested effect: tape-label on this card (\u201cyou use AI for the little things like a recipe\u201d). Place it where it fits. On the card now: whip-zoom.\nkeep it short' },
+    { n: 5, text: 'Requested effect: led-sign on this card (\u201cyou use AI for the little things like a recipe\u201d) at 0:52.3. Place it there, timed to the words.', at: 52.25 },
   ], 'each has its own words, or none');
   assert.deepStrictEqual([r.sent.map(x => [x.n, x.text]), r.failed], [posts.map(p => [p.n, p.text]), []]);
   // the note is read back as it was written, whatever the person typed under it
-  assert.deepStrictEqual(readNote(posts[0].text), { id: 'tape-label', at: null, had: ['whip-zoom'] });
-  assert.deepStrictEqual(readNote(posts[1].text), { id: 'led-sign', at: 52.3, had: [] });
+  assert.deepStrictEqual(readNote(posts[0].text), { id: 'tape-label', line: 'you use AI for the little things like a recipe', at: null, had: ['whip-zoom'] });
+  assert.deepStrictEqual(readNote(posts[1].text), { id: 'led-sign', line: 'you use AI for the little things like a recipe', at: 52.3, had: [] });
+  assert.deepStrictEqual(readNote(noteOf(req('orbit', 1, { said: 'He said \u201cgo\u201d (twice)\nand  left' })).text), { id: 'orbit', line: 'He said go (twice) and left', at: null, had: [] }, 'a line with quotes of its own');
   assert.strictEqual(readNote('Make this bigger. Requested effect: tape-label on this card.'), null, 'a note the person wrote is no request');
 });
 
@@ -42,6 +43,8 @@ test('one request waits per card: another takes its place, on its own video only
   assert.deepStrictEqual(asks.map(x => [x.id, x.n, x.at]), [['led-sign', 5, null], ['huge-strike', 3, 31.2]]);
   assert.strictEqual(putOn([req('tape-label', 3, { job: 'other' })], req('led-sign', 3)).length, 2, 'the same card of another video');
   assert.strictEqual(putOn([req('tape-label', 3, { text: 'sent' })], req('led-sign', 3)).length, 2, 'one that was sent stays');
+  assert.strictEqual(putOn([req('tape-label', 3, { going: true })], req('led-sign', 3)).length, 2, 'nor does one on its way go');
+  assert.deepStrictEqual(putOn([req('tape-label', 3, { words: 'slow, please' })], req('led-sign', 3, { at: 31 })).map(x => [x.id, x.at, x.words]), [['led-sign', 31, 'slow, please']], 'the words typed for the card stay');
   assert.strictEqual(waitSaid(req('led-sign', 3), req('tape-label', 3)), 'Led sign waits on card 3, in place of tape label. Add words for it there if you like, then press Send to your agent, over the chat box.');
 });
 
@@ -80,7 +83,7 @@ test('a sent request shows from the page until the board on screen has its note,
   assert.match(hook, /mine = all\.filter\(r => r\.job === job\)/, 'a request stays with its video');
   assert.match(hook, /rs\.filter\(r => !out\.has\(r\.key\) && !\(r\.text && held\(b, r\)\)\)/);
   assert.match(hook, /const b = board && board\.job && board\.job !== job \? null : board;/, 'and is never read against the board of another');
-  assert.match(hook, /const remove = key => setAll\(rs => rs\.filter\(r => r\.text \|\| r\.key !== key\)\);/, 'the x takes out only what was not sent');
+  assert.match(hook, /const remove = key => \{ const r = waiting\.find\(x => x\.key === key\); if \(!r \|\| r\.going\) return; setOff\(\{ rs: \[r\], one: true \}\); out\(\[r\]\); \};/, 'the x takes out only what waits, and it can be put back');
 });
 
 test('a refused one says why, in plain words, and still waits; the others go', async () => {
@@ -94,8 +97,8 @@ test('a refused one says why, in plain words, and still waits; the others go', a
   assert.strictEqual(await why('that message is too long.'), 'That message is too long.');
   const bc = read('BoardCard.jsx');
   assert.strictEqual(whySaid(r.failed[0]), 'Not sent. The storyboard no longer has this card. Take it out and place it on another one.');
-  assert.match(bc, /why = whySaid\(r\);[\s\S]*?\{why \? <p className="hint bad" id=\{id \+ '-why'\}>\{why\}<\/p> : null\}/, 'on the card');
-  assert.match(read('usePlace.jsx'), /if \(r\.failed\.length\) note\(failSaid\(r\.failed\)\);\s+return !r\.failed\.length;/, 'and in the chat');
+  assert.match(bc, /why = whySaid\(r\)[\s\S]*?\{why \? <p className="hint bad" id=\{id \+ '-why'\}>\{why\}<\/p> : null\}/, 'on the card');
+  assert.match(read('usePlace.jsx'), /if \(r\.failed\.length\) note\(failSaid\(r\.failed\)\);\s+reload\(\); return !r\.failed\.length;/, 'and in the chat');
 });
 
 test('a waiting request follows its card into a new draft, and says when the card is gone, locked or another one', () => {
@@ -109,9 +112,31 @@ test('a waiting request follows its card into a new draft, and says when the car
   assert.deepStrictEqual(onBoard(r, { ready: false }), r, 'a board that is being drawn changes nothing');
   assert.deepStrictEqual(onBoard(r, { ...b(c(1, 0, 'Hi')), job: 'another' }), r, 'nor does the board of another video');
   assert.deepStrictEqual([whySaid({ why: 'locked' }), whySaid({ why: 'other' }), whySaid({ why: '' })], ['This card is locked now. Untick Lock on it, or take the effect out.', 'This card says something else now. Take the effect out if it is the wrong card.', '']);
-  assert.strictEqual(goneSaid([{ ...r, words: 'slow' }]), 'Orbit waited on card 3, which the storyboard no longer has, so it was taken out. Your words for it: \u201cslow\u201d. Place it on another card if you still want it.');
-  assert.match(read('usePlace.jsx'), /const gone = waiting\.filter\(r => r\.why === 'gone'\)[\s\S]*?if \(gone\.length\) note\(goneSaid\(gone\)\);/, 'nothing waits where nobody can see it');
+  assert.strictEqual(goneSaid([{ ...r, words: 'slow' }]), 'Orbit waited on card 3, whose line is no longer on the storyboard, so it was taken out. Your words for it: \u201cslow\u201d. Place it on another card if you still want it.');
+  assert.match(read('usePlace.jsx'), /const gone = waiting\.filter\(r => r\.why === 'gone' && !r\.going\)[\s\S]*?lose\(gone\);/, 'nothing waits where nobody can see it');
   assert.strictEqual(putOn([r], req('led-sign', 2), b(c(2, 6, 'Sign two,'))).length, 1, 'one per card, where the card is now');
+});
+
+test('a new draft that drops a line: its request never hides behind another on the same card, in either order', () => {
+  const c = (n, said) => ({ n, start: n * 5, end: n * 5 + 5, said, effects: [] }), b = { ready: true, cards: [c(1, 'one'), c(2, 'two'), c(3, 'four')] }; // 'three' was cut, so card 4 is card 3 now
+  const orbit = req('orbit', 3, { said: 'three', from: 15 }), todo = req('todo', 4, { said: 'four', from: 20 });
+  for (const asks of [[orbit, todo], [todo, orbit]]) assert.deepStrictEqual(standing(asks, b).filter(r => r.why !== 'gone').map(r => [r.id, r.n]), [['todo', 3]]);
+  assert.deepStrictEqual(standing([orbit], b).map(r => [r.n, r.why]), [[3, 'other']], 'alone on the card, it stays and the card asks');
+});
+
+test('a refusal is said for as long as it is true: the server\u2019s until the board changes, a lock while there is one', () => {
+  const b = (signature, locked) => ({ ready: true, signature, cards: [{ ...card(3), pin: { locked } }] }), r = req('orbit', 3, { said: card(3).said, from: 30, err: 'A new draft is being made. Send it when the draft is ready.', sig: 'a' });
+  assert.match(whySaid(onBoard(r, b('a'))), /^Not sent\. A new draft/); assert.strictEqual(whySaid(onBoard(r, b('b'))), '', 'another board');
+  assert.match(whySaid(onBoard(r, b('b', true))), /locked now/);
+  assert.match(read('usePlace.jsx'), /err: x\.why === 'locked' \|\| x\.why === 'gone' \? '' : x\.err, sig: here\.current\.sig/);
+  assert.strictEqual(failSaid([req('todo', 4, { err: 'It is locked.' }), req('moody', 8, { err: 'Too long.' }), req('orbit', 5, { err: 'It is locked.' })]), 'Not sent: todo on card 4 and orbit on card 5. It is locked.\nNot sent: moody on card 8. Too long.', 'each reason with its own cards');
+});
+
+test('a sent request stays with its line when a new draft numbers the cards again', () => {
+  const c = (n, said, effects = []) => ({ n, start: n * 5, end: n * 5 + 5, said, effects }), text = noteOf(req('orbit', 4, { said: 'four' })).text;
+  const b = { openNotes: [{ n: 4, text }], cards: [c(1, 'one'), c(2, 'two'), c(3, 'four', [fx('orbit', 16)]), c(4, 'five')] };
+  assert.deepStrictEqual(b.cards.map(x => asksOf(b, x).map(a => a.state)), [[], [], ['placed'], []]);
+  const cut = { ...b, cards: [c(1, 'one'), c(4, 'five')] }; assert.deepStrictEqual(asksOf(cut, cut.cards[1]).map(a => a.state), ['sent'], 'no card says it any more: it stays where the server has it');
 });
 
 test('before each note the waiting list is read again: one taken out, locked or of another video is not sent, and one that changed goes as it is now', async () => {
@@ -125,6 +150,7 @@ test('before each note the waiting list is read again: one taken out, locked or 
   const hook = read('usePlace.jsx');
   assert.match(hook, /here\.current = \{ waiting,/); assert.match(hook, /now: x => here\.current\.waiting\.find\(y => y\.key === x\.key\)/, 'the page hands over what waits now, of the open video only');
   assert.match(hook, /if \(sending\) return false; setSending\(true\);/, 'one send at a time');
+  const on = []; await sendAsks([asks[0], { ...asks[1], why: 'locked' }], { start: x => on.push(x.n), post: async () => ({}) }); assert.deepStrictEqual(on, [1], 'only one that is posted is on its way');
 });
 
 test('the thread shows a request short; every other message stays as it is', () => {
@@ -150,7 +176,11 @@ test('the page: a button on every effect opens the cards, the pill on the card h
   assert.match(dr, /onClick=\{\(\) => \(rows\.length \? open\(x\) : ask\(x\.ask\)\)\}>\{rows\.length \? 'Place on card\\u2026' : 'Use'\}/, 'with no storyboard it asks in the chat, as before');
   assert.match(pl, /aria-disabled=\{r\.locked \|\| undefined\} onClick=\{\(\) => \{ if \(!r\.locked\) place\(r\.n\); \}\}/);
   assert.match(pl, /onClick=\{\(\) => ask\(x\.ask\)\}>[^\n]*Let your agent choose the card/);
-  assert.match(bc, /<p className="tag ask x">Requested: \{name\}\{when\}, not sent yet<button type="button" className="btn icon" aria-label=/);
+  assert.match(bc, /<p className="tag ask x">Requested: \{name\}\{when\}\{r\.going \? ', sending' : ', not sent yet'\}<button type="button" className="btn icon" aria-disabled=\{r\.going \|\| undefined\}/);
+  assert.match(bc, /readOnly=\{!!r\.going\}/, 'one on its way takes no words that would not go');
+  assert.match(bc, /Took \{nameOf\(off\.id\)\} off\. <button[^\n]*place\.putBack\(\); \}\}>Put it back<\/button>/, 'the x can be taken back');
+  assert.match(bc, /queueMicrotask\(\(\) => \{ if \(document\.activeElement !== document\.body\) return; const to = document\.querySelector\(`\[data-ask=/, 'words that move to another card keep the focus');
+  assert.match(read('Storyboard.jsx'), /waits\.has\(s\.n\) \? ' wait' : ''/, 'the bar marks the cards that have one'); assert.match(app, /if \(phone\) S\.note\(said\); else tell\(said\);/);
   assert.match(bc, /value=\{r\.words \|\| ''\}[^\n]*onChange=\{e => place\.say\(r\.key, e\.target\.value\)\}/);
   // the drag: only an effect, never on a locked card, and a frame gives its moment
   assert.strictEqual(FX_TYPE, FX_TYPE.toLowerCase(), 'a browser lowercases the type');
@@ -169,6 +199,7 @@ test('the cards to choose from: number, time, first words, picture; a locked one
   assert.deepStrictEqual(rows.map(r => [r.n, r.when, r.words, r.img, r.locked, r.signed, r.waits]), [
     [1, '0:10.0 to 0:15.0', '\u201cyou use AI for the little things like a\u2026\u201d', '/files/jobs/j/a%20b.jpg', false, true, ''],
     [2, '0:20.0 to 0:25.0', '\u201cSign two,\u201d', '', true, false, ''], [3, '0:30.0 to 0:35.0', 'No words', '', false, false, 'tape label']]);
+  assert.deepStrictEqual(cardRows(b, [req('tape-label', 3, { words: 'slow' })]).map(r => r.typed), [false, false, true], 'words typed for what waits there stay');
   assert.deepStrictEqual([cardRows(null), cardRows({ ready: false }), cardRows({ ready: false, failed: 'x' })], [[], [], []], 'no storyboard: no list');
 });
 
@@ -190,7 +221,7 @@ test('a real Studio keeps the request and gives it back; the pill turns solid wh
     const r = await sendAsks([onBoard(req('tape-label', 1, { at: 1.2, job: JOB, said: b0.cards[0].said, from: b0.cards[0].start, words: 'big' }), b0), req('led-sign', 99, { job: JOB })], { post });
     assert.deepStrictEqual([r.sent.map(x => x.n), r.failed.map(x => x.err)], [[1], ['The storyboard no longer has this card. Take it out and place it on another one.']]);
     const said = (await call('/api/state')).state.chat.map(m => m.text).find(t => /Requested effect/.test(t));
-    assert.match(said, /^\[Card 1, 0:00\.0 to 0:0\d\.\d, "[^"]*"\] \(watching at 0:01\.2 of the draft\) Requested effect: tape-label on this card at 0:01\.2\. Place it there, timed to the words\.\nbig$/, 'the agent gets the card, the moment and the words');
+    assert.match(said, /^\[Card 1, 0:00\.0 to 0:0\d\.\d, "[^"]*"\] \(watching at 0:01\.2 of the draft\) Requested effect: tape-label on this card \(\u201chello there friend\u201d\) at 0:01\.2\. Place it there, timed to the words\.\nbig$/, 'the agent gets the card, the moment and the words');
     assert.strictEqual(textOf({ role: 'user', text: said }), 'Effect: tape label on card 1 at 0:01.2\nbig', 'and the thread shows it short');
     const b1 = await board(); // as a reloaded page reads it: nothing of the page's own
     assert.deepStrictEqual(asksOf(b1, b1.cards[0]).map(a => [a.id, a.state, a.at]), [['tape-label', 'sent', 1.2]]);

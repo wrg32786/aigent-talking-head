@@ -53,7 +53,7 @@ function agentLine(v) {
 // message box is the chat's alone. Clear can be taken back until the next effect is placed or the next message goes.
 function Waits({ P, done }) {
   const n = P.waiting.length, u = P.undo.length, some = k => (k === 1 ? '1 effect' : k + ' effects'), btn = useRef(null), moved = useRef(false);
-  useEffect(() => { if (!moved.current) return; moved.current = false; btn.current?.focus(); }, [n, u]); // Clear and Put them back trade places
+  useEffect(() => { if (!moved.current) return; moved.current = false; if (btn.current) btn.current.focus(); else done(true); }, [n, u]); // Clear and Put them back trade places; nothing left to put back: the thread, which says why
   if (!n && !u) return null;
   const go = async () => { if (!(await P.send())) return; const a = document.activeElement; done(!a || a === document.body || !!a.closest('#waits')); }; // the focus moves on only if it was here
   return <div className="waits" id="waits" role="group" aria-label="Effects for your agent">

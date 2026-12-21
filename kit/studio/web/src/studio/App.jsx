@@ -63,11 +63,12 @@ export function App() {
   // the drawer's list, the drawer closes: beside the chat, the card comes into view and its words take the focus; under 901 px
   // the line with Send to your agent does. Dropped on a card, the drawer stays for the next one
   const reload = () => boardKeys.current.retry && boardKeys.current.retry(), P = usePlace({ v: S.v, board, post, queued, note: S.note, reload });
-  const waitsOn = (id, n) => P.waiting.find(r => r.n === n && r.id !== id), refuse = n => toast(`Card ${n} is locked. Untick Lock on it first.`);
+  const waitsOn = (id, n) => P.waiting.find(r => r.n === n && r.id !== id && !r.going), refuse = n => toast(`Card ${n} is locked. Untick Lock on it first.`);
   const placeOn = (id, n) => {
     const said = waitSaid({ id, n }, waitsOn(id, n)); if (!P.place(id, n)) return; close(true);
     opener.current = { focus: () => {
-      tell(said); const words = !matchMedia('(max-width: 900px)').matches && document.getElementById('fx-' + n), bar = document.getElementById('waits');
+      const phone = matchMedia('(max-width: 900px)').matches, words = !phone && document.getElementById('fx-' + n), bar = document.getElementById('waits');
+      if (phone) S.note(said); else tell(said); // on a phone the card is out of sight, so the chat says where it waits
       if (words) { words.closest('.bcard').scrollIntoView({ block: 'nearest' }); words.focus(); } else if (bar) { bar.scrollIntoView({ block: 'nearest' }); bar.querySelector('p').focus({ preventScroll: true }); } else showSay();
     } };
   };
