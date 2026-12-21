@@ -4,6 +4,8 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Send to review, and a cut's reel at the right loudness.** `send_to_review` makes one file to look at on a phone from the video as it stands: a HyperFrames cut's parts joined, or the newest reel, at most 1280 wide, under 30 MB and at delivery loudness, with a poster and a short note of what changed, in `jobs/<job>/review-out/vN/`. Set `STUDIO_REVIEW_NOTIFY` to a program of yours to be told. Render of a HyperFrames cut now brings the sound to -14 LUFS like every other reel (a cut's parts came out near -18), without touching the picture. A cut longer than 120 seconds is made of parts, and both join them.
+
 - **Run connect again to raise an older Codex wait.** `npm run studio:connect -- codex` on a setup made before now raises Studio's own `tool_timeout_sec` to 3600 when it is shorter (it was 300), and says so. It changes only Studio's table and keeps the file's line ends; a longer wait is left as it is.
 
 - **Codex waits an hour for a Studio tool, not five minutes.** `npm run studio:connect -- codex` (and the config Studio shows for Codex) now writes `tool_timeout_sec = 3600`. It wrote 300, from before cutouts and cloud renders: one cutout of a 10 s clip takes about 7 minutes, so Codex stopped waiting and the work was lost. A setup made before keeps its 300; raise it in `~/.codex/config.toml`. A cutout estimate past 50 minutes now warns to split the clips over more calls.

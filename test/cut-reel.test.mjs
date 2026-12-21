@@ -5,10 +5,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as CR from '../kit/studio/cut-reel.mjs';
+import { CONTRACT, tools } from '../kit/hyperframes/tools.mjs';
 
 const FF = spawnSync('ffmpeg', ['-version']).status === 0;
 const dir = mkdtempSync(join(tmpdir(), 'cut-reel-'));
@@ -31,6 +32,8 @@ function job(name, { renders = ['p1', 'p2'], rate2 = 10 } = {}) {
 }
 const cutOf = (hf, parts) => writeFileSync(join(hf, 'cut.json'), JSON.stringify({ parts }));
 const seconds = (f) => +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], { encoding: 'utf8' }).trim();
+const picture = (f) => execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-map', '0:v', '-c', 'copy', '-f', 'md5', '-'], { encoding: 'utf8' }).trim();
+const lufs = (f) => +JSON.parse(spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', f, '-map', '0:a', '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], { encoding: 'utf8' }).stderr.match(/\{[^{}]*"input_i"[^{}]*\}/)[0]).input_i;
 const colourAt = (f, t) => { const b = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', f, '-vf', 'crop=2:2:iw/2:ih/2', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']); return b[0] > 150 && b[2] < 100 ? 'red' : b[2] > 150 && b[0] < 100 ? 'blue' : `rgb(${b[0]},${b[1]},${b[2]})`; };
 
 test('no HyperFrames cut: Render renders the draft as before', () => {
@@ -67,12 +70,14 @@ test('the steps: the cut reel and the judge; the draft reel, its effects and the
   assert.deepEqual(CR.steps('j', draft), [['kit/studio/cut-reel.mjs', ['--name', 'j']], ['kit/studio/judge.mjs', ['--name', 'j', '--on', 'render']]]);
 });
 
-test('one part: the reel is its render, byte for byte, as the next reel-vN', { skip: !FF && 'no ffmpeg' }, () => {
+test('one part: the reel is its render, the picture as it was and the sound at delivery level, as the next reel-vN', { skip: !FF && 'no ffmpeg' }, () => {
   const { jd, hf } = job('one'); cutOf(hf, [{ composition: 'p1', at: 0 }]);
   writeFileSync(join(jd, 'reel-v1.mp4'), 'an earlier render');
   const out = CR.make(jd);
   assert.equal(out, join(jd, 'reel-v2.mp4'));
-  assert.ok(readFileSync(out).equals(readFileSync(join(hf, 'renders', 'p1-a1b2c3d4.mp4'))));
+  const part = join(hf, 'renders', 'p1-a1b2c3d4.mp4');
+  assert.equal(picture(out), picture(part), 'the picture is not encoded again');
+  assert.ok(Math.abs(lufs(out) + 14) < 1, `-14 LUFS, got ${lufs(out)} from ${lufs(part)}`);
 });
 
 test('two parts: joined in order without encoding again, picture and sound', { skip: !FF && 'no ffmpeg' }, () => {
@@ -81,6 +86,7 @@ test('two parts: joined in order without encoding again, picture and sound', { s
   assert.ok(Math.abs(seconds(out) - 3.5) < 0.15, `3.5 s, got ${seconds(out)}`);
   assert.equal(colourAt(out, 1), 'red');
   assert.equal(colourAt(out, 2.8), 'blue');
+  assert.ok(Math.abs(lufs(out) + 14) < 1, `-14 LUFS, got ${lufs(out)}`);
   assert.match(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', out], { encoding: 'utf8' }), /audio/);
   assert.ok(!existsSync(join(jd, 'reel-v2.mp4')));
 });
@@ -89,4 +95,65 @@ test('two parts encoded differently: refused, never a broken join', { skip: !FF 
   const { jd, hf } = job('mismatch', { rate2: 25 }); cutOf(hf, [{ composition: 'p1', at: 0 }, { composition: 'p2', at: 2 }]);
   assert.throws(() => CR.make(jd), /p2's render is not encoded like p1's/);
   assert.ok(!existsSync(join(jd, 'reel-v1.mp4')));
+});
+
+test('a part with no sound, or silent, is joined as it is', { skip: !FF && 'no ffmpeg' }, () => {
+  const { jd, hf } = job('quiet'); cutOf(hf, [{ composition: 'p1', at: 0 }]); const part = join(hf, 'renders', 'p1-a1b2c3d4.mp4'), later = Date.now() / 1000 + 60;
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=320x180:r=10:d=2', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', '2', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-c:a', 'aac', part]); utimesSync(part, later, later);
+  assert.ok(readFileSync(CR.make(jd)).equals(readFileSync(part)));
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=320x180:r=10:d=2', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', part]); utimesSync(part, later, later);
+  assert.ok(readFileSync(CR.make(jd)).equals(readFileSync(part)));
+});
+
+// Send to review: one small file to look at on a phone, a still and a note of what changed; whoever watches the folder looks for review.json
+test('send to review: the joined cut, a poster and review.json last, each send its own version; no reel is made', { skip: !FF && 'no ffmpeg' }, () => {
+  const { jd, hf } = job('review'); cutOf(hf, [{ composition: 'p1', at: 0 }, { composition: 'p2', at: 2 }]);
+  const a = CR.review(jd, { title: 'The offer', changes: ['New hook'], question: 'Is the music loud enough?', env: {} }), at = join(jd, 'review-out', 'v1');
+  assert.equal(a.dir, at);
+  assert.deepEqual(readdirSync(at).sort(), ['poster.jpg', 'review.json', 'video.mp4']);
+  const when = (f) => statSync(join(at, f)).mtimeMs; assert.ok(when('review.json') >= Math.max(when('video.mp4'), when('poster.jpg')), 'whoever finds review.json finds the rest');
+  const j = JSON.parse(readFileSync(join(at, 'review.json'), 'utf8'));
+  assert.deepEqual([j.title, j.job, j.version, j.changes, j.question], ['The offer', 'review', 'v1', ['New hook'], 'Is the music loud enough?']);
+  assert.ok(Math.abs(j.seconds - 3.5) < 0.15); assert.ok(!Number.isNaN(Date.parse(j.date)));
+  assert.deepEqual([colourAt(join(at, 'video.mp4'), 1), colourAt(join(at, 'video.mp4'), 2.8)], ['red', 'blue']);
+  assert.ok(Math.abs(lufs(join(at, 'video.mp4')) + 14) < 1);
+  assert.ok(readdirSync(jd).every((f) => !/^reel-v/.test(f)), 'a look is not a finished reel');
+  assert.equal(CR.review(jd, { env: {} }).version, 'v2');
+});
+
+test('send to review: wide video comes down to 1280; with no cut it takes the newest reel; nothing to send says so and leaves nothing', { skip: !FF && 'no ffmpeg' }, () => {
+  const jd = join(dir, 'reels'); mkdirSync(jd, { recursive: true });
+  assert.throws(() => CR.review(jd, { env: {} }), /no finished render/i); assert.ok(!existsSync(join(jd, 'review-out')));
+  for (const [v, c] of [[2, 'red'], [10, 'blue']]) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=c=${c}:s=1920x1080:r=10:d=1`, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', join(jd, `reel-v${v}.mp4`)]);
+  const out = join(CR.review(jd, { env: {} }).dir, 'video.mp4');
+  assert.equal(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', out], { encoding: 'utf8' }).trim(), '1280,720');
+  assert.equal(colourAt(out, 0.5), 'blue', 'reel-v10, not reel-v2');
+  const bad = job('bad', { renders: ['p1'] }); cutOf(bad.hf, [{ composition: 'p1', at: 0 }, { composition: 'p2', at: 2 }]);
+  assert.throws(() => CR.review(bad.jd, { env: {} }), /p2 has no render/); assert.ok(!existsSync(join(bad.jd, 'review-out')));
+});
+
+test('a long video still fits a phone: its rate is set so the file stays under 30 MB', () => {
+  assert.ok(CR.rate(10) <= 3500e3); for (const s of [60, 129, 600]) assert.ok((CR.rate(s) + 192e3) * s / 8 < 30e6, `${s} s`);
+});
+
+test('the agent sends the open video, and never without one', { skip: !FF && 'no ffmpeg' }, async () => {
+  const { jd, hf } = job('jobs/open'); cutOf(hf, [{ composition: 'p1', at: 0 }]);
+  const tool = tools({ root: () => hf }).find((x) => x.name === 'send_to_review');
+  assert.equal((await tool.direct({ title: 'A look' })).dir, join(jd, 'review-out', 'v1'));
+  const { hf: elsewhere } = job('motion/none'); await assert.rejects(tools({ root: () => elsewhere }).find((x) => x.name === 'send_to_review').direct({}), /Open a video first/);
+  assert.ok(CONTRACT.some((l) => /Music sits about 10 dB under the voice/.test(l)));
+});
+
+// A gain that would push the peaks too high must not turn into one that rides the sound: loudnorm's linear mode does that quietly, and
+// the music under a pause comes up. Voice with sharp peaks for 4 s, then the bed alone for 4 s: both must move by the same amount
+test('the level is one gain: the music stays where it was under the voice, even when the peaks need holding down', { skip: !FF && 'no ffmpeg' }, () => {
+  const { jd, hf } = job('balance'); const part = join(hf, 'renders', 'p1-a1b2c3d4.mp4'), later = Date.now() / 1000 + 60;
+  writeFileSync(join(hf, 'p1', 'index.html'), readFileSync(join(hf, 'p1', 'index.html'), 'utf8').replace('data-duration="2"', 'data-duration="8"'));
+  const voice = "if(lt(t,4),0.1*sin(2*PI*440*t)+0.6*exp(-900*mod(t,0.5)),0)", bed = '0.0126*sin(2*PI*2000*t)';
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=320x180:r=10:d=8', '-f', 'lavfi', '-i', `aevalsrc='${voice}+${bed}':s=48000:d=8`, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-c:a', 'aac', '-b:a', '256k', part]); utimesSync(part, later, later);
+  cutOf(hf, [{ composition: 'p1', at: 0 }]);
+  const mean = (file, from) => +/mean_volume: (-?[\d.]+)/.exec(spawnSync('ffmpeg', ['-hide_banner', '-ss', String(from), '-t', '3', '-i', file, '-map', '0:a', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' }).stderr)[1];
+  const out = CR.make(jd), voiceUp = mean(out, 0.5) - mean(part, 0.5), bedUp = mean(out, 4.5) - mean(part, 4.5);
+  assert.ok(voiceUp > 4, `the test needs a real gain, got ${voiceUp} dB`);
+  assert.ok(Math.abs(voiceUp - bedUp) < 0.7, `voice +${voiceUp.toFixed(1)} dB, music +${bedUp.toFixed(1)} dB`);
 });

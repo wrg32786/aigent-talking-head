@@ -1,9 +1,10 @@
 // The plugged-in AI's HyperFrames tools: read the contract, write a composition and read it back, add a registry block, check it, render it.
 // In:  where the open video keeps its compositions (root()), given by kit/mcp.mjs
 // Out: tool definitions for kit/mcp.mjs; each result says how to place the clip and how to credit it on the storyboard
-import { join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as WC from '../studio/wide-cut.mjs';
+import { review } from '../studio/cut-reel.mjs';
 import { createRequire } from 'node:module';
 import { READ, REGISTRY, addBlock, check, clipSrc, cli, compose, cutout, list, needDir, onCloud, probeVideo, readText, render, snapshot, stillsArgs, toFrames } from './engine.mjs';
 
@@ -21,6 +22,7 @@ export const CONTRACT = [
   'Never tween display or visibility on a .clip (animate a child); animate transforms, not left, top, width or height.',
   'Media and fonts live in assets/ (paths without a leading /); a font other than the bundled ones needs @font-face to a file there.',
   'A Lottie animation (.lottie, or a Lottie .json, copied into assets/ with its licence) plays in the dotLottie player: in a <script type="module">, import { DotLottie } from "https://cdn.jsdelivr.net/npm/@lottiefiles/dotlottie-web@0.83.2/dist/index.js", call DotLottie.setWasmUrl("https://cdn.jsdelivr.net/npm/@lottiefiles/dotlottie-web@0.83.2/dist/dotlottie-player.wasm") first, create it with autoplay: false, loop set and renderConfig: { autoResize: false, freezeOnOffscreen: false }, and push it to window.__hfLottie. Studio copies both files into assets/dotlottie-web/ and points the scene at them.',
+  'Music sits about 10 dB under the voice, not 20 or more: with the voice at data-volume 0.8 to 1, one of the kit\'s beds goes at about 0.2 (at 0.07 it cannot be heard on a phone). Render and send_to_review bring the whole video to -14 LUFS and leave that balance as you set it.',
   'A sub-composition goes in compositions/<name>.html inside <template>, mounted from index.html with data-composition-src.',
   'For a see-through overlay leave html and body without a background and render webm or mov; an mp4 has no see-through, so give it a background color or the page shows white.',
 ];
@@ -159,5 +161,9 @@ export function tools({ root, media = () => [] }) {
       inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The composition.' }, file: { type: 'string', description: 'index.html (default), or a path the answer lists, such as compositions/intro.html.' },
         offset: { type: 'integer', minimum: 1, description: 'The first line, from 1.' }, limit: { type: 'integer', minimum: 1, maximum: READ.most, description: 'How many lines.' } }, required: ['name'], additionalProperties: false },
       direct: async a => ({ ...readText(root(), a.name, a), next: 'Change it with hyperframes_compose under the same name: send index.html and the files you change; the others stay.' }) },
+    { name: 'send_to_review', description: 'Send the video as it stands to be looked at, for example on the person\'s phone: jobs/<job>/review-out/vN/ with video.mp4 (the HyperFrames cut\'s parts joined into one file, or with no cut the newest finished reel; at most 1280 wide, under 30 MB, at delivery loudness), poster.jpg and review.json (title, version, date, length, what changed, your question). Each send is a new version. It makes no reel and changes nothing else. Say in the chat what changed and what you want to know.',
+      inputSchema: { type: 'object', properties: { title: { type: 'string', maxLength: 120, description: 'What this video is, in a few words.' }, changes: { type: 'array', maxItems: 12, items: { type: 'string', maxLength: 200 }, description: 'What changed since the last send, one short line each.' },
+        question: { type: 'string', maxLength: 400, description: 'The one thing you want to know back.' } }, additionalProperties: false },
+      direct: async a => { const jd = resolve(root(), '..', '..'); if (basename(dirname(jd)) !== 'jobs') throw new Error('Open a video first: there is none to send.'); return review(jd, a); } },
   ];
 }
