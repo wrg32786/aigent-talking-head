@@ -72,7 +72,7 @@ export function ChatCards({ v, editorMode, note, apply, ask, done }) {
       {files.footage.length ? <><h4>Footage</h4><ul>{files.footage.map((f, i) => <li key={i}>{f}</li>)}</ul></> : null}
       {files.takes.length ? <><h4>Takes recorded here</h4><ul>{files.takes.map((t, i) => <li key={i}>{t}</li>)}</ul></> : null}
       {files.ref ? <><h4>Reference</h4><ul><li>{files.ref.name}{files.ref.status ? `, ${files.ref.status}` : ''}</li></ul></> : null}
-      {files.renders.length ? <><h4>Renders</h4><ul>{files.renders.map(x => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.name}<span className="vh">, opens in a new tab</span></a>{x.checks ? <span className={x.open ? 'warn' : 'hint'}>. {x.checks}</span> : null}</li>)}</ul></> : null}
+      {files.renders.length ? <><h4>Renders</h4><ul>{files.renders.map(x => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.name}<span className="vh">, opens in a new tab</span></a>{x.checks ? <span className={x.open ? 'warn' : 'hint'}><span className="vh">. </span>{x.checks}</span> : null}</li>)}</ul></> : null}
       {files.ask ? <button type="button" className="btn sm" onClick={() => ask(files.ask)}>Ask about the flags</button> : null}
     </details>}
   </>;

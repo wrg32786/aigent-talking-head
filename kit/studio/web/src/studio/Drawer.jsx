@@ -8,10 +8,11 @@ import { useEffect, useRef, useState } from 'react';
 import { DRAWERS } from './shell.js';
 import { Icon } from './icons.jsx';
 import { call } from './store.jsx';
+import { onToast } from '../lib.jsx';
 import { effectsOf, bedsOf, musicNow } from './drawers.js';
-import { BankDrawer, Failed } from './BankDrawer.jsx';
+import { BankDrawer } from './BankDrawer.jsx';
 import { KeysBody } from '../Keys.jsx';
-import { ConnectBody } from '../Connect.jsx';
+import { ConnectBody, Failed } from '../Connect.jsx';
 import { Vault } from '../Vault.jsx';
 
 // the kit's catalog, read once for the page (Effects and Music both list from it); a failed read is tried again on Try again
@@ -40,16 +41,24 @@ function Effects({ ask }) {
   </>;
 }
 
-// one bed plays at a time, the video's own music included
-const solo = e => { for (const a of document.querySelectorAll('#drawer audio')) if (a !== e.currentTarget) a.pause(); };
+// One player for the drawer, so one bed plays at a time, the video's own music included; each bed has one Play button (one
+// tab stop, and Escape still closes the drawer, which a native player's own controls keep for themselves)
+function usePlayer() {
+  const el = useRef(null), [on, setOn] = useState('');
+  const toggle = (id, src) => { const a = el.current; if (!a) return; if (on === id) { a.pause(); return; } a.src = src; a.play().then(() => setOn(id), () => setOn('')); };
+  return { on, toggle, audio: <audio ref={el} preload="none" onPause={() => setOn('')} onEnded={() => setOn('')} hidden /> };
+}
+const Play = ({ p, id, src, title }) => <button type="button" className="btn sm ghost" onClick={() => p.toggle(id, src)}>
+  <Icon n={p.on === id ? 'pause' : 'play'} /><span>{p.on === id ? 'Pause' : 'Play'}</span><span className="vh"> {title}</span></button>;
 
 function Music({ ask, music }) {
-  const [cat, err, retry] = useCatalog(), now = musicNow(music), beds = bedsOf(cat, music);
+  const [cat, err, retry] = useCatalog(), now = musicNow(music), beds = bedsOf(cat, music), p = usePlayer();
   return <>
+    {p.audio}
     <section className="dsec" aria-labelledby="mu-now">
       <h3 id="mu-now">This video</h3>
-      <p><b>{now.title}</b>{now.line ? <span className="hint">, {now.line.toLowerCase()}</span> : null}</p>
-      {now.file ? <audio src={now.file} controls preload="none" onPlay={solo} aria-label={'Play ' + now.title} /> : null}
+      <div className="bed-h"><p><b>{now.title}</b>{now.line ? <span className="hint">, {now.line.toLowerCase()}</span> : null}</p>
+        {now.file ? <Play p={p} id="now" src={now.file} title={now.title} /> : null}</div>
       <button type="button" className="btn sm" onClick={() => ask('Change the music: ')}>Ask for other music</button>
     </section>
     <section className="dsec" aria-labelledby="mu-kit">
@@ -57,9 +66,9 @@ function Music({ ask, music }) {
       {err ? <Failed what="the kit's music" err={err} retry={retry} /> : !cat ? <p className="hint" role="status">Loading the music</p> : <>
         <p className="hint" id="mu-hint">Play one to hear it. Use puts it in the chat box. Nothing is sent until you press Send.</p>
         <ul className="dlist beds">{beds.map(b => <li key={b.id} className={b.on ? 'on' : undefined}>
-          <div className="bed-h"><p><b>{b.title}</b> <span className="hint">{b.line}</span>{b.on ? <> <span className="tag">On this video</span></> : null}</p>
+          <p><b>{b.title}</b> <span className="hint">{b.line}</span>{b.on ? <> <span className="tag">On this video</span></> : null}</p>
+          <div className="bed-btns"><Play p={p} id={b.id} src={b.file} title={b.title} />
             <button type="button" className="btn sm" aria-describedby="mu-hint" onClick={() => ask(b.ask)}>Use<span className="vh"> {b.title}</span></button></div>
-          <audio src={b.file} controls preload="none" onPlay={solo} aria-label={'Play ' + b.title} />
         </li>)}</ul>
       </>}
     </section>
@@ -94,13 +103,18 @@ function useSheet() {
 }
 
 export function Drawer({ d, onClose, onGone, ask, v, apply, music }) {
-  const info = DRAWERS.find(x => x.id === d.id), h = useRef(null), sheet = useSheet();
+  const info = DRAWERS.find(x => x.id === d.id), h = useRef(null), sheet = useSheet(), [said, setSaid] = useState(null);
+  // what the drawer's parts say (a key saved or refused, a folder picked, words copied) shows in the drawer itself,
+  // where the person is: under 901 px the chat is behind the sheet (App.jsx sends toasts there only with no drawer open)
+  useEffect(() => onToast(setSaid), []);
+  useEffect(() => setSaid(null), [d.id]);
   useEffect(() => { h.current?.focus({ preventScroll: true }); }, [d.id]);
   useEffect(() => { if (!d.closing) return; if (d.instant) return onGone(); const t = setTimeout(onGone, 160); return () => clearTimeout(t); }, [d.closing, d.instant, onGone]);
   return <>{sheet && <div className={'drawer-scrim' + (d.instant ? ' instant' : '') + (d.closing ? ' out' : '')} aria-hidden="true" onClick={() => onClose(false)} />}<aside id="drawer" data-d={d.id} className={'drawer' + (d.instant ? ' instant' : '') + (d.closing ? ' out' : '')} role="dialog" aria-modal={sheet} aria-labelledby="drawer-h"
     onAnimationEnd={e => { if (d.closing && e.target === e.currentTarget) onGone(); }}>
     <div className="drawer-h"><h2 id="drawer-h" tabIndex={-1} ref={h}>{info.label}</h2>
       <button type="button" className="btn icon" aria-label={'Close ' + info.label} onClick={e => onClose(e.detail === 0)}><Icon n="x" /></button></div>
+    <p className={'drawer-said' + (said && said.ok === false ? ' bad' : '')} role="status">{said ? said.msg : ''}</p>
     {d.id === 'connectors' ? <Connectors v={v} apply={apply} close={onClose} />
       : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} music={music} /> : d.id === 'effects' ? <Effects ask={ask} /> : <BankDrawer />}</div>}
   </aside></>;

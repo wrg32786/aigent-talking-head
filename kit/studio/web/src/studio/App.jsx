@@ -27,13 +27,15 @@ export function App() {
   // the commands remember where the focus was, so a drawer they open gives it back there
   const palFrom = useRef(null), openPal = () => { const a = document.activeElement; palFrom.current = a && a !== document.body ? a : null; setPal(true); };
   // the step-by-step page's parts in the Connectors drawer say what happened in a toast; here it is a line in the chat
-  useEffect(() => onToast(t => S.note(t.msg)), [S.note]);
+  useEffect(() => onToast(t => { if (!document.getElementById('drawer')) S.note(t.msg); }), [S.note]); // an open drawer says it itself
   // the button that opened a drawer gets the focus back when it closes; pressing it again closes it
   const openDrawer = (id, instant, from) => {
     if (drawer && drawer.id === id && !drawer.closing) return setDrawer({ ...drawer, closing: true, instant });
     opener.current = from; setDrawer({ id, instant });
   };
   const close = useCallback(instant => setDrawer(d => (d && !d.closing ? { ...d, closing: true, instant } : d)), []);
+  // under 901 px the drawer is a sheet over an inert page: what acts behind it closes the sheet first, then acts (true if so)
+  const behind = then => { if (!drawer || drawer.closing || !matchMedia('(max-width: 900px)').matches) return false; opener.current = { focus: then }; close(true); return true; };
   // the focus moves once the drawer is gone: under 901 px the panes behind its sheet are inert until it is (Drawer.jsx)
   const back = useRef(null);
   const gone = useCallback(() => { back.current = opener.current; opener.current = null; setDrawer(null); }, []);
@@ -56,6 +58,8 @@ export function App() {
   const commands = useMemo(() => commandList(platform), [platform]);
   const run = (id, e) => {
     if (id === 'commands') return openPal();
+    // a sheet closes first; then it runs as the page is, and the focus that had nowhere to go goes to the chat box
+    if (!id.startsWith('drawer:') && behind(() => { runNow.current(id, e); if (document.activeElement === document.body) showSay(); })) return;
     if (id === 'send') return sendRef.current && sendRef.current();
     if (id === 'quick') return !hasDraft(S.v) ? S.note('Quick render needs a draft first. Ask for one in the chat.') : busy(S.v) ? S.note('Studio is busy with a task. Quick render can start when it ends.') : S.quick();
     if (id === 'new') return S.newVideo();
@@ -64,6 +68,7 @@ export function App() {
     if (id === 'approve' && !(e && e.isTrusted)) return; // only the person's own key signs; a script's, or a command, never does
     const f = boardKeys.current[id]; if (f) f();
   };
+  const runNow = useRef(run); runNow.current = run;
   // The page's keys. None while the person types in a field (keys.js), and none while a dialog of its own is open (the
   // commands, the enlarged frame): those take their own keys. Escape closes the drawer; everything else closes itself.
   useEffect(() => {
@@ -80,7 +85,7 @@ export function App() {
   });
   return <Theme theme={aigentTheme} mode={mode}>
     <div className="shell">
-      <a className="skip" href="#say" onClick={e => { e.preventDefault(); focusSay(); }}>Skip to the chat box</a>
+      <a className="skip" href="#say" onClick={e => { e.preventDefault(); if (!behind(showSay)) focusSay(); }}>Skip to the chat box</a>
       <TopBar v={S.v} online={S.online} drawer={drawer && !drawer.closing ? drawer.id : null} onDrawer={openDrawer} onQuick={S.quick} onNew={S.newVideo} onCommands={openPal} />
       <main className="row">
         <ChatRail v={S.v} online={S.online} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} pinned={pinned} unpin={() => { setPinned(null); focusSay(); }} sendPinned={sendPinned} sendRef={sendRef}

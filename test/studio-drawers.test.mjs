@@ -42,8 +42,9 @@ test('Music: the kit\u2019s beds with the one this video plays marked, and this 
   assert.deepStrictEqual(musicNow({ bed: 'vinyl', title: 'Vinyl Sunrise', file: 'kit/music/vinyl.mp3', beatSync: true }), { title: 'Vinyl Sunrise', line: 'Cuts on the beat', file: '/files/kit/music/vinyl.mp3' });
   assert.deepStrictEqual(musicNow({ bed: 'none' }), { title: 'No music', line: '', file: '' });
   assert.strictEqual(musicNow(undefined).title, 'Studio picks when it drafts', 'no board yet');
-  // the drawer plays it: the player the storyboard's music line left out
-  assert.match(read('Drawer.jsx'), /now\.file \? <audio src=\{now\.file\} controls/);
+  // the drawer plays it, with one Play button on the drawer's one player: the player the storyboard's music line left out
+  assert.match(read('Drawer.jsx'), /\{now\.file \? <Play p=\{p\} id="now" src=\{now\.file\}/);
+  assert.match(read('Drawer.jsx'), /audio: <audio ref=\{el\} preload="none"/);
 });
 
 test('Teardowns: a picture by its file name whatever the system\u2019s path, the list newest first as sent, and one teardown', () => {
@@ -84,4 +85,21 @@ test('Escape closes the drawer at every width, its sheet too; only a dialog over
   const app = read('App.jsx');
   assert.match(app, /const over = e\.target && e\.target\.closest && e\.target\.closest\('\[aria-modal="true"\], dialog\[open\]'\); if \(over && over\.id !== 'drawer'\) return;/);
   assert.match(read('Drawer.jsx'), /role="dialog" aria-modal=\{sheet\}/, 'under 901 px the sheet is modal, and Escape still closes it');
+});
+
+test('a drawer says what happened inside itself, and one that cannot load says so with Try again', () => {
+  const app = read('App.jsx'), dr = read('Drawer.jsx'), bank = read('BankDrawer.jsx'), old = f => readFileSync(join(SRC, '..', f), 'utf8'), keys = old('Keys.jsx'), con = old('Connect.jsx');
+  assert.match(app, /onToast\(t => \{ if \(!document\.getElementById\('drawer'\)\) S\.note\(t\.msg\); \}\)/, 'the chat gets them only with no drawer open');
+  assert.match(dr, /useEffect\(\(\) => onToast\(setSaid\), \[\]\);/);
+  assert.match(dr, /<p className=\{'drawer-said'[^\n]*\} role="status">/);
+  for (const [src, what] of [[dr, 'the effects'], [dr, "the kit's music"], [bank, 'the teardowns'], [keys, 'your connectors'], [con, 'the steps']]) assert.ok(src.includes(`<Failed what="${what}"`), what);
+  for (const src of [keys, con]) assert.match(src, /\.catch\(e => setErr\(e\.message\)\)/);
+  assert.match(keys, /label="Save" isDisabled=\{!f\}/, 'nothing to save until the list has loaded');
+});
+
+test('under 901 px what acts behind the sheet closes it first, then acts', () => {
+  const app = read('App.jsx');
+  assert.match(app, /const behind = then => \{ if \(!drawer \|\| drawer\.closing \|\| !matchMedia\('\(max-width: 900px\)'\)\.matches\) return false; opener\.current = \{ focus: then \}; close\(true\); return true; \};/);
+  assert.match(app, /if \(!id\.startsWith\('drawer:'\) && behind\(\(\) => \{ runNow\.current\(id, e\);/);
+  assert.match(app, /if \(!behind\(showSay\)\) focusSay\(\);/, 'the skip link too');
 });

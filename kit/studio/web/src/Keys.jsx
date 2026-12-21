@@ -12,7 +12,7 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Switch } from '@astryxdesign/core/Switch';
 import { api, toast, Icon, IconBtn } from './lib.jsx';
 import { FolderField } from './Folders.jsx';
-import { copyText } from './Connect.jsx';
+import { copyText, Failed } from './Connect.jsx';
 import './connectors.css';
 
 // the server takes key changes and tests only with this header, from Studio's own origin (kit/studio/server.mjs)
@@ -87,11 +87,12 @@ function AgentGroup({ V, openConnect }) {
 // The list itself, in the classic page's drawer below and in the new page's Connectors drawer (studio/Drawer.jsx).
 // close: the footer's Close; openConnect: Your agent's Connect; openVault: the new page's way into the Vault, from its fieldset
 export function KeysBody({ V, apply, open, close, openConnect, openVault }) {
-  const [keys, setKeys] = useState(null), [f, setF] = useState(null), [msg, setMsg] = useState('');
-  useEffect(() => { if (!open) return; api('/api/keys').then(j => { setKeys(j); const b = V.env.broll || {}; setF({ generate: !!b.generate, library: b.library || '', vaultPictures: !!b.vaultPictures, models: { ...(b.models || {}) } }); }).catch(() => {}); setMsg(''); }, [open]);
+  const [keys, setKeys] = useState(null), [f, setF] = useState(null), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [n, setN] = useState(0);
+  useEffect(() => { if (!open) return; setErr(''); api('/api/keys', undefined, undefined, true).then(j => { setKeys(j); const b = V.env.broll || {}; setF({ generate: !!b.generate, library: b.library || '', vaultPictures: !!b.vaultPictures, models: { ...(b.models || {}) } }); }).catch(e => setErr(e.message)); setMsg(''); }, [open, n]);
   // a key change turns sources on or off: refresh the page's view too (keys are not in the session, so no live push)
   const merge = j => { setKeys(x => ({ ...x, ...j })); api('/api/state').then(apply).catch(() => {}); };
   const save = async () => {
+    if (!f) return;
     const r = await fetch('/api/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ broll: { generate: f.generate, library: f.library.trim() || null, vaultPictures: f.vaultPictures, models: Object.fromEntries(Object.entries(f.models).map(([k, v]) => [k, (v || '').trim() || null])) } }) });
     const j = await r.json(); if (!r.ok) { setMsg(j.error); return; } apply(j); toast('B-roll settings saved', true); merge(await api('/api/keys'));
   };
@@ -99,6 +100,7 @@ export function KeysBody({ V, apply, open, close, openConnect, openVault }) {
   return <>
     <div className="sheet-b">
       <p className="fine" id="keys-where">Keys stay on this computer, in a file only you can read ({keys ? keys.file.replace(/^.*?(jobs\/\.studio\/)/, '$1') : 'jobs/.studio/keys.json'}){keys && /jobs\/\.studio\//.test(keys.file) ? ', which git ignores' : ''}. Studio never shows a key again and your agent only sees whether one is set. A key set in the environment wins.</p>
+      {err && <Failed what="your connectors" err={err} retry={() => setN(x => x + 1)} />}
       {openConnect && <AgentGroup V={V} openConnect={openConnect} />}
       {keys && GROUPS.map(([g, label]) => <fieldset key={g}><legend>{label}</legend>
         <ul className="key-list">{keys.keys.filter(k => k.group === g).map(k => <KeyRow key={k.id} k={k} setKeys={merge} />)}</ul></fieldset>)}
@@ -118,7 +120,7 @@ export function KeysBody({ V, apply, open, close, openConnect, openVault }) {
         <p id="keys-msg" className="fine" role="status">{msg}</p>
       </fieldset>}
     </div>
-    <footer className="sheet-f"><Button variant="ghost" label="Close" onClick={close} /><Button id="save-broll-settings" variant="primary" label="Save" onClick={save} /></footer>
+    <footer className="sheet-f"><Button variant="ghost" label="Close" onClick={close} /><Button id="save-broll-settings" variant="primary" label="Save" isDisabled={!f} onClick={save} /></footer>
   </>;
 }
 

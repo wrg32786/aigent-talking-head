@@ -15,6 +15,14 @@ export function CopyBlock({ code, label, id }) {
   return <div className="copyblock" id={id}><pre><code>{code}</code></pre><IconBtn n="copy" label={'Copy ' + (label || '')} onClick={() => copyText(code)} /></div>;
 }
 
+// a list that could not load: what, in words, and Try again (the focus goes to the drawer's name, if any, while it loads).
+// The new page's drawers use it too (studio/Drawer.jsx, BankDrawer.jsx). said: the server's words as a sentence; a file name keeps its case
+export const said = t => { t = String(t || '').trim(); if (!t) return ''; if (/^[a-z]+(\s|$)/.test(t)) t = t[0].toUpperCase() + t.slice(1); return /[.!?]$/.test(t) ? t : t + '.'; };
+export function Failed({ what, err, retry }) {
+  return <div className="failed" role="alert"><p>Could not load {what}.</p><p className="fine">{said(err)}</p>
+    <button type="button" className="btn sm" onClick={() => { document.getElementById('drawer-h')?.focus({ preventScroll: true }); retry(); }}>Try again</button></div>;
+}
+
 export function connState(a) {
   if (a && a.listening) return { k: 'on', dot: 'success', text: `Connected: ${a.name || 'your agent'}, listening` };
   if (a && a.connected) return { k: 'busy', dot: 'warning', text: `Connected: ${a.name || 'your agent'}, busy with another task` };
@@ -23,11 +31,11 @@ export function connState(a) {
 
 // The steps themselves, in the classic page's drawer below and in the new page's Connectors drawer (studio/Drawer.jsx)
 export function ConnectBody({ V, apply, open }) {
-  const [info, setInfo] = useState(null), [pick, setPick] = useState(null), [mode, setMode] = useState('steps');
+  const [info, setInfo] = useState(null), [pick, setPick] = useState(null), [mode, setMode] = useState('steps'), [err, setErr] = useState(''), [n, setN] = useState(0);
   useEffect(() => {
-    if (!open) return;
-    api('/api/connect').then(j => { setInfo(j); setPick(p => p || j.selected || 'claude'); }).catch(() => {});
-  }, [open]);
+    if (!open) return; setErr('');
+    api('/api/connect', undefined, undefined, true).then(j => { setInfo(j); setPick(p => p || j.selected || 'claude'); }).catch(e => setErr(e.message));
+  }, [open, n]);
   const choose = id => { setPick(id); api('/api/settings', { agent: id }).then(apply).catch(() => {}); };
   const st = connState(V.env.agent || {}), ag = info && info.agents.find(x => x.id === pick);
   return <div className="sheet-b">
@@ -35,7 +43,7 @@ export function ConnectBody({ V, apply, open }) {
       {st.k === 'on' ? <Icon n="check" className="conn-ok" /> : <StatusDot variant={st.dot} label={st.text} isPulsing={st.k === 'off'} />}
       <span><b>{st.text}</b><small>{st.k === 'on' ? 'Type in the Studio chat. It answers there.' : st.k === 'busy' ? 'Studio messages wait for its next step.' : 'Do the steps below. This turns green when it connects.'}</small></span>
     </div>
-    {!info ? <p className="fine">Loading</p> : <>
+    {err ? <Failed what="the steps" err={err} retry={() => setN(x => x + 1)} /> : !info ? <p className="fine">Loading</p> : <>
       {info.install && <div className="conn-install" id="connect-install">
         <p className="fine"><b>One line for any agent.</b> Paste it into your agent on any computer. It installs the kit, sets it up, connects itself here and opens Studio.</p>
         <CopyBlock id="install-line" code={info.install} label="the one-line install" />

@@ -41,7 +41,12 @@
 .beds > li { display: grid; gap: 8px; border-radius: var(--radius); }
 .beds > li.on { outline: 1px solid var(--field-line); outline-offset: 4px; }
 .bed-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.bed-h p { margin: 0; min-width: 0; }
+.bed-h p, .beds p { margin: 0; min-width: 0; }
+.bed-btns { display: flex; gap: 8px; }
+.drawer-said { flex: none; margin: 0; padding: 8px 16px; border-block-end: 1px solid var(--border); color: var(--muted-foreground); font-size: var(--text-xs); }
+.drawer-said:empty { padding: 0; border: 0; }
+.drawer-said.bad { color: var(--destructive); }
+.drawer-b, #drawer .sheet-b { scroll-padding-block: 8px; }
 
 /* one teardown */
 .bank-t { overflow-wrap: anywhere; }
@@ -63,7 +68,7 @@
 .fcard > :last-child { margin-block-end: 12px; }
 .fcard h4 { margin-block: 8px 2px; font-size: var(--text-xs); font-weight: 650; }
 .fcard ul { margin-block: 0; padding: 0; list-style: none; }
-.fcard li { overflow-wrap: anywhere; }
+.fcard li { display: grid; justify-items: start; overflow-wrap: anywhere; } /* a render's link on its line, its checks under it */
 .fcard a { display: inline-block; padding-block: 4px; color: var(--foreground); }
 .fcard .warn { color: var(--warning); }
 .fcard .hint { color: var(--muted-foreground); }
@@ -99,6 +104,7 @@
 #drawer .ff-row { display: flex; align-items: center; gap: 8px; }
 #drawer .ff-row input { flex: 1 1 auto; min-width: 0; }
 #drawer .ff-act { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; }
+#drawer a.fine, #drawer .conn-docs a { color: var(--foreground); text-decoration: underline; text-underline-offset: 2px; } /* a link, not a caption */
 #drawer .linkish, .vault-wrap .linkish { all: unset; color: var(--foreground); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; } /* the teal is the page's primary action, not a link */
 #drawer .linkish:disabled { color: var(--muted-foreground); cursor: default; text-decoration: none; }
 #drawer .linkish:focus-visible, .vault-wrap .linkish:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
@@ -115,14 +121,14 @@
 #drawer .agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
 #drawer .agent-card { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); font: 600 var(--text-xs)/1.25 var(--font-body); text-align: start; cursor: pointer; }
 
-#drawer .agent-card.on { border-color: var(--primary); }
+#drawer .agent-card.on { border-color: transparent; background: var(--ctl-hi); box-shadow: inset 0 0 0 1px var(--foreground); } /* selected: not the focus ring's teal */
 #drawer .conn-steps { display: grid; gap: 16px; margin: 12px 0 0; padding: 0; list-style: none; counter-reset: cs; }
 #drawer ol.conn-steps > li { position: relative; padding-inline-start: 32px; counter-increment: cs; }
 #drawer ol.conn-steps > li::before { content: counter(cs); position: absolute; inset-inline-start: 0; top: 0; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ctl-hi); font: 700 12px/1 var(--font-body); }
 #drawer .conn-steps b { display: block; margin-block-end: 2px; font-size: 14px; }
 #drawer .conn-steps small { display: block; margin-block-end: 8px; color: var(--muted-foreground); font-size: 12px; }
 #drawer .copyblock { position: relative; margin-block-start: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); }
-#drawer .copyblock pre { margin: 0; padding: 12px 48px 12px 12px; font: 12px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-all; }
+#drawer .copyblock pre { margin: 0; padding: 12px 48px 12px 12px; font: 12px/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 #drawer .copyblock .icon-btn { position: absolute; top: 2px; inset-inline-end: 2px; }
 #drawer .conn-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 16px; }
 
@@ -180,4 +186,5 @@ dialog.fb::backdrop { background: var(--scrim); }
   .drawer .find { height: 44px; font-size: 16px; } .fcard > summary { min-height: 44px; } .fcard a { padding-block: 14px; }
   #drawer :is(.key-row input, .model-in input, #broll-lib, .fb-new input) { min-height: 44px; font-size: 16px; } /* under 16 px a phone zooms the page into the field */
   #drawer .ff-act .linkish { padding-block: 13px; }
+  #drawer .astryx-button, .vault-wrap .astryx-button { min-height: 44px; }
 }

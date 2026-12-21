@@ -6,13 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { call } from './store.jsx';
 import { Icon } from './icons.jsx';
 import { bankRows, bankOne } from './drawers.js';
-import { copyText } from '../Connect.jsx';
-
-// what failed, in words, and the way on (the Effects and Music drawers use it too)
-// (Try again hands the focus to the drawer's name first: the button goes while it loads)
-export const said = t => { t = String(t || '').trim(); if (!t) return ''; if (/^[a-z]+(\s|$)/.test(t)) t = t[0].toUpperCase() + t.slice(1); return /[.!?]$/.test(t) ? t : t + '.'; }; // a file name keeps its case
-export const Failed = ({ what, err, retry }) => <div className="failed" role="alert"><p>Could not load {what}.</p><p className="hint">{said(err)}</p>
-  <button type="button" className="btn sm" onClick={() => { document.getElementById('drawer-h')?.focus({ preventScroll: true }); retry(); }}>Try again</button></div>;
+import { copyText, Failed, said } from '../Connect.jsx';
 
 // copied: the button says so for a moment, and the chat's thread says it too (copyText's toast)
 function Words({ id, title, text }) {
