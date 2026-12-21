@@ -70,6 +70,7 @@ test('the status: what runs with its time, a failure, or where a render goes', (
   assert.strictEqual(S.status(v(null, { cloudRender: true, cloudReady: true })).text, 'Renders on Modal');
   assert.deepStrictEqual([S.status(v(null, { cloudRender: true, cloudReady: false })).text, S.status(v(null, { cloudRender: true })).tone], ['Modal not set up', 'warn']);
   assert.strictEqual(S.status(v(null, { cloudRender: false, cloudReady: true })).text, 'Renders locally');
+  assert.deepStrictEqual([true, false].map(cloudReady => S.status(v(null, { cloudRender: false, cloudReady })).title), ['Full renders run on this computer, and some steps may run on your Modal account', 'Full renders run on this computer']);
   assert.strictEqual(S.status(null).text, 'Loading'); assert.strictEqual(S.status(v(null), now, false).text, 'Reconnecting');
   assert.deepStrictEqual([S.busy(v({ status: 'running' })), S.busy(v({ status: 'done' })), S.busy(null)], [true, false, false]);
   assert.deepStrictEqual([S.clock(0), S.clock(65.9), S.clock(3600), S.clock(-5)], ['0:00', '1:05', '60:00', '0:00']);

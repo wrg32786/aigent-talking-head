@@ -7,6 +7,7 @@ import { join } from 'path';
 import * as C from './core.mjs';
 import { asRendered } from './as-rendered.mjs';
 import { behindOf } from './quick-render.mjs';
+import { ready as modalReady } from '../cloud/whole.mjs';
 
 // seconds of work for a second of video: the picture and the words, each extra size, the cutout (only where something sits behind
 // the person, or the head comes over a split panel), and each second of an effect
@@ -21,8 +22,9 @@ const overlap = (a, l) => l.reduce((n, [x, y]) => n + Math.max(0, Math.min(a[1],
 export const pace = (l = json(file()) || []) => { const r = l.map(x => x.took / x.planned).filter(x => x > 0).sort((a, b) => a - b); return r.length ? Math.min(6, Math.max(0.2, r[Math.floor(r.length / 2)])) : 1; };
 export function learn(planned, took) { if (!(planned > 0 && took > 20)) return; mkdirSync(C.stateDir(), { recursive: true }); writeFileSync(file(), JSON.stringify([...(json(file()) || []), { planned: Math.round(planned), took: Math.round(took) }].slice(-9))); }
 
-// board: the storyboard (its seconds, and the effects on its cards); cloud: the whole render goes to a cloud machine
-export function estimate(s, board, cloud = false) {
+// board: the storyboard (its seconds, and the effects on its cards); cloud: the whole render goes to a cloud machine; steps: Modal is set up,
+// so a render on this computer may still send steps there (the picture, a cutout), which the person pays for
+export function estimate(s, board, cloud = false, steps = modalReady()) {
   const build = join(C.ROOT, 'jobs', s.job, 'build'), { cut, caps } = asRendered(build), E = C.effortOf(s), model = E.mask === 'mediapipe' ? 'light' : E.mask === 'best' ? 'best' : 'fast', len = board.seconds;
   const splits = ((cut && cut.inserts) || []).filter(x => ['top', 'frame'].includes(x.place) && !x.skip).map(x => [+x.at, +x.at + +x.dur]), windows = cut && caps && C.effectsReady() ? [...behindOf(caps, cut, len), ...splits] : [];
   // a cutout made before is used again
@@ -31,7 +33,7 @@ export function estimate(s, board, cloud = false) {
   const work = { 'picture and words': len * (WORK.picture + sizes * WORK.size), ...(behind ? { 'cutting you out': behind * WORK[model] } : {}), ...(fx ? { effects: fx * WORK.effect } : {}) };
   const planned = Object.values(work).reduce((a, b) => a + b, 0), secs = planned * pace(), cpu = Math.max(1, Math.round(secs / 60 * cpus().length * 0.7)), m = Math.round(secs / 60), top = Object.entries(work).sort((a, b) => b[1] - a[1])[0][0];
   const paid = (((s.broll || {})[s.job] || {}).asks || []).map(a => ({ what: a.prompt || a.kind, usd: a.estimate && a.estimate.usd != null ? +a.estimate.usd : null })), usd = paid.reduce((n, p) => n + (p.usd || 0), 0);
-  const cost = !paid.length ? (cloud ? '' : 'No paid services: it all runs on this computer.') : `${paid.length} clip${paid.length === 1 ? ' to generate waits' : 's to generate wait'} for your yes${usd ? `, about $${usd.toFixed(2)}` : ''}${paid.some(p => p.usd == null) ? ' (not every price is known)' : ''}.`;
+  const cost = !paid.length ? (cloud ? '' : steps ? 'No clips to pay for. Some steps may run on your Modal account.' : 'No paid services: it all runs on this computer.') : `${paid.length} clip${paid.length === 1 ? ' to generate waits' : 's to generate wait'} for your yes${usd ? `, about $${usd.toFixed(2)}` : ''}${paid.some(p => p.usd == null) ? ' (not every price is known)' : ''}.`;
   if (cloud) { const k = cloudOf(len); return { seconds: k.seconds, planned: Math.round(planned), effort: E.id, cloud: k, paid, usd: +(usd + k.usd).toFixed(2),
     text: `Render: about ${Math.max(1, Math.round(k.seconds / 60))} min on a cloud machine, about $${k.usd.toFixed(2)} on your Modal account (${E.label.toLowerCase()} effort). ${cost}`.trim() }; }
   return { seconds: Math.round(secs), planned: Math.round(planned), cpuMinutes: cpu, effort: E.id, work: Object.fromEntries(Object.entries(work).map(([k, v]) => [k, Math.round(v * pace())])), paid, usd: +usd.toFixed(2),
