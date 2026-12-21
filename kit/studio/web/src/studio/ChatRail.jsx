@@ -2,7 +2,7 @@
 // control; the bar beside it only resizes it (panels.js, 'studio'). Its rules are the chat page's (static/chat.html
 // drawThread, richText, send), kept as data in thread.js.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, merge, changesOf } from './thread.js';
+import { EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, merge, changesOf, endScroll } from './thread.js';
 import { failure } from './shell.js';
 import { Icon } from './icons.jsx';
 import { chipOf } from './point.js';
@@ -51,18 +51,27 @@ function agentLine(v) {
 // pinned: a point on the picture waiting in the chat box (PointOverlay); it goes with the words when they are sent
 export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned, unpin, sendPinned, sendRef, cards }) {
   const chat = (v && v.state && v.state.chat) || [], list = merge(chat.slice(-LAST), notes), key = keyOf(chat);
-  const th = useRef(null), stick = useRef(true), [sending, setSending] = useState(false), [said, setSaid] = useState('');
+  const th = useRef(null), stick = useRef(true), seen = useRef(false), [fresh, setFresh] = useState(false), [sending, setSending] = useState(false), [said, setSaid] = useState('');
   useEffect(() => { announce = setSaid; return () => { announce = () => {}; }; }, []);
-  // stay at the bottom while the person is there (within 80 px), as the chat page does; reading back stays put
-  const onScroll = () => { const t = th.current; stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 80; };
-  useLayoutEffect(() => { const t = th.current; if (t && stick.current) t.scrollTop = t.scrollHeight; }, [key, notes.length]);
+  // stay at the end while the person is there (within 80 px), as the chat page does; reading back, or down in the cards,
+  // stays put. The end keeps the last message in view above the cards (thread.js endScroll)
+  const end = () => { const t = th.current, ms = t.querySelectorAll('.m'), last = ms[ms.length - 1];
+    return endScroll({ scrollHeight: t.scrollHeight, clientHeight: t.clientHeight, lastTop: last ? last.getBoundingClientRect().top - t.getBoundingClientRect().top + t.scrollTop : null }); };
+  const onScroll = () => { const t = th.current; if (!t) return; const gap = end() - t.scrollTop; stick.current = gap > -2 && gap < 80; if (stick.current) setFresh(false); }; // below the end, the person is down in the cards
+  // a message that comes while the person is somewhere else in the thread waits behind a button (the log reads it out as before)
+  useLayoutEffect(() => { const t = th.current; if (!t) return; if (stick.current) t.scrollTop = end(); else if (seen.current) setFresh(true); seen.current = true; }, [key]);
+  // the page's own line answers what the person just did (a look refused, a render started): it always comes into view
+  const lastNote = notes.length ? notes[notes.length - 1].id : '';
+  useLayoutEffect(() => { const t = th.current; if (!t || !lastNote) return; stick.current = true; t.scrollTop = end(); }, [lastNote]);
   // and stay there when what is drawn grows (the fonts swap in, a picture loads, an answer streams) or the window resizes
   const inner = useRef(null);
   useEffect(() => { const t = th.current, i = inner.current; if (!t || !i || typeof ResizeObserver !== 'function') return;
-    const ro = new ResizeObserver(() => { if (stick.current) t.scrollTop = t.scrollHeight; }); ro.observe(i); ro.observe(t); return () => ro.disconnect(); }, []);
+    const ro = new ResizeObserver(() => { if (stick.current) t.scrollTop = end(); }); ro.observe(i); ro.observe(t); return () => ro.disconnect(); }, []);
+  // at the end at once, so the chat box shrinking when its words clear does not read as the person scrolling away
+  const land = () => { const t = th.current; if (!t) return; stick.current = true; setFresh(false); t.scrollTop = end(); };
   const go = async () => {
-    if (sending || !text.trim()) return; const t = text; setSending(true); stick.current = true;
-    try { if (await (pinned ? sendPinned(t) : send(t))) setText(cur => (cur === t ? '' : cur)); } finally { setSending(false); }
+    if (sending || !text.trim()) return; const t = text; setSending(true); land();
+    try { if (await (pinned ? sendPinned(t) : send(t))) { setText(cur => (cur === t ? '' : cur)); land(); } } finally { setSending(false); }
   };
   // Cmd or Ctrl and Enter sends the chat box from anywhere on the page (keys.js)
   useEffect(() => { if (sendRef) sendRef.current = go; });
@@ -73,7 +82,7 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
       {!v ? <div className="m note">{online ? 'Loading the chat' : 'The chat comes back when Studio runs again'}</div> : !chat.length && <div className="m note">{EMPTY}</div>}
       {list.map(m => <Message key={(m.note ? '' : 'm') + m.id} m={m} />)}
       {cards}
-    </div></div>
+    </div>{fresh && <button type="button" className="btn sm fresh" onClick={land}>Show the new message</button>}</div>
     {t && t.status === 'running' && <p className="task">Working on the {t.kind}: {(t.lines || []).slice(-1)[0] || 'starting'}</p>}
     {failed && <p className="task bad">{failed}</p>}
     <p className="vh" role="status">{said}</p>

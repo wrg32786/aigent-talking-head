@@ -85,8 +85,8 @@ function Extras({ b, ask }) {
 }
 
 // keysRef: filled with what the keys and the commands do on the stage (keys.js); onPin: a point pinned to the chat box;
-// send(route, body): a point sent from the picture; onMode(editorMode): for the chat's colour question
-export function Storyboard({ S, ask, keysRef, onPin, send, onMode, pinWaiting, onPinWaiting }) {
+// send(route, body): a point sent from the picture; onBoard(board): for the chat's questions (its editor mode) and the Music drawer
+export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, onPinWaiting }) {
   const B = useBoard(S.v, S.note, S.apply), b = B.b;
   const [view, setView] = useKept('sbview', 'board', s => (s === 'detail' ? 'detail' : 'board')), [size, setSize] = useKept('sbsize', SIZE.start, clampSize);
   const watch = useRef({}), stripRef = useRef(null), [cur, setCur] = useState(null), [lb, setLb] = useState(null);
@@ -107,7 +107,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onMode, pinWaiting, o
   // a jump is instant: the strip is how the board is crossed, often, and from the keyboard too
   const focused = useRef(null), [retrying, setRetrying] = useState(false), tries = useRef(0), refocus = useRef(false);
   const jump = n => { const el = document.getElementById('card-' + n); if (!el) return; el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); focused.current = n; };
-  useEffect(() => { onMode && onMode(b && b.editorMode); }, [b && b.editorMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onBoard && onBoard(b); }, [b]); // eslint-disable-line react-hooks/exhaustive-deps
   // after Load it again works, the focus goes to the board's heading, so a screen reader is told where it is
   useEffect(() => { if (refocus.current && ready) { refocus.current = false; document.getElementById('stage-h')?.focus({ preventScroll: true }); } }, [ready]);
   const retry = async () => { if (retrying) return; setRetrying(true); refocus.current = true; try { const nb = await B.retry(); if (nb && nb.failed) { tries.current++; refocus.current = false; } } finally { setRetrying(false); } };
@@ -120,9 +120,9 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onMode, pinWaiting, o
   const curCard = () => ready && b.cards.find(c => c.n === (inFocus() ?? cur ?? focused.current));
   const step = d => { if (!ready) return; const n = stepTo(b.cards, inFocus() ?? cur ?? focused.current, d), c = b.cards.find(x => x.n === n); if (!c) return; jump(n); if (watch.current.seek) watch.current.seek(c.start); };
   useEffect(() => { if (!keysRef) return; keysRef.current = {
-    prev: () => step(-1), next: () => step(1), view: () => setView(view === 'board' ? 'detail' : 'board'),
+    retry: B.retry, prev: () => step(-1), next: () => step(1), view: () => setView(view === 'board' ? 'detail' : 'board'),
     point: () => (watch.current.point ? watch.current.point() : false), unpoint: () => (watch.current.unpoint ? watch.current.unpoint() : false),
-    approve: () => { const c = curCard(); if (!c) return S.note('Play a card or go to one with [ and ] first: A says Looks good on it.'); if (c.ready) return S.note(`Card ${c.n} is already signed.`); act.ready(c, true).then(ok => ok && S.note(`Card ${c.n}: looks good, signed.`)); },
+    approve: () => { const c = curCard(); if (!c) return S.note('Play a card or click one first, then tick Looks good on it.'); if (c.ready) return S.note(`Card ${c.n} is already signed.`); act.ready(c, true).then(ok => ok && S.note(`Card ${c.n}: looks good, signed.`)); },
     play: () => watch.current.toggle && watch.current.toggle(), pause: () => watch.current.pause && watch.current.pause(),
     back: () => watch.current.seek && watch.current.seek(-watch.current.jump, true), forward: () => watch.current.seek && watch.current.seek(watch.current.jump, true),
   }; }); // eslint-disable-line react-hooks/exhaustive-deps

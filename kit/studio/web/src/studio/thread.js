@@ -1,7 +1,7 @@
 // The chat thread of the new Studio page as data: the rules of drawThread, richText and send in static/chat.html, with
 // no React and no DOM, so the Node tests read them (test/studio-shell-thread.test.mjs). ChatRail.jsx draws what these return.
 // In: state.chat from the server's view (GET /api/state, SSE /api/events), the page's own notes, the text typed.
-// Out: EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, teardownLinks, newer, merge, changesOf.
+// Out: EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, teardownLinks, newer, merge, changesOf, endScroll.
 
 export const EMPTY = 'Start by saying what the video is. For example: \u201cA 30 second reel about my repo github.com/me/tool\u201d. Paste an Instagram reel you like and the agent copies its style.';
 export const LAST = 200; // the chat page draws the last 200 messages too
@@ -54,3 +54,10 @@ export function merge(chat, notes) {
 
 // what an edit changed since the last answer, and what it left alone (kit/studio/versions.mjs); Undo comes with the storyboard
 export const changesOf = c => (c && Array.isArray(c.changed) ? { changed: c.changed.join('; ') + (c.more ? ` and ${c.more} more` : ''), same: (c.same || []).join(', ') || 'nothing' } : null);
+
+// Where the thread rests when it follows what is new: its very end, unless the cards after the last message would push that
+// message out of view above; then the message sits at the top and the cards come after it. All in px of the scrolled content.
+export function endScroll({ scrollHeight, clientHeight, lastTop }) {
+  const end = Math.max(0, scrollHeight - clientHeight);
+  return lastTop == null ? end : Math.min(end, Math.max(0, lastTop - 8));
+}

@@ -88,7 +88,7 @@ export function PointOverlay({ video, on, onClose, onPin, send, videoPath }) {
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onKeyDown={key} onBlur={blur}>
       {!pin && <span className="aim-says" aria-hidden="true">{corner ? 'Now the other corner: click, or move and press Enter' : area ? 'Click one corner, or move and press Enter' : <>Click a spot or drag round an area.<span className="more"> Arrows and Enter; Space marks a corner.</span></>}</span>}
       <p className="vh" role="status">{corner ? 'Corner marked. Move to the other corner and press Enter.' : area ? 'Mark an area is on. Click one corner, or press Enter.' : ''}</p>
-      {!pin && <button type="button" className="btn sm aim-area" aria-pressed={area || !!corner} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setCorner(null); setArea(x => !x); }}>Mark an area</button>}
+      {!pin && <button type="button" className="btn sm aim-area" aria-pressed={area || !!corner} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setCorner(null); setArea(x => !x); el.current?.focus({ preventScroll: true }); }}>Mark an area</button>}
       {corner && <i className="aim-dot set" style={{ left: mark(corner).left, top: mark(corner).top }} />}
       {live && <i className="aim-box" style={mark(live)} />}
       {pin && pin.region && <i className="aim-box" style={mark(pin.region)} />}

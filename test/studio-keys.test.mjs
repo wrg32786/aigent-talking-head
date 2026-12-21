@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KEYS, keyAction, isTyping, hintOf, JUMP } from '../kit/studio/web/src/studio/keys.js';
+import { KEYS, keyAction, isTyping, hintOf, JUMP, commandList } from '../kit/studio/web/src/studio/keys.js';
 
 const SRC = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit', 'studio', 'web', 'src', 'studio'), read = f => readFileSync(join(SRC, f), 'utf8');
 const el = (tagName, more = {}) => ({ tagName, ...more }), body = el('BODY');
@@ -46,12 +46,13 @@ test('none while the person types in a field; Cmd or Ctrl and Enter and Escape s
 test('the page runs them: the commands list every key but never a sign-off, and A from a script signs nothing', () => {
   const app = read('App.jsx');
   assert.match(app, /const id = keyAction\(e, platform\); if \(!id\) return;/);
-  assert.match(app, /if \(id !== 'commands' && \(pal \|\| document\.querySelector\('dialog\[open\], \.aim'\)\)\) return;/, 'an open dialog or the crosshair takes its own keys');
+  assert.match(app, /if \(document\.querySelector\('\.vault-wrap, dialog\.fb\[open\]'\) \|\| \(id !== 'commands' && \(pal \|\| document\.querySelector\('dialog\[open\], \.aim'\)\)\)\) return;/, 'the Vault, an open dialog or the crosshair takes its own keys');
   assert.match(app, /if \(!k\.mod && k\.key\.length === 1 && !\(e\.target && e\.target\.closest && e\.target\.closest\('#stage'\)\)\) return;/, 'a single key acts on the stage only (WCAG 2.1.4)');
   assert.match(app, /if \(id === 'approve' && !\(e && e\.isTrusted\)\) return;/, 'no event (a command) or a script\u2019s key: no sign-off');
-  assert.match(app, /KEYS\.filter\(k => !\['commands', 'send', 'close', 'pause', 'approve'\]\.includes\(k\.id\)\)/, 'Looks good is no command');
-  assert.doesNotMatch(app.slice(app.indexOf('const draft = hasDraft'), app.indexOf('const run = ')), /sign/i, 'no command signs cards');
-  assert.match(app, /onCommands=\{\(\) => setPal\(true\)\}/, 'the top bar\u2019s commands key opens the palette');
+  assert.match(read('keys.js'), /KEYS\.filter\(k => !\['commands', 'send', 'close', 'pause', 'approve'\]\.includes\(k\.id\)\)/, 'Looks good is no command');
+  assert.ok(!commandList('Win32').some(c => /sign|approve|looks good/i.test(c.id + ' ' + c.label)), 'no command signs cards');
+  assert.match(app, /if \(id === 'commands'\) return openPal\(\);/, 'Ctrl or Cmd and K still opens the palette, an extra with no key in the top bar');
+  assert.match(app, /openPal = \(\) => \{ if \(pal\) return; const a = document\.activeElement; palFrom\.current = a && a !== document\.body \? a : null; setPal\(true\); \};/, 'and remembers where the focus was');
   assert.deepStrictEqual(KEYS.map(k => k.id), ['commands', 'send', 'prev', 'next', 'view', 'point', 'approve', 'play', 'back', 'pause', 'forward', 'close']);
   // the commands are Astryx's palette; nothing in it animates, since the keyboard opens it
   assert.match(read('Palette.jsx'), /from '@astryxdesign\/core\/CommandPalette'/);
@@ -76,4 +77,17 @@ test('Space plays on a card (an ARTICLE is no link), A and the brackets act on t
   assert.match(sb, /act\.ready\(c, true\)\.then\(ok => ok && S\.note\(`Card \$\{c\.n\}: looks good, signed\.`\)\)/, 'A says what it signed');
   assert.match(read('Watch.jsx'), /mc\.current\.setAttribute\('hotkeys', 'noc noj nok nol'\)/);
   assert.match(read('Palette.jsx'), /maxHeight="min\(480px, calc\(100dvh - 32px\)\)"/, 'the commands fit the window at 200% zoom');
+});
+
+// Members click and chat and do not run commands, so every command and key names the control on the page
+// that does the same (click: its label and the file that draws it), and nothing on the page teaches a key
+test('every command and key has a control on the page a member can click, and no text teaches the keys', () => {
+  const all = [...commandList('Win32'), ...KEYS.filter(k => k.id !== 'commands')];
+  assert.ok(all.length >= 20, String(all.length));
+  for (const c of all) {
+    assert.ok(c.click && c.click.label && c.click.in, `${c.id}: name the control that does it, or add one`);
+    assert.ok(read(c.click.in).includes(c.click.label), `${c.id}: no "${c.click.label}" in ${c.click.in}`);
+  }
+  assert.ok(!read('TopBar.jsx').includes('cmdk'), 'the commands key is not in the top bar');
+  for (const [file, says] of [['BoardCard.jsx', /A does it/], ['Storyboard.jsx', /\[ and \] first/], ['ChatRail.jsx', /sends from anywhere/]]) assert.ok(!says.test(read(file)), `${file} teaches a key`);
 });
