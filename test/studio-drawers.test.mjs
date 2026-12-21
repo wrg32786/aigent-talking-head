@@ -28,6 +28,7 @@ test('Effects: only the effects, every word of the search in the name or the lin
   assert.deepStrictEqual(effectsOf(null), []);
   const [a, b] = effectsOf(CAT);
   assert.strictEqual(a.ask, 'Use the backdrop-word effect');
+  assert.strictEqual(a.name, 'backdrop word', 'as the storyboard writes it; the chat gets the id');
   assert.strictEqual(a.src, '/files/docs/menu/effects/backdrop-word.webp');
   assert.strictEqual(a.still, '/files/showcase/media/effect/backdrop-word.jpg');
   assert.strictEqual(b.src, '/files/showcase/media/effect/tape%20label.jpg', 'no moving preview: its still, encoded');
@@ -35,7 +36,7 @@ test('Effects: only the effects, every word of the search in the name or the lin
 
 test('Music: the kit\u2019s beds with the one this video plays marked, and this video\u2019s own music with a file to play', () => {
   const beds = bedsOf(CAT, { bed: 'vinyl', title: 'Vinyl Sunrise', file: 'kit/music/vinyl.mp3' });
-  assert.deepStrictEqual(beds.map(b => [b.title, b.line, b.on]), [['Awaken Freedom', 'high, 51 s', false], ['Vinyl Sunrise', 'mid, 120 s', true]]);
+  assert.deepStrictEqual(beds.map(b => [b.title, b.line, b.on]), [['Awaken Freedom', 'high energy, 51 s', false], ['Vinyl Sunrise', 'mid energy, 120 s', true]]);
   assert.strictEqual(beds[0].ask, 'Use the Awaken Freedom music');
   assert.strictEqual(beds[0].file, '/files/kit/music/awaken-freedom.mp3');
   assert.strictEqual(bedsOf(CAT, null).some(b => b.on), false);

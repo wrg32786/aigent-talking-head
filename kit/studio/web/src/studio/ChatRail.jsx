@@ -2,7 +2,7 @@
 // control; the bar beside it only resizes it (panels.js, 'studio'). Its rules are the chat page's (static/chat.html
 // drawThread, richText, send), kept as data in thread.js.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, merge, changesOf } from './thread.js';
+import { EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, merge, changesOf, endScroll } from './thread.js';
 import { failure, isMac } from './shell.js';
 import { Icon } from './icons.jsx';
 import { chipOf } from './point.js';
@@ -53,13 +53,19 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
   const chat = (v && v.state && v.state.chat) || [], list = merge(chat.slice(-LAST), notes), key = keyOf(chat);
   const th = useRef(null), stick = useRef(true), [sending, setSending] = useState(false), [said, setSaid] = useState('');
   useEffect(() => { announce = setSaid; return () => { announce = () => {}; }; }, []);
-  // stay at the bottom while the person is there (within 80 px), as the chat page does; reading back stays put
-  const onScroll = () => { const t = th.current; stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 80; };
-  useLayoutEffect(() => { const t = th.current; if (t && stick.current) t.scrollTop = t.scrollHeight; }, [key, notes.length]);
+  // stay at the end while the person is there (within 80 px), as the chat page does; reading back, or down in the cards,
+  // stays put. The end keeps the last message in view above the cards (thread.js endScroll)
+  const end = () => { const t = th.current, ms = t.querySelectorAll('.m'), last = ms[ms.length - 1];
+    return endScroll({ scrollHeight: t.scrollHeight, clientHeight: t.clientHeight, lastTop: last ? last.getBoundingClientRect().top - t.getBoundingClientRect().top + t.scrollTop : null }); };
+  const onScroll = () => { const t = th.current; if (t) stick.current = Math.abs(end() - t.scrollTop) < 80; };
+  useLayoutEffect(() => { const t = th.current; if (t && stick.current) t.scrollTop = end(); }, [key]);
+  // the page's own line answers what the person just did (a look refused, a render started): it always comes into view
+  const lastNote = notes.length ? notes[notes.length - 1].id : '';
+  useLayoutEffect(() => { const t = th.current; if (!t || !lastNote) return; stick.current = true; t.scrollTop = end(); }, [lastNote]);
   // and stay there when what is drawn grows (the fonts swap in, a picture loads, an answer streams) or the window resizes
   const inner = useRef(null);
   useEffect(() => { const t = th.current, i = inner.current; if (!t || !i || typeof ResizeObserver !== 'function') return;
-    const ro = new ResizeObserver(() => { if (stick.current) t.scrollTop = t.scrollHeight; }); ro.observe(i); ro.observe(t); return () => ro.disconnect(); }, []);
+    const ro = new ResizeObserver(() => { if (stick.current) t.scrollTop = end(); }); ro.observe(i); ro.observe(t); return () => ro.disconnect(); }, []);
   const go = async () => {
     if (sending || !text.trim()) return; const t = text; setSending(true); stick.current = true;
     try { if (await (pinned ? sendPinned(t) : send(t))) setText(cur => (cur === t ? '' : cur)); } finally { setSending(false); }

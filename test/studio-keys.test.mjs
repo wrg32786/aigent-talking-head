@@ -46,7 +46,7 @@ test('none while the person types in a field; Cmd or Ctrl and Enter and Escape s
 test('the page runs them: the commands list every key but never a sign-off, and A from a script signs nothing', () => {
   const app = read('App.jsx');
   assert.match(app, /const id = keyAction\(e, platform\); if \(!id\) return;/);
-  assert.match(app, /if \(id !== 'commands' && \(pal \|\| document\.querySelector\('dialog\[open\], \.aim'\)\)\) return;/, 'an open dialog or the crosshair takes its own keys');
+  assert.match(app, /if \(document\.querySelector\('\.vault-wrap'\) \|\| \(id !== 'commands' && \(pal \|\| document\.querySelector\('dialog\[open\], \.aim'\)\)\)\) return;/, 'the Vault, an open dialog or the crosshair takes its own keys');
   assert.match(app, /if \(!k\.mod && k\.key\.length === 1 && !\(e\.target && e\.target\.closest && e\.target\.closest\('#stage'\)\)\) return;/, 'a single key acts on the stage only (WCAG 2.1.4)');
   assert.match(app, /if \(id === 'approve' && !\(e && e\.isTrusted\)\) return;/, 'no event (a command) or a script\u2019s key: no sign-off');
   assert.match(read('keys.js'), /KEYS\.filter\(k => !\['commands', 'send', 'close', 'pause', 'approve'\]\.includes\(k\.id\)\)/, 'Looks good is no command');

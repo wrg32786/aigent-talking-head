@@ -86,7 +86,7 @@ export function App() {
           e.preventDefault(); const a = document.activeElement; // the focus is somewhere else on the page: it stays there
           if (a && a !== document.body && !a.closest('#drawer')) opener.current = null; close(true);
         } else if (boardKeys.current.unpoint && boardKeys.current.unpoint()) e.preventDefault(); return; }
-      if (id !== 'commands' && (pal || document.querySelector('dialog[open], .aim'))) return; // the commands, the enlarged frame or the crosshair take their own keys
+      if (document.querySelector('.vault-wrap') || (id !== 'commands' && (pal || document.querySelector('dialog[open], .aim')))) return; // the Vault, the commands, the enlarged frame or the crosshair take their own keys
       const k = KEYS.find(x => x.id === id); if (!k.mod && k.key.length === 1 && !(e.target && e.target.closest && e.target.closest('#stage'))) return; // a single key acts on the stage only
       e.preventDefault(); run(id, e);
     };

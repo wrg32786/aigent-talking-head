@@ -51,7 +51,7 @@ export function looksCard(v, editorMode, looks) {
   return {
     title: 'Use one of your looks?', says: 'This video has no look yet. One of yours puts its fonts, colours, captions and pace on it.',
     looks: looks.slice(0, LOOKS_SHOWN).map(l => ({ name: String(l.name), label: String(l.label || l.name), thumb: l.thumb || null, from: l.from ? String(l.from) : '' })),
-    more: Math.max(0, looks.length - LOOKS_SHOWN),
+    more: looks.slice(LOOKS_SHOWN).map(l => String(l.label || l.name)),
   };
 }
 

@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { modeOf, looksCard, filesCard, useLook, LOOKS_SHOWN } from '../kit/studio/web/src/studio/cards.js';
+import { endScroll } from '../kit/studio/web/src/studio/thread.js';
 
 const SRC = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit', 'studio', 'web', 'src', 'studio'), read = f => readFileSync(join(SRC, f), 'utf8');
 const LOOKS = [{ name: 'bold-red', label: 'Bold red', thumb: '/api/templates/preview/bold-red', from: 'a reel' }, { name: 'calm', label: null }];
@@ -27,9 +28,10 @@ test('Looks: offered in a video with no look yet, never in AI-first mode, the fi
   const c = looksCard(V, 'gated', LOOKS);
   assert.strictEqual(c.title, 'Use one of your looks?');
   assert.deepStrictEqual(c.looks.map(l => [l.name, l.label, l.from]), [['bold-red', 'Bold red', 'a reel'], ['calm', 'calm', '']]);
-  assert.strictEqual(c.more, 0);
+  assert.deepStrictEqual(c.more, []);
   const many = Array.from({ length: LOOKS_SHOWN + 3 }, (_, i) => ({ name: 'l' + i }));
-  assert.deepStrictEqual([looksCard(V, 'gated', many).looks.length, looksCard(V, 'gated', many).more], [LOOKS_SHOWN, 3]);
+  const m = looksCard(V, 'gated', many);
+  assert.deepStrictEqual([m.looks.length, m.more], [LOOKS_SHOWN, ['l6', 'l7', 'l8']], 'the rest by name, so the person can name one');
   assert.deepStrictEqual(useLook('bold-red'), { route: '/api/style-looks/use', body: { name: 'bold-red' } });
 });
 
@@ -56,4 +58,15 @@ test('Files: the footage, takes, reference and renders of the open video, each r
   assert.strictEqual(filesCard({ state: { job: 'x', footage: ['a.mp4'] }, outputs: ['jobs/x/r.mp4'], judged: { 'jobs/x/r.mp4': { open: 0, flags: [] } } }).ask, null, 'nothing to ask');
   // the ask only fills the chat box
   assert.match(read('ChatCards.jsx'), /onClick=\{\(\) => ask\(files\.ask\)\}>Ask about the flags</);
+});
+
+test('the thread rests on the last message when the cards after it would push it out of view', () => {
+  assert.strictEqual(endScroll({ scrollHeight: 1000, clientHeight: 400, lastTop: null }), 600, 'no message: the very end');
+  assert.strictEqual(endScroll({ scrollHeight: 1000, clientHeight: 400, lastTop: 800 }), 600, 'the last message is in view at the end');
+  assert.strictEqual(endScroll({ scrollHeight: 1600, clientHeight: 400, lastTop: 800 }), 792, 'tall cards: the message at the top, the cards after it');
+  assert.strictEqual(endScroll({ scrollHeight: 300, clientHeight: 400, lastTop: 20 }), 0, 'nothing to scroll');
+  const rail = read('ChatRail.jsx');
+  assert.match(rail, /if \(t && stick\.current\) t\.scrollTop = end\(\); \}, \[key\]\);/);
+  assert.match(rail, /if \(!t \|\| !lastNote\) return; stick\.current = true; t\.scrollTop = end\(\); \}, \[lastNote\]\);/, 'the page\u2019s own line always comes into view');
+  assert.match(rail, /stick\.current = Math\.abs\(end\(\) - t\.scrollTop\) < 80;/, 'down in the cards stays put');
 });

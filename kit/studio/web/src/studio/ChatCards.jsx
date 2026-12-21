@@ -61,7 +61,7 @@ export function ChatCards({ v, editorMode, note, apply, ask, done }) {
         <span><b>{l.label}</b>{l.from ? <small>From {l.from}</small> : null}</span>
         <button type="button" className="btn sm" aria-disabled={!!busy || undefined} onClick={e => use(e, l.name)}>{busy === 'look:' + l.name ? 'Using' : 'Use'}<span className="vh"> {l.label}</span></button>
       </li>)}</ul>
-      {lk.more ? <p className="hint">And {lk.more} more. Name one in the chat to use it.</p> : null}
+      {lk.more.length ? <p className="hint">Also saved: {lk.more.join(', ')}. Name one in the chat to use it.</p> : null}
       <div className="qbtns">
         <button type="button" className="btn ghost" onClick={() => { setNotNow(s.job); done(); }}>Not now</button>
         <button type="button" className="btn ghost" onClick={() => ask('Make it look like ')}>Ask for another look</button>

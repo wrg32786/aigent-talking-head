@@ -23,7 +23,7 @@ export function FolderField({ id, label, value, onChange, placeholder, defaultPa
       if (j.path) { onChange(j.path); toast('Folder picked. Save to keep it.', true); } else if (j.unavailable) setBrowse(start || ''); }
     catch (e) { setBrowse(start || ''); } finally { setBusy(false); }
   };
-  const open = () => fapi('/api/folders/open', { path: start }).then(j => toast(j.dry ? 'Would open ' + j.opened : 'Opened ' + j.opened, true)).catch(e => toast(e.message));
+  const open = () => fapi('/api/folders/open', { path: start }).then(j => toast(j.dry ? 'Would open ' + j.opened : 'Opened ' + j.opened, true)).catch(e => toast(e.message, false));
   return <div className="ffield" id={id + '-field'}>
     <label className="lbl" htmlFor={id}>{label}</label>
     <div className="ff-row">

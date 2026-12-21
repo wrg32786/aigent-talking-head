@@ -193,6 +193,7 @@ dialog.fb::backdrop { background: var(--scrim); }
   .fb-places .chip:hover, .vault-wrap .bthumb:hover { border-color: var(--field-line); }
 }
 @media (prefers-reduced-motion: reduce) { .fx, .bank-row { transition: none; } }
+@media (forced-colors: active) { #drawer .agent-card.on, .vault-wrap .chip.on { outline: 2px solid Highlight; outline-offset: -2px; } }
 @media (pointer: coarse) {
   .drawer .find { height: 44px; font-size: 16px; } .fcard > summary { min-height: 44px; } .fcard a { display: inline-flex; align-items: center; min-height: 44px; }
   #drawer :is(.key-row input, .model-in input, #broll-lib, .fb-new input) { min-height: 44px; font-size: 16px; } /* under 16 px a phone zooms the page into the field */
@@ -200,5 +201,7 @@ dialog.fb::backdrop { background: var(--scrim); }
   #drawer .icon-btn, #connect-mode [role=radio] { min-width: 44px; min-height: 44px; }
   .fb-places .chip, .fb-list button { min-height: 44px; } .fb-crumbs button, #drawer .kr-act a { display: inline-flex; align-items: center; min-height: 44px; }
   #vault-search, #vault-link { min-height: 44px; font-size: 16px; }
+  .vault-wrap .icon-btn { min-width: 44px; min-height: 44px; } .vault-wrap :is(.chip, .linkish) { min-height: 44px; } .vault-wrap .linkish { display: inline-flex; align-items: center; }
+  .chip-x { position: relative; } .chip-x::after { content: ''; position: absolute; inset: -16px; }
   #drawer .astryx-button, .vault-wrap .astryx-button { min-height: 44px; }
 }

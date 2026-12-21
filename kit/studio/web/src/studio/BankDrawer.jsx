@@ -7,6 +7,7 @@ import { call } from './store.jsx';
 import { Icon } from './icons.jsx';
 import { bankRows, bankOne } from './drawers.js';
 import { copyText, Failed, said } from '../Connect.jsx';
+import { toast } from '../lib.jsx';
 
 // copied: the button says so for a moment, and the chat's thread says it too (copyText's toast)
 function Words({ id, title, text }) {
@@ -30,7 +31,7 @@ export function BankDrawer() {
   }, [one]);
   const open = async slug => {
     if (busy) return; setBusy(slug); setErr(''); from.current = slug;
-    try { const r = await call('/api/teardowns/bank/' + encodeURIComponent(slug)); moved.current = true; setOne(bankOne(r.teardown)); } catch (e) { setErr(e.message); } finally { setBusy(''); }
+    try { const r = await call('/api/teardowns/bank/' + encodeURIComponent(slug)); moved.current = true; setOne(bankOne(r.teardown)); } catch (e) { toast(`Could not open that teardown. ${said(e.message)} Choose it again to retry.`, false); } finally { setBusy(''); }
   };
   if (one) return <>
     <button type="button" className="btn sm ghost" onClick={() => { moved.current = true; setOne(null); }}><Icon n="back" /><span>All teardowns</span></button>
@@ -47,7 +48,6 @@ export function BankDrawer() {
   if (!rows.length) return <p className="hint">No teardowns yet. Paste an Instagram, TikTok or YouTube link in the chat and Studio tears it down and keeps it here.</p>;
   return <>
     <p className="hint">Every reel Studio has torn down. Open one to see its frames, and its breakdown and script when it has them.</p>
-    {err ? <div className="failed" role="alert"><p>Could not open that teardown. Choose it again to retry.</p><p className="hint">{said(err)}</p></div> : null}
     <ul className="dlist bank">{rows.map(x => <li key={x.slug}>
       <button type="button" className="bank-row" data-bank={x.slug} aria-busy={busy === x.slug || undefined} onClick={() => open(x.slug)}>
         <img src={x.img} alt="" loading="lazy" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} />

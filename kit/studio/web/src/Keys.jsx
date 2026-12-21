@@ -103,7 +103,7 @@ export function KeysBody({ V, apply, open, close, openConnect, openVault }) {
   return <>
     <div className="sheet-b">
       <p className="fine" id="keys-where">Keys stay on this computer, in a file only you can read ({keys ? keys.file.replace(/^.*?(jobs\/\.studio\/)/, '$1') : 'jobs/.studio/keys.json'}){keys && /jobs\/\.studio\//.test(keys.file) ? ', which git ignores' : ''}. Studio never shows a key again and your agent only sees whether one is set. A key set in the environment wins.</p>
-      {err && <Failed what="your connectors" err={err} retry={() => setN(x => x + 1)} />}
+      {err ? <Failed what="your connectors" err={err} retry={() => setN(x => x + 1)} /> : !keys && <p className="fine" role="status">Loading your connectors</p>}
       {openConnect && <AgentGroup V={V} openConnect={openConnect} />}
       {keys && GROUPS.map(([g, label]) => <fieldset key={g}><legend>{label}</legend>
         <ul className="key-list">{keys.keys.filter(k => k.group === g).map(k => <KeyRow key={k.id} k={k} setKeys={merge} />)}</ul></fieldset>)}

@@ -36,7 +36,7 @@ function Effects({ ask }) {
     {list.length ? <ul className="dlist fx-list">{list.map(x => <li key={x.id} onPointerEnter={e => { if (e.pointerType === 'mouse') setLive(x.id); }} onPointerLeave={() => setLive('')} onFocus={() => setLive(x.id)} onBlur={() => setLive('')}>
       <button type="button" className="fx" aria-describedby="fx-hint" onClick={() => ask(x.ask)}>
         <img src={live === x.id && !isPaused() ? x.src : x.still || x.src} alt="" loading="lazy" onError={e => { if (x.still && !e.currentTarget.src.endsWith(x.still)) e.currentTarget.src = x.still; }} />
-        <span><b>{x.id}</b><small>{x.label}</small></span>
+        <span><b>{x.name}</b><small>{x.label}</small></span>
       </button></li>)}</ul>
       : <p className="hint">{q ? `No effect has “${q}” in its name or what it does. Try fewer words, or ask the chat for it.` : 'This kit has no effects yet. Ask the chat for one.'}</p>}
   </>;
@@ -50,8 +50,10 @@ function usePlayer() {
   const failed = () => { setOn(''); if (cur.current) toast(`Could not play ${cur.current}. Ask the chat for other music.`, false); cur.current = ''; };
   const toggle = (id, src, title) => {
     const a = el.current; if (!a) return; if (on === id) { a.pause(); return; }
-    cur.current = title; for (const v of document.querySelectorAll('#stage video, #stage audio')) v.pause(); a.src = src; a.play().then(() => setOn(id), e => { if (e && e.name === 'AbortError') return; failed(); });
+    cur.current = title; for (const v of document.querySelectorAll('#stage video, #stage audio')) v.pause(); a.src = src; a.play().then(() => { setOn(id); toast(''); }, e => { if (e && e.name === 'AbortError') return; failed(); }); // toast: a bed that plays clears an old "could not play"
   };
+  // and the stage's video starting pauses the bed: one sound at a time
+  useEffect(() => { const st = document.getElementById('stage'), stop = () => el.current?.pause(); st?.addEventListener('play', stop, true); return () => st?.removeEventListener('play', stop, true); }, []);
   return { on, toggle, audio: <audio ref={el} preload="none" onPause={() => setOn('')} onEnded={() => setOn('')} onError={failed} hidden /> };
 }
 const Play = ({ p, id, src, title }) => <button type="button" className="btn sm ghost" onClick={() => p.toggle(id, src, title)}>
@@ -124,12 +126,12 @@ export function Drawer({ d, onClose, onGone, ask, v, apply, music }) {
   useEffect(() => { if (!said || said.ok === false) return; const t = setTimeout(() => setSaid(null), 4000); return () => clearTimeout(t); }, [said]); // a done line goes; a failure stays
   useEffect(() => { h.current?.focus({ preventScroll: true }); }, [d.id]);
   useEffect(() => { if (!d.closing) return; if (d.instant) return onGone(); const t = setTimeout(onGone, 160); return () => clearTimeout(t); }, [d.closing, d.instant, onGone]);
-  return <>{sheet && <div className={'drawer-scrim' + (d.instant ? ' instant' : '') + (d.closing ? ' out' : '')} aria-hidden="true" onClick={() => onClose(false)} />}<aside id="drawer" data-d={d.id} className={'drawer' + (d.instant ? ' instant' : '') + (d.closing ? ' out' : '')} role="dialog" aria-modal={sheet} aria-labelledby="drawer-h"
+  return <>{sheet && <div className={'drawer-scrim' + (d.instant ? ' instant' : '') + (d.closing ? ' out' : '')} aria-hidden="true" onClick={() => onClose(false)} />}<div id="drawer" data-d={d.id} className={'drawer' + (d.instant ? ' instant' : '') + (d.closing ? ' out' : '')} role="dialog" aria-modal={sheet} aria-labelledby="drawer-h"
     onAnimationEnd={e => { if (d.closing && e.target === e.currentTarget) onGone(); }}>
     <div className="drawer-h"><h2 id="drawer-h" tabIndex={-1} ref={h}>{info.label}</h2>
       <button type="button" className="btn icon" aria-label={'Close ' + info.label} onClick={e => onClose(e.detail === 0)}><Icon n="x" /></button></div>
-    <p className={'drawer-said' + (said && said.ok === false ? ' bad' : '')} role="status">{said ? <span key={said.at}>{said.msg}</span> : ''}</p>
+    <p className={'drawer-said' + (said && said.ok === false ? ' bad' : '')} role="status">{said && said.msg ? <span key={said.at}>{said.msg}</span> : ''}</p>
     {d.id === 'connectors' ? <Connectors v={v} apply={apply} close={onClose} />
       : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} music={music} /> : d.id === 'effects' ? <Effects ask={ask} /> : <BankDrawer />}</div>}
-  </aside></>;
+  </div></>;
 }

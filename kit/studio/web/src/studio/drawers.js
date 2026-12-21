@@ -14,13 +14,13 @@ export function effectsOf(cat, q = '') {
   const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
   return Object.values((cat && cat.items) || {}).filter(x => x && x.kind === 'effect')
     .filter(x => { const t = (x.id + ' ' + (x.label || '')).toLowerCase(); return words.every(w => t.includes(w)); })
-    .map(x => { const p = x.preview || {}; return { id: x.id, label: x.label || '', src: fileUrl(p.src || p.still), still: fileUrl(p.still), ask: `Use the ${x.id} effect` }; });
+    .map(x => { const p = x.preview || {}; return { id: x.id, name: String(x.id).replace(/[-_]+/g, ' '), label: x.label || '', src: fileUrl(p.src || p.still), still: fileUrl(p.still), ask: `Use the ${x.id} effect` }; });
 }
 
 // the music beds of the kit, with the one this video plays marked
 export function bedsOf(cat, music) {
   const on = music && music.bed;
-  return ((cat && cat.beds) || []).map(b => ({ id: b.id, title: b.title || b.id, line: join(b.energy, secs(b.seconds)), file: fileUrl(b.file), on: !!on && on === b.id, ask: `Use the ${b.title || b.id} music` }));
+  return ((cat && cat.beds) || []).map(b => ({ id: b.id, title: b.title || b.id, line: join(b.energy && b.energy + ' energy', secs(b.seconds)), file: fileUrl(b.file), on: !!on && on === b.id, ask: `Use the ${b.title || b.id} music` }));
 }
 
 // this video's music as the board has it (the chat page's board Music row): a file to play, or what happens instead
