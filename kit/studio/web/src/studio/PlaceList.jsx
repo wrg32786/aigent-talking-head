@@ -1,0 +1,29 @@
+// "Place on card": the cards of the storyboard as a list, in the Effects drawer in place of the effects. Choosing one puts
+// the effect on that card as a request that waits in the chat box; "Let your agent choose" puts a plain line there instead.
+// A locked card says so and cannot be chosen. The arrows go up and down the list as Tab does. Rows in place.js cardRows.
+// In: the effect ({ id, name, ask }), the rows, place(n), ask(text), back()
+import { useEffect, useRef } from 'react';
+import { Icon } from './icons.jsx';
+
+export function PlaceList({ x, rows, place, ask, back }) {
+  const h = useRef(null);
+  useEffect(() => { h.current?.focus({ preventScroll: true }); }, []);
+  const move = e => {
+    const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return;
+    const all = [...e.currentTarget.querySelectorAll('button')], i = all.indexOf(document.activeElement); if (i < 0) return;
+    e.preventDefault(); all[Math.min(all.length - 1, Math.max(0, i + d))].focus();
+  };
+  return <>
+    <button type="button" className="btn sm ghost pl-back" onClick={back}><Icon n="back" /><span>All effects</span></button>
+    <h3 id="pl-h" tabIndex={-1} ref={h}>Place {x.name} on a card</h3>
+    <p className="hint" id="pl-hint">It waits in the chat box, where you can add words. Nothing is sent until you press Send.{rows.some(r => r.signed) ? ' A signed card asks for your sign-off again after that.' : ''}</p>
+    <ul className="dlist pl-list" aria-labelledby="pl-h" onKeyDown={move}>
+      <li><button type="button" className="pl-row any" onClick={() => ask(x.ask)}><Icon n="spark" /><span><b>Let your agent choose the card</b></span></button></li>
+      {rows.map(r => <li key={r.n}><button type="button" className="pl-row" aria-disabled={r.locked || undefined} onClick={() => { if (!r.locked) place(r.n); }}>
+        {r.img ? <img src={r.img} alt="" loading="lazy" /> : <span className="ph" aria-hidden="true" />}
+        <span><span className="pl-n"><b>Card {r.n}</b> <span className="time">{r.when}</span></span><small>{r.words}</small>
+          {r.locked ? <small className="pl-why">Locked. Unlock it on the storyboard first.</small> : r.waits ? <small className="pl-why">This takes the place of {r.waits}, which waits there.</small> : null}</span>
+      </button></li>)}
+    </ul>
+  </>;
+}

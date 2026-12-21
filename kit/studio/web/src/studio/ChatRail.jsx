@@ -6,6 +6,7 @@ import { EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, merge, changesOf, end
 import { failure } from './shell.js';
 import { Icon } from './icons.jsx';
 import { chipOf } from './point.js';
+import { askLine, nameOf } from './place.js';
 
 const fileUrl = p => '/files/' + String(p).split('/').map(encodeURIComponent).join('/');
 async function copyText(txt) {
@@ -49,7 +50,8 @@ function agentLine(v) {
 }
 
 // pinned: a point on the picture waiting in the chat box (PointOverlay); it goes with the words when they are sent
-export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned, unpin, sendPinned, sendRef, cards }) {
+// asks: the effects waiting to go to their cards (usePlace), each with its x; Send sends them, with words or without
+export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned, unpin, sendPinned, sendRef, cards, asks, unask, sendAsks }) {
   const chat = (v && v.state && v.state.chat) || [], list = merge(chat.slice(-LAST), notes), key = keyOf(chat);
   const th = useRef(null), stick = useRef(true), seen = useRef(false), [fresh, setFresh] = useState(false), [sending, setSending] = useState(false), [said, setSaid] = useState('');
   useEffect(() => { announce = setSaid; return () => { announce = () => {}; }; }, []);
@@ -70,11 +72,19 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
   // at the end at once, so the chat box shrinking when its words clear does not read as the person scrolling away
   const land = () => { const t = th.current; if (!t) return; stick.current = true; setFresh(false); t.scrollTop = end(); };
   const go = async () => {
-    if (sending || !text.trim()) return; const t = text; setSending(true); land();
-    try { if (await (pinned ? sendPinned(t) : send(t))) { setText(cur => (cur === t ? '' : cur)); land(); } } finally { setSending(false); }
+    if (sending || (!text.trim() && !asks.length)) return; const t = text; setSending(true); land();
+    // with a point waiting too, the words are the point's and the effects go on their own; a point with no words stays
+    try {
+      if (asks.length && !(await sendAsks(pinned ? '' : t))) return;
+      if (pinned ? !t.trim() : asks.length) { if (!pinned) setText(cur => (cur === t ? '' : cur)); return land(); }
+      if (await (pinned ? sendPinned(t) : send(t))) { setText(cur => (cur === t ? '' : cur)); land(); }
+    } finally { setSending(false); }
   };
   // Cmd or Ctrl and Enter sends the chat box from anywhere on the page (keys.js)
   useEffect(() => { if (sendRef) sendRef.current = go; });
+  // the effect just placed is in view, however many wait (they scroll in their own few lines)
+  const chips = useRef(null), last = asks.length ? asks[asks.length - 1].key : 0;
+  useLayoutEffect(() => { if (chips.current) chips.current.scrollTop = chips.current.scrollHeight; }, [last]);
   const t = v && v.task, failed = failure(v), [tone, who] = agentLine(v);
   return <section className="chat" id="chat" aria-labelledby="chat-h">
     <div className="rail-h"><h2 id="chat-h">Chat</h2><span className={'agent ' + tone}>{who}</span></div>
@@ -89,9 +99,11 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
     <form className="composer" onSubmit={e => { e.preventDefault(); go(); }}>
       <label htmlFor="say">Message Studio</label>
       {pinned && <p className="chip" id="say-pin"><span>{chipOf(pinned)}</span><button type="button" className="btn icon sm" aria-label="Take the pinned point out of the chat box" onClick={unpin}><Icon n="x" /></button></p>}
+      {asks.length > 0 && <ul className="chips" id="say-asks" ref={chips} aria-label="Effects that go when you send">{asks.map(r => <li key={r.n} className="chip"><span>{askLine(r)}</span><button type="button" className="btn icon sm" aria-label={`Take the ${nameOf(r.id)} for card ${r.n} out of the chat box`} onClick={() => unask(r.n)}><Icon n="x" /></button></li>)}</ul>}
+      {asks.length > 0 && (pinned || asks.length > 1) && <p className="hint" id="say-with">{pinned ? 'Your words go with the point. Effects go to their cards without them.' : 'Your words go with each of these effects.'}</p>}
       <div className="say-row">
-        <textarea id="say" ref={sayRef} rows={2} value={text} onChange={e => setText(e.target.value)} aria-describedby={pinned ? 'say-pin say-hint' : 'say-hint'}
-          placeholder={pinned ? 'Say what should change there' : 'Paste a repo or Instagram link, or say what you want'}
+        <textarea id="say" ref={sayRef} rows={2} value={text} onChange={e => setText(e.target.value)} aria-describedby={(pinned ? 'say-pin ' : '') + (asks.length ? 'say-asks say-with ' : '') + 'say-hint'}
+          placeholder={pinned ? 'Say what should change there' : asks.length ? 'Add words if you like, then send' : 'Paste a repo or Instagram link, or say what you want'}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
         <button type="submit" className="btn send" aria-disabled={sending || undefined}><Icon n="send" /><span>Send</span></button>
       </div>

@@ -1,6 +1,7 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: project (the darkroom tokens of PR 1, shell.css) · v2.0.0
  * signature: the storyboard read like a comic strip beside the one player, the current card ringed in the accent
- * accent roles: the current card, the playhead, the focus ring (Quick render, the primary, is in the top bar) */
+ * accent roles: the current card, the playhead, the focus ring (Quick render, the primary, is in the top bar), and an effect
+ * on its way to a card: the drop ring and the dashed request */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, a card carries many small labels; they are one quiet chip style and wrap */
 /* Hallmark · dismissed 4 · the sign-off box sits on the board, not in a card; a card's warnings are lines with an icon, never a box */
 /* Hallmark · dismissed 28a · the lazy pictures it names are the title-font sheet and the before-and-after pairs, never the first paint; the first frames load eagerly */
@@ -128,6 +129,10 @@ summary { cursor: pointer; }
 .bcard.detail { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
 .bcard.locked { border-color: var(--field-line); border-style: dashed; }
 .bcard.cur { border-color: var(--primary); }
+/* a dragged effect over the card, or over one frame of it; the request shows dashed until the draft has the effect */
+.bcard { transition: box-shadow 120ms ease-out; }
+.bcard.drop { box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 70%, transparent); }
+.fr.drop .frbtn { box-shadow: 0 0 0 3px var(--primary); }
 .bcard:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .frames { margin: 0; padding: 0; list-style: none; min-width: 0; }
 .frames.board { flex: 0 1 auto; max-width: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-content: start; }
@@ -150,10 +155,14 @@ summary { cursor: pointer; }
 .meta p { margin: 0; }
 .said { font-size: var(--text-md); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
 .why { color: var(--muted-foreground); font-size: var(--text-xs); }
-.tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .tag { padding: 2px 8px; border-radius: 99px; background: var(--card-2); color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.45; overflow-wrap: anywhere; }
 .tag.mine { color: var(--foreground); box-shadow: inset 0 0 0 1px var(--field-line); }
 .tag.lock { color: var(--foreground); box-shadow: inset 0 0 0 1px var(--field-line); }
+.tag.ask { padding: 1px 8px; border: 1px dashed var(--primary); background: none; color: var(--foreground); }
+.tag.ask.x { display: inline-flex; align-items: center; gap: 4px; padding-block: 0; padding-inline-end: 0; }
+.tag.ask .btn { width: 24px; height: 24px; border-radius: 99px; }
+.tag.ask .ic { width: 14px; height: 14px; }
 .tag.bad { color: var(--destructive); background: color-mix(in oklab, var(--destructive) 14%, var(--card)); }
 .look, .stop { display: flex; gap: 8px; align-items: flex-start; }
 .look .ic, .stop .ic { margin-top: 2px; }
@@ -161,6 +170,7 @@ summary { cursor: pointer; }
 .look > div { display: grid; gap: 4px; }
 .look > div > p:first-child { color: var(--warning); }
 .stop { color: var(--destructive); }
+.meta .hint.bad { color: var(--destructive); }
 .lockmsg { color: var(--foreground); font-size: var(--text-xs); }
 .checks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .chk { display: inline-flex; align-items: center; gap: 8px; min-height: var(--control); cursor: pointer; }
@@ -196,6 +206,6 @@ summary { cursor: pointer; }
 /* ---------- narrow stages and touch ---------- */
 @container stage (max-width: 520px) { .sb { padding-inline: 12px; } .bcard.detail { grid-template-columns: 96px minmax(0, 1fr); } .size { flex: 1 1 100%; } }
 @media (max-width: 600px) { .er input, .er select, .note input { height: 44px; font-size: 16px; } }
-@media (pointer: coarse) { .seg { height: 44px; } .chk, .credits > summary, .edit > summary { min-height: 44px; } .er input, .er select, .note input { height: 44px; font-size: 16px; } }
-@media (prefers-reduced-motion: reduce) { .frbtn, .frbtn img, .seg { transition: none; } .seg:active, .frbtn:active { transform: none; } }
-@media (forced-colors: active) { .strip .head { background: Highlight; } .bcard.cur, .seg.cur { border-color: Highlight; } }
+@media (pointer: coarse) { .tag.ask .btn { width: 44px; height: 44px; } .seg { height: 44px; } .chk, .credits > summary, .edit > summary { min-height: 44px; } .er input, .er select, .note input { height: 44px; font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .bcard, .frbtn, .frbtn img, .seg { transition: none; } .seg:active, .frbtn:active { transform: none; } }
+@media (forced-colors: active) { .bcard.drop, .fr.drop .frbtn { outline: 3px solid Highlight; } .strip .head { background: Highlight; } .bcard.cur, .seg.cur { border-color: Highlight; } }

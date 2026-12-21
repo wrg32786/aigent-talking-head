@@ -85,8 +85,8 @@ function Extras({ b, ask }) {
 }
 
 // keysRef: filled with what the keys and the commands do on the stage (keys.js); onPin: a point pinned to the chat box;
-// send(route, body): a point sent from the picture; onBoard(board): for the chat's questions (its editor mode) and the Music drawer
-export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, onPinWaiting }) {
+// place: the effects being placed on cards (usePlace, with drop(id, card number, moment)); send(route, body): a point sent from the picture; onBoard(board): for the chat's questions (its editor mode) and the Music drawer
+export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, onPinWaiting, place }) {
   const B = useBoard(S.v, S.note, S.apply), b = B.b;
   const [view, setView] = useKept('sbview', 'board', s => (s === 'detail' ? 'detail' : 'board')), [size, setSize] = useKept('sbsize', SIZE.start, clampSize);
   const watch = useRef({}), stripRef = useRef(null), [cur, setCur] = useState(null), [lb, setLb] = useState(null);
@@ -165,7 +165,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
         <SignOff b={b} B={B} note={S.note} />
         <Extras b={b} ask={asks} />
         {view === 'board' && <Strip b={b} cur={cur} stripRef={stripRef} onJump={jump} />}
-        <div className="cards">{b.cards.map(c => <BoardCard key={c.n} b={b} c={c} view={view} size={size} first={firsts[c.n] || 0} cur={cur === c.n} act={act} watch={watch}
+        <div className="cards">{b.cards.map(c => <BoardCard key={c.n} b={b} c={c} view={view} size={size} first={firsts[c.n] || 0} cur={cur === c.n} act={act} watch={watch} place={place}
           onEnlarge={i => setLb({ i, play: false })} />)}</div>
       </div>
     </div>

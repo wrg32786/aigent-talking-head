@@ -8,7 +8,8 @@
 /* Hallmark · dismissed 28a · the chat's pictures load lazily on purpose: the first paint of this page is the chat's text, never a picture */
 
 /* The new Studio page (studio.html, behind ?ui=next). Tokens first: dark is the design target, light is the brand's
-   Paper. The accent has four roles only: the primary action, the current card, the focus ring and the playhead. */
+   Paper. The accent has four roles only: the primary action, the current card, the focus ring and the playhead,
+   and marks an effect on its way to a card (board.css). */
 @font-face { font-family: "Hanken Grotesk"; src: url("/files/kit/fonts/HankenGrotesk-VF.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("/files/kit/fonts/JetBrainsMono-VF.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
 
