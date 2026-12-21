@@ -4,6 +4,8 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Codex waits an hour for a Studio tool, not five minutes.** `npm run studio:connect -- codex` (and the config Studio shows for Codex) now writes `tool_timeout_sec = 3600`. It wrote 300, from before cutouts and cloud renders: one cutout of a 10 s clip takes about 7 minutes, so Codex stopped waiting and the work was lost. A setup made before keeps its 300; raise it in `~/.codex/config.toml`. A cutout estimate past 50 minutes now warns to split the clips over more calls.
+
 - **Several cutouts in one call, and a real time estimate first.** `hyperframes_cutout` takes `clips` (up to 8) as well as `clip`, checks every one before the cloud starts, and cuts them one after another; one that fails does not stop the others. `estimate: true` says how long before anything runs, from the cutouts already timed for this video (or 1.6 s a frame before any). Before, it cut one clip a call and its description said a clip took about 2 minutes, which was a 3 s clip: a clip on the long VSL run took 7 to 9.
 
 - **Your agent reads a HyperFrames scene back before it changes it.** `hyperframes_read { name, file, offset, limit }` returns a composition's `index.html` or any text file in it, 400 lines at a time by default, with the line to read on from. Before, an agent could only write a scene whole, so changing one it wrote earlier meant pasting it back into the chat, and the chat cuts long messages. It reads only the composition's own text files, judged by where the file really is, so a link inside the folder cannot reach past it.

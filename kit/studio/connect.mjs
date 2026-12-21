@@ -48,7 +48,7 @@ function codex() {
   const f = join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'config.toml');
   const cur = existsSync(f) ? readFileSync(f, 'utf8') : '';
   if (cur.includes(`[mcp_servers.${NAME}]`)) return say(`Codex: ${NAME} is already in ${f}`);
-  const block = `\n[mcp_servers.${NAME}]\ncommand = ${JSON.stringify(NODE)}\nargs = [${JSON.stringify(MCP)}]\ntool_timeout_sec = 300\n${PY ? `env = { PYTHON = ${JSON.stringify(PY)} }\n` : ''}`;
+  const block = `\n[mcp_servers.${NAME}]\ncommand = ${JSON.stringify(NODE)}\nargs = [${JSON.stringify(MCP)}]\ntool_timeout_sec = 3600\n${PY ? `env = { PYTHON = ${JSON.stringify(PY)} }\n` : ''}`;
   mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, cur + block);
   say(`Codex: added ${NAME} to ${f}. Codex has no hook for this; it checks studio_get_pending each turn (AGENTS.md).`);
 }

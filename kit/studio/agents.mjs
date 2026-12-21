@@ -39,7 +39,7 @@ export function setups({ py = python(), node = NODE, mcp = MCP, url } = {}) {
     { id: 'codex', name: 'Codex CLI', verified: true, docs: ['https://developers.openai.com/codex/mcp'],
       steps: [
         { title: 'Add the Studio MCP server', lang: 'sh', code: `codex mcp add ${NAME}${py ? ` --env PYTHON=${q(py)}` : ''} -- ${N} ${M}` },
-        { title: 'Or paste this into ~/.codex/config.toml', lang: 'toml', code: `[mcp_servers.${NAME}]\ncommand = ${JSON.stringify(node)}\nargs = [${JSON.stringify(mcp)}]\ntool_timeout_sec = 300\n${py ? `env = { PYTHON = ${JSON.stringify(py)} }\n` : ''}`, note: 'tool_timeout_sec = 300 lets a render finish inside one tool call.' },
+        { title: 'Or paste this into ~/.codex/config.toml', lang: 'toml', code: `[mcp_servers.${NAME}]\ncommand = ${JSON.stringify(node)}\nargs = [${JSON.stringify(mcp)}]\ntool_timeout_sec = 3600\n${py ? `env = { PYTHON = ${JSON.stringify(py)} }\n` : ''}`, note: 'tool_timeout_sec = 3600 lets a render finish inside one tool call.' },
       ], say: sayLine, check: 'codex mcp list', restart },
     { id: 'cursor', name: 'Cursor (CLI and IDE)', verified: true, docs: ['https://cursor.com/docs/context/mcp', 'https://cursor.com/docs/cli/mcp'],
       steps: [
