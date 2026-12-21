@@ -36,8 +36,8 @@ test('the colour question: a copied look with colours not yet kept, never in AI-
 
 test('only the person\u2019s own click answers: a click a script makes does nothing, and nothing answers by itself', () => {
   const cc = read('ChatCards.jsx');
-  assert.match(cc, /const approve = async e => \{\n\s+if \(!e\.isTrusted \|\| busy\) return;/);
-  assert.match(cc, /const keep = async e => \{\n\s+if \(!e\.isTrusted \|\| busy\) return;/);
+  assert.match(cc, /const approve = async e => \{\r?\n\s+if \(!e\.isTrusted \|\| busy\) return;/);
+  assert.match(cc, /const keep = async e => \{\r?\n\s+if \(!e\.isTrusted \|\| busy\) return;/);
   assert.match(cc, /<button type="button" className="btn" aria-disabled=\{busy === 'tx' \|\| undefined\} onClick=\{approve\}>/);
   assert.match(cc, /<button type="button" className="btn" aria-disabled=\{busy === 'col' \|\| undefined\} onClick=\{keep\}>/);
   assert.strictEqual((cc.match(/APPROVE\.route/g) || []).length, 1, 'one call that approves, in the click');
