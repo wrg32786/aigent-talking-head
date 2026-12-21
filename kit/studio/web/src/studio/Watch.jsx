@@ -39,7 +39,7 @@ function Versions({ vs, versions, compare }) {
   </div>;
 }
 
-export function Watch({ b, apiRef, onTime, versions, compare, onPin, send, pinWaiting, onPinWaiting }) {
+export function Watch({ b, apiRef, onTime, versions, compare, onPin, send, pinWaiting, onPinWaiting, onReview, reviewOff }) {
   const p = b && b.preview, L = previewLabel(p), vid = useRef(null), mc = useRef(null), stopAt = useRef(null), seen = useRef({}), raf = useRef(0);
   const [aiming, setAiming] = useState(false), aimFrom = useRef(null), aimBtn = useRef(null), aimingRef = useRef(false);
   aimingRef.current = aiming;
@@ -112,6 +112,7 @@ export function Watch({ b, apiRef, onTime, versions, compare, onPin, send, pinWa
       <p><b>{L.kind}</b>, {L.what}{L.old ? '. ' + L.note : ''}</p>
       {L.checked && <p className={'checked ' + L.checked.tone}>{L.checked.text}</p>}
       {b && b.ready ? <button type="button" className="btn sm" ref={aimBtn} aria-pressed={aiming} onMouseDown={e => aiming && e.preventDefault()} onClick={() => (aiming ? unaim() : point())}>Point at something</button> : null}
+      {onReview ? <button type="button" className="btn sm" aria-disabled={reviewOff || undefined} onClick={() => !reviewOff && onReview(p.file)}>Send to review</button> : null}
     </div>
     <Versions vs={b && b.versions} versions={versions} compare={compare} />
   </section>;

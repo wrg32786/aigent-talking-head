@@ -157,3 +157,44 @@ test('the level is one gain: the music stays where it was under the voice, even 
   assert.ok(voiceUp > 4, `the test needs a real gain, got ${voiceUp} dB`);
   assert.ok(Math.abs(voiceUp - bedUp) < 0.7, `voice +${voiceUp.toFixed(1)} dB, music +${bedUp.toFixed(1)} dB`);
 });
+
+// The page's button: POST /api/review runs the same send as a task of its own, so Studio keeps answering while ffmpeg works
+const post = async (res0, { file, job: name = 'one', busy, path = '/api/review', method = 'POST' } = {}) => {
+  const said = [], ran = []; let state = { job: name };
+  const run = (kind, steps, done) => { if (busy) throw Object.assign(new Error('busy: draft is running'), { code: 409 }); ran.push([kind, steps(), done]); };
+  const took = await CR.route({ ROOT: dir, C: { load: () => state, applyPatch: (st, x) => said.push(x) }, json: (res, code, body) => Object.assign(res, { code, body }), readBody: async () => ({ file }),
+    runTask: run, update: (fn) => { fn(state); return state; }, view: (st) => ({ state: st }) }, path, method, {}, res0);
+  return { took, code: res0.code, body: res0.body, ran, said };
+};
+
+test('the button: the finished video on screen is sent as a task, and the chat says where the copy is', async () => {
+  const jd = join(dir, 'jobs', 'one'); mkdirSync(jd, { recursive: true }); for (const n of [2, 10]) writeFileSync(join(jd, `reel-v${n}.mp4`), 'a reel');
+  const a = await post({}, { file: 'jobs/one/reel-v10.mp4' });
+  assert.deepEqual([a.took, a.code, a.ran[0][0], a.ran[0][1]], [true, 202, 'review copy', [['kit/studio/cut-reel.mjs', ['--name', 'one', '--review']]]]);
+  a.ran[0][2]('noise\nReview copy v1 is ready, 0:41 and 12.3 MB: jobs/one/review-out/v1/video.mp4\n');
+  assert.deepEqual(a.said, [{ reply: 'Review copy v1 is ready, 0:41 and 12.3 MB: jobs/one/review-out/v1/video.mp4', from: 'studio', kind: 'action' }]);
+  assert.equal((await post({}, { path: '/api/reviews' })).took, false); assert.equal((await post({}, { method: 'GET' })).took, false);
+  await assert.rejects(post({}, { file: 'jobs/one/reel-v10.mp4', busy: true }), (e) => e.code === 409);
+});
+
+test('the button never sends another video than the one on screen, and says what to do instead', async () => {
+  const jd = join(dir, 'jobs', 'two'); mkdirSync(join(jd, 'build'), { recursive: true });
+  const none = await post({}, { job: 'two', file: 'jobs/two/build/quick/preview.mp4' }); assert.deepEqual([none.code, none.ran.length], [409, 0]); assert.match(none.body.error, /no finished render.*Ask the chat to render/);
+  writeFileSync(join(jd, 'reel-v1.mp4'), 'an older render');
+  const rough = await post({}, { job: 'two', file: 'jobs/two/build/quick/preview.mp4' }); assert.deepEqual([rough.code, rough.ran.length], [409, 0]); assert.match(rough.body.error, /on screen is not the newest finished render.*Ask the chat to render/);
+  const nothing = await post({}, { job: '' }); assert.equal(nothing.code, 409); assert.match(nothing.body.error, /Open a video first/);
+});
+
+test('the button on a HyperFrames cut: the cut is what the board shows, so it goes whatever is on the player; an unfinished cut does not', { skip: !FF && 'no ffmpeg' }, async () => {
+  const ok = job('jobs/cut'); cutOf(ok.hf, [{ composition: 'p1', at: 0 }]);
+  assert.equal((await post({}, { job: 'cut', file: 'jobs/cut/build/quick/preview.mp4' })).code, 202);
+  const bad = job('jobs/half', { renders: ['p1'] }); cutOf(bad.hf, [{ composition: 'p1', at: 0 }, { composition: 'p2', at: 2 }]);
+  const r = await post({}, { job: 'half' }); assert.equal(r.code, 409); assert.match(r.body.error, /p2 has no render/); assert.match(r.body.error, /Ask the chat/); assert.ok(!/hyperframes_/.test(r.body.error), 'no tool name for the person');
+});
+
+test('the page has the button under the player, for a video that is there, and Studio answers its route', () => {
+  const read = (f) => readFileSync(new URL('../kit/studio/' + f, import.meta.url), 'utf8');
+  assert.match(read('web/src/studio/Watch.jsx'), /onClick=\{\(\) => !reviewOff && onReview\(p\.file\)\}>Send to review<\/button>/);
+  assert.match(read('web/src/studio/Storyboard.jsx'), /onReview=\{S\.review\}/); assert.match(read('web/src/studio/store.jsx'), /call\('\/api\/review', \{ file \}\)/);
+  assert.match(read('server.mjs'), /await CR\.route\(\{[^}]*runTask[^}]*\}, p, M, req, res\)/);
+});

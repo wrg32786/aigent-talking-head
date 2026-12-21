@@ -4,7 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
-- **Send to review, and a cut's reel at the right loudness.** `send_to_review` makes one file to look at on a phone from the video as it stands: a HyperFrames cut's parts joined, or the newest reel, at most 1280 wide, under 30 MB and at delivery loudness, with a poster and a short note of what changed, in `jobs/<job>/review-out/vN/`. Set `STUDIO_REVIEW_NOTIFY` to a program of yours to be told. Render of a HyperFrames cut now brings the sound to -14 LUFS like every other reel (a cut's parts came out near -18), without touching the picture. A cut longer than 120 seconds is made of parts, and both join them.
+- **Send to review, and a cut's reel at the right loudness.** `send_to_review` makes one file to look at on a phone from the video as it stands: a HyperFrames cut's parts joined, or the newest reel, at most 1280 wide, under 30 MB and at delivery loudness, with a poster and a short note of what changed, in `jobs/<job>/review-out/vN/`. On the new page, **Send to review** under the player does the same for the finished video on screen, and the chat links the copy when it is ready. Set `STUDIO_REVIEW_NOTIFY` to a program of yours to be told. Render of a HyperFrames cut now brings the sound to -14 LUFS like every other reel (a cut's parts came out near -18), without touching the picture. A cut longer than 120 seconds is made of parts, and both join them.
 
 - **Run connect again to raise an older Codex wait.** `npm run studio:connect -- codex` on a setup made before now raises Studio's own `tool_timeout_sec` to 3600 when it is shorter (it was 300), and says so. It changes only Studio's table and keeps the file's line ends; a longer wait is left as it is.
 
