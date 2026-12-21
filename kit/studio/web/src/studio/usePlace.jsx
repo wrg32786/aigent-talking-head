@@ -34,7 +34,11 @@ export function usePlace({ v, board, post, queued, note, reload }) {
     try {
       const r = await sendAsks(waiting, { post: body => post('/api/storyboard/note', body), now: x => here.current.waiting.find(y => y.key === x.key), drafting: () => here.current.drafting,
         start: x => change(x, { going: true }), // a lock is said for as long as there is one (why); what the server said, for this board
-        each: x => change(x, x.text ? { going: false, n: x.n, text: x.text } : { going: false, err: x.why === 'locked' || x.why === 'gone' ? '' : x.err, sig: here.current.sig }) });
+        each: x => {
+          const newer = !x.text && here.current.waiting.find(y => y.key !== x.key && y.n === x.n && !y.going); // placed on its card meanwhile: that one waits there now, with the words
+          if (newer) setAll(rs => rs.filter(y => y.key !== x.key).map(y => (y.key === newer.key && !y.words ? { ...y, words: x.words } : y)));
+          else change(x, x.text ? { going: false, n: x.n, text: x.text } : { going: false, err: x.why === 'locked' || x.why === 'gone' ? '' : x.err, sig: here.current.sig });
+        } });
       if (r.sent.length) queued(r.answer);
       if (r.failed.length) note(failSaid(r.failed));
       reload(); return !r.failed.length;

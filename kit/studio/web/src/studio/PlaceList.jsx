@@ -25,7 +25,7 @@ export function PlaceList({ x, rows, place, ask, back }) {
       {rows.map(r => <li key={r.n}><button type="button" className="pl-row" aria-disabled={r.locked || undefined} onClick={() => { if (!r.locked) place(r.n); }}>
         {r.img ? <img src={r.img} alt="" loading="lazy" /> : <span className="ph" aria-hidden="true" />}
         <span><span className="pl-n"><b>Card {r.n}</b> <span className="time">{r.when}</span></span><small>{r.words}</small>
-          {r.locked ? <small className="pl-why">Locked. Untick Lock on this card first.</small> : r.waits ? <small className="pl-why">This takes the place of {r.waits}, which waits there.{r.typed ? ' Your words stay.' : ''}</small> : null}</span>
+          {r.locked ? <small className="pl-why">Locked. Untick Lock on this card first.</small> : r.waits ? <small className="pl-why">{r.waits === x.name ? 'It waits there already.' : `This takes the place of ${r.waits}, which waits there.${r.typed ? ' Your words stay.' : ''}`}</small> : null}</span>
       </button></li>)}
     </ul>
   </>;

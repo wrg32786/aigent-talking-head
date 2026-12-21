@@ -10,7 +10,7 @@ import { hasDraft, busy } from './shell.js';
 import { useStudio, call } from './store.jsx';
 import { KEYS, keyAction, commandList } from './keys.js';
 import { routeOf } from './point.js';
-import { waitSaid } from './place.js';
+import { nameOf, waitSaid } from './place.js';
 import { usePlace } from './usePlace.jsx';
 import { TopBar } from './TopBar.jsx';
 import { ChatRail, tell } from './ChatRail.jsx';
@@ -72,6 +72,7 @@ export function App() {
       if (words) { words.closest('.bcard').scrollIntoView({ block: 'nearest' }); words.focus(); } else if (bar) { bar.scrollIntoView({ block: 'nearest' }); bar.querySelector('p').focus({ preventScroll: true }); } else showSay();
     } };
   };
+  const takeOff = r => { P.remove(r.key); tell(`Took ${nameOf(r.id)} off card ${r.n}. Put it back is on the card.`); };
   const drop = (id, n, at) => { if (P.place(id, n, at)) toast(waitSaid({ id, n }, waitsOn(id, n))); };
   // The commands, as the palette lists them (keys.js): one list for the page, so the palette's search never runs again under the person
   const commands = useMemo(() => commandList(platform), [platform]);
@@ -118,7 +119,7 @@ export function App() {
         <ChatRail v={S.v} online={S.online} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} pinned={pinned} unpin={() => { setPinned(null); focusSay(); }} sendPinned={sendPinned} sendRef={sendRef} place={P}
           cards={<ChatCards v={S.v} editorMode={editorMode} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />} />
         <div className="resizer" ref={barRef('studio')} />
-        <Storyboard S={S} ask={askChat} keysRef={boardKeys} onPin={pin} send={sendPoint} onBoard={setBoard} pinWaiting={!!pinned} onPinWaiting={pointWaits} place={{ ...P, drop, refuse }} />
+        <Storyboard S={S} ask={askChat} keysRef={boardKeys} onPin={pin} send={sendPoint} onBoard={setBoard} pinWaiting={!!pinned} onPinWaiting={pointWaits} place={{ ...P, drop, refuse, takeOff }} />
         {drawer && <Drawer d={drawer} onClose={close} onGone={gone} ask={ask} v={S.v} apply={S.apply} board={P.board} reload={reload} waiting={P.waiting} place={placeOn} />}
       </main>
       {/* closed with the focus nowhere (the box it came from is gone): the chat box takes it, once the dialog has handed it back */}

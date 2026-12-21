@@ -17,7 +17,8 @@ const at = r => (r.at != null ? ` at ${ts(r.at)}` : '');
 
 // why a waiting one would not go as it stands, or did not go, as its card says it
 const STOP = { gone: 'The storyboard no longer has this card. Take it out and place it on another one.', locked: 'This card is locked now. Untick Lock on it, then send again.' };
-export const whySaid = r => (r.why === 'other' ? 'This card says something else now. Take the effect out if it is the wrong card.' : r.why === 'locked' ? 'This card is locked now. Untick Lock on it, or take the effect out.' : r.err ? 'Not sent. ' + r.err : '');
+const NOW = { other: 'This card says something else now. Take the effect out if it is the wrong card.', locked: 'This card is locked now. Untick Lock on it, or take the effect out.' };
+export const whySaid = r => [r.err && 'Not sent. ' + r.err, NOW[r.why]].filter(Boolean).join(' ');
 
 // what the page says once one waits; was: the request this one took the place of
 export const waitSaid = (r, was) => `${cap(nameOf(r.id))} waits on card ${r.n}${was ? `, in place of ${nameOf(was.id)}` : ''}. Add words for it there if you like, then press Send to your agent, over the chat box.`;
@@ -30,7 +31,7 @@ export function putOn(asks, r, b) {
 }
 
 // A waiting request on the board as it is now (said, from: the words and the start of its card when it was placed). It stays
-// with those words when the cards are numbered again, and its moment moves with them. had: the effects on the card now. why:
+// with those words when the cards are numbered again, and its moment moves with them. had, line: the effects on the card and what it says now. why:
 // 'gone', 'locked', 'other' (the card says something else, and no one card says the old words: lost), or ''. err: what the
 // server said, for as long as the board is the one it said it of (sig)
 export function onBoard(r, b) {
@@ -39,7 +40,7 @@ export function onBoard(r, b) {
   if (r.err && r.sig !== b.signature) r = { ...r, err: '' };
   if (!c) return { ...r, why: 'gone', lost: true };
   const why = c.pin && c.pin.locked ? 'locked' : same ? '' : 'other', had = (c.effects || []).map(e => e.id);
-  return same ? { ...r, had, n: c.n, from: c.start, at: r.at == null ? null : +(r.at + c.start - r.from).toFixed(2), why, lost: false } : { ...r, had, at: null, why, lost: true };
+  return same ? { ...r, had, line: c.said, n: c.n, from: c.start, at: r.at == null ? null : +(r.at + c.start - r.from).toFixed(2), why, lost: false } : { ...r, had, line: c.said, at: null, why, lost: true };
 }
 // all that wait, on the board as it is: one whose own line is gone never shares a card with another request, it is gone too
 export function standing(asks, b) {
@@ -53,7 +54,7 @@ export const goneSaid = rs => rs.map(r => `${cap(nameOf(r.id))} waited on card $
 // what it works beside, and after a reload the page finds the card again and can tell a new effect from an old one.
 const lineOf = s => String(s || '').replace(/[\u201c\u201d]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60).trim();
 export function noteOf(r) {
-  const had = r.had || [], w = String(r.words || '').trim(), line = lineOf(r.said);
+  const had = r.had || [], w = String(r.words || '').trim(), line = lineOf(r.line ?? r.said);
   const ask = `Requested effect: ${r.id} on this card${line ? ` (\u201c${line}\u201d)` : ''}${at(r)}. ${r.at != null ? 'Place it there, timed to the words.' : 'Place it where it fits.'}${had.length ? ` On the card now: ${had.join(', ')}.` : ''}`;
   return { n: r.n, text: w ? ask + '\n' + w : ask, ...(r.at != null ? { at: r.at } : {}) };
 }

@@ -108,18 +108,18 @@ function useDrop(c, locked, { drop, refuse }) {
   return [locked ? null : over, {
     onDragOver: e => { if (locked && fx(e) && !on) { setOver('card'); refuse(c.n); } if (!takes(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver(at(e)); },
     onDragLeave: e => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); },
-    onDrop: e => { if (!takes(e)) return; e.preventDefault(); setOver(null); const t = at(e); drop(e.dataTransfer.getData(FX_TYPE), c.n, t === 'card' ? null : t); },
+    onDrop: e => { if (fx(e)) e.preventDefault(); /* a locked card's fields take none either */ if (!takes(e)) return; setOver(null); const t = at(e); drop(e.dataTransfer.getData(FX_TYPE), c.n, t === 'card' ? null : t); },
   }];
 }
 
 export function BoardCard({ b, c, view, size, first, cur, act, watch, onEnlarge, place }) {
   const [busy, setBusy] = useState(''), [want, setWant] = useState({});
   useEffect(() => setWant({}), [c.ready, c.revision, c.pin && c.pin.locked]); // what the server says wins once it answers
-  const pn = c.pin || {}, locked = !!pn.locked, asks = asksOf(b, c, place.sent), waits = place.waiting.filter(r => +r.n === +c.n), off = place.off && +place.off.n === +c.n && !waits.length ? place.off : null, refocus = useRef(false), open = asks.filter(a => a.state === 'sent'), tags = tagsOf(c, asks), dbl = doublesOf(c), stops = stopsOf(b, c.n), kept = keptOf(c);
+  const pn = c.pin || {}, locked = !!pn.locked, asks = asksOf(b, c, place.sent), waits = place.waiting.filter(r => +r.n === +c.n), off = place.off && !place.off.lost && +place.off.n === +c.n && !waits.length ? place.off : null, refocus = useRef(false), open = asks.filter(a => a.state === 'sent'), tags = tagsOf(c, asks), dbl = doublesOf(c), stops = stopsOf(b, c.n), kept = keptOf(c);
   const aiFirst = b.editorMode === 'ai-first', why = !c.ready && c.readyWhy && c.readyWhy !== 'not checked yet' && !stops.length ? (open.length && /^you wrote under it/.test(c.readyWhy) ? 'You asked for an effect after signing this card. Sign it again when the effect is in.' : c.readyWhy) : null;
   const tick = async (k, fn) => { if (busy) return; setBusy(k); try { await fn(); } finally { setBusy(''); } };
   const hid = `card-${c.n}-h`, [over, drops] = useDrop(c, locked, place), when = a => (a.at != null ? ` at ${ts(a.at)}` : '');
-  const takeOut = r => { place.remove(r.key); document.getElementById(`card-${c.n}`)?.focus({ preventScroll: true }); }; // its x is gone: the card takes the focus
+  const takeOut = r => { place.takeOff(r); document.getElementById(`card-${c.n}`)?.focus({ preventScroll: true }); }; // its x is gone: the card takes the focus
   return <article className={'bcard ' + view + (locked ? ' locked' : '') + (cur ? ' cur' : '') + (over != null ? ' drop' : '')} id={`card-${c.n}`} tabIndex={-1} aria-labelledby={hid} {...drops}>
     <Frames c={c} view={view} size={size} first={first} onEnlarge={onEnlarge} over={over} />
     <div className="meta">
@@ -131,7 +131,7 @@ export function BoardCard({ b, c, view, size, first, cur, act, watch, onEnlarge,
         {open.map(a => <li key={a.id} className="tag ask">Requested: {nameOf(a.id)}{when(a)}</li>)}</ul>
         : <p className="hint">Just you talking</p>}
       {waits.map(r => <Waiting key={r.key} r={r} place={place} when={when(r)} takeOut={takeOut} refocus={refocus} />)}
-      {off ? <p className="hint" role="status">Took {nameOf(off.id)} off. <button type="button" className="link" onClick={() => { refocus.current = true; place.putBack(); }}>Put it back</button></p> : null}
+      {off ? <p className="hint">Took {nameOf(off.id)} off. <button type="button" className="link" onClick={() => { refocus.current = true; place.putBack(); }}>Put it back</button></p> : null}
       {dbl.length > 0 && <div className="look" role="note" aria-label={`Card ${c.n} shows words twice`}>
         <Icon n="alert" /><div>{dbl.map((d, i) => <p key={i}>{d.text}</p>)}<p className="hint">Both read on screen at once. Say in the note below which one to keep, or reword the caption by hand.</p></div>
       </div>}

@@ -109,6 +109,8 @@ test('a waiting request follows its card into a new draft, and says when the car
   assert.deepStrictEqual(now(c(1, 0, 'Hi')), [3, 9.25, 'gone']);
   assert.deepStrictEqual(now(c(3, 8.5, 'Sign two,', { pin: { locked: true } })).slice(2), ['locked']);
   assert.deepStrictEqual(now(c(3, 8.5, 'you use AI')).slice(1), [null, 'other']);
+  assert.match(noteOf(onBoard(r, b(c(3, 8.5, 'A new line about pricing')))).text, /on this card \(\u201cA new line about pricing\u201d\)\./, 'the note names the line the card has now');
+  assert.strictEqual(whySaid({ why: 'other', err: 'Too long.' }), 'Not sent. Too long. This card says something else now. Take the effect out if it is the wrong card.', 'both reasons');
   assert.deepStrictEqual(onBoard(r, { ready: false }), r, 'a board that is being drawn changes nothing');
   assert.deepStrictEqual(onBoard(r, { ...b(c(1, 0, 'Hi')), job: 'another' }), r, 'nor does the board of another video');
   assert.deepStrictEqual([whySaid({ why: 'locked' }), whySaid({ why: 'other' }), whySaid({ why: '' })], ['This card is locked now. Untick Lock on it, or take the effect out.', 'This card says something else now. Take the effect out if it is the wrong card.', '']);
@@ -178,6 +180,10 @@ test('the page: a button on every effect opens the cards, the pill on the card h
   assert.match(pl, /onClick=\{\(\) => ask\(x\.ask\)\}>[^\n]*Let your agent choose the card/);
   assert.match(bc, /<p className="tag ask x">Requested: \{name\}\{when\}\{r\.going \? ', sending' : ', not sent yet'\}<button type="button" className="btn icon" aria-disabled=\{r\.going \|\| undefined\}/);
   assert.match(bc, /readOnly=\{!!r\.going\}/, 'one on its way takes no words that would not go');
+  assert.match(read('usePlace.jsx'), /const newer = !x\.text && here\.current\.waiting\.find\(y => y\.key !== x\.key && y\.n === x\.n && !y\.going\);/, 'a refused one never shares its card with one placed meanwhile');
+  assert.match(bc, /onDrop: e => \{ if \(fx\(e\)\) e\.preventDefault\(\);/, 'nor does a field of a locked card take the drop');
+  assert.match(read('Storyboard.jsx'), /\{\(view === 'board' \|\| place\.waiting\.length > 0\) && <Strip/, 'the marks show in Detail too');
+  assert.match(pl, /r\.waits === x\.name \? 'It waits there already\.'/);
   assert.match(bc, /Took \{nameOf\(off\.id\)\} off\. <button[^\n]*place\.putBack\(\); \}\}>Put it back<\/button>/, 'the x can be taken back');
   assert.match(bc, /queueMicrotask\(\(\) => \{ if \(document\.activeElement !== document\.body\) return; const to = document\.querySelector\(`\[data-ask=/, 'words that move to another card keep the focus');
   assert.match(read('Storyboard.jsx'), /waits\.has\(s\.n\) \? ' wait' : ''/, 'the bar marks the cards that have one'); assert.match(app, /if \(phone\) S\.note\(said\); else tell\(said\);/);

@@ -104,7 +104,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
   }, [b]);
   // focus and a jump land below the stuck strip, however many rows it wraps to
   useEffect(() => { const s = stripRef.current, root = document.documentElement; if (!s || typeof ResizeObserver !== 'function') return;
-    const ro = new ResizeObserver(() => root.style.setProperty('--strip-h', s.offsetHeight + 'px')); ro.observe(s); return () => { ro.disconnect(); root.style.removeProperty('--strip-h'); }; }, [view, ready]);
+    const ro = new ResizeObserver(() => root.style.setProperty('--strip-h', s.offsetHeight + 'px')); ro.observe(s); return () => { ro.disconnect(); root.style.removeProperty('--strip-h'); }; }, [view, ready, place.waiting.length > 0]); // in Detail the bar is there while an effect waits, to show where
   // a jump is instant: the strip is how the board is crossed, often, and from the keyboard too
   const focused = useRef(null), [retrying, setRetrying] = useState(false), tries = useRef(0), refocus = useRef(false);
   const jump = n => { const el = document.getElementById('card-' + n); if (!el) return; el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); focused.current = n; };
@@ -165,7 +165,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
         </div>
         <SignOff b={b} B={B} note={S.note} />
         <Extras b={b} ask={asks} />
-        {view === 'board' && <Strip b={b} cur={cur} stripRef={stripRef} onJump={jump} waits={new Set(place.waiting.map(r => r.n))} />}
+        {(view === 'board' || place.waiting.length > 0) && <Strip b={b} cur={cur} stripRef={stripRef} onJump={jump} waits={new Set(place.waiting.map(r => r.n))} />}
         <div className="cards">{b.cards.map(c => <BoardCard key={c.n} b={b} c={c} view={view} size={size} first={firsts[c.n] || 0} cur={cur === c.n} act={act} watch={watch} place={place}
           onEnlarge={i => setLb({ i, play: false })} />)}</div>
       </div>
