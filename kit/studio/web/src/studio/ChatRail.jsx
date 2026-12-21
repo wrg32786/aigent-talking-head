@@ -28,6 +28,7 @@ function Block({ p }) {
   </div>;
 }
 const Text = ({ text }) => parts(text).map((p, i) => p.t === 'block' ? <Block key={i} p={p} />
+  : p.t === 'file' ? <a key={i} className="file" href={fileUrl(p.v)} target="_blank" rel="noreferrer">{p.v}<span className="vh">, opens in a new tab</span></a>
   : p.t === 'swatch' ? <span key={i}><span className="swatch" style={{ background: p.hex }} aria-hidden="true" /> {p.hex}</span> : <span key={i}>{p.v}</span>);
 
 function Message({ m }) {

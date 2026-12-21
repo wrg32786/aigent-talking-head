@@ -8,7 +8,8 @@
 // Out: plan(jobDir) -> null (no cut: Render as before) | { refuse } | { parts, note }; steps(job, renderSteps) -> the Render's steps;
 //      make(jobDir) -> the new jobs/<job>/reel-vN.mp4. CLI: node kit/studio/cut-reel.mjs --name <job>
 //      review(jobDir, { title, changes, question }) -> { dir, version, ... }: jobs/<job>/review-out/vN/ with video.mp4, poster.jpg and,
-//      last, review.json, so whoever watches the folder for it finds the set complete
+//      last, review.json, so whoever watches the folder for it finds the set complete. CLI: the same with --review
+//      route(ctx, p, M, req, res): POST /api/review { file }, the page's Send to review button; true when it answered
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -91,10 +92,26 @@ export function review(jobDir, { title = '', changes = [], question = '', env = 
   finally { if (p) rmSync(src, { force: true }); }
 }
 
+// The button under the player. file is the video on screen: with no HyperFrames cut only the newest finished render goes, so nobody
+// is sent an older render than the one they were watching. The send is a task of its own, so Studio answers while ffmpeg works
+export async function route({ ROOT, C, json, readBody, runTask, update, view }, p, M, req, res) {
+  if (p !== '/api/review' || M !== 'POST') return false;
+  const { file } = await readBody(req), job = C.load().job, jobDir = job && join(ROOT, 'jobs', job), cut = job && plan(jobDir), reel = job && !cut && existsSync(jobDir) ? newestReel(jobDir) : null;
+  const why = !job ? 'Open a video first: there is none to send.'
+    : cut ? cut.refuse && `This video's cut is not finished: ${cut.refuse.split(/[.;] /)[0]}. Ask the chat to finish it, then send it.`
+    : !reel ? 'There is no finished render to send yet. Ask the chat to render this video, then send it.'
+    : file !== `jobs/${job}/${basename(reel)}` && 'The video on screen is not the newest finished render. Ask the chat to render this version, then send it.';
+  if (why) { json(res, 409, { error: why }); return true; }
+  runTask('review copy', () => [['kit/studio/cut-reel.mjs', ['--name', job, '--review']]], out => { update(st => { C.applyPatch(st, { reply: out.trim().split(/\r?\n/).pop(), from: 'studio', kind: 'action' }); }); });
+  json(res, 202, view(C.load())); return true;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const i = process.argv.indexOf('--name'), name = i > 0 ? process.argv[i + 1] : '';
-  if (!/^[a-z0-9-]{1,49}$/.test(name || '')) { console.error('usage: node kit/studio/cut-reel.mjs --name <job>'); process.exit(2); }
+  if (!/^[a-z0-9-]{1,49}$/.test(name || '')) { console.error('usage: node kit/studio/cut-reel.mjs --name <job> [--review]'); process.exit(2); }
   const jobDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'jobs', name);
-  try { const out = make(jobDir), p = plan(jobDir); console.log(`jobs/${name}/${out.split(/[\\/]/).pop()}: the HyperFrames cut (${p.parts.map(x => `${x.composition} from ${x.at} s`).join(', ')})`); }
+  try {
+    if (process.argv.includes('--review')) { const r = review(jobDir), t = Math.round(r.seconds); console.log(`Review copy ${r.version} is ready, ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} and ${r.megabytes} MB: jobs/${name}/review-out/${r.version}/video.mp4`); process.exit(0); }
+    const out = make(jobDir), p = plan(jobDir); console.log(`jobs/${name}/${out.split(/[\\/]/).pop()}: the HyperFrames cut (${p.parts.map(x => `${x.composition} from ${x.at} s`).join(', ')})`); }
   catch (e) { console.error(`error: ${e.message}`); process.exit(1); }
 }

@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Slider } from '@astryxdesign/core/Slider';
 import { ts, framesOf, stripOf, head, readyLine, lostLine, stepTo, SIZE, clampSize } from './board.js';
+import { busy as running } from './shell.js';
 import { signPlan, planSaid, signSaid } from './signoff.js';
 import { framesInOrder, canPlay } from './animatic.js';
 import { useBoard } from './useBoard.jsx';
@@ -151,7 +152,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
 
   return <section className="stage" id="stage" aria-labelledby="stage-h" style={{ '--ar': b.canvas ? `${+b.canvas[0]} / ${+b.canvas[1]}` : undefined, '--fk': b.canvas && +b.canvas[0] > +b.canvas[1] ? 2 : 1 }}>
     <div className="sb">
-      <Watch b={b} apiRef={watch} onTime={onTime} versions={B.versions} compare={B.compare} onPin={onPin} send={send} pinWaiting={pinWaiting} onPinWaiting={onPinWaiting} />
+      <Watch b={b} apiRef={watch} onTime={onTime} versions={B.versions} compare={B.compare} onPin={onPin} send={send} pinWaiting={pinWaiting} onPinWaiting={onPinWaiting} onReview={S.review} reviewOff={running(S.v)} />
       <div className="board">
         <div className="sb-head">
           <div className="sb-title"><h2 id="stage-h" tabIndex={-1}>Storyboard</h2><p className="hint">{head(b)}</p></div>

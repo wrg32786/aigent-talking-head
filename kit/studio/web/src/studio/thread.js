@@ -26,16 +26,23 @@ function swatches(t, out) {
   for (const m of t.matchAll(HEX)) { const at = m.index + m[1].length; if (at > i) out.push({ t: 'text', v: t.slice(i, at) }); out.push({ t: 'swatch', hex: m[2] }); i = at + m[2].length; }
   if (i < t.length) out.push({ t: 'text', v: t.slice(i) });
 }
-// a message's text in parts: { t: 'text', v }, { t: 'swatch', hex } and { t: 'block', kind, title, sub, body }
+// a video of this Studio named in a message (a review copy, a render) is a link to it
+const FILE = /(?<![\w/.-])jobs\/(?:[\w-][\w.-]*\/)+[\w-][\w.-]*\.mp4\b/g;
+function plain(t, out) {
+  let i = 0;
+  for (const m of t.matchAll(FILE)) { swatches(t.slice(i, m.index), out); out.push({ t: 'file', v: m[0] }); i = m.index + m[0].length; }
+  swatches(t.slice(i), out);
+}
+// a message's text in parts: { t: 'text', v }, { t: 'swatch', hex }, { t: 'file', v } and { t: 'block', kind, title, sub, body }
 export function parts(text) {
   const t = String(text == null ? '' : text), out = []; let i = 0;
   for (const m of t.matchAll(FENCE)) {
-    swatches(t.slice(i, m.index).replace(/\n+$/, '\n'), out);
+    plain(t.slice(i, m.index).replace(/\n+$/, '\n'), out);
     const k = m[1].toLowerCase(), L = BLOCK[k] || [k ? k[0].toUpperCase() + k.slice(1) : 'Text', ''];
     out.push({ t: 'block', kind: k, title: L[0], sub: L[1], body: m[2].replace(/\n+$/, '') });
     i = m.index + m[0].length; if (t[i] === '\n') i++;
   }
-  swatches(t.slice(i), out);
+  plain(t.slice(i), out);
   return out.filter(p => p.t !== 'text' || p.v);
 }
 

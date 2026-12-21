@@ -1631,7 +1631,7 @@ async function api(req, res, u) {
   if (await HL.route(p, M, u, req, res)) return;
   if (PUB && await PUB.route(p, M, u, req, res)) return;
   if (PLAN && await PLAN.route(p, M, u, req, res)) return;
-  if (await SIZER.route(p, M, u, req, res)) return;
+  if (await SIZER.route(p, M, u, req, res) || await CR.route({ ROOT, C, json, readBody, runTask, update, view }, p, M, req, res)) return;
   if (await RTI.route(p, M, u, req, res)) return;
   if (p === '/api/lines' && M === 'GET') return json(res, 200, await linesView(C.load(), u.searchParams.get('path')));
   if (p === '/api/lines' && M === 'POST') { const b = await readBody(req); const r = await editLines(b); return json(res, 200, { lines: r.view, ...view(r.s) }); }

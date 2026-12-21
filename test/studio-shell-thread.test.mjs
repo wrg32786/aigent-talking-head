@@ -22,6 +22,8 @@ test('a message in parts: plain text, a swatch beside a hex colour, and a fenced
   assert.deepStrictEqual(T.parts('```cues note\nslow down\n```').map(p => [p.kind, p.title, p.body]), [['cues', 'Delivery cues', 'slow down']]);
   assert.deepStrictEqual(T.parts('```json\n{}\n```').map(p => [p.title, p.sub]), [['Json', '']]);
   assert.deepStrictEqual(T.parts('```\nplain\n```').map(p => p.title), ['Text']);
+  assert.deepStrictEqual(T.parts('Ready: jobs/a-b/review-out/v2/video.mp4. Look.'), [{ t: 'text', v: 'Ready: ' }, { t: 'file', v: 'jobs/a-b/review-out/v2/video.mp4' }, { t: 'text', v: '. Look.' }], 'a video of this Studio is a link');
+  assert.deepStrictEqual(T.parts('see /jobs/x.mp4x, notjobs/a.mp4 and jobs/../x.mp4').map(p => p.t), ['text'], 'not any path');
   assert.deepStrictEqual(T.parts(null), []);
 });
 
@@ -63,6 +65,7 @@ test('the status: what runs with its time, a failure, or where a render goes', (
   assert.deepStrictEqual(S.status(v({ kind: 'render', status: 'running', startedAt: now }, { cloudRender: true, cloudReady: true }), now), { text: 'Rendering', time: '0:00', tone: 'busy', title: 'Rendering on your Modal account' });
   assert.strictEqual(S.status(v({ kind: 'draft', status: 'running', cancelling: true, startedAt: now }), now).text, 'Drafting, stopping');
   assert.deepStrictEqual([S.status(v({ kind: 'render', status: 'failed' })).text, S.status(v({ kind: 'render', status: 'failed' })).tone], ['Render failed', 'bad']);
+  assert.deepStrictEqual([S.status(v({ kind: 'review copy', status: 'running', startedAt: now }), now).text, S.status(v({ kind: 'review copy', status: 'failed' })).text], ['Making a review copy', 'Review copy failed']);
   assert.strictEqual(S.status(v({ kind: 'quick render', status: 'done' })).text, 'Renders locally');
   assert.strictEqual(S.status(v(null, { cloudRender: true, cloudReady: true })).text, 'Renders on Modal');
   assert.deepStrictEqual([S.status(v(null, { cloudRender: true, cloudReady: false })).text, S.status(v(null, { cloudRender: true })).tone], ['Modal not set up', 'warn']);

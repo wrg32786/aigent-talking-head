@@ -52,11 +52,17 @@ export function useStudio() {
     catch (e) { note(e.message === 'make a draft first' ? 'Quick render needs a draft first. Ask for one in the chat.' : 'Quick render did not start: ' + e.message); }
   }, [apply, note]);
 
+  // the finished video on screen as one small file to look at on a phone (kit/studio/cut-reel.mjs route); the chat says when it is there
+  const review = useCallback(async file => {
+    try { apply(await call('/api/review', { file })); note('Making a review copy of the finished video, small enough for a phone. It shows here when it is ready.'); }
+    catch (e) { note('Not sent. ' + e.message); }
+  }, [apply, note]);
+
   // a new video saves the old one; chat-first, so Studio's sound effects start off and the agent asks
   const newVideo = useCallback(async () => {
     try { apply(await call('/api/videos/new', {})); try { apply(await call('/api/state', { sound: { sfx: 'off' } })); } catch {} note('New video started. The last one is saved.'); }
     catch (e) { note(e.message); }
   }, [apply, note]);
 
-  return { v, online, notes, send, quick, newVideo, note, apply };
+  return { v, online, notes, send, quick, review, newVideo, note, apply };
 }

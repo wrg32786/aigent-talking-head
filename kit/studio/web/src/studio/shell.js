@@ -25,8 +25,8 @@ export const isCommands = (e, platform = '') => (isMac(platform) ? e.metaKey : e
 export const clock = s => { s = Math.max(0, Math.floor(+s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
 // what a task is called while it runs, and when it ends
-const RUNS = { draft: 'Drafting', render: 'Rendering', 'quick render': 'Quick render', install: 'Installing', teardown: 'Reading a teardown', reference: 'Reading a reference' };
-const NAME = { draft: 'Draft', render: 'Render', 'quick render': 'Quick render', install: 'Install', teardown: 'Teardown', reference: 'Reference' };
+const RUNS = { draft: 'Drafting', render: 'Rendering', 'quick render': 'Quick render', 'review copy': 'Making a review copy', install: 'Installing', teardown: 'Reading a teardown', reference: 'Reading a reference' };
+const NAME = { draft: 'Draft', render: 'Render', 'quick render': 'Quick render', 'review copy': 'Review copy', install: 'Install', teardown: 'Teardown', reference: 'Reference' };
 const cap = x => { x = String(x || 'task'); return x[0].toUpperCase() + x.slice(1); };
 
 export const busy = v => !!(v && v.task && v.task.status === 'running');
