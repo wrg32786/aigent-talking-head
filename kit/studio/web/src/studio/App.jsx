@@ -24,6 +24,8 @@ export function App() {
   const boardKeys = useRef({}), sendRef = useRef(null), platform = navigator.platform;
   const mode = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   const focusSay = () => say.current?.focus({ preventScroll: true }), editorMode = modeOf(board);
+  // the commands remember where the focus was, so a drawer they open gives it back there
+  const palFrom = useRef(null), openPal = () => { const a = document.activeElement; palFrom.current = a && a !== document.body ? a : null; setPal(true); };
   // the step-by-step page's parts in the Connectors drawer say what happened in a toast; here it is a line in the chat
   useEffect(() => onToast(t => S.note(t.msg)), [S.note]);
   // the button that opened a drawer gets the focus back when it closes; pressing it again closes it
@@ -53,12 +55,12 @@ export function App() {
   // The commands, as the palette lists them (keys.js): one list for the page, so the palette's search never runs again under the person
   const commands = useMemo(() => commandList(platform), [platform]);
   const run = (id, e) => {
-    if (id === 'commands') return setPal(true);
+    if (id === 'commands') return openPal();
     if (id === 'send') return sendRef.current && sendRef.current();
     if (id === 'quick') return !hasDraft(S.v) ? S.note('Quick render needs a draft first. Ask for one in the chat.') : busy(S.v) ? S.note('Studio is busy with a task. Quick render can start when it ends.') : S.quick();
     if (id === 'new') return S.newVideo();
     if (id === 'chat') return focusSay();
-    if (id.startsWith('drawer:')) return openDrawer(id.slice(7), true, document.querySelector('.btn.cmdk')); // the palette is gone by the time it closes
+    if (id.startsWith('drawer:')) return openDrawer(id.slice(7), true, palFrom.current || document.querySelector('.btn.cmdk')); // where the person was before the commands
     if (id === 'approve' && !(e && e.isTrusted)) return; // only the person's own key signs; a script's, or a command, never does
     const f = boardKeys.current[id]; if (f) f();
   };
@@ -68,7 +70,7 @@ export function App() {
     const onKey = e => {
       if (e.defaultPrevented) return;
       const id = keyAction(e, platform); if (!id) return;
-      if (id === 'close') { if (e.target && e.target.closest && e.target.closest('[aria-modal="true"], dialog[open]')) return; // the Vault or a dialog over the page closes itself
+      if (id === 'close') { const over = e.target && e.target.closest && e.target.closest('[aria-modal="true"], dialog[open]'); if (over && over.id !== 'drawer') return; // the Vault or a dialog over the page closes itself
         if (drawer && !drawer.closing) { e.preventDefault(); close(true); } else if (boardKeys.current.unpoint && boardKeys.current.unpoint()) e.preventDefault(); return; }
       if (id !== 'commands' && (pal || document.querySelector('dialog[open], .aim'))) return; // the commands, the enlarged frame or the crosshair take their own keys
       const k = KEYS.find(x => x.id === id); if (!k.mod && k.key.length === 1 && !(e.target && e.target.closest && e.target.closest('#stage'))) return; // a single key acts on the stage only
@@ -79,7 +81,7 @@ export function App() {
   return <Theme theme={aigentTheme} mode={mode}>
     <div className="shell">
       <a className="skip" href="#say" onClick={e => { e.preventDefault(); focusSay(); }}>Skip to the chat box</a>
-      <TopBar v={S.v} online={S.online} drawer={drawer && !drawer.closing ? drawer.id : null} onDrawer={openDrawer} onQuick={S.quick} onNew={S.newVideo} onCommands={() => setPal(true)} />
+      <TopBar v={S.v} online={S.online} drawer={drawer && !drawer.closing ? drawer.id : null} onDrawer={openDrawer} onQuick={S.quick} onNew={S.newVideo} onCommands={openPal} />
       <main className="row">
         <ChatRail v={S.v} online={S.online} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} pinned={pinned} unpin={() => { setPinned(null); focusSay(); }} sendPinned={sendPinned} sendRef={sendRef}
           cards={<ChatCards v={S.v} editorMode={editorMode} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />} />

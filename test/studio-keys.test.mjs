@@ -51,7 +51,8 @@ test('the page runs them: the commands list every key but never a sign-off, and 
   assert.match(app, /if \(id === 'approve' && !\(e && e\.isTrusted\)\) return;/, 'no event (a command) or a script\u2019s key: no sign-off');
   assert.match(read('keys.js'), /KEYS\.filter\(k => !\['commands', 'send', 'close', 'pause', 'approve'\]\.includes\(k\.id\)\)/, 'Looks good is no command');
   assert.ok(!commandList('Win32').some(c => /sign|approve|looks good/i.test(c.id + ' ' + c.label)), 'no command signs cards');
-  assert.match(app, /onCommands=\{\(\) => setPal\(true\)\}/, 'the top bar\u2019s commands key opens the palette');
+  assert.match(app, /onCommands=\{openPal\}/, 'the top bar\u2019s commands key opens the palette');
+  assert.match(app, /openPal = \(\) => \{ const a = document\.activeElement; palFrom\.current = a && a !== document\.body \? a : null; setPal\(true\); \};/, 'and remembers where the focus was');
   assert.deepStrictEqual(KEYS.map(k => k.id), ['commands', 'send', 'prev', 'next', 'view', 'point', 'approve', 'play', 'back', 'pause', 'forward', 'close']);
   // the commands are Astryx's palette; nothing in it animates, since the keyboard opens it
   assert.match(read('Palette.jsx'), /from '@astryxdesign\/core\/CommandPalette'/);

@@ -29,7 +29,7 @@
   border: 1px solid transparent; border-radius: var(--radius); background: transparent; text-align: start; cursor: pointer;
   transition: background-color var(--dur-hover) ease;
 }
-.fx:hover, .bank-row:hover { background: var(--ctl); }
+
 .fx img, .bank-row img { width: 56px; height: 56px; border-radius: var(--radius-sm); object-fit: cover; background: var(--card-2); }
 .fx span, .bank-row span { display: grid; gap: 2px; min-width: 0; }
 .fx b, .bank-row b { font-weight: 600; overflow-wrap: anywhere; }
@@ -103,7 +103,7 @@
 #drawer .linkish:disabled { color: var(--muted-foreground); cursor: default; text-decoration: none; }
 #drawer .linkish:focus-visible, .vault-wrap .linkish:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 #drawer .icon-btn, .vault-wrap .icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--muted-foreground); cursor: pointer; }
-#drawer .icon-btn:hover, .vault-wrap .icon-btn:hover { background: var(--ctl); color: var(--foreground); }
+
 
 /* Connect agent */
 #drawer .conn-status { display: flex; align-items: center; gap: 12px; margin: 16px 0 8px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card-2); }
@@ -114,7 +114,7 @@
 #drawer .conn-install { margin: 0 0 16px; }
 #drawer .agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
 #drawer .agent-card { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); font: 600 var(--text-xs)/1.25 var(--font-body); text-align: start; cursor: pointer; }
-#drawer .agent-card:hover { background: var(--ctl); }
+
 #drawer .agent-card.on { border-color: var(--primary); }
 #drawer .conn-steps { display: grid; gap: 16px; margin: 12px 0 0; padding: 0; list-style: none; counter-reset: cs; }
 #drawer ol.conn-steps > li { position: relative; padding-inline-start: 32px; counter-increment: cs; }
@@ -134,17 +134,17 @@ dialog.fb::backdrop { background: var(--scrim); }
 .fb-h h2 { margin: 0; font-size: var(--text-h2); }
 .fb-places { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 4px 16px 8px; list-style: none; }
 .fb-places .chip { padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; background: transparent; font-size: 12px; cursor: pointer; }
-.fb-places .chip.on, .fb-places .chip:hover { border-color: var(--primary); }
+.fb-places .chip.on { border-color: var(--foreground); }
 .fb-bar { display: flex; align-items: center; gap: 4px; padding: 0 12px 8px; border-block-end: 1px solid var(--border); }
 .fb-crumbs { min-width: 0; overflow-x: auto; }
 .fb-crumbs ol { display: flex; margin: 0; padding: 0; list-style: none; white-space: nowrap; }
 .fb-crumbs li + li::before { content: '/'; padding: 0 2px; color: var(--muted-foreground); }
 .fb-crumbs button { all: unset; padding: 2px 4px; border-radius: var(--radius-sm); font-size: var(--text-xs); cursor: pointer; }
 .fb-crumbs button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.fb-crumbs button:hover, .fb-crumbs button:focus-visible { background: var(--ctl); }
+.fb-crumbs button:focus-visible { background: var(--ctl); }
 .fb-list { flex: 1 1 auto; min-height: 160px; margin: 0; padding: 8px; overflow-y: auto; list-style: none; }
 .fb-list button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border: 0; border-radius: var(--radius); background: transparent; text-align: start; cursor: pointer; }
-.fb-list button:hover, .fb-list button:focus-visible { background: var(--ctl); }
+.fb-list button:focus-visible { background: var(--ctl); }
 .fb-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fb-new, .fb-f { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-block-start: 1px solid var(--border); }
 .fb-new input { flex: 1; min-width: 0; }
@@ -156,18 +156,28 @@ dialog.fb::backdrop { background: var(--scrim); }
 .vault-wrap .vault { background: var(--card); }
 .vault-wrap .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .vault-wrap .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 26px; padding: 2px 8px; border: 1px solid var(--field-line); border-radius: 999px; background: transparent; font-size: 12px; cursor: pointer; }
-.vault-wrap .chip:hover { background: var(--ctl); }
+
 .vault-wrap .chip.on { border-color: transparent; background: var(--ctl-hi); color: var(--foreground); box-shadow: inset 0 0 0 1px var(--foreground); }
 .vault-wrap .lbl { color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
 .vault-wrap .tick { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .vault-wrap .bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
 .vault-wrap .bthumb { display: flex; flex-direction: column; gap: 2px; padding: 0 0 8px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card-2); text-align: start; cursor: pointer; }
-.vault-wrap .bthumb:hover { border-color: var(--field-line); }
+
 .vault-wrap :is(.bthumb img, .bthumb video, .bt-ph) { width: 100%; object-fit: cover; background: var(--ctl); display: flex; align-items: center; justify-content: center; }
 .vault-wrap .bt-n { padding: 2px 8px 0; overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .vault-wrap .bt-m { padding: 0 8px; color: var(--muted-foreground); font-size: var(--text-xs); }
 .vault-wrap .empty-art { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 16px; color: var(--muted-foreground); text-align: center; }
 .vault-wrap .empty-art p { margin: 0; }
 
+/* hover only where there is one: on touch a tapped row would keep it */
+@media (hover: hover) {
+  .fx:hover, .bank-row:hover, #drawer .agent-card:hover, .fb-crumbs button:hover, .fb-list button:hover, .vault-wrap .chip:hover { background: var(--ctl); }
+  #drawer .icon-btn:hover, .vault-wrap .icon-btn:hover { background: var(--ctl); color: var(--foreground); }
+  .fb-places .chip:hover, .vault-wrap .bthumb:hover { border-color: var(--field-line); }
+}
 @media (prefers-reduced-motion: reduce) { .fx, .bank-row { transition: none; } }
-@media (pointer: coarse) { .drawer .find { height: 44px; font-size: 16px; } .fcard > summary { min-height: 44px; } .fcard a { padding-block: 14px; } }
+@media (pointer: coarse) {
+  .drawer .find { height: 44px; font-size: 16px; } .fcard > summary { min-height: 44px; } .fcard a { padding-block: 14px; }
+  #drawer :is(.key-row input, .model-in input, #broll-lib, .fb-new input) { min-height: 44px; font-size: 16px; } /* under 16 px a phone zooms the page into the field */
+  #drawer .ff-act .linkish { padding-block: 13px; }
+}

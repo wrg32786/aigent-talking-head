@@ -86,7 +86,7 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
         <button type="submit" className="btn send" aria-disabled={sending || undefined}><Icon n="send" /><span>Send</span></button>
       </div>
-      <p className="hint" id="say-hint">Enter sends. Shift and Enter starts a new line. {isMac(navigator.platform) ? 'Cmd' : 'Ctrl'} and Enter sends from anywhere on the page.</p>
+      <p className="hint" id="say-hint">Enter sends. Shift and Enter starts a new line.<span className="kb-only"> {isMac(navigator.platform) ? 'Cmd' : 'Ctrl'} and Enter sends from anywhere on the page.</span></p>
     </form>
   </section>;
 }

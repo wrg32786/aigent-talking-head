@@ -79,3 +79,9 @@ test('the drawer moves inside the plan\u2019s bounds: in 150 to 200 ms, out in 1
   assert.match(read('TopBar.jsx'), /onDrawer\(d\.id, e\.detail === 0, e\.currentTarget\)/);
   assert.match(read('App.jsx'), /openDrawer\(id\.slice\(7\), true,/);
 });
+
+test('Escape closes the drawer at every width, its sheet too; only a dialog over it (the Vault, the folder list) keeps its own Escape', () => {
+  const app = read('App.jsx');
+  assert.match(app, /const over = e\.target && e\.target\.closest && e\.target\.closest\('\[aria-modal="true"\], dialog\[open\]'\); if \(over && over\.id !== 'drawer'\) return;/);
+  assert.match(read('Drawer.jsx'), /role="dialog" aria-modal=\{sheet\}/, 'under 901 px the sheet is modal, and Escape still closes it');
+});

@@ -164,6 +164,7 @@ body { background: var(--background); color: var(--foreground); font: var(--text
 .drawer-h h2 { margin: 0; font-size: var(--text-h2); font-weight: 650; text-wrap: balance; }
 .drawer-b { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: var(--gap); padding: 16px; }
 .drawer p { margin: 0; }
+.drawer-scrim { display: none; }
 @media (min-width: 901px) { .drawer[data-d="connectors"] { width: min(440px, calc(100% - var(--chat-w, 380px))); } } /* the keys need the room; never over the chat */
 @keyframes drawer-in { from { opacity: 0; transform: translateX(var(--slide)); } }
 @keyframes drawer-out { to { opacity: 0; transform: translateX(var(--slide)); } }
@@ -175,6 +176,8 @@ body { background: var(--background); color: var(--foreground); font: var(--text
 @media (max-width: 900px) {
   .topbar { flex-wrap: wrap; row-gap: 8px; }
   .drawer { position: fixed; inset-block: auto 0; inset-inline: 0; width: auto; max-height: min(80dvh, 100dvh - var(--top-h, 0px) - 8px); overflow: hidden; border-inline-start: 0; border-block-start: 1px solid var(--border); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .drawer-scrim { display: block; position: fixed; inset: var(--top-h, 0px) 0 0; z-index: 3; background: color-mix(in srgb, var(--scrim) 60%, transparent); animation: fade-in var(--dur-enter) var(--ease-out) both; } /* behind the sheet: dims the inert page; a tap closes */
+  .drawer-scrim.out { animation: fade-out var(--dur-exit) ease-in both; } .drawer-scrim.instant, .drawer-scrim.instant.out { animation: none; }
   @keyframes drawer-in { from { opacity: 0; transform: translateY(16px); } }
   @keyframes drawer-out { to { opacity: 0; transform: translateY(16px); } }
 }
@@ -188,7 +191,7 @@ body { background: var(--background); color: var(--foreground); font: var(--text
   .status { flex: 1 1 auto; justify-content: flex-end; }
   .say-row textarea { font-size: 16px; } /* under 16 px, a phone zooms the page when the box gets the focus */
 }
-@media (pointer: coarse) { .btn, .btn.sm { min-height: 44px; } .say-row textarea { font-size: 16px; } }
+@media (pointer: coarse) { .btn, .btn.sm { min-height: 44px; } .say-row textarea { font-size: 16px; } .kb-only { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .btn, .resizer::after { transition: background-color var(--dur-hover) ease, color var(--dur-hover) ease; }
   .btn:active { transform: none; }

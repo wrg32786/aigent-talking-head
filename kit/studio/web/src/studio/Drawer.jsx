@@ -97,11 +97,11 @@ export function Drawer({ d, onClose, onGone, ask, v, apply, music }) {
   const info = DRAWERS.find(x => x.id === d.id), h = useRef(null), sheet = useSheet();
   useEffect(() => { h.current?.focus({ preventScroll: true }); }, [d.id]);
   useEffect(() => { if (!d.closing) return; if (d.instant) return onGone(); const t = setTimeout(onGone, 160); return () => clearTimeout(t); }, [d.closing, d.instant, onGone]);
-  return <aside id="drawer" data-d={d.id} className={'drawer' + (d.instant ? ' instant' : '') + (d.closing ? ' out' : '')} role="dialog" aria-modal={sheet} aria-labelledby="drawer-h"
+  return <>{sheet && <div className={'drawer-scrim' + (d.instant ? ' instant' : '') + (d.closing ? ' out' : '')} aria-hidden="true" onClick={() => onClose(false)} />}<aside id="drawer" data-d={d.id} className={'drawer' + (d.instant ? ' instant' : '') + (d.closing ? ' out' : '')} role="dialog" aria-modal={sheet} aria-labelledby="drawer-h"
     onAnimationEnd={e => { if (d.closing && e.target === e.currentTarget) onGone(); }}>
     <div className="drawer-h"><h2 id="drawer-h" tabIndex={-1} ref={h}>{info.label}</h2>
       <button type="button" className="btn icon" aria-label={'Close ' + info.label} onClick={e => onClose(e.detail === 0)}><Icon n="x" /></button></div>
     {d.id === 'connectors' ? <Connectors v={v} apply={apply} close={onClose} />
       : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} music={music} /> : d.id === 'effects' ? <Effects ask={ask} /> : <BankDrawer />}</div>}
-  </aside>;
+  </aside></>;
 }
