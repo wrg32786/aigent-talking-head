@@ -79,14 +79,14 @@ export function PointOverlay({ video, on, onClose, onPin, send, videoPath }) {
   };
   // the focus left the crosshair and its box for something else on the page: both close, and the focus stays where it went
   const blur = () => setTimeout(() => { const box = el.current && el.current.parentNode, a = document.activeElement; if (!box || (a && a !== document.body && (box.contains(a) || (ptRef.current && ptRef.current.contains(a))))) return; leave(true); }, 0); // after the focus has landed; a switch to another window keeps it inside, so it stays open
-  const go = async () => { const words = text.trim(); if (!words || busy) return; setBusy(true); setErr(''); try { await send(...routeOf(pin, words)); onClose(); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
+  const go = async () => { const words = text.trim(); if (!words || busy) return; setBusy(true); setErr(''); try { await send(...routeOf(pin, words)); gone.current = true; onClose(); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
   const [w, h] = el.current && v ? size() : [0, 0], b0 = el.current ? box() : { width: 0, height: 0, left: 0, top: 0 };
   const mark = r => { const o = boxAt(b0, w, h, r); return { left: o.left, top: o.top, width: o.width, height: o.height }; };
   const live = drag ? region(drag.a, drag.b) : corner ? region(corner, cross) : null, dot = pin && !pin.region ? mark({ x: pin.x, y: pin.y }) : !pin && !drag ? mark(cross) : null;
   return <>
     <div ref={el} className="aim" tabIndex={0} role="application" aria-label="Point at the picture. Click a spot or drag round an area; or move with the arrow keys and press Enter, and press Space first to mark one corner of an area. Escape closes."
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onKeyDown={key} onBlur={blur}>
-      {!pin && <span className="aim-says" aria-hidden="true">{corner ? 'Now the other corner: click, or move and press Enter' : area ? 'Click one corner, or move and press Enter' : 'Click a spot or drag round an area. Arrows and Enter; Space marks a corner.'}</span>}
+      {!pin && <span className="aim-says" aria-hidden="true">{corner ? 'Now the other corner: click, or move and press Enter' : area ? 'Click one corner, or move and press Enter' : <>Click a spot or drag round an area.<span className="more"> Arrows and Enter; Space marks a corner.</span></>}</span>}
       <p className="vh" role="status">{corner ? 'Corner marked. Move to the other corner and press Enter.' : area ? 'Mark an area is on. Click one corner, or press Enter.' : ''}</p>
       {!pin && <button type="button" className="btn sm aim-area" aria-pressed={area || !!corner} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setCorner(null); setArea(x => !x); }}>Mark an area</button>}
       {corner && <i className="aim-dot set" style={{ left: mark(corner).left, top: mark(corner).top }} />}
@@ -101,7 +101,7 @@ export function PointOverlay({ video, on, onClose, onPin, send, videoPath }) {
       {err ? <p className="hint bad" role="alert">{err}</p> : null}
       <div className="pt-btns">
         <button type="button" className="btn sm" aria-disabled={busy || !text.trim() || undefined} onClick={go}>{busy ? 'Sending' : 'Send'}</button>
-        <button type="button" className="btn sm ghost" onClick={() => { const words = text.trim(); onClose(true); onPin(pin, words, true); }}>Pin to the chat box</button>
+        <button type="button" className="btn sm ghost" onClick={() => { const words = text.trim(); gone.current = true; onClose(true); onPin(pin, words, true); }}>Pin to the chat box</button>
         <button type="button" className="btn sm ghost" onClick={() => setPin(null)}>Point again</button>
       </div>
     </div>}

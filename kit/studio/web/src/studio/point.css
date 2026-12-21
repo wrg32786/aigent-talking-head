@@ -10,9 +10,11 @@
 /* ---------- the crosshair over the paused player ---------- */
 .matbox { position: relative; }
 .aim { position: absolute; inset: 0; z-index: 2; cursor: crosshair; touch-action: none; -webkit-user-select: none; user-select: none; }
-.aim:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.aim:focus-visible { outline: 2px solid var(--mat-accent); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--aim-ring); } /* on the dark mat in both themes */
+.aim .btn:focus-visible { outline-color: var(--mat-accent); box-shadow: 0 0 0 2px var(--aim-ring); }
 .aim-says { position: absolute; inset-inline: 8px 120px; top: 8px; padding: 4px 8px; border-radius: var(--radius-sm); background: var(--aim-veil); color: var(--mat-ink); font-size: var(--text-xs); text-align: center; pointer-events: none; }
 .aim-dot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2px solid var(--mat-accent); border-radius: 50%; box-shadow: 0 0 0 2px var(--aim-ring); pointer-events: none; }
+@container stage (max-width: 859px) { .aim-says .more { display: none; } } /* a small player keeps its picture: the short hint only */
 .aim-area { position: absolute; inset-inline-end: 8px; top: 8px; z-index: 1; } /* at the top: the bottom of a reel is where its captions are */
 .aim-area[aria-pressed="true"] { background: var(--ctl-hi); box-shadow: inset 0 0 0 1px var(--field-line); }
 .aim-box { position: absolute; border: 2px solid var(--mat-accent); border-radius: 2px; box-shadow: 0 0 0 1px var(--aim-ring); pointer-events: none; }

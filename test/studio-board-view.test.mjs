@@ -131,5 +131,5 @@ test('a board that did not load: Studio not answering is told apart from what it
   assert.match(sb, /\{retrying \? 'Loading' : 'Load it again'\}/); assert.match(sb, /role="status">\{retrying \? 'Loading the storyboard' : tries\.current \? 'The storyboard still did not load' : ''\}/);
   assert.match(sb, /if \(refocus\.current && ready\) \{ refocus\.current = false; document\.getElementById\('stage-h'\)\?\.focus/);
   // a comparison that opens under the fold of the capped player column brings its heading into view
-  assert.match(read('Watch.jsx'), /if \(cmp\) box\.current\?\.querySelector\('h3'\)\?\.scrollIntoView\(\{ block: 'nearest' \}\)/);
+  assert.match(read('Watch.jsx'), /if \(col && row && col\.scrollHeight > col\.clientHeight\) col\.scrollTop \+= row\.getBoundingClientRect\(\)\.top - col\.getBoundingClientRect\(\)\.top - 8; else box\.current\.querySelector\('h3'\)\?\.scrollIntoView\(\{ block: 'nearest' \}\);/);
 });

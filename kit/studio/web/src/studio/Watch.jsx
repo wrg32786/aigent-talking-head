@@ -14,7 +14,9 @@ const RECENT = 120000; // a moment watched in the last 2 minutes goes with a not
 function Versions({ vs, versions, compare }) {
   const [cmp, setCmp] = useState(null), [busy, setBusy] = useState(''), box = useRef(null);
   // a comparison opens under the versions, inside a column that may be capped: its heading is brought into the column's view
-  useEffect(() => { if (cmp) box.current?.querySelector('h3')?.scrollIntoView({ block: 'nearest' }); }, [cmp]);
+  // when the column scrolls, the Before and after row goes to its top with the comparison under it; else its heading comes into view
+  useEffect(() => { if (!cmp || !box.current) return; const col = box.current.closest('.watch'), row = box.current.parentNode.querySelector('.vbtns');
+    if (col && row && col.scrollHeight > col.clientHeight) col.scrollTop += row.getBoundingClientRect().top - col.getBoundingClientRect().top - 8; else box.current.querySelector('h3')?.scrollIntoView({ block: 'nearest' }); }, [cmp]);
   if (!vs || !vs.count) return null;
   const go = async (a, fn) => { setBusy(a); try { await fn(); } finally { setBusy(''); } };
   return <div className="versions">

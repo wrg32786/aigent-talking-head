@@ -71,7 +71,7 @@ test('an area without a drag, and nothing typed is lost', () => {
   assert.match(po, /if \(area\) \{ setCorner\(a\); setCross\(a\); return; \}/, 'Mark an area: a first click is a corner');
   assert.match(po, />Mark an area<\/button>/);
   assert.match(po, /const leave = keep => \{ if \(gone\.current\) return; gone\.current = true; const words = textRef\.current\.trim\(\); if \(pinRef\.current && words\) \{ onClose\(keep\); onPin\(pinRef\.current, words, false\); \} else onClose\(keep\); \};/);
-  assert.match(po, /onClick=\{\(\) => \{ const words = text\.trim\(\); onClose\(true\); onPin\(pin, words, true\); \}\}>Pin to the chat box/);
+  assert.match(po, /onClick=\{\(\) => \{ const words = text\.trim\(\); gone\.current = true; onClose\(true\); onPin\(pin, words, true\); \}\}>Pin to the chat box/);
   assert.match(read('App.jsx'), /const pin = \(p, words, focus = true\) => \{ setPinned\(p\); if \(words\) setText\(/);
 });
 
@@ -83,4 +83,11 @@ test('one point waits in the chat box at a time; the steps of an area are said; 
   assert.match(po, /if \(e\.key === 'Enter' && area && !corner\) \{ e\.preventDefault\(\); return setCorner\(\{ \.\.\.cross \}\); \}/, 'in area mode Enter marks the first corner');
   assert.match(po, /<p className="vh" role="status">\{corner \? 'Corner marked\. Move to the other corner and press Enter\.' : area \?/);
   assert.match(po, /const ro = new ResizeObserver\(\(\) => redraw\(n => n \+ 1\)\); ro\.observe\(el\.current\);/);
+});
+
+test('a point sent from its box, or pinned, is finished first: closing it never pins it a second time', () => {
+  const po = read('PointOverlay.jsx');
+  assert.match(po, /try \{ await send\(\.\.\.routeOf\(pin, words\)\); gone\.current = true; onClose\(\); \}/);
+  assert.match(po, /onClick=\{\(\) => \{ const words = text\.trim\(\); gone\.current = true; onClose\(true\); onPin\(pin, words, true\); \}\}/);
+  assert.match(read('point.css'), /\.aim:focus-visible \{ outline: 2px solid var\(--mat-accent\);/, 'the crosshair\u2019s ring keeps its colour on the dark mat in both themes');
 });
