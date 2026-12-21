@@ -57,7 +57,7 @@ export function App() {
   const draft = hasDraft(S.v), commands = useMemo(() => [
     ...(draft ? [{ id: 'quick', label: 'Quick render' }] : []), { id: 'new', label: 'New video' },
     ...DRAWERS.map(d => ({ id: 'drawer:' + d.id, label: 'Open ' + d.label })), { id: 'chat', label: 'Go to the chat box' },
-    ...KEYS.filter(k => !['commands', 'send', 'close', 'pause'].includes(k.id)).map(k => ({ id: k.id, label: k.says, hint: hintOf(k.id, platform) })),
+    ...KEYS.filter(k => !['commands', 'send', 'close', 'pause', 'approve'].includes(k.id)).map(k => ({ id: k.id, label: k.says, hint: hintOf(k.id, platform) })),
   ], [draft, platform]); // one list while it stays the same: a new one runs the palette's search again
   const run = (id, e) => {
     if (id === 'commands') return setPal(true);
@@ -66,7 +66,7 @@ export function App() {
     if (id === 'new') return S.newVideo();
     if (id === 'chat') return focusSay();
     if (id.startsWith('drawer:')) return openDrawer(id.slice(7), true, document.querySelector('.btn.cmdk')); // the palette is gone by the time it closes
-    if (id === 'approve' && e && !e.isTrusted) return; // a key a script presses signs nothing
+    if (id === 'approve' && !(e && e.isTrusted)) return; // only the person's own key signs; a script's, or a command, never does
     const f = boardKeys.current[id]; if (f) f();
   };
   // The page's keys. None while the person types in a field (keys.js), and none while a dialog of its own is open (the
@@ -76,7 +76,8 @@ export function App() {
       if (e.defaultPrevented) return;
       const id = keyAction(e, platform); if (!id) return;
       if (id === 'close') { if (drawer && !drawer.closing) { e.preventDefault(); close(true); } else if (boardKeys.current.unpoint && boardKeys.current.unpoint()) e.preventDefault(); return; }
-      if (id !== 'commands' && (pal || document.querySelector('dialog[open]'))) return;
+      if (id !== 'commands' && (pal || document.querySelector('dialog[open], .aim'))) return; // the commands, the enlarged frame or the crosshair take their own keys
+      const k = KEYS.find(x => x.id === id); if (!k.mod && k.key.length === 1 && !(e.target && e.target.closest && e.target.closest('#stage'))) return; // a single key acts on the stage only
       e.preventDefault(); run(id, e);
     };
     document.addEventListener('keydown', onKey); return () => document.removeEventListener('keydown', onKey);
@@ -87,7 +88,7 @@ export function App() {
       <TopBar v={S.v} online={S.online} drawer={drawer && !drawer.closing ? drawer.id : null} onDrawer={openDrawer} onQuick={S.quick} onNew={S.newVideo} onCommands={() => setPal(true)} />
       <main className="row">
         <ChatRail v={S.v} online={S.online} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} pinned={pinned} unpin={() => { setPinned(null); focusSay(); }} sendPinned={sendPinned} sendRef={sendRef}
-          cards={<ChatCards v={S.v} editorMode={editorMode} note={S.note} apply={S.apply} ask={askChat} />} />
+          cards={<ChatCards v={S.v} editorMode={editorMode} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />} />
         <div className="resizer" ref={barRef('studio')} />
         <Storyboard S={S} ask={askChat} keysRef={boardKeys} onPin={pin} send={sendPoint} onMode={setMode} />
         {drawer && <Drawer d={drawer} onClose={close} onGone={gone} onAsk={ask} />}

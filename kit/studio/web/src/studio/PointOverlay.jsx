@@ -23,6 +23,14 @@ function grab(v, r) {
 export function PointOverlay({ video, on, onClose, onPin, send, videoPath }) {
   const el = useRef(null), field = useRef(null), ptRef = useRef(null), [cross, setCross] = useState({ x: 0.5, y: 0.5 }), [drag, setDrag] = useState(null), [pin, setPin] = useState(null);
   const [text, setText] = useState(''), [what, setWhat] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  // the box closes when the stage scrolls under it (it would stand over other controls), keeping the focus where it went
+  // only the stage's or the page's own scroll, never the chat's
+  useEffect(() => {
+    if (!pin) return;
+    const off = e => { const s = e.target; if (s === document || (s && s.contains && s.contains(el.current))) onClose(true); };
+    const timer = setTimeout(() => window.addEventListener('scroll', off, true), 150);
+    return () => { clearTimeout(timer); window.removeEventListener('scroll', off, true); };
+  }, [pin]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!on) { setPin(null); setDrag(null); setText(''); setErr(''); return; } el.current?.scrollIntoView({ block: 'nearest' }); el.current?.focus({ preventScroll: true }); }, [on]); // the picture comes into view, at once
   // the box takes the focus when it opens; when it closes and the crosshair stays, the crosshair takes it back
   const had = useRef(false);
@@ -50,26 +58,28 @@ export function PointOverlay({ video, on, onClose, onPin, send, videoPath }) {
     if (mv) { e.preventDefault(); setCross(c => ({ x: Math.min(1, Math.max(0, +(c.x + mv[0]).toFixed(4))), y: Math.min(1, Math.max(0, +(c.y + mv[1]).toFixed(4))) })); }
     if (e.key === 'Enter') { e.preventDefault(); const b = box(), [w, h] = size(), o = boxAt(b, w, h, { ...cross }); place({ ...cross }, b.left + o.left, b.top + o.top); }
   };
+  // the focus left the crosshair and its box for something else on the page: both close, and the focus stays where it went
+  const blur = () => setTimeout(() => { const box = el.current && el.current.parentNode, a = document.activeElement; if (!box || (a && a !== document.body && (box.contains(a) || (ptRef.current && ptRef.current.contains(a))))) return; onClose(true); }, 0); // after the focus has landed; a switch to another window keeps it inside, so it stays open
   const go = async () => { const words = text.trim(); if (!words || busy) return; setBusy(true); setErr(''); try { await send(...routeOf(pin, words)); onClose(); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
   const [w, h] = el.current && v ? size() : [0, 0], b0 = el.current ? box() : { width: 0, height: 0, left: 0, top: 0 };
   const mark = r => { const o = boxAt(b0, w, h, r); return { left: o.left, top: o.top, width: o.width, height: o.height }; };
   const live = drag ? region(drag.a, drag.b) : null, dot = pin && !pin.region ? mark({ x: pin.x, y: pin.y }) : !pin && !drag ? mark(cross) : null;
   return <>
     <div ref={el} className="aim" tabIndex={0} role="application" aria-label="Point at the picture. Click a spot or drag round an area; or move with the arrow keys and press Enter. Escape closes."
-      onPointerDown={down} onPointerMove={move} onPointerUp={up} onKeyDown={key}>
-      {!pin && <span className="aim-says" aria-hidden="true">Click a spot, or drag round an area</span>}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onKeyDown={key} onBlur={blur}>
+      {!pin && <span className="aim-says" aria-hidden="true">Click a spot or drag round an area. Arrows and Enter work too.</span>}
       {live && <i className="aim-box" style={mark(live)} />}
       {pin && pin.region && <i className="aim-box" style={mark(pin.region)} />}
       {dot && <i className={'aim-dot' + (pin ? ' set' : '')} style={{ left: dot.left, top: dot.top }} />}
     </div>
-    {pin && <div ref={ptRef} className="pt" role="dialog" aria-modal="false" aria-labelledby="pt-what" style={{ left: pin.pos.left, top: pin.pos.top }} onKeyDown={key}>
+    {pin && <div ref={ptRef} tabIndex={-1} className="pt" role="dialog" aria-modal="false" aria-labelledby="pt-what" style={{ left: pin.pos.left, top: pin.pos.top }} onKeyDown={key} onBlur={blur}>
       <p id="pt-what" className="hint">{what}</p>
       <label htmlFor="pt-say">What should change here?</label>
       <input id="pt-say" ref={field} type="text" maxLength={1500} value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }} />
       {err ? <p className="hint bad" role="alert">{err}</p> : null}
       <div className="pt-btns">
         <button type="button" className="btn sm" aria-disabled={busy || !text.trim() || undefined} onClick={go}>{busy ? 'Sending' : 'Send'}</button>
-        <button type="button" className="btn sm ghost" onClick={() => { onPin(pin); onClose(); }}>Pin to the chat box</button>
+        <button type="button" className="btn sm ghost" onClick={() => { onClose(true); onPin(pin); }}>Pin to the chat box</button>
         <button type="button" className="btn sm ghost" onClick={() => setPin(null)}>Point again</button>
       </div>
     </div>}

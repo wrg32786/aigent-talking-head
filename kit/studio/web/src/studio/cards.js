@@ -26,7 +26,7 @@ export function txCard(tx) {
 // The colours of a copied reference, with Keep these (kit/studio/reference.mjs needsColorOk and colorSig). In AI-first
 // mode, or once they are kept, there is no question. With an agent there, it asks in the chat with the fonts: a line says so.
 export function colorCard(v, editorMode) {
-  if (editorMode === 'ai-first') return null;
+  if (!editorMode || editorMode === 'ai-first') return null; // not before the board has said its mode, and never in AI-first
   const r = ((v && v.state) || {}).reference || {}, cs = (r.extracted || {}).colors || [], sig = [r.out || '', ...cs.map(c => c.hex)].join('|');
   if (!['recreate', 'look'].includes(r.mode) || !cs.length || (r.colors && r.colors.for === sig)) return null;
   if ((((v && v.env) || {}).agent || {}).connected || (r.palettes && r.palettes.for === sig)) return { ask: false, says: 'You pick the colours and fonts of your titles in the chat.' };

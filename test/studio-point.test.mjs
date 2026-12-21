@@ -54,3 +54,12 @@ test('the page: the crosshair works from the keyboard, the box is named, and a p
   assert.match(rail, /aria-label="Take the pinned point out of the chat box"/);
   assert.match(app, /const sendPinned = async words => \{ try \{ await sendPoint\(\.\.\.routeOf\(pinned, words\)\); setPinned\(null\); return true; \}/);
 });
+
+test('the box never stands over other controls: it closes when the focus leaves it or the stage scrolls under it', () => {
+  const po = read('PointOverlay.jsx');
+  assert.match(po, /const timer = setTimeout\(\(\) => window\.addEventListener\('scroll', off, true\), 150\);/, 'the stage\u2019s scroll closes it');
+  assert.match(po, /const off = e => \{ const s = e\.target; if \(s === document \|\| \(s && s\.contains && s\.contains\(el\.current\)\)\) onClose\(true\); \};/, 'only the stage\u2019s or the page\u2019s scroll, never the chat\u2019s');
+  assert.match(po, /onKeyDown=\{key\} onBlur=\{blur\}>/, 'the crosshair and the box both watch the focus');
+  assert.match(po, /if \(!box \|\| \(a && a !== document\.body && \(box\.contains\(a\) \|\| \(ptRef\.current && ptRef\.current\.contains\(a\)\)\)\)\) return; onClose\(true\);/);
+  assert.match(po, /<div ref=\{ptRef\} tabIndex=\{-1\} className="pt"/, 'a click on the box\u2019s own text keeps the focus in it');
+});

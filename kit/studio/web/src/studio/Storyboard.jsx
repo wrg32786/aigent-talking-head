@@ -130,12 +130,12 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onMode }) {
     {!S.online ? <p>Start Studio again and this page reconnects by itself.</p> : null}
   </div></section>;
   // the board could not be read: say so, with what Studio said and a way to try again (nothing else reloads it until the video changes)
-  if (b && b.failed) return <section className="stage" id="stage" aria-labelledby="stage-h" aria-busy={retrying || undefined}><div className="empty">
+  if (b && b.failed) return <section className="stage" id="stage" aria-labelledby="stage-h"><div className="empty">
     <Icon n="film" /><h2 id="stage-h" tabIndex={-1}>{tries.current ? 'The storyboard still did not load' : 'The storyboard did not load'}</h2>
     <p>{b.offline ? 'Studio did not answer the page. If it just restarted, load it again.' : 'Studio said: ' + b.failed}</p>
     <p className="hint">If it still does not load, ask in the chat to draft the storyboard again.</p>
     <button type="button" className="btn" aria-disabled={retrying || undefined} onClick={retry}>{retrying ? 'Loading' : 'Load it again'}</button>
-    <p className="vh" role="status">{retrying ? 'Loading the storyboard' : ''}</p>
+    <p className="vh" role="status">{retrying ? 'Loading the storyboard' : tries.current ? 'The storyboard still did not load' : ''}</p>
   </div></section>;
   if (!ready) return <section className="stage" id="stage" aria-labelledby="stage-h"><div className="sb">
     {b && b.preview ? <Watch b={b} apiRef={watch} versions={B.versions} compare={B.compare} /> : null}

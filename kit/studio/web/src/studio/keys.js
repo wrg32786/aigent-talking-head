@@ -2,6 +2,8 @@
 // Ctrl and K opens the commands; Cmd or Ctrl and Enter sends to the AI; [ and ] go to the previous and next card; B switches
 // Board and Detail; C points at the frame on screen; A says Looks good on the current card; Space plays and pauses; J, K and L
 // go back, pause and go forward; Escape closes. None of them while the person types in a field. The chat is never a target.
+// A single letter, a bracket or Space acts only while the focus is on the stage (WCAG 2.1.4; App.jsx onStage), so a stray or
+// dictated letter elsewhere does nothing.
 // In:  a keydown event (key, ctrl, meta, alt, shift, target), the platform
 // Out: KEYS, isTyping(target), keyAction(e, platform), JUMP, hintOf(id, platform)
 import { isMac } from './shell.js';
@@ -9,7 +11,7 @@ import { isMac } from './shell.js';
 export const JUMP = 5; // seconds J and L move the player
 // what each key does, in the order the commands list shows them; mod: Cmd on a Mac, Ctrl elsewhere
 export const KEYS = [
-  { id: 'commands', key: 'k', mod: true, says: 'Open the commands' },
+  { id: 'commands', key: 'k', mod: true, says: 'Open the commands', typing: true },
   { id: 'send', key: 'Enter', mod: true, says: 'Send to the AI', typing: true },
   { id: 'prev', key: '[', says: 'Previous card' },
   { id: 'next', key: ']', says: 'Next card' },

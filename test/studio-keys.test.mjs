@@ -20,6 +20,7 @@ test('each key does what the plan says, on Windows and on a Mac', () => {
   assert.strictEqual(keyAction(key('K', { metaKey: true }), mac), 'commands');
   assert.strictEqual(keyAction(key('k', { metaKey: true }), win), null, 'the Windows key is not Ctrl');
   assert.strictEqual(keyAction(key('Enter', { ctrlKey: true }), win), 'send');
+  assert.strictEqual(keyAction(key('k', { ctrlKey: true, target: el('TEXTAREA') }), win), 'commands', 'the commands open from the chat box too');
   assert.deepStrictEqual(['[', ']', 'b', 'B', 'c', 'a', ' ', 'j', 'k', 'l', 'Escape'].map(k => keyAction(key(k), win)), ['prev', 'next', 'view', 'view', 'point', 'approve', 'play', 'back', 'pause', 'forward', 'close']);
   assert.strictEqual(keyAction(key('Enter'), win), null, 'Enter alone is a control\u2019s own');
   assert.strictEqual(keyAction(key('b', { altKey: true }), win), null);
@@ -45,9 +46,10 @@ test('none while the person types in a field; Cmd or Ctrl and Enter and Escape s
 test('the page runs them: the commands list every key but never a sign-off, and A from a script signs nothing', () => {
   const app = read('App.jsx');
   assert.match(app, /const id = keyAction\(e, platform\); if \(!id\) return;/);
-  assert.match(app, /if \(id !== 'commands' && \(pal \|\| document\.querySelector\('dialog\[open\]'\)\)\) return;/, 'an open dialog (the commands, the enlarged frame) takes its own keys');
-  assert.match(app, /if \(id === 'approve' && e && !e\.isTrusted\) return;/);
-  assert.match(app, /KEYS\.filter\(k => !\['commands', 'send', 'close', 'pause'\]\.includes\(k\.id\)\)/);
+  assert.match(app, /if \(id !== 'commands' && \(pal \|\| document\.querySelector\('dialog\[open\], \.aim'\)\)\) return;/, 'an open dialog or the crosshair takes its own keys');
+  assert.match(app, /if \(!k\.mod && k\.key\.length === 1 && !\(e\.target && e\.target\.closest && e\.target\.closest\('#stage'\)\)\) return;/, 'a single key acts on the stage only (WCAG 2.1.4)');
+  assert.match(app, /if \(id === 'approve' && !\(e && e\.isTrusted\)\) return;/, 'no event (a command) or a script\u2019s key: no sign-off');
+  assert.match(app, /KEYS\.filter\(k => !\['commands', 'send', 'close', 'pause', 'approve'\]\.includes\(k\.id\)\)/, 'Looks good is no command');
   assert.doesNotMatch(app.slice(app.indexOf('const draft = hasDraft'), app.indexOf('const run = ')), /sign/i, 'no command signs cards');
   assert.match(app, /onCommands=\{\(\) => setPal\(true\)\}/, 'the top bar\u2019s commands key opens the palette');
   assert.deepStrictEqual(KEYS.map(k => k.id), ['commands', 'send', 'prev', 'next', 'view', 'point', 'approve', 'play', 'back', 'pause', 'forward', 'close']);

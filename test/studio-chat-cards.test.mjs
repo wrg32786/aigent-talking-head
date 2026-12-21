@@ -27,6 +27,7 @@ test('the colour question: a copied look with colours not yet kept, never in AI-
   const v = (r, agent) => ({ state: { reference: r }, env: { agent: agent || {} } });
   assert.deepStrictEqual(colorCard(v(ref), 'gated'), { ask: true, title: 'Keep the reference\u2019s colours?', colors: [{ hex: '#ffcc00', role: 'key words' }, { hex: '#ffffff', role: 'small words' }] });
   assert.strictEqual(colorCard(v(ref), 'ai-first'), null, 'AI-first: the agent asks with the fonts');
+  assert.strictEqual(colorCard(v(ref), undefined), null, 'not before the board has said its mode, nor when it failed to load');
   assert.strictEqual(colorCard(v({ ...ref, colors: { for: 'o|#ffcc00|#ffffff' } }), 'gated'), null, 'kept already');
   assert.strictEqual(colorCard(v({ ...ref, mode: 'influence' }), 'gated'), null);
   assert.deepStrictEqual(colorCard(v(ref, { connected: true }), 'gated'), { ask: false, says: 'You pick the colours and fonts of your titles in the chat.' });

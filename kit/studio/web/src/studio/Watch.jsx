@@ -43,7 +43,8 @@ export function Watch({ b, apiRef, onTime, versions, compare, onPin, send }) {
   aimingRef.current = aiming;
   // point at the frame on screen: the video pauses and the crosshair opens over it; closing it gives the focus back
   const point = () => { const v = vid.current; if (!v || !src || !b || !b.ready) return false; v.pause(); stopAt.current = null; aimFrom.current = document.activeElement; setAiming(true); return true; };
-  const unaim = () => { setAiming(false); const f = aimFrom.current; aimFrom.current = null; if (f && f.isConnected && f !== document.body) f.focus({ preventScroll: true }); };
+  // keep: the focus already went somewhere the person chose (or the chat box takes it), so it is not moved back
+  const unaim = keep => { setAiming(false); const f = aimFrom.current; aimFrom.current = null; if (!keep && f && f.isConnected && f !== document.body) f.focus({ preventScroll: true }); };
   const src = p ? fileUrl(p.file) : '';
   useEffect(() => {
     apiRef.current = {
@@ -105,7 +106,7 @@ export function Watch({ b, apiRef, onTime, versions, compare, onPin, send }) {
     <div className={'wbar' + (L.old ? ' old' : '')}>
       <p><b>{L.kind}</b>, {L.what}{L.old ? '. ' + L.note : ''}</p>
       {L.checked && <p className={'checked ' + L.checked.tone}>{L.checked.text}</p>}
-      {b && b.ready ? <button type="button" className="btn sm" aria-pressed={aiming} onClick={() => (aiming ? unaim() : point())}>Point at something</button> : null}
+      {b && b.ready ? <button type="button" className="btn sm" aria-pressed={aiming} onMouseDown={e => aiming && e.preventDefault()} onClick={() => (aiming ? unaim() : point())}>Point at something</button> : null}
     </div>
     <Versions vs={b && b.versions} versions={versions} compare={compare} />
   </section>;

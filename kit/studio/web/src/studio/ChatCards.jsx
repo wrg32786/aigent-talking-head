@@ -1,14 +1,15 @@
 // The questions the chat answers in place on the new Studio page: the transcript waiting for the person's sign-off, and the
 // copied reference's colours. Each is answered only by the person's own click on its card (a click a script makes does
 // nothing), through the routes the chat page used; Ask for a fix and Switch put a question in the chat box, unsent.
-// In: the view (v), the board's editor mode, note(text), apply(view), ask(text). Rules in cards.js.
+// In: the view (v), the board's editor mode, note(text), apply(view), ask(text), done() (the focus goes to the chat box,
+// where the answer's note lands, once the card has gone). Rules in cards.js.
 import { useEffect, useRef, useState } from 'react';
 import { call } from './store.jsx';
 import { txKey, txCard, colorCard, APPROVE, KEEP } from './cards.js';
 
 const at = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
-export function ChatCards({ v, editorMode, note, apply, ask }) {
+export function ChatCards({ v, editorMode, note, apply, ask, done }) {
   const [tx, setTx] = useState(null), [busy, setBusy] = useState(''), timer = useRef(0), key = txKey(v);
   const load = (wait = 600) => { clearTimeout(timer.current); timer.current = setTimeout(async () => { try { setTx(await call('/api/transcript')); } catch { setTx(null); } }, wait); };
   useEffect(() => { if (v && v.state && v.state.job) load(); else setTx(null); return () => clearTimeout(timer.current); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -16,11 +17,11 @@ export function ChatCards({ v, editorMode, note, apply, ask }) {
   // the person's own click only: a script's click (isTrusted false) answers nothing
   const approve = async e => {
     if (!e.isTrusted || busy) return; setBusy('tx');
-    try { setTx(await call(APPROVE.route, APPROVE.body)); note('Transcript approved. Captions, the storyboard and effects use these words.'); } catch (x) { note(x.message); } finally { setBusy(''); }
+    try { setTx(await call(APPROVE.route, APPROVE.body)); note('Transcript approved. Captions, the storyboard and effects use these words.'); done(); } catch (x) { note(x.message); } finally { setBusy(''); }
   };
   const keep = async e => {
     if (!e.isTrusted || busy) return; setBusy('col');
-    try { apply(await call(KEEP.route, KEEP.body)); note('Kept the reference\u2019s colours for the titles.'); } catch (x) { note(x.message); } finally { setBusy(''); }
+    try { apply(await call(KEEP.route, KEEP.body)); note('Kept the reference\u2019s colours for the titles.'); done(); } catch (x) { note(x.message); } finally { setBusy(''); }
   };
   if (!card && !col) return null;
   return <>

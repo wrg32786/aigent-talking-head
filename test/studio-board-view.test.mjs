@@ -128,7 +128,7 @@ test('a board that did not load: Studio not answering is told apart from what it
   assert.match(ub, /nb = \{ ready: false, failed: e\.message, offline: e\.message === OFFLINE \}/);
   assert.match(sb, /b\.offline \? 'Studio did not answer the page\. If it just restarted, load it again\.' : 'Studio said: ' \+ b\.failed/);
   assert.match(sb, /tries\.current \? 'The storyboard still did not load' : 'The storyboard did not load'/);
-  assert.match(sb, /aria-busy=\{retrying \|\| undefined\}/); assert.match(sb, /\{retrying \? 'Loading' : 'Load it again'\}/);
+  assert.match(sb, /\{retrying \? 'Loading' : 'Load it again'\}/); assert.match(sb, /role="status">\{retrying \? 'Loading the storyboard' : tries\.current \? 'The storyboard still did not load' : ''\}/);
   assert.match(sb, /if \(refocus\.current && ready\) \{ refocus\.current = false; document\.getElementById\('stage-h'\)\?\.focus/);
   // a comparison that opens under the fold of the capped player column brings its heading into view
   assert.match(read('Watch.jsx'), /if \(cmp\) box\.current\?\.querySelector\('h3'\)\?\.scrollIntoView\(\{ block: 'nearest' \}\)/);
