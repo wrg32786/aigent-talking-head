@@ -5,10 +5,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cutout } from '../kit/hyperframes/engine.mjs';
+import { cutouts, tools } from '../kit/hyperframes/tools.mjs';
 
 const vp9 = spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).stdout?.includes('libvpx-vp9');
 const skip = vp9 ? false : 'this needs ffmpeg with libvpx-vp9';
@@ -63,4 +64,60 @@ test('frames the cloud did not matte are named in the result', { skip }, async (
   const got = await cutout(root, 'card', 'assets/p1.mp4', { pick: modal, matte: part });
   assert.match(got.warning, /^10 frames were matted on this computer/);
   assert.equal((await cutout(comp('whole'), 'card', 'assets/p1.mp4', { pick: modal, matte: async (src, tmp) => { await standIn()(src, tmp); writeFileSync(join(tmp, 'mask.json'), JSON.stringify({ cloud: { matted: 25, cached: 0 } })); } })).warning, undefined);
+});
+
+// several clips in one call (the VSL run cut one clip a call, each a 7 to 9 minute wait), and a time estimate from cutouts timed here
+function two(name) {
+  const root = comp(name);
+  ff('-f', 'lavfi', '-i', 'testsrc=s=320x180:r=25:d=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', join(root, 'card', 'assets', 'p2.mp4'));
+  return root;
+}
+const times = root => JSON.parse(readFileSync(join(root, 'cutout-times.json'), 'utf8'));
+
+test('several clips in one call, one after another, each timed for the next estimate', { skip }, async () => {
+  const root = two('many'), got = await cutouts(root, 'card', ['assets/p1.mp4', 'assets/p2.mp4'], { pick: modal, matte: standIn() });
+  assert.deepEqual(got.cutouts.map(c => c.file), ['assets/p1-cutout.webm', 'assets/p2-cutout.webm']);
+  assert.ok(got.cutouts.every(c => c.took_s >= 0) && got.took_s >= 0);
+  assert.deepEqual(times(root).map(t => [t.quality, t.frames]), [['best', 25], ['best', 25]]);
+});
+
+test('a bad clip among several is refused before any matte runs', { skip }, async () => {
+  const root = two('bad'); let ran = 0;
+  await assert.rejects(cutouts(root, 'card', ['assets/p1.mp4', 'assets/gone.mp4'], { pick: modal, matte: async (...a) => { ran++; return standIn()(...a); } }), /No assets\/gone\.mp4/);
+  await assert.rejects(cutouts(root, 'card', ['assets/p1.mp4', '../x.mp4'], { pick: modal, matte: standIn() }), /clip: a video/);
+  await assert.rejects(cutouts(root, 'card', [], { pick: modal, matte: standIn() }), /clips: 1 to 8/);
+  await assert.rejects(cutouts(root, 'card', ['assets/p1.mp4', 'assets/p1.mp4'], { pick: modal, matte: standIn() }), /clips: assets\/p1\.mp4 twice/);
+  await assert.rejects(cutouts(root, 'card', ['assets/p1.mp4'], { pick: () => ({ name: 'local', why: 'off' }), matte: standIn() }), /cloud GPU/);
+  assert.equal(ran, 0, 'the matte never started');
+});
+
+test('one clip that fails does not lose the others: each says how it went', { skip }, async () => {
+  const root = two('partial'), matte = async (src, tmp) => standIn(src.endsWith('p2.mp4') ? 20 : 25)(src, tmp);
+  const got = await cutouts(root, 'card', ['assets/p1.mp4', 'assets/p2.mp4'], { pick: modal, matte });
+  assert.equal(got.cutouts[0].file, 'assets/p1-cutout.webm');
+  assert.deepEqual(Object.keys(got.cutouts[1]), ['clip', 'error']);
+  assert.match(got.cutouts[1].error, /20 frames[\s\S]*Nothing was saved/);
+  assert.ok(existsSync(join(root, 'card', 'assets', 'p1-cutout.webm')));
+  await assert.rejects(cutouts(root, 'card', ['assets/p2.mp4'], { pick: modal, matte }), /20 frames/, 'when every clip fails, the call fails');
+});
+
+test('estimate: true says how long before anything runs, from the cutouts timed for this video', { skip }, async () => {
+  const root = two('guess'); let ran = 0; const matte = async () => { ran++; };
+  const none = await cutouts(root, 'card', ['assets/p1.mp4', 'assets/p2.mp4'], { estimate: true, pick: () => ({ name: 'local', why: 'off' }), matte });
+  assert.deepEqual(none.cutouts.map(c => [c.clip, c.frames, c.estimate_s]), [['assets/p1.mp4', 25, 40], ['assets/p2.mp4', 25, 40]], '1.6 s a frame when nothing was timed here');
+  assert.equal(none.estimate_s, 80);
+  assert.match(none.basis, /no cutout timed for this video yet/);
+  writeFileSync(join(root, 'cutout-times.json'), JSON.stringify([{ quality: 'best', frames: 100, seconds: 40 }, { quality: 'best', frames: 300, seconds: 120 }, { quality: 'video', frames: 100, seconds: 10 }]));
+  const best = await cutouts(root, 'card', ['assets/p1.mp4'], { estimate: true, pick: modal, matte });
+  assert.deepEqual([best.estimate_s, best.basis], [10, '2 best cutouts timed for this video: 400 frames in 160 s, 0.4 s a frame']);
+  assert.equal((await cutouts(root, 'card', ['assets/p1.mp4'], { estimate: true, quality: 'video', pick: modal, matte })).estimate_s, 3);
+  assert.equal(ran, 0, 'an estimate runs nothing');
+});
+
+test('the tool takes clip or clips, and estimate', { skip }, async () => {
+  const root = two('tool'), tool = tools({ root: () => root }).find(t => t.name === 'hyperframes_cutout');
+  assert.equal((await tool.direct({ name: 'card', clips: ['assets/p1.mp4', 'assets/p2.mp4'], estimate: true })).estimate_s, 80);
+  await assert.rejects(tool.direct({ name: 'card', clip: 'assets/p1.mp4', clips: ['assets/p2.mp4'] }), /clip or clips, not both/);
+  await assert.rejects(tool.direct({ name: 'card' }), /clip or clips/);
+  assert.equal(tool.inputSchema.properties.clips.maxItems, 8);
 });
