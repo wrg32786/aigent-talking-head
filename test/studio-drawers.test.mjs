@@ -97,7 +97,7 @@ test('the drawer moves inside the plan\u2019s bounds: in 150 to 200 ms, out in 1
 test('the drawer\u2019s own classes stay in the drawer: the storyboard has tags, effects, words and frames of its own', () => {
   const css = read('drawers.css').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const c of ['tag', 'fx', 'words', 'frames']) assert.doesNotMatch(css, new RegExp('(?:^|[\\n,}])\\s*\\.' + c + '\\b'), '.' + c);
-  assert.match(read('shell.css'), /main\.row:has\(\.aim\) > \.drawer \{ visibility: hidden; \}/, 'pointing at the picture under the drawer shows the crosshair');
+  assert.match(read('shell.css'), /main\.row:has\(\.aim\) > \.drawer \{ opacity: 0; pointer-events: none; \}/, 'pointing at the picture under the drawer shows the crosshair');
 });
 
 test('Escape closes the drawer at every width, its sheet too; only a dialog over it (the Vault, the folder list) keeps its own Escape', () => {
@@ -126,7 +126,7 @@ test('under 901 px what acts behind the sheet closes it first, then acts', () =>
 
 test('an effect\u2019s preview moves only while its row is pointed at or focused, and never with reduced motion', () => {
   const src = read('Drawer.jsx');
-  assert.match(src, /<img src=\{live === x\.id && !still\(\) \? x\.src : x\.still \|\| x\.src\}/, 'the still by default');
+  assert.match(src, /<img draggable=\{false\} src=\{live === x\.id && !still\(\) \? x\.src : x\.still \|\| x\.src\}/, 'the still by default');
   assert.match(src, /const still = \(\) => matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches;/, 'the setting itself, not a choice kept from the other page');
   assert.match(src, /onPointerEnter=\{e => \{ if \(e\.pointerType === 'mouse'\) setLive\(x\.id\); \}\}/, 'a finger does not start one');
 });
@@ -145,4 +145,11 @@ test('Escape gives the focus back only when it is in the drawer or nowhere; a go
   assert.match(app, /if \(a && a !== document\.body && !a\.closest\('#drawer'\)\) opener\.current = null; close\(true\);/);
   assert.match(app, /\(to\.isConnected === false \? document\.getElementById\('say'\) : to\)\?\.focus/);
   assert.match(app, /onQuick=\{\(\) => run\('quick'\)\} onNew=\{\(\) => run\('new'\)\}/, 'the top bar goes the way of the commands: a sheet closes first');
+});
+
+test('the focus is never lost: a teardown opens at its top, the crosshair closes to its button, and the thread takes over from "Show the new message"', () => {
+  assert.match(read('BankDrawer.jsx'), /if \(one\) \{ head\.current\?\.closest\('\.drawer-b'\)\?\.scrollTo\(0, 0\); head\.current\?\.focus\(\{ preventScroll: true \}\); \}/, 'its name is in view, however far down the list it was');
+  assert.match(read('Watch.jsx'), /if \(!keep\) \(f && f\.isConnected && f !== document\.body \? f : aimBtn\.current\)\?\.focus\(\{ preventScroll: true \}\);/);
+  assert.match(read('ChatRail.jsx'), /onClick=\{\(\) => toThread\(true\)\}>Show the new message</);
+  assert.match(read('ChatRail.jsx'), /const toThread = focus => \{ land\(\); if \(focus\) th\.current\?\.focus\(\{ preventScroll: true \}\); \};/);
 });

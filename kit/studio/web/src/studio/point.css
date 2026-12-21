@@ -33,9 +33,6 @@
 .chip > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .chip .btn.icon { width: 32px; height: 32px; border-radius: 99px; }
 .chip .btn.icon:active { transform: scale(.97); }
-/* the effects waiting to go to their cards: side by side where they fit, and never so many that the thread is gone */
-.chips { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
-.chips .chip { padding-block: 0; }
 
 /* ---------- a question the chat answers in place ---------- */
 .qcard { align-self: stretch; display: grid; gap: 8px; padding: 12px; border: 1px solid color-mix(in oklab, var(--warning) 50%, transparent); border-radius: var(--radius-lg); background: var(--card-2); white-space: normal; }

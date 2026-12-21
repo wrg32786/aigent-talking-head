@@ -2,6 +2,7 @@
 // no React and no DOM, so the Node tests read them (test/studio-shell-thread.test.mjs). ChatRail.jsx draws what these return.
 // In: state.chat from the server's view (GET /api/state, SSE /api/events), the page's own notes, the text typed.
 // Out: EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, teardownLinks, newer, merge, changesOf, endScroll.
+import { shortNote } from './place.js';
 
 export const EMPTY = 'Start by saying what the video is. For example: \u201cA 30 second reel about my repo github.com/me/tool\u201d. Paste an Instagram reel you like and the agent copies its style.';
 export const LAST = 200; // the chat page draws the last 200 messages too
@@ -13,7 +14,8 @@ export const kindOf = m => (m.role === 'user' ? 'me' : m.kind === 'action' || m.
 const cap = x => x[0].toUpperCase() + x.slice(1);
 export const whoOf = m => (m.role === 'user' ? ((m.toAgent || m.to === 'agent') ? 'You, to your agent' : 'You') : m.from === 'agent' || m.channel === 'agent' ? 'Agent' : cap(String(m.from || 'studio')));
 // a message that offers fonts or palettes shows its first line; the pickers come with a later step
-export const textOf = m => { const t = String(m.text == null ? '' : m.text); return m.palettes || m.fonts ? t.split('\n')[0] : t; };
+// and an effect asked for on a card shows as that, not as the whole note the agent got (place.js)
+export const textOf = m => { const t = String(m.text == null ? '' : m.text); return m.palettes || m.fonts ? t.split('\n')[0] : m.role === 'user' ? shortNote(t) : t; };
 
 // a fenced block (```script ...``` or ```cues ...```) shows as a box with a Copy button
 const BLOCK = { script: ['Script to film', 'only the words you say, in order'], cues: ['Delivery cues', 'optional: how to match the reference'] };

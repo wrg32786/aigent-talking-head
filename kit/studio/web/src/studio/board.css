@@ -160,6 +160,9 @@ summary { cursor: pointer; }
 .tag.mine { color: var(--foreground); box-shadow: inset 0 0 0 1px var(--field-line); }
 .tag.lock { color: var(--foreground); box-shadow: inset 0 0 0 1px var(--field-line); }
 .tag.ask { padding: 1px 8px; border: 1px dashed var(--primary); background: none; color: var(--foreground); }
+.waiting { display: grid; justify-items: start; gap: 4px; }
+.waiting label { color: var(--muted-foreground); font-size: var(--text-xs); }
+.waiting input { width: 100%; }
 .tag.ask.x { display: inline-flex; align-items: center; gap: 4px; padding-block: 0; padding-inline-end: 0; }
 .tag.ask .btn { width: 24px; height: 24px; border-radius: 99px; }
 .tag.ask .ic { width: 14px; height: 14px; }
@@ -193,7 +196,7 @@ summary { cursor: pointer; }
 .edit > .hint { margin-block-end: 8px; }
 .er { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 8px; align-items: center; margin-block-end: 8px; }
 .er label { grid-column: 1 / -1; color: var(--muted-foreground); font-size: var(--text-xs); overflow-wrap: anywhere; }
-.er input, .er select, .note input { min-width: 0; height: var(--control); padding: 0 12px; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--background); color: var(--foreground); }
+.er input, .er select, .note input, .waiting input { min-width: 0; height: var(--control); padding: 0 12px; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--background); color: var(--foreground); }
 .note { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 4px; }
 .note label { flex-basis: 100%; color: var(--muted-foreground); font-size: var(--text-xs); }
 .note input { flex: 1 1 200px; }
@@ -205,7 +208,7 @@ summary { cursor: pointer; }
 
 /* ---------- narrow stages and touch ---------- */
 @container stage (max-width: 520px) { .sb { padding-inline: 12px; } .bcard.detail { grid-template-columns: 96px minmax(0, 1fr); } .size { flex: 1 1 100%; } }
-@media (max-width: 600px) { .er input, .er select, .note input { height: 44px; font-size: 16px; } }
-@media (pointer: coarse) { .tag.ask .btn { width: 44px; height: 44px; } .seg { height: 44px; } .chk, .credits > summary, .edit > summary { min-height: 44px; } .er input, .er select, .note input { height: 44px; font-size: 16px; } }
+@media (max-width: 600px) { .er input, .er select, .note input, .waiting input { height: 44px; font-size: 16px; } }
+@media (pointer: coarse) { .tag.ask .btn { width: 44px; height: 44px; } .seg { height: 44px; } .chk, .credits > summary, .edit > summary { min-height: 44px; } .er input, .er select, .note input, .waiting input { height: 44px; font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .bcard, .frbtn, .frbtn img, .seg { transition: none; } .seg:active, .frbtn:active { transform: none; } }
 @media (forced-colors: active) { .bcard.drop, .fr.drop .frbtn { outline: 3px solid Highlight; } .strip .head { background: Highlight; } .bcard.cur, .seg.cur { border-color: Highlight; } }

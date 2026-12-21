@@ -5,7 +5,7 @@
 // catalog; Teardowns is BankDrawer.jsx. A "use" puts a line in the chat box, unsent, and the drawer closes. An effect goes on
 // a storyboard card: from its "Place on card" list (PlaceList.jsx), or dragged onto the card or one of its frames.
 // In: d ({ id, instant, closing }), onClose(instant), onGone(), ask(text), the view (v), apply(view), the board (its music,
-// its cards), reload(), which reads the board again, waiting (the effects in the chat box, unsent) and place(id, card number)
+// its cards), reload(), which reads the board again, waiting (the effects on their cards, unsent) and place(id, card number)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DRAWERS } from './shell.js';
 import { Icon } from './icons.jsx';
@@ -13,7 +13,7 @@ import { call } from './store.jsx';
 import { onToast, toast } from '../lib.jsx';
 import { effectsOf, bedsOf, musicNow } from './drawers.js';
 import { FX_TYPE, cardRows } from './place.js';
-import { PlaceList } from './PlaceList.jsx';
+import { PlaceList, mayFocus } from './PlaceList.jsx';
 import { BankDrawer } from './BankDrawer.jsx';
 import { KeysBody } from '../Keys.jsx';
 import { ConnectBody, Failed } from '../Connect.jsx';
@@ -35,12 +35,13 @@ function Effects({ ask, board, waiting, place, sheet }) {
   // the list of cards takes the effects' place; on the way back the effects are where they were, with the focus on the same button
   const [pick, setPick] = useState(null), from = useRef(null), top = useRef(null), box = () => top.current?.closest('.drawer-b');
   const open = x => { from.current = { id: x.id, y: box()?.scrollTop || 0 }; setPick(x); };
-  useLayoutEffect(() => { const b = box(); if (!b || !from.current) return; b.scrollTop = pick ? 0 : from.current.y; if (!pick) document.getElementById('place-' + from.current.id)?.focus({ preventScroll: true }); }, [pick]);
+  useLayoutEffect(() => { const b = box(); if (!b || !from.current) return; b.scrollTop = pick ? 0 : from.current.y; if (!pick && mayFocus()) document.getElementById('place-' + from.current.id)?.focus({ preventScroll: true }); }, [pick]);
+  useEffect(() => { if (pick && !rows.length) setPick(null); }, [pick, rows.length]); // the storyboard is being drawn again: back to the effects, and it stays there
   if (err) return <Failed what="the effects" err={err} retry={retry} />;
   if (!cat) return <p className="hint" role="status">Loading the effects</p>;
   return <><span ref={top} hidden />{pick && rows.length ? <PlaceList x={pick} rows={rows} place={n => place(pick.id, n)} ask={ask} back={() => setPick(null)} /> : <>
     <input type="search" className="find" placeholder="Find an effect" aria-label="Find an effect" aria-describedby="fx-hint" value={q} onChange={e => setQ(e.target.value)} />
-    <p className="hint" id="fx-hint">{!rows.length ? 'Choosing one puts it in the chat box.' : sheet ? 'Place one on a card of your storyboard.' : 'Place one on a card of your storyboard, or drag it onto the card or one of its frames.'} Nothing is sent until you press Send.</p>
+    <p className="hint" id="fx-hint">{!rows.length ? 'Choosing one puts it in the chat box.' : sheet ? 'Place one on a card of your storyboard.' : 'Place one on a card of your storyboard, or drag it onto the card or one of its frames.'} Nothing is sent until you press Send{rows.length ? ' to your agent' : ''}.</p>
     <p className="vh" role="status">{q ? `${list.length} ${list.length === 1 ? 'effect' : 'effects'}` : ''}</p>
     {list.length ? <ul className="dlist fx-list">{list.map(x => <li key={x.id} className="fx" draggable={rows.length > 0 && !sheet} onDragStart={e => { e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData(FX_TYPE, x.id); e.dataTransfer.setData('text/plain', x.ask); }}
       onPointerEnter={e => { if (e.pointerType === 'mouse') setLive(x.id); }} onPointerLeave={() => setLive('')} onFocus={() => setLive(x.id)} onBlur={() => setLive('')}>

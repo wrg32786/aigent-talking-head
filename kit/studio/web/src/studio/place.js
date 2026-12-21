@@ -1,10 +1,13 @@
 // Putting an effect on a storyboard card of the new Studio page, as plain rules with no React and no DOM, so
-// test/studio-place.test.mjs reads them. A placed effect is a request: it waits in the chat box (one per card, with an x),
-// goes to the agent as that card's note (POST /api/storyboard/note, the route the note under a card uses), and shows on the
-// card as "Requested" until the board has the effect there. Nothing is kept by the page: the server keeps the note with its
+// test/studio-place.test.mjs reads them. A placed effect is a request: it waits on its card (one per card, with words of its
+// own if the person adds any, and an x) until "Send to your agent" over the chat box sends it as that card's note (POST
+// /api/storyboard/note, the route the note under a card uses). The card shows it as "Requested" until the board has the
+// effect there. The chat box is for the chat only: nothing typed there goes with an effect. Nothing is kept by the page: the server keeps the note with its
 // words, so after a reload the request, and what was on the card when it was sent, are read back from the note itself.
+// A request that waits follows its card: a new draft can number the cards again, or drop one, or the person can lock it.
 // In:  the board (GET /api/storyboard: cards with their effects, openNotes), an effect's id, a card, the moment of a frame
-// Out: FX_TYPE, nameOf, askLine, waitSaid, putOn, noteOf, readNote, held, sendAsks, failSaid, asksOf, cardRows
+// Out: FX_TYPE, nameOf, waitSaid, whySaid, putOn, onBoard, goneSaid, noteOf, readNote, shortNote, held, sendAsks, failSaid,
+//      asksOf, cardRows
 import { ts, fileUrl, list } from './board.js';
 
 export const FX_TYPE = 'application/x-studio-effect'; // what a dragged effect is, so a card takes nothing else
@@ -12,19 +15,33 @@ export const nameOf = id => String(id).replace(/[-_]+/g, ' '); // as the Effects
 const cap = x => x[0].toUpperCase() + x.slice(1);
 const at = r => (r.at != null ? ` at ${ts(r.at)}` : '');
 
-// a waiting request in the chat box: its chip, and the name its x says
-export const askLine = r => `Effect: ${nameOf(r.id)} on card ${r.n}${at(r)}`;
+// why a waiting one would not go as it stands, or did not go, as its card says it
+const STOP = { gone: 'The storyboard no longer has this card. Take it out and place it on another one.', locked: 'This card is locked now. Untick Lock on it, then send again.' };
+export const whySaid = r => (r.why === 'other' ? 'This card says something else now. Take the effect out if it is the wrong card.' : r.why === 'locked' ? 'This card is locked now. Untick Lock on it, or take the effect out.' : r.err ? 'Not sent. ' + r.err : '');
 
-// what the drawer says after a drop, while it stays open for the next one; was: the request this one took the place of
-export const waitSaid = (r, was) => `${cap(nameOf(r.id))} waits in the chat box for card ${r.n}${was ? `, in place of ${nameOf(was.id)}` : ''}. Add words if you like, then press Send.`;
+// what the page says once one waits; was: the request this one took the place of
+export const waitSaid = (r, was) => `${cap(nameOf(r.id))} waits on card ${r.n}${was ? `, in place of ${nameOf(was.id)}` : ''}. Add words for it there if you like, then press Send to your agent, over the chat box.`;
 
 // one request waits per card: another effect on the same card takes the place of the one that waits, never of one sent
-export const putOn = (asks, r) => [...asks.filter(x => x.text || x.job !== r.job || x.n !== r.n), r];
+export const putOn = (asks, r, b) => [...asks.filter(x => x.text || x.job !== r.job || onBoard(x, b).n !== r.n), r];
 
-// The note a request sends, with the person's words under it. It names what is on the card now: the agent knows what it
+// A waiting request on the board as it is now (said, from: the words and the start of its card when it was placed). It stays
+// with those words when the cards are numbered again, and its moment moves with them. had: the effects on the card now. why:
+// 'gone', 'locked', 'other' (the card says something else, and no one card says the old words), or ''
+export function onBoard(r, b) {
+  const cs = b && b.ready && b.cards; if (!cs || !cs.length || (b.job && b.job !== r.job)) return r; // no board, or another video's
+  const here = cs.find(c => +c.n === +r.n), alike = cs.filter(c => c.said === r.said), same = here && here.said === r.said ? here : alike.length === 1 ? alike[0] : null, c = same || here;
+  if (!c) return { ...r, why: 'gone' };
+  const why = c.pin && c.pin.locked ? 'locked' : same ? '' : 'other', had = (c.effects || []).map(e => e.id);
+  return same ? { ...r, had, n: c.n, from: c.start, at: r.at == null ? null : +(r.at + c.start - r.from).toFixed(2), why } : { ...r, had, at: null, why };
+}
+// the new draft has no card for these: they wait no more, and the chat keeps the words that were typed for them
+export const goneSaid = rs => rs.map(r => `${cap(nameOf(r.id))} waited on card ${r.n}, which the storyboard no longer has, so it was taken out${r.words ? `. Your words for it: \u201c${r.words}\u201d` : ''}. Place it on another card if you still want it.`).join(' ');
+
+// The note a request sends, with its own words under it. It names what is on the card now: the agent knows what it
 // works beside, and the page can tell a new effect from an old one after a reload.
-export function noteOf(r, card, words = '') {
-  const had = ((card && card.effects) || []).map(e => e.id), w = String(words || '').trim();
+export function noteOf(r) {
+  const had = r.had || [], w = String(r.words || '').trim();
   const ask = `Requested effect: ${r.id} on this card${at(r)}. ${r.at != null ? 'Place it there, timed to the words.' : 'Place it where it fits.'}${had.length ? ` On the card now: ${had.join(', ')}.` : ''}`;
   return { n: r.n, text: w ? ask + '\n' + w : ask, ...(r.at != null ? { at: r.at } : {}) };
 }
@@ -33,23 +50,34 @@ export function readNote(text) {
   const m = NOTE.exec(String(text || '')); if (!m) return null;
   return { id: m[1], at: m[2] != null ? +m[2] * 60 + +m[3] : null, had: m[4] ? m[4].split(', ') : [] };
 }
+// a request in the chat's thread, shorter than what the agent got: the effect, the card and the person's own words
+const TAG = /^\[Card (\d+), [\s\S]*?"\](?: \(watching at [\d:.]+ of the draft\))? (?=Requested effect: )/;
+export function shortNote(text) {
+  const m = TAG.exec(text), note = m && text.slice(m[0].length), a = note && readNote(note); if (!a) return text;
+  const w = note.indexOf('\n'); return `Effect: ${nameOf(a.id)} on card ${m[1]}${at(a)}` + (w < 0 ? '' : note.slice(w));
+}
 // the board has a sent request's note, so the page's own copy of it can go
 export const held = (b, r) => ((b && b.openNotes) || []).some(x => +x.n === +r.n && x.text === r.text.slice(0, 2000)); // the server keeps a note's first 2000 characters
 
-// Send every waiting request, one after the other. words go with each one, since each card's note stands on its own. A
-// refused one says why and still waits; the others go. post(body) throws what the server said; drafting: a draft runs now
-export async function sendAsks(asks, { board, words, post, drafting }) {
-  const sent = [], failed = [];
-  for (const r of asks) {
-    const body = noteOf(r, ((board && board.cards) || []).find(c => +c.n === +r.n), words);
-    try { sent.push({ ...r, err: '', text: body.text, answer: await post(body) }); } catch (e) { failed.push({ ...r, err: whyNot(e && e.message, drafting) }); }
+// Send every waiting request, one after the other. Before each one, now(r) gives it as the page stands: its card and words as
+// they are then, or null when it was taken out or its video is no longer the open one, and then it is not sent. A refused one
+// says why and still waits; the others go. post(body) throws what the server said; drafting(): a draft runs now; each(r): what
+// became of one, as soon as it is known
+export async function sendAsks(asks, { post, now = r => r, drafting = () => false, each = () => {} }) {
+  const sent = [], failed = []; let answer = null;
+  for (const a of asks) {
+    const r = now(a); if (!r || (answer && answer.state && answer.state.job !== r.job)) continue; // the last answer names the open video too
+    const body = noteOf(r); let x;
+    if (STOP[r.why]) x = { ...r, err: STOP[r.why] };
+    else try { answer = await post(body); x = { ...r, err: '', text: body.text }; } catch (e) { x = { ...r, err: whyNot(e && e.message, drafting()) }; }
+    (x.text ? sent : failed).push(x); each(x);
   }
-  return { sent, failed };
+  return { sent, failed, answer };
 }
 function whyNot(m, drafting) {
   m = String(m || 'Studio said no').replace(/[.\s]+$/, '');
   if (/there is no storyboard yet/i.test(m)) return drafting ? 'A new draft is being made. Send it when the draft is ready.' : 'There is no storyboard to put it on. Ask the chat for a draft first.';
-  if (/^no card \d+$/i.test(m)) return 'The storyboard no longer has this card. Take it out and place it on another one.';
+  if (/^no card \d+$/i.test(m)) return STOP.gone;
   return cap(m) + '.';
 }
 // what the chat says when some were refused: which, and each reason once
