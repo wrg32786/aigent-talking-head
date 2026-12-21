@@ -32,9 +32,12 @@ export function App() {
     opener.current = from; setDrawer({ id, instant });
   };
   const close = useCallback(instant => setDrawer(d => (d && !d.closing ? { ...d, closing: true, instant } : d)), []);
-  const gone = useCallback(() => { setDrawer(null); opener.current?.focus?.({ preventScroll: true }); opener.current = null; }, []);
+  // the focus moves once the drawer is gone: under 901 px the panes behind its sheet are inert until it is (Drawer.jsx)
+  const back = useRef(null);
+  const gone = useCallback(() => { back.current = opener.current; opener.current = null; setDrawer(null); }, []);
+  useEffect(() => { if (drawer || !back.current) return; const to = back.current; back.current = null; to.focus?.({ preventScroll: true }); }, [drawer]);
   // Ask in the chat: the question goes in the chat box, unsent, and the focus goes there when the drawer closes
-  const ask = q => { setText(cur => (cur.trim() ? cur.replace(/\s*$/, '\n') : '') + q); opener.current = say.current; close(true); };
+  const ask = q => { setText(cur => (cur.trim() ? cur.replace(/\s*$/, '\n') : '') + q); opener.current = { focus: () => showSay() }; close(true); };
   // the storyboard's Ask buttons: the question goes in the chat box, unsent, and the focus goes there
   const askChat = q => { setText(cur => (cur.trim() ? cur.replace(/\s*$/, '\n') : '') + q); focusSay(); };
   // a point on the picture sent from the picture, or with the words of the chat box when it was pinned there

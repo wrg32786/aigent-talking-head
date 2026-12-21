@@ -59,7 +59,7 @@ export function ChatCards({ v, editorMode, note, apply, ask, done }) {
       <ul className="qlooks">{lk.looks.map(l => <li key={l.name}>
         {l.thumb ? <img src={l.thumb} alt="" loading="lazy" /> : <span className="ph" aria-hidden="true" />}
         <span><b>{l.label}</b>{l.from ? <small>From {l.from}</small> : null}</span>
-        <button type="button" className="btn sm" aria-label={'Use ' + l.label} aria-disabled={!!busy || undefined} onClick={e => use(e, l.name)}>{busy === 'look:' + l.name ? 'Using' : 'Use'}</button>
+        <button type="button" className="btn sm" aria-disabled={!!busy || undefined} onClick={e => use(e, l.name)}>{busy === 'look:' + l.name ? 'Using' : 'Use'}<span className="vh"> {l.label}</span></button>
       </li>)}</ul>
       {lk.more ? <p className="hint">And {lk.more} more. Name one in the chat to use it.</p> : null}
       <div className="qbtns">

@@ -1,7 +1,7 @@
 // The new Studio page's top bar, one row: New video, the four drawers and the commands key on the left; the render
 // status and Quick render, the page's one primary button, on the right. The space between them takes up a status that
 // grows, so the buttons on the left never move. What it holds and what the status says come from shell.js.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { DRAWERS, QUICK_TIP, NO_DRAFT_TIP, keyHint, status, busy, hasDraft } from './shell.js';
 import { Icon } from './icons.jsx';
@@ -24,7 +24,10 @@ export function TopBar({ v, online, drawer, onDrawer, onQuick, onNew, onCommands
   const running = busy(v), now = useNow(running), st = status(v, now, online), hint = keyHint(navigator.platform), narrow = useNarrow();
   const [starting, setStarting] = useState(false), draft = hasDraft(v), off = running || starting || !draft;
   const quick = async () => { if (off) return; setStarting(true); try { await onQuick(); } finally { setStarting(false); } };
-  return <header className="topbar">
+  // its height, as it wraps on a phone: a drawer's sheet stops below it (shell.css --top-h)
+  const bar = useRef(null);
+  useEffect(() => { const h = bar.current; if (!h || typeof ResizeObserver !== 'function') return; const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--top-h', h.offsetHeight + 'px')); ro.observe(h); return () => ro.disconnect(); }, []);
+  return <header className="topbar" ref={bar}>
     <h1 className="brand">Studio</h1>
     <button type="button" className="btn new" onClick={onNew} title="Start a new video. The last one is saved."><Icon n="plus" /><span>New video</span></button>
     <div className="tools" role="group" aria-label="Drawers">

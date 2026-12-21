@@ -17,7 +17,9 @@
 .dsec + .dsec { padding-block-start: 12px; border-block-start: 1px solid var(--border); }
 .dsec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dsec > p { margin: 0; overflow-wrap: anywhere; }
-.dsec > .btn { justify-self: start; }
+.dsec > .btn, .drawer-b > .btn { justify-self: start; }
+.failed { display: grid; gap: 8px; justify-items: start; padding: 12px; border: 1px solid color-mix(in oklab, var(--destructive) 50%, transparent); border-radius: var(--radius); }
+.failed p { margin: 0; }
 .drawer-sub { display: grid; gap: 8px; justify-items: start; padding: 12px 16px 0; }
 .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--ctl); color: var(--foreground); font-size: var(--text-xs); }
 
@@ -36,11 +38,10 @@
 .bank-row[aria-busy="true"] { opacity: .6; }
 
 /* the music: each bed's name, its player and Use; the one this video plays is marked */
-.beds > li { display: grid; gap: 8px; padding: 8px; border-radius: var(--radius); }
-.beds > li.on { box-shadow: inset 0 0 0 1px var(--field-line); }
-.bed-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; }
-.bed-play { display: flex; align-items: center; gap: 8px; }
-.bed-play audio { flex: 1 1 auto; min-width: 0; }
+.beds > li { display: grid; gap: 8px; border-radius: var(--radius); }
+.beds > li.on { outline: 1px solid var(--field-line); outline-offset: 4px; }
+.bed-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bed-h p { margin: 0; min-width: 0; }
 
 /* one teardown */
 .bank-t { overflow-wrap: anywhere; }
@@ -63,7 +64,7 @@
 .fcard h4 { margin-block: 8px 2px; font-size: var(--text-xs); font-weight: 650; }
 .fcard ul { margin-block: 0; padding: 0; list-style: none; }
 .fcard li { overflow-wrap: anywhere; }
-.fcard a { color: var(--foreground); }
+.fcard a { display: inline-block; padding-block: 4px; color: var(--foreground); }
 .fcard .warn { color: var(--warning); }
 .fcard .hint { color: var(--muted-foreground); }
 .fcard .btn { margin-block-start: 8px; }
@@ -76,8 +77,8 @@
 #drawer .sheet-b { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; }
 #drawer .sheet-f { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-block-start: 1px solid var(--border); }
 #drawer fieldset { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; margin: 16px 0 0; padding: 0; border: 0; }
-#drawer legend { margin-block-end: 8px; padding: 0; color: var(--muted-foreground); font-size: 13px; font-weight: 600; }
-#drawer .fine, .vault-wrap .fine { margin: 8px 0 0; color: var(--muted-foreground); font-size: 13px; }
+#drawer legend { margin-block-end: 8px; padding: 0; color: var(--muted-foreground); font-size: var(--text-xs); font-weight: 600; }
+#drawer .fine, .vault-wrap .fine { margin: 8px 0 0; color: var(--muted-foreground); font-size: var(--text-xs); }
 #drawer .lbl { color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
 #drawer .col { display: flex; flex-direction: column; gap: 8px; }
 #drawer .grow, .vault-wrap .grow { flex: 1 1 220px; min-width: 0; }
@@ -112,7 +113,7 @@
 #drawer .conn-ok { width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: var(--success); color: var(--background); flex: none; }
 #drawer .conn-install { margin: 0 0 16px; }
 #drawer .agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
-#drawer .agent-card { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); font: 600 13px/1.25 var(--font-body); text-align: start; cursor: pointer; }
+#drawer .agent-card { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); font: 600 var(--text-xs)/1.25 var(--font-body); text-align: start; cursor: pointer; }
 #drawer .agent-card:hover { background: var(--ctl); }
 #drawer .agent-card.on { border-color: var(--primary); }
 #drawer .conn-steps { display: grid; gap: 16px; margin: 12px 0 0; padding: 0; list-style: none; counter-reset: cs; }
@@ -138,7 +139,8 @@ dialog.fb::backdrop { background: var(--scrim); }
 .fb-crumbs { min-width: 0; overflow-x: auto; }
 .fb-crumbs ol { display: flex; margin: 0; padding: 0; list-style: none; white-space: nowrap; }
 .fb-crumbs li + li::before { content: '/'; padding: 0 2px; color: var(--muted-foreground); }
-.fb-crumbs button { all: unset; padding: 2px 4px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; }
+.fb-crumbs button { all: unset; padding: 2px 4px; border-radius: var(--radius-sm); font-size: var(--text-xs); cursor: pointer; }
+.fb-crumbs button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .fb-crumbs button:hover, .fb-crumbs button:focus-visible { background: var(--ctl); }
 .fb-list { flex: 1 1 auto; min-height: 160px; margin: 0; padding: 8px; overflow-y: auto; list-style: none; }
 .fb-list button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border: 0; border-radius: var(--radius); background: transparent; text-align: start; cursor: pointer; }
@@ -163,9 +165,9 @@ dialog.fb::backdrop { background: var(--scrim); }
 .vault-wrap .bthumb:hover { border-color: var(--field-line); }
 .vault-wrap :is(.bthumb img, .bthumb video, .bt-ph) { width: 100%; object-fit: cover; background: var(--ctl); display: flex; align-items: center; justify-content: center; }
 .vault-wrap .bt-n { padding: 2px 8px 0; overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.vault-wrap .bt-m { padding: 0 8px; color: var(--muted-foreground); font-size: 11px; }
+.vault-wrap .bt-m { padding: 0 8px; color: var(--muted-foreground); font-size: var(--text-xs); }
 .vault-wrap .empty-art { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 16px; color: var(--muted-foreground); text-align: center; }
 .vault-wrap .empty-art p { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) { .fx, .bank-row { transition: none; } }
-@media (pointer: coarse) { .drawer .find { height: 44px; font-size: 16px; } .fcard > summary { min-height: 44px; } }
+@media (pointer: coarse) { .drawer .find { height: 44px; font-size: 16px; } .fcard > summary { min-height: 44px; } .fcard a { padding-block: 14px; } }
