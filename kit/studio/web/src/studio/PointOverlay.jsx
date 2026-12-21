@@ -1,0 +1,77 @@
+// Point at the picture on the new Studio page: over the paused player, a click places a spot and a drag marks a region (with
+// a grab of the frame); from the keyboard, the arrows move the crosshair and Enter places the spot. A box beside the point
+// asks what should change there, and sends it (POST /api/point or /api/comment) or pins it to the chat box as a chip. Escape
+// closes it. Rules in point.js; what is at a spot comes from GET /api/point (the server's own reading of the card).
+// In: the video element, the moment, on(): whether it is open, onClose(), onPin(point), send(route, body), the job's video path
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { spot, region, boxAt, pinBox, routeOf } from './point.js';
+import { call } from './store.jsx';
+
+const STEP = 0.02, BIG = 0.1; // the arrow keys move the crosshair 2% of the picture, 10% with Shift
+const at = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+
+// a still of the region, from the video itself (same origin, so the canvas may be read), as a JPEG data URL
+function grab(v, r) {
+  try {
+    const W = v.videoWidth, H = v.videoHeight; if (!W || !H) return null;
+    const c = document.createElement('canvas'), sx = Math.round(r.x * W), sy = Math.round(r.y * H), sw = Math.max(1, Math.round(r.w * W)), sh = Math.max(1, Math.round(r.h * H));
+    const k = Math.min(1, 1280 / Math.max(sw, sh)); c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+    c.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85);
+  } catch { return null; }
+}
+
+export function PointOverlay({ video, on, onClose, onPin, send, videoPath }) {
+  const el = useRef(null), field = useRef(null), ptRef = useRef(null), [cross, setCross] = useState({ x: 0.5, y: 0.5 }), [drag, setDrag] = useState(null), [pin, setPin] = useState(null);
+  const [text, setText] = useState(''), [what, setWhat] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  useEffect(() => { if (!on) { setPin(null); setDrag(null); setText(''); setErr(''); return; } el.current?.scrollIntoView({ block: 'nearest' }); el.current?.focus({ preventScroll: true }); }, [on]); // the picture comes into view, at once
+  // the box takes the focus when it opens; when it closes and the crosshair stays, the crosshair takes it back
+  const had = useRef(false);
+  useEffect(() => { if (pin) { had.current = true; field.current?.focus({ preventScroll: true }); } else if (had.current && on) { had.current = false; el.current?.focus({ preventScroll: true }); } }, [pin, on]);
+  // the box as drawn (its buttons wrap on a phone): moved up and in until all of it is inside the window
+  useLayoutEffect(() => { const p = ptRef.current; if (!p) return; const r = p.getBoundingClientRect();
+    if (r.bottom > innerHeight - 8) p.style.top = Math.max(8, innerHeight - r.height - 8) + 'px'; if (r.right > innerWidth - 8) p.style.left = Math.max(8, innerWidth - r.width - 8) + 'px'; }, [pin, what, err]);
+  if (!on) return null;
+  const v = video.current, box = () => el.current.getBoundingClientRect(), size = () => [v ? v.videoWidth : 0, v ? v.videoHeight : 0];
+  const t = v ? +v.currentTime.toFixed(2) : 0;
+  // a spot or a region is placed: ask what is there (for a spot), and open the box beside it
+  const place = (p, sx, sy) => {
+    const pos = pinBox(sx, sy, innerWidth, innerHeight);
+    const full = p.region ? { ...p, t, video: videoPath, image: grab(v, p.region) } : { ...p, t };
+    setPin({ ...full, pos }); setWhat(p.region ? `A region of the frame at ${at(t)}` : at(t)); setErr('');
+    if (!p.region) call(`/api/point?t=${t}&x=${p.x}&y=${p.y}`).then(w => { setWhat(`${at(t)}, card ${w.card}: ${w.what}`); setPin(q => (q ? { ...q, card: w.card, what: w.what } : q)); }).catch(e => setWhat(e.message));
+  };
+  const down = e => { if (pin || e.button !== 0) return; const [w, h] = size(), s = spot(box(), w, h, e.clientX, e.clientY); if (!s) return; e.currentTarget.setPointerCapture(e.pointerId); setDrag({ a: s, b: s }); };
+  const move = e => { if (!drag) return; const [w, h] = size(), s = spot(box(), w, h, e.clientX, e.clientY); if (s) setDrag(d => ({ ...d, b: s })); };
+  const up = e => { if (!drag) return; const r = region(drag.a, drag.b); setDrag(null); if (r) place({ region: r }, e.clientX, e.clientY); else place(drag.a, e.clientX, e.clientY); };
+  const key = e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return pin ? setPin(null) : onClose(); }
+    if (pin) return;
+    const d = e.shiftKey ? BIG : STEP, mv = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
+    if (mv) { e.preventDefault(); setCross(c => ({ x: Math.min(1, Math.max(0, +(c.x + mv[0]).toFixed(4))), y: Math.min(1, Math.max(0, +(c.y + mv[1]).toFixed(4))) })); }
+    if (e.key === 'Enter') { e.preventDefault(); const b = box(), [w, h] = size(), o = boxAt(b, w, h, { ...cross }); place({ ...cross }, b.left + o.left, b.top + o.top); }
+  };
+  const go = async () => { const words = text.trim(); if (!words || busy) return; setBusy(true); setErr(''); try { await send(...routeOf(pin, words)); onClose(); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
+  const [w, h] = el.current && v ? size() : [0, 0], b0 = el.current ? box() : { width: 0, height: 0, left: 0, top: 0 };
+  const mark = r => { const o = boxAt(b0, w, h, r); return { left: o.left, top: o.top, width: o.width, height: o.height }; };
+  const live = drag ? region(drag.a, drag.b) : null, dot = pin && !pin.region ? mark({ x: pin.x, y: pin.y }) : !pin && !drag ? mark(cross) : null;
+  return <>
+    <div ref={el} className="aim" tabIndex={0} role="application" aria-label="Point at the picture. Click a spot or drag round an area; or move with the arrow keys and press Enter. Escape closes."
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onKeyDown={key}>
+      {!pin && <span className="aim-says" aria-hidden="true">Click a spot, or drag round an area</span>}
+      {live && <i className="aim-box" style={mark(live)} />}
+      {pin && pin.region && <i className="aim-box" style={mark(pin.region)} />}
+      {dot && <i className={'aim-dot' + (pin ? ' set' : '')} style={{ left: dot.left, top: dot.top }} />}
+    </div>
+    {pin && <div ref={ptRef} className="pt" role="dialog" aria-modal="false" aria-labelledby="pt-what" style={{ left: pin.pos.left, top: pin.pos.top }} onKeyDown={key}>
+      <p id="pt-what" className="hint">{what}</p>
+      <label htmlFor="pt-say">What should change here?</label>
+      <input id="pt-say" ref={field} type="text" maxLength={1500} value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }} />
+      {err ? <p className="hint bad" role="alert">{err}</p> : null}
+      <div className="pt-btns">
+        <button type="button" className="btn sm" aria-disabled={busy || !text.trim() || undefined} onClick={go}>{busy ? 'Sending' : 'Send'}</button>
+        <button type="button" className="btn sm ghost" onClick={() => { onPin(pin); onClose(); }}>Pin to the chat box</button>
+        <button type="button" className="btn sm ghost" onClick={() => setPin(null)}>Point again</button>
+      </div>
+    </div>}
+  </>;
+}

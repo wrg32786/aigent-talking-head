@@ -65,7 +65,7 @@ dialog:has(.lb-cap) { --color-overlay: var(--scrim); }
 .versions { display: grid; gap: 8px; }
 .vbtns, .so-btns, .sb-tools, .seg-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cmp { display: grid; gap: 8px; padding-block-start: 8px; border-block-start: 1px solid var(--border); }
-.cmp h3 { margin: 0; font-size: var(--text-md); font-weight: 650; }
+.cmp h3 { margin: 0; font-size: var(--text-md); font-weight: 650; scroll-margin-block: 8px; }
 .cmp p { margin: 0; }
 .cmp-card { margin: 0; display: grid; gap: 4px; }
 .cmp-card figcaption { color: var(--muted-foreground); font-size: var(--text-xs); }

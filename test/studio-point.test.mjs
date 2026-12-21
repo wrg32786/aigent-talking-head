@@ -1,0 +1,56 @@
+// Pointing at the picture on the new Studio page (kit/studio/web/src/studio/point.js, PointOverlay.jsx), with no Chrome:
+// a click is a spot in the picture itself, never in the bars beside it (the chat page's spot); a drag is a region with a
+// grab of the frame; a spot goes to POST /api/point and a region to POST /api/comment, straight from the picture or
+// pinned to the chat box as a chip that goes with the person's words.
+// Run: node --test test/studio-point.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spot, region, boxAt, pinBox, chipOf, routeOf, MIN_DRAG } from '../kit/studio/web/src/studio/point.js';
+
+const SRC = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit', 'studio', 'web', 'src', 'studio'), read = f => readFileSync(join(SRC, f), 'utf8');
+
+test('a spot is where the click is in the picture, and nothing in the bars beside a picture that does not fill its box', () => {
+  // a 1080 by 1920 reel in a 400 by 400 box: the picture is 225 wide, centred, with 87.5 px bars each side
+  const box = { left: 100, top: 50, width: 400, height: 400 };
+  assert.deepStrictEqual(spot(box, 1080, 1920, 300, 250), { x: 0.5, y: 0.5 });
+  assert.deepStrictEqual(spot(box, 1080, 1920, 187.5, 50), { x: 0, y: 0 });
+  assert.strictEqual(spot(box, 1080, 1920, 150, 250), null, 'the bar on the left');
+  assert.strictEqual(spot(box, 1080, 1920, 450, 250), null, 'the bar on the right');
+  assert.deepStrictEqual(spot({ left: 0, top: 0, width: 200, height: 100 }, 0, 0, 50, 25), { x: 0.25, y: 0.25 }, 'no size yet: the box is the picture');
+  // and back: a region drawn where it is in the picture
+  assert.deepStrictEqual(boxAt(box, 1080, 1920, { x: 0.5, y: 0.5, w: 0.2, h: 0.1 }), { left: 200, top: 200, width: 45, height: 40 });
+});
+
+test('a drag is a region; a small one is a click', () => {
+  assert.deepStrictEqual(region({ x: 0.6, y: 0.5 }, { x: 0.3, y: 0.2 }), { x: 0.3, y: 0.2, w: 0.3, h: 0.3 });
+  assert.strictEqual(region({ x: 0.5, y: 0.5 }, { x: 0.5 + MIN_DRAG / 2, y: 0.7 }), null);
+  assert.strictEqual(region(null, { x: 1, y: 1 }), null);
+  assert.deepStrictEqual(pinBox(1400, 880, 1440, 900), { left: 1136, top: 742 }, 'the box stays in the window');
+  assert.deepStrictEqual(pinBox(0, 0, 1440, 900), { left: 14, top: 10 });
+});
+
+test('a spot goes to /api/point and a region with its grab to /api/comment, as the routes read them', () => {
+  const s = { t: 9, x: 0.6, y: 0.48, card: 3, what: 'your face' }, r = { t: 9.2, region: { x: 0.3, y: 0.2, w: 0.3, h: 0.2 }, video: 'jobs/j/reel-v4.mp4', image: 'data:image/jpeg;base64,AAAA' };
+  assert.deepStrictEqual(routeOf(s, ' bigger '), ['/api/point', { t: 9, x: 0.6, y: 0.48, text: 'bigger' }]);
+  assert.deepStrictEqual(routeOf(r, 'take this out'), ['/api/comment', { text: 'take this out', t: 9.2, region: r.region, video: 'jobs/j/reel-v4.mp4', image: 'data:image/jpeg;base64,AAAA' }]);
+  assert.deepStrictEqual(routeOf({ t: 1, region: r.region }, 'x')[1], { text: 'x', t: 1, region: r.region }, 'no grab, no video: neither is sent');
+  assert.strictEqual(chipOf(s), 'A spot, card 3 at 0:09.0: your face');
+  assert.strictEqual(chipOf(r), 'A region of the frame, at 0:09.2');
+});
+
+test('the page: the crosshair works from the keyboard, the box is named, and a pinned point goes with the chat box\u2019s words', () => {
+  const po = read('PointOverlay.jsx');
+  assert.match(po, /role="application" aria-label="Point at the picture\. Click a spot or drag round an area; or move with the arrow keys and press Enter\. Escape closes\."/);
+  assert.match(po, /ArrowLeft: \[-d, 0\], ArrowRight: \[d, 0\], ArrowUp: \[0, -d\], ArrowDown: \[0, d\]/);
+  assert.match(po, /if \(e\.key === 'Enter'\) \{ e\.preventDefault\(\); const b = box\(\)/);
+  assert.match(po, /role="dialog" aria-modal="false" aria-labelledby="pt-what"/);
+  assert.match(po, /<label htmlFor="pt-say">What should change here\?<\/label>/);
+  assert.match(po, /call\(`\/api\/point\?t=\$\{t\}&x=\$\{p\.x\}&y=\$\{p\.y\}`\)/, 'what is at a spot is the server\u2019s reading');
+  const rail = read('ChatRail.jsx'), app = read('App.jsx');
+  assert.match(rail, /await \(pinned \? sendPinned\(t\) : send\(t\)\)/);
+  assert.match(rail, /aria-label="Take the pinned point out of the chat box"/);
+  assert.match(app, /const sendPinned = async words => \{ try \{ await sendPoint\(\.\.\.routeOf\(pinned, words\)\); setPinned\(null\); return true; \}/);
+});

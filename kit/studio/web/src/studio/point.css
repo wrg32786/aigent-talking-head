@@ -1,0 +1,51 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: project (the darkroom tokens, shell.css and board.css) · v2.0.0
+ * signature: point at the picture and say what should change there · states: aiming, pinned, sending, error, chip, answered */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: the crosshair sits on any picture, so it carries its own dark ring */
+/* Hallmark · dismissed 4 · a question in the chat is one box in the thread, not a card inside a card */
+
+/* Pointing, the pinned chip, the chat's questions and the commands (PointOverlay.jsx, ChatRail.jsx, ChatCards.jsx,
+   Palette.jsx). Tokens come from shell.css and board.css. Nothing here animates: the keyboard starts most of it. */
+:root, [data-theme="dark"], [data-theme="light"] { --aim-ring: #0e0f11; --aim-veil: rgba(14, 15, 17, .55); }
+
+/* ---------- the crosshair over the paused player ---------- */
+.matbox { position: relative; }
+.aim { position: absolute; inset: 0; z-index: 2; cursor: crosshair; touch-action: none; -webkit-user-select: none; user-select: none; }
+.aim:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.aim-says { position: absolute; inset-inline: 8px; top: 8px; padding: 4px 8px; border-radius: var(--radius-sm); background: var(--aim-veil); color: var(--mat-ink); font-size: var(--text-xs); text-align: center; pointer-events: none; }
+.aim-dot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2px solid var(--primary); border-radius: 50%; box-shadow: 0 0 0 2px var(--aim-ring); pointer-events: none; }
+.aim-dot:not(.set) { opacity: .7; }
+.aim-box { position: absolute; border: 2px solid var(--primary); border-radius: 2px; box-shadow: 0 0 0 1px var(--aim-ring); pointer-events: none; }
+
+/* ---------- the box that asks what should change there ---------- */
+.pt { position: fixed; z-index: 20; width: min(296px, calc(100% - 16px)); display: grid; gap: 8px; padding: 12px; border: 1px solid var(--field-line); border-radius: var(--radius-lg); background: var(--card); }
+.pt label { color: var(--muted-foreground); font-size: var(--text-xs); }
+.pt input { height: var(--control); min-width: 0; padding: 0 12px; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--background); color: var(--foreground); }
+.pt p { margin: 0; overflow-wrap: anywhere; }
+.pt .bad { color: var(--destructive); }
+.pt-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.pt input:disabled { color: var(--muted-foreground); background: var(--card-2); cursor: not-allowed; }
+
+/* ---------- the pinned point in the chat box ---------- */
+.chip { margin: 0; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 99px; background: var(--card-2); box-shadow: inset 0 0 0 1px var(--field-line); font-size: var(--text-xs); }
+.chip > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.chip .btn.icon { width: 32px; height: 32px; border-radius: 99px; }
+.chip .btn.icon:active { transform: scale(.97); }
+
+/* ---------- a question the chat answers in place ---------- */
+.qcard { align-self: stretch; display: grid; gap: 8px; padding: 12px; border: 1px solid color-mix(in oklab, var(--warning) 50%, transparent); border-radius: var(--radius-lg); background: var(--card-2); white-space: normal; }
+.qcard h3 { margin: 0; font-size: var(--text-md); font-weight: 650; }
+.qcard p { margin: 0; }
+.qwords > summary { color: var(--muted-foreground); font-size: var(--text-xs); min-height: 28px; padding-block: 4px; }
+.qwords p { max-height: 240px; overflow: auto; padding-top: 4px; line-height: 1.6; }
+.chg-w { border-radius: 4px; padding: 0 2px; background: color-mix(in oklab, var(--warning) 22%, transparent); box-shadow: inset 0 -1px 0 var(--warning); }
+.qcols { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-family: var(--font-mono); font-size: var(--text-xs); }
+.qcols li { display: flex; align-items: center; gap: 8px; }
+.qbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- the commands: no animation, the keyboard opens them ---------- */
+dialog.palette, dialog.palette::backdrop, dialog.palette * { animation: none !important; transition: none !important; }
+.cmd { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+
+@media (pointer: coarse) { .chip .btn.icon { width: 44px; height: 44px; } .pt input { height: 44px; font-size: 16px; } }
+@media (forced-colors: active) { .aim-dot, .aim-box { border-color: Highlight; } }
+.cmd .k { padding: 2px 8px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--field-line); color: var(--muted-foreground); font: 500 var(--text-xs)/1.4 var(--font-mono); }

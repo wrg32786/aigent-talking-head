@@ -6,11 +6,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { MediaController, MediaControlBar, MediaPlayButton, MediaTimeRange, MediaTimeDisplay, MediaMuteButton, MediaFullscreenButton } from 'media-chrome/react';
 import { fileUrl, previewLabel, ratio, isWide, cardAt } from './board.js';
+import { PointOverlay } from './PointOverlay.jsx';
+import { JUMP } from './keys.js';
 
 const RECENT = 120000; // a moment watched in the last 2 minutes goes with a note on its card (the chat page's playAt)
 
 function Versions({ vs, versions, compare }) {
-  const [cmp, setCmp] = useState(null), [busy, setBusy] = useState('');
+  const [cmp, setCmp] = useState(null), [busy, setBusy] = useState(''), box = useRef(null);
+  // a comparison opens under the versions, inside a column that may be capped: its heading is brought into the column's view
+  useEffect(() => { if (cmp) box.current?.querySelector('h3')?.scrollIntoView({ block: 'nearest' }); }, [cmp]);
   if (!vs || !vs.count) return null;
   const go = async (a, fn) => { setBusy(a); try { await fn(); } finally { setBusy(''); } };
   return <div className="versions">
@@ -21,7 +25,7 @@ function Versions({ vs, versions, compare }) {
       <button type="button" className="btn sm" aria-expanded={!!cmp} aria-disabled={!vs.undo || !!busy || undefined}
         onClick={() => { if (cmp) return setCmp(null); if (vs.undo && !busy) go('cmp', async () => setCmp(await compare())); }}>Before and after</button>
     </div>
-    {cmp && <section className="cmp" tabIndex={0} aria-label={`Version ${cmp.from} and version ${cmp.to}`}>
+    {cmp && <section ref={box} className="cmp" tabIndex={0} aria-label={`Version ${cmp.from} and version ${cmp.to}`}>
       <h3>Version {cmp.from} and version {cmp.to}</h3>
       <p>{(cmp.changed || []).join('; ') || 'The same.'}</p>
       <p className="hint">The same in both: {(cmp.same || []).join(', ') || 'nothing'}</p>
@@ -33,8 +37,13 @@ function Versions({ vs, versions, compare }) {
   </div>;
 }
 
-export function Watch({ b, apiRef, onTime, versions, compare }) {
+export function Watch({ b, apiRef, onTime, versions, compare, onPin, send }) {
   const p = b && b.preview, L = previewLabel(p), vid = useRef(null), mc = useRef(null), stopAt = useRef(null), seen = useRef({}), raf = useRef(0);
+  const [aiming, setAiming] = useState(false), aimFrom = useRef(null), aimingRef = useRef(false);
+  aimingRef.current = aiming;
+  // point at the frame on screen: the video pauses and the crosshair opens over it; closing it gives the focus back
+  const point = () => { const v = vid.current; if (!v || !src || !b || !b.ready) return false; v.pause(); stopAt.current = null; aimFrom.current = document.activeElement; setAiming(true); return true; };
+  const unaim = () => { setAiming(false); const f = aimFrom.current; aimFrom.current = null; if (f && f.isConnected && f !== document.body) f.focus({ preventScroll: true }); };
   const src = p ? fileUrl(p.file) : '';
   useEffect(() => {
     apiRef.current = {
@@ -48,8 +57,17 @@ export function Watch({ b, apiRef, onTime, versions, compare }) {
       // the moment of card n last watched, when it was a moment ago
       watching(n) { const s = seen.current[n]; return s && Date.now() - s.ts < RECENT ? +s.t.toFixed(2) : null; },
       hasVideo: !!src,
+      point,
+      // Escape with the focus away from the crosshair: closes it; true when it was open
+      unpoint() { if (!aimingRef.current) return false; unaim(); return true; },
+      // the transport, for Space, J, K and L
+      toggle() { const v = vid.current; if (!v || !src) return; stopAt.current = null; if (v.paused) v.play().catch(() => {}); else v.pause(); },
+      pause() { const v = vid.current; if (v) v.pause(); },
+      seek(t, by) { const v = vid.current; if (!v || !src) return; stopAt.current = null; v.currentTime = Math.max(0, Math.min(v.duration || 1e9, by ? v.currentTime + t : t)); },
+      time() { const v = vid.current; return v ? v.currentTime : 0; },
+      jump: JUMP,
     };
-  }, [apiRef, src]);
+  }, [apiRef, src, b]);
   useEffect(() => { seen.current = {}; stopAt.current = null; return () => cancelAnimationFrame(raf.current); }, [src]);
   // the controls stay on screen while it plays: an editor reads the time all the time (Media Chrome hides them after 2 s)
   useEffect(() => { if (mc.current) mc.current.setAttribute('autohide', '-1'); });
@@ -66,10 +84,13 @@ export function Watch({ b, apiRef, onTime, versions, compare }) {
     <h2 id="watch-h" className="vh">The video</h2>
     {/* the controls sit under the picture, never over it: the bottom of a reel is where its captions are */}
     <div className="player">
+    <div className="matbox">
     <MediaController id="sb-player" ref={mc} className="mat" style={{ aspectRatio: ratio(b) }}>
       <video slot="media" ref={vid} src={src} poster={b && b.cards && b.cards[0] && b.cards[0].thumb ? fileUrl(b.cards[0].thumb) : undefined} playsInline preload="metadata" aria-label={`${L.kind} ${L.what} of this video`}
         onTimeUpdate={tick} onSeeked={tick} onPause={() => { stopAt.current = null; paused(); }} />
     </MediaController>
+    <PointOverlay video={vid} on={aiming} onClose={unaim} onPin={onPin} send={send} videoPath={p.file} />
+    </div>
       {/* the scrub bar the full width of the picture, the buttons and the time under it: fits a player 220 px wide */}
       <MediaControlBar mediacontroller="sb-player" className="mc-range"><MediaTimeRange /></MediaControlBar>
       <MediaControlBar mediacontroller="sb-player">
@@ -84,6 +105,7 @@ export function Watch({ b, apiRef, onTime, versions, compare }) {
     <div className={'wbar' + (L.old ? ' old' : '')}>
       <p><b>{L.kind}</b>, {L.what}{L.old ? '. ' + L.note : ''}</p>
       {L.checked && <p className={'checked ' + L.checked.tone}>{L.checked.text}</p>}
+      {b && b.ready ? <button type="button" className="btn sm" aria-pressed={aiming} onClick={() => (aiming ? unaim() : point())}>Point at something</button> : null}
     </div>
     <Versions vs={b && b.versions} versions={versions} compare={compare} />
   </section>;

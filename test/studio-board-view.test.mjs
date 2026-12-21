@@ -114,12 +114,22 @@ test('the page: one Media Chrome player, Astryx Lightbox and Slider, no default 
   assert.match(read('FrameViewer.jsx'), /from '@astryxdesign\/core\/Lightbox'/);
   assert.match(read('Storyboard.jsx'), /from '@astryxdesign\/core\/Slider'/);
   // a board that could not be read says so and offers to load it again, apart from one not drafted yet
-  assert.match(read('useBoard.jsx'), /catch \(e\) \{ nb = \{ ready: false, failed: e\.message \}; \}/);
-  assert.match(read('Storyboard.jsx'), /if \(b && b\.failed\)[^\n]*\r?\n[^\n]*The storyboard did not load<\/h2><p>\{b\.failed\}<\/p>\r?\n[^\n]*onClick=\{B\.reload\}>Load it again<\/button>/);
+  assert.match(read('useBoard.jsx'), /catch \(e\) \{ nb = \{ ready: false, failed: e\.message, offline: e\.message === OFFLINE \}; \}/);
   const css = read('board.css').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const m of css.matchAll(/(\d+(?:\.\d+)?)(ms|s)\b/g)) assert.ok((m[2] === 's' ? +m[1] * 1000 : +m[1]) <= 300, 'board.css: ' + m[0]);
   assert.doesNotMatch(css, /transition:\s*all/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   // the player is clipped, never a scroll container the capped column could squeeze
   assert.match(css, /\.player \{[^}]*overflow: clip;/); assert.doesNotMatch(css, /\.player \{[^}]*overflow: hidden/);
+});
+
+test('a board that did not load: Studio not answering is told apart from what it said, and a retry says it is loading and puts the focus on the board', () => {
+  const sb = read('Storyboard.jsx'), ub = read('useBoard.jsx');
+  assert.match(ub, /nb = \{ ready: false, failed: e\.message, offline: e\.message === OFFLINE \}/);
+  assert.match(sb, /b\.offline \? 'Studio did not answer the page\. If it just restarted, load it again\.' : 'Studio said: ' \+ b\.failed/);
+  assert.match(sb, /tries\.current \? 'The storyboard still did not load' : 'The storyboard did not load'/);
+  assert.match(sb, /aria-busy=\{retrying \|\| undefined\}/); assert.match(sb, /\{retrying \? 'Loading' : 'Load it again'\}/);
+  assert.match(sb, /if \(refocus\.current && ready\) \{ refocus\.current = false; document\.getElementById\('stage-h'\)\?\.focus/);
+  // a comparison that opens under the fold of the capped player column brings its heading into view
+  assert.match(read('Watch.jsx'), /if \(cmp\) box\.current\?\.querySelector\('h3'\)\?\.scrollIntoView\(\{ block: 'nearest' \}\)/);
 });
