@@ -17,6 +17,7 @@ async function copyText(txt) {
 
 // what the chat's status line reads out (a copy that worked or not); ChatRail sets it while it is on the page
 let announce = () => {};
+export const tell = t => announce(t);
 // a fenced block: a script to film or delivery cues, with a Copy button
 function Block({ p }) {
   const [said, setSaid] = useState('Copy');
@@ -48,8 +49,24 @@ function agentLine(v) {
   return ['', 'No agent connected'];
 }
 
+// The effects that wait on their cards, one line over the message box: how many, and the one button that sends them. The
+// message box is the chat's alone. Clear can be taken back until the next effect is placed or the next message goes.
+function Waits({ P, done }) {
+  const n = P.waiting.length, u = P.undo.length, some = k => (k === 1 ? '1 effect' : k + ' effects'), btn = useRef(null), moved = useRef(false);
+  useEffect(() => { if (!moved.current) return; moved.current = false; if (btn.current) btn.current.focus(); else done(true); }, [n, u]); // Clear and Put them back trade places; nothing left to put back: the thread, which says why
+  if (!n && !u) return null;
+  const go = async () => { if (!(await P.send())) return; const a = document.activeElement; done(!a || a === document.body || !!a.closest('#waits')); }; // the focus moves on only if it was here
+  return <div className="waits" id="waits" role="group" aria-label="Effects for your agent">
+    <p tabIndex={-1}>{n ? `${some(n)} waiting` : `${some(u)} cleared`}</p>
+    {n ? <><button type="button" className="btn sm" ref={btn} aria-disabled={P.sending || undefined} onKeyDown={e => { if (e.repeat) e.preventDefault(); }} onClick={go}>{P.sending ? 'Sending' : 'Send to your agent'}</button>
+      <button type="button" className="btn sm ghost" aria-disabled={P.sending || undefined} onClick={() => { if (P.sending) return; moved.current = true; P.clear(); }}>Clear<span className="vh"> the waiting effects</span></button></>
+      : <button type="button" className="btn sm" ref={btn} onClick={() => { moved.current = true; P.putBack(); }}>Put {u === 1 ? 'it' : 'them'} back</button>}
+  </div>;
+}
+
 // pinned: a point on the picture waiting in the chat box (PointOverlay); it goes with the words when they are sent
-export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned, unpin, sendPinned, sendRef, cards }) {
+// place: the effects waiting on their cards (usePlace)
+export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned, unpin, sendPinned, sendRef, cards, place }) {
   const chat = (v && v.state && v.state.chat) || [], list = merge(chat.slice(-LAST), notes), key = keyOf(chat);
   const th = useRef(null), stick = useRef(true), seen = useRef(false), [fresh, setFresh] = useState(false), [sending, setSending] = useState(false), [said, setSaid] = useState('');
   useEffect(() => { announce = setSaid; return () => { announce = () => {}; }; }, []);
@@ -69,9 +86,10 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
     const ro = new ResizeObserver(() => { if (stick.current) t.scrollTop = end(); }); ro.observe(i); ro.observe(t); return () => ro.disconnect(); }, []);
   // at the end at once, so the chat box shrinking when its words clear does not read as the person scrolling away
   const land = () => { const t = th.current; if (!t) return; stick.current = true; setFresh(false); t.scrollTop = end(); };
+  const toThread = focus => { land(); if (focus) th.current?.focus({ preventScroll: true }); }; // the button that was pressed is gone: the thread takes the focus, and its keys
   const go = async () => {
     if (sending || !text.trim()) return; const t = text; setSending(true); land();
-    try { if (await (pinned ? sendPinned(t) : send(t))) { setText(cur => (cur === t ? '' : cur)); land(); } } finally { setSending(false); }
+    try { if (await (pinned ? sendPinned(t) : send(t))) { setText(cur => (cur === t ? '' : cur)); place.forget(); land(); } } finally { setSending(false); }
   };
   // Cmd or Ctrl and Enter sends the chat box from anywhere on the page (keys.js)
   useEffect(() => { if (sendRef) sendRef.current = go; });
@@ -82,10 +100,11 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
       {!v ? <div className="m note">{online ? 'Loading the chat' : 'The chat comes back when Studio runs again'}</div> : !chat.length && <div className="m note">{EMPTY}</div>}
       {list.map(m => <Message key={(m.note ? '' : 'm') + m.id} m={m} />)}
       {cards}
-    </div>{fresh && <button type="button" className="btn sm fresh" onClick={land}>Show the new message</button>}</div>
+    </div>{fresh && <button type="button" className="btn sm fresh" onClick={() => toThread(true)}>Show the new message</button>}</div>
     {t && t.status === 'running' && <p className="task">Working on the {t.kind}: {(t.lines || []).slice(-1)[0] || 'starting'}</p>}
     {failed && <p className="task bad">{failed}</p>}
     <p className="vh" role="status">{said}</p>
+    <Waits P={place} done={toThread} />
     <form className="composer" onSubmit={e => { e.preventDefault(); go(); }}>
       <label htmlFor="say">Message Studio</label>
       {pinned && <p className="chip" id="say-pin"><span>{chipOf(pinned)}</span><button type="button" className="btn icon sm" aria-label="Take the pinned point out of the chat box" onClick={unpin}><Icon n="x" /></button></p>}

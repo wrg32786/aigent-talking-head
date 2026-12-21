@@ -27,7 +27,7 @@ export function BankDrawer() {
   // the focus follows: to the teardown's name when it opens, back to its row when it closes
   useEffect(() => {
     if (!moved.current) return;
-    if (one) head.current?.focus({ preventScroll: true }); else document.querySelector(`#drawer [data-bank="${CSS.escape(from.current)}"]`)?.focus();
+    if (one) { head.current?.closest('.drawer-b')?.scrollTo(0, 0); head.current?.focus({ preventScroll: true }); } else document.querySelector(`#drawer [data-bank="${CSS.escape(from.current)}"]`)?.focus();
   }, [one]);
   const open = async slug => {
     if (busy) return; setBusy(slug); setErr(''); from.current = slug;

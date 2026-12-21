@@ -2,15 +2,18 @@
 // from the bottom). Opened from the top bar or the commands; opened or closed from the keyboard, nothing animates (shell.css
 // .instant). Escape closes it (App.jsx) and the focus goes back to what opened it. Connectors is the step-by-step page's
 // own list (Keys.jsx), its Connect agent steps (Connect.jsx) and its Vault (Vault.jsx); Music and Effects list the kit's
-// catalog; Teardowns is BankDrawer.jsx. A "use" puts a line in the chat box, unsent, and the drawer closes.
-// In: d ({ id, instant, closing }), onClose(instant), onGone(), ask(text), the view (v), apply(view), the board (its music)
-// and reload(), which reads the board again
-import { useEffect, useRef, useState } from 'react';
+// catalog; Teardowns is BankDrawer.jsx. A "use" puts a line in the chat box, unsent, and the drawer closes. An effect goes on
+// a storyboard card: from its "Place on card" list (PlaceList.jsx), or dragged onto the card or one of its frames.
+// In: d ({ id, instant, closing }), onClose(instant), onGone(), ask(text), the view (v), apply(view), the board (its music,
+// its cards), reload(), which reads the board again, waiting (the effects on their cards, unsent) and place(id, card number)
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DRAWERS } from './shell.js';
 import { Icon } from './icons.jsx';
 import { call } from './store.jsx';
 import { onToast, toast } from '../lib.jsx';
 import { effectsOf, bedsOf, musicNow } from './drawers.js';
+import { FX_TYPE, cardRows } from './place.js';
+import { PlaceList, mayFocus } from './PlaceList.jsx';
 import { BankDrawer } from './BankDrawer.jsx';
 import { KeysBody } from '../Keys.jsx';
 import { ConnectBody, Failed } from '../Connect.jsx';
@@ -27,21 +30,27 @@ function useCatalog() {
 
 // a preview moves only while its row is pointed at or focused, and never with reduced motion; otherwise its still
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-function Effects({ ask }) {
-  const [cat, err, retry] = useCatalog(), [q, setQ] = useState(''), [live, setLive] = useState(''), list = effectsOf(cat, q);
+function Effects({ ask, board, waiting, place, sheet }) {
+  const [cat, err, retry] = useCatalog(), [q, setQ] = useState(''), [live, setLive] = useState(''), list = effectsOf(cat, q), rows = cardRows(board, waiting);
+  // the list of cards takes the effects' place; on the way back the effects are where they were, with the focus on the same button
+  const [pick, setPick] = useState(null), from = useRef(null), top = useRef(null), box = () => top.current?.closest('.drawer-b');
+  const open = x => { from.current = { id: x.id, y: box()?.scrollTop || 0 }; setPick(x); };
+  useLayoutEffect(() => { const b = box(); if (!b || !from.current) return; b.scrollTop = pick ? 0 : from.current.y; if (!pick && mayFocus()) document.getElementById('place-' + from.current.id)?.focus({ preventScroll: true }); }, [pick]);
+  useEffect(() => { if (pick && !rows.length) setPick(null); }, [pick, rows.length]); // the storyboard is being drawn again: back to the effects, and it stays there
   if (err) return <Failed what="the effects" err={err} retry={retry} />;
   if (!cat) return <p className="hint" role="status">Loading the effects</p>;
-  return <>
+  return <><span ref={top} hidden />{pick && rows.length ? <PlaceList x={pick} rows={rows} place={n => place(pick.id, n)} ask={ask} back={() => setPick(null)} /> : <>
     <input type="search" className="find" placeholder="Find an effect" aria-label="Find an effect" aria-describedby="fx-hint" value={q} onChange={e => setQ(e.target.value)} />
-    <p className="hint" id="fx-hint">Choosing one puts it in the chat box. Nothing is sent until you press Send.</p>
+    <p className="hint" id="fx-hint">{!rows.length ? 'Choosing one puts it in the chat box.' : sheet ? 'Place one on a card of your storyboard.' : 'Place one on a card of your storyboard, or drag it onto the card or one of its frames.'} Nothing is sent until you press Send{rows.length ? ' to your agent' : ''}.</p>
     <p className="vh" role="status">{q ? `${list.length} ${list.length === 1 ? 'effect' : 'effects'}` : ''}</p>
-    {list.length ? <ul className="dlist fx-list">{list.map(x => <li key={x.id} onPointerEnter={e => { if (e.pointerType === 'mouse') setLive(x.id); }} onPointerLeave={() => setLive('')} onFocus={() => setLive(x.id)} onBlur={() => setLive('')}>
-      <button type="button" className="fx" aria-describedby="fx-hint" onClick={() => ask(x.ask)}>
-        <img src={live === x.id && !still() ? x.src : x.still || x.src} alt="" loading="lazy" onError={e => { if (x.still && !e.currentTarget.src.endsWith(x.still)) e.currentTarget.src = x.still; }} />
-        <span><b>{x.name}</b><small>{x.label}</small></span>
-      </button></li>)}</ul>
+    {list.length ? <ul className="dlist fx-list">{list.map(x => <li key={x.id} className="fx" draggable={rows.length > 0 && !sheet} onDragStart={e => { e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData(FX_TYPE, x.id); e.dataTransfer.setData('text/plain', x.ask); }}
+      onPointerEnter={e => { if (e.pointerType === 'mouse') setLive(x.id); }} onPointerLeave={() => setLive('')} onFocus={() => setLive(x.id)} onBlur={() => setLive('')}>
+      <img draggable={false} src={live === x.id && !still() ? x.src : x.still || x.src} alt="" loading="lazy" onError={e => { if (x.still && !e.currentTarget.src.endsWith(x.still)) e.currentTarget.src = x.still; }} />
+      <div><b>{x.name}</b><small>{x.label}</small>
+        <button type="button" className="btn sm" id={'place-' + x.id} aria-describedby="fx-hint" onClick={() => (rows.length ? open(x) : ask(x.ask))}>{rows.length ? 'Place on card\u2026' : 'Use'}<span className="vh"> {x.name}</span></button></div>
+    </li>)}</ul>
       : <p className="hint">{q ? `No effect has “${q}” in its name or what it does. Try fewer words, or ask the chat for it.` : 'This kit has no effects yet. Ask the chat for one.'}</p>}
-  </>;
+  </>}</>;
 }
 
 // One player for the drawer, so one bed plays at a time, the video's own music included; each bed has one Play button (one
@@ -132,7 +141,7 @@ function useSheet() {
   return sheet;
 }
 
-export function Drawer({ d, onClose, onGone, ask, v, apply, board, reload }) {
+export function Drawer({ d, onClose, onGone, ask, v, apply, board, reload, waiting, place }) {
   const info = DRAWERS.find(x => x.id === d.id), h = useRef(null), sheet = useSheet(), [said, setSaid] = useState(null);
   // what the drawer's parts say (a key saved or refused, a folder picked, words copied) shows in the drawer itself,
   // where the person is: under 901 px the chat is behind the sheet (App.jsx sends toasts there only with no drawer open)
@@ -146,7 +155,7 @@ export function Drawer({ d, onClose, onGone, ask, v, apply, board, reload }) {
     <div className="drawer-h"><h2 id="drawer-h" tabIndex={-1} ref={h}>{info.label}</h2>
       <button type="button" className="btn icon" aria-label={'Close ' + info.label} onClick={e => onClose(e.detail === 0)}><Icon n="x" /></button></div>
     {d.id === 'connectors' ? <Connectors v={v} apply={apply} close={onClose} />
-      : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} board={board} reload={reload} /> : d.id === 'effects' ? <Effects ask={ask} /> : <BankDrawer />}</div>}
+      : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} board={board} reload={reload} /> : d.id === 'effects' ? <Effects ask={ask} board={board} waiting={waiting} place={place} sheet={sheet} /> : <BankDrawer />}</div>}
     {/* after the list, so what it says never moves the rows the person is reaching for */}
     <p className={'drawer-said' + (said && said.ok === false ? ' bad' : '')} role="status">{said && said.msg ? <span key={said.at}>{said.msg}</span> : ''}</p>
   </div></>;

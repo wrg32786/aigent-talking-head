@@ -23,19 +23,39 @@
 .drawer-sub { display: grid; gap: 8px; justify-items: start; padding: 12px 16px 0; }
 #drawer .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--ctl); color: var(--foreground); font-size: var(--text-xs); }
 
-/* a row of a list: its picture, then its name and one line; the whole row is the button */
-#drawer .fx, #drawer .bank-row {
+/* a row of a list: its picture, then its name and one line. A teardown's whole row is the button; an effect has its own
+   "Place on card" button, and the row itself can be dragged onto a card */
+#drawer .fx, #drawer .bank-row, #drawer .pl-row {
   display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; padding: 4px;
   border: 1px solid transparent; border-radius: var(--radius); background: transparent; text-align: start; cursor: pointer;
   transition: background-color var(--dur-hover) ease;
 }
+#drawer .fx { align-items: start; cursor: default; }
+#drawer .fx[draggable="true"] { cursor: grab; }
+#drawer .fx .btn { justify-self: start; margin-block-start: 4px; }
+#drawer .fx-list { gap: 12px; }
 
 #drawer .fx img, #drawer .bank-row img { width: 56px; height: 56px; border-radius: var(--radius-sm); object-fit: cover; background: var(--card-2); }
-#drawer .fx span, #drawer .bank-row span { display: grid; gap: 2px; min-width: 0; }
+#drawer .fx > div, #drawer .bank-row span { display: grid; gap: 2px; min-width: 0; }
 #drawer .fx b, #drawer .bank-row b { font-weight: 600; overflow-wrap: anywhere; }
 #drawer .fx small, #drawer .bank-row small { color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.4; }
 #drawer .bank-row .has { color: var(--foreground); }
 #drawer .bank-row[aria-busy="true"] { opacity: .6; }
+
+/* the cards to place an effect on: number and time, the first words, what stands in the way */
+#drawer .pl-list { gap: 4px; }
+#drawer .pl-row { grid-template-columns: 36px minmax(0, 1fr); min-height: 44px; }
+#drawer .pl-row img, #drawer .pl-row .ph { width: 36px; height: 48px; border-radius: 4px; object-fit: cover; background: var(--card-2); }
+#drawer .pl-row > .ic { justify-self: center; }
+#drawer .pl-row > span { display: grid; gap: 2px; min-width: 0; }
+#drawer .pl-row b { font-weight: 600; }
+#drawer .pl-row small { color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.4; overflow-wrap: anywhere; }
+#drawer .pl-row .time { font-size: var(--text-xs); }
+#drawer .pl-row .pl-why { color: var(--foreground); }
+#drawer .pl-row[aria-disabled="true"] { cursor: not-allowed; }
+#drawer .pl-row[aria-disabled="true"] :is(b, .time) { color: var(--muted-foreground); }
+#drawer .pl-row[aria-disabled="true"] img { opacity: .5; }
+.pl-back { justify-self: start; }
 
 /* the music: each bed's name, its player and Use; the one this video plays is marked */
 #drawer .beds { gap: 16px; }
@@ -192,11 +212,12 @@ dialog.fb::backdrop { background: var(--scrim); }
 
 /* hover only where there is one: on touch a tapped row would keep it */
 @media (hover: hover) {
-  #drawer .fx:hover, #drawer .bank-row:hover, #drawer .agent-card:hover, .fb-crumbs button:hover, .fb-list button:hover, .vault-wrap .chip:hover { background: var(--ctl); }
+  #drawer .fx[draggable="true"]:hover { background: var(--card-2); }
+  #drawer .pl-row:not([aria-disabled="true"]):hover, #drawer .bank-row:hover, #drawer .agent-card:hover, .fb-crumbs button:hover, .fb-list button:hover, .vault-wrap .chip:hover { background: var(--ctl); }
   #drawer .icon-btn:hover, .vault-wrap .icon-btn:hover { background: var(--ctl); color: var(--foreground); }
   .fb-places .chip:hover, .vault-wrap .bthumb:hover { border-color: var(--field-line); }
 }
-@media (prefers-reduced-motion: reduce) { #drawer .fx, #drawer .bank-row { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #drawer .fx, #drawer .bank-row, #drawer .pl-row { transition: none; } }
 @media (forced-colors: active) { #drawer .agent-card.on, .vault-wrap .chip.on { outline: 2px solid Highlight; outline-offset: -2px; } }
 @media (pointer: coarse) {
   .drawer .find { height: 44px; font-size: 16px; } .fcard > summary { min-height: 44px; } .fcard a { display: inline-flex; align-items: center; min-height: 44px; }

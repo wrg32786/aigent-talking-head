@@ -69,8 +69,9 @@ export function stepTo(cards, from, d) {
 // the card a moment of the video is in
 export const cardAt = (b, t) => { const cs = (b && b.cards) || []; const c = cs.find(x => t >= x.start && t < x.end) || (cs.length && t >= cs[cs.length - 1].end ? cs[cs.length - 1] : null); return c ? c.n : null; };
 
-// the small labels under a card's words, in the chat page's order. tone: quiet, mine, lock or bad
-export function tagsOf(c) {
+// the small labels under a card's words, in the chat page's order. tone: quiet, mine, lock or bad. asks: the effects the person
+// asked for on this card (place.js asksOf); the effect that answers one says so, in place of its "Requested" label
+export function tagsOf(c, asks = []) {
   const pn = c.pin || {}, ov = pn.overrides || {}, out = [];
   if (c.sense) out.push({ tone: 'quiet', text: c.sense.kind + (c.sense.hero && c.sense.hero.length ? ': ' + c.sense.hero.join(' / ') : ''), title: c.sense.why || '' });
   if (pn.locked) out.push({ tone: 'lock', text: 'locked by you' });
@@ -81,7 +82,10 @@ export function tagsOf(c) {
   for (const m of c.missing || []) out.push({ tone: 'bad', text: String(m) });
   for (const d of c.deadAir || []) out.push({ tone: 'bad', text: `dead air ${d.seconds} s at ${ts(d.at)}` });
   if (c.beats && c.beats.length) out.push({ tone: 'quiet', text: `${c.beats.length} beats` });
-  for (const x of c.effects || []) out.push({ tone: 'quiet', text: `effect ${x.label || x.id} at ${ts(x.at)}` });
+  for (const x of c.effects || []) {
+    const a = asks.find(k => k.e === x), name = String(x.id).replace(/[-_]+/g, ' ');
+    out.push(a ? { tone: 'mine', text: `effect ${name} at ${ts(x.at)}, ${a.state === 'placed' ? 'as you asked' : 'in place of ' + String(a.id).replace(/[-_]+/g, ' ')}`, title: x.label || '' } : { tone: 'quiet', text: `effect ${x.label || x.id} at ${ts(x.at)}` });
+  }
   for (const o of ov.titles || []) out.push({ tone: 'mine', text: 'your title: ' + o.text });
   for (const o of ov.captions || []) out.push({ tone: 'mine', text: 'your caption: ' + o.text });
   for (const o of ov.broll || []) out.push({ tone: 'mine', text: 'your B-roll: ' + o.name });

@@ -1,17 +1,20 @@
 // One card of the new Studio page's storyboard: its frames (Board: a row in time order, sized by the slider; Detail: the
 // take beside its words), what it says and what happens on it, its checks (Looks good, Lock), what to look at first, the
-// credits of its choices, Edit by hand and a note to the agent. Every rule is in board.js; this only draws it.
+// credits of its choices, Edit by hand and a note to the agent. An effect dragged from the Effects drawer lands on the card,
+// or on the moment of one frame, and shows as "Requested" until the board has it (place.js). Every rule is in board.js and
+// place.js; this only draws it.
 // In: the board and the card, the view, the frame size, whether the player is in this card, the board actions (useBoard),
-//     the player (Watch apiRef), onEnlarge(index of a frame in the whole board)
-import { useEffect, useState } from 'react';
+//     the player (Watch apiRef), onEnlarge(index of a frame in the whole board), the effects being placed (usePlace)
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ts, fileUrl, framesOf, tagsOf, creditsOf, keptOf, doublesOf, uncheckedOf, stopsOf, editRows, mineCount } from './board.js';
+import { FX_TYPE, nameOf, asksOf, whySaid } from './place.js';
 import { Icon } from './icons.jsx';
 
-function Frames({ c, view, size, first, onEnlarge }) {
+function Frames({ c, view, size, first, onEnlarge, over }) {
   const fr = framesOf(c);
   if (!fr.length) return <div className="frames none"><p className="hint">No picture of this card yet</p></div>;
   return <ul className={'frames ' + view} style={{ '--fw': size + 'px' }} aria-label={`Frames of card ${c.n}, in time order`}>
-    {fr.map((f, k) => <li key={k} className="fr">
+    {fr.map((f, k) => <li key={k} className={'fr' + (f.at != null && over === f.at ? ' drop' : '')} data-at={f.at ?? undefined}>
       <button type="button" className="frbtn" aria-label={`Enlarge ${f.alt}`} onClick={() => onEnlarge(first + k)}>
         <img loading={first + k < 6 ? 'eager' : 'lazy'} src={fileUrl(f.file)} alt="" />
       </button>
@@ -73,22 +76,62 @@ function Note({ c, act, watch, cur }) {
   </form>;
 }
 
-export function BoardCard({ b, c, view, size, first, cur, act, watch, onEnlarge }) {
+// An effect waiting on this card: the request with its x, words of its own to go with it, and why it cannot go or did not. It
+// goes with "Send to your agent" over the chat box; Enter in the words goes to that button, and sends nothing by itself.
+// While it is on its way it takes no words and no x. refocus: it was put back, so its words take the focus
+function Waiting({ r, place, when, takeOut, refocus }) {
+  const id = `fx-${r.n}` + (r.going ? '-going' : ''), name = nameOf(r.id), why = whySaid(r), box = useRef(null), field = useRef(null);
+  // it leaves this card while the person is in it (it was sent, or a new draft put its line on another card): the focus goes to
+  // its words where they are now, with the caret in the same place, else to the card
+  useLayoutEffect(() => {
+    const el = box.current, f = field.current; if (refocus.current) { refocus.current = false; f.focus(); }
+    return () => {
+      if (!el.contains(document.activeElement)) return; const at = f.selectionStart;
+      queueMicrotask(() => { if (document.activeElement !== document.body) return; const to = document.querySelector(`[data-ask="${r.key}"]`); (to || document.getElementById('card-' + r.n) || document.getElementById('stage-h'))?.focus({ preventScroll: !to }); if (to) to.setSelectionRange(at, at); });
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <div className="waiting" ref={box}>
+    <p className="tag ask x">Requested: {name}{when}{r.going ? ', sending' : ', not sent yet'}<button type="button" className="btn icon" aria-disabled={r.going || undefined} aria-label={`Take ${name} off card ${r.n}`} onClick={() => { if (!r.going) takeOut(r); }}><Icon n="x" /></button></p>
+    {why ? <p className="hint bad" id={id + '-why'}>{why}</p> : null}
+    <label htmlFor={id}>Words for {name}, if you like<span className="vh">, card {r.n}</span></label>
+    <input id={id} ref={field} data-ask={r.key} readOnly={!!r.going} type="text" maxLength={1500} enterKeyHint="next" value={r.words || ''} aria-describedby={why ? id + '-why' : undefined} onChange={e => place.say(r.key, e.target.value)}
+      onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); document.querySelector('#waits .btn')?.focus(); } }} />
+  </div>;
+}
+
+// What is under a dragged effect: a frame's moment, 'card' for the rest of the card, or null with nothing over it. A locked card
+// takes none, and the drawer says why. dragend: a drag the person ends with Escape sends the card no dragleave
+function useDrop(c, locked, { drop, refuse }) {
+  const [over, setOver] = useState(null), on = over != null, at = e => { const f = e.target.closest && e.target.closest('.fr[data-at]'); return f ? +f.dataset.at : 'card'; };
+  useEffect(() => { if (!on) return; const off = () => setOver(null); document.addEventListener('dragend', off); return () => document.removeEventListener('dragend', off); }, [on]);
+  const fx = e => [...e.dataTransfer.types].includes(FX_TYPE), takes = e => !locked && fx(e);
+  return [locked ? null : over, {
+    onDragOver: e => { if (locked && fx(e) && !on) { setOver('card'); refuse(c.n); } if (!takes(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver(at(e)); },
+    onDragLeave: e => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); },
+    onDrop: e => { if (fx(e)) e.preventDefault(); /* a locked card's fields take none either */ if (!takes(e)) return; setOver(null); const t = at(e); drop(e.dataTransfer.getData(FX_TYPE), c.n, t === 'card' ? null : t); },
+  }];
+}
+
+export function BoardCard({ b, c, view, size, first, cur, act, watch, onEnlarge, place }) {
   const [busy, setBusy] = useState(''), [want, setWant] = useState({});
   useEffect(() => setWant({}), [c.ready, c.revision, c.pin && c.pin.locked]); // what the server says wins once it answers
-  const pn = c.pin || {}, locked = !!pn.locked, tags = tagsOf(c), dbl = doublesOf(c), stops = stopsOf(b, c.n), kept = keptOf(c);
-  const aiFirst = b.editorMode === 'ai-first', why = !c.ready && c.readyWhy && c.readyWhy !== 'not checked yet' && !stops.length ? c.readyWhy : null;
+  const pn = c.pin || {}, locked = !!pn.locked, asks = asksOf(b, c, place.sent), waits = place.waiting.filter(r => +r.n === +c.n), off = place.off && !place.off.lost && +place.off.n === +c.n && !waits.length ? place.off : null, refocus = useRef(false), open = asks.filter(a => a.state === 'sent'), tags = tagsOf(c, asks), dbl = doublesOf(c), stops = stopsOf(b, c.n), kept = keptOf(c);
+  const aiFirst = b.editorMode === 'ai-first', why = !c.ready && c.readyWhy && c.readyWhy !== 'not checked yet' && !stops.length ? (open.length && /^you wrote under it/.test(c.readyWhy) ? 'You asked for an effect after signing this card. Sign it again when the effect is in.' : c.readyWhy) : null;
   const tick = async (k, fn) => { if (busy) return; setBusy(k); try { await fn(); } finally { setBusy(''); } };
-  const hid = `card-${c.n}-h`;
-  return <article className={'bcard ' + view + (locked ? ' locked' : '') + (cur ? ' cur' : '')} id={`card-${c.n}`} tabIndex={-1} aria-labelledby={hid}>
-    <Frames c={c} view={view} size={size} first={first} onEnlarge={onEnlarge} />
+  const hid = `card-${c.n}-h`, [over, drops] = useDrop(c, locked, place), when = a => (a.at != null ? ` at ${ts(a.at)}` : '');
+  const takeOut = r => { place.takeOff(r); document.getElementById(`card-${c.n}`)?.focus({ preventScroll: true }); }; // its x is gone: the card takes the focus
+  return <article className={'bcard ' + view + (locked ? ' locked' : '') + (cur ? ' cur' : '') + (over != null ? ' drop' : '')} id={`card-${c.n}`} tabIndex={-1} aria-labelledby={hid} {...drops}>
+    <Frames c={c} view={view} size={size} first={first} onEnlarge={onEnlarge} over={over} />
     <div className="meta">
       <div className="ch"><h3 id={hid}>Card {c.n}</h3><p className="when"><span className="time">{ts(c.start)} to {ts(c.end)}</span>{c.section ? `, ${c.section}` : ''}</p></div>
       <p className="said">&ldquo;{c.said || '(no words)'}&rdquo;</p>
       {c.sense && c.sense.why ? <p className="why">{c.sense.why}</p> : null}
       {c.motionWarning ? <p className="hint">{c.motionWarning}</p> : null}
-      {tags.length ? <ul className="tags" aria-label={`On card ${c.n}`}>{tags.map((x, i) => <li key={i} className={'tag ' + x.tone} title={x.title || undefined}>{x.text}</li>)}</ul>
+      {tags.length || open.length ? <ul className="tags" aria-label={`On card ${c.n}`}>{tags.map((x, i) => <li key={i} className={'tag ' + x.tone} title={x.title || undefined}>{x.text}</li>)}
+        {open.map(a => <li key={a.id} className="tag ask">Requested: {nameOf(a.id)}{when(a)}</li>)}</ul>
         : <p className="hint">Just you talking</p>}
+      {waits.map(r => <Waiting key={r.key} r={r} place={place} when={when(r)} takeOut={takeOut} refocus={refocus} />)}
+      {off ? <p className="hint">Took {nameOf(off.id)} off. <button type="button" className="link" onClick={() => { refocus.current = true; place.putBack(); }}>Put it back</button></p> : null}
       {dbl.length > 0 && <div className="look" role="note" aria-label={`Card ${c.n} shows words twice`}>
         <Icon n="alert" /><div>{dbl.map((d, i) => <p key={i}>{d.text}</p>)}<p className="hint">Both read on screen at once. Say in the note below which one to keep, or reword the caption by hand.</p></div>
       </div>}

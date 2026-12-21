@@ -69,7 +69,7 @@ test('the thread rests on the last message when the cards after it would push it
   assert.match(rail, /const land = \(\) => \{ const t = th\.current; if \(!t\) return; stick\.current = true; setFresh\(false\); t\.scrollTop = end\(\); \};/);
   assert.match(rail, /setSending\(true\); land\(\);/, 'a message sent from down in the cards comes into view');
   assert.match(rail, /if \(stick\.current\) t\.scrollTop = end\(\); else if \(seen\.current\) setFresh\(true\);/, 'elsewhere in the thread, a button says a message came');
-  assert.match(rail, /\{fresh && <button type="button" className="btn sm fresh" onClick=\{land\}>Show the new message<\/button>\}/);
+  assert.match(rail, /\{fresh && <button type="button" className="btn sm fresh" onClick=\{\(\) => toThread\(true\)\}>Show the new message<\/button>\}/);
   assert.match(rail, /if \(!t \|\| !lastNote\) return; stick\.current = true; t\.scrollTop = end\(\); \}, \[lastNote\]\);/, 'the page\u2019s own line always comes into view');
   assert.match(rail, /const gap = end\(\) - t\.scrollTop; stick\.current = gap > -2 && gap < 80;/, 'down in the cards stays put');
 });

@@ -56,11 +56,12 @@ function SignOff({ b, B, note }) {
   </section>;
 }
 
-// the whole video as one bar: a stretch per card as long as it is, ticks for what is placed on it, the playhead
-function Strip({ b, cur, stripRef, onJump }) {
+// the whole video as one bar: a stretch per card as long as it is, ticks for what is placed on it, a dashed line over a card
+// an effect waits on, the playhead
+function Strip({ b, cur, stripRef, onJump, waits }) {
   return <nav className="strip" aria-label="The whole video, card by card" ref={stripRef}>
-    <div className="segs">{stripOf(b).map(s => <button key={s.n} data-n={s.n} type="button" className={'seg' + (s.ready ? ' ok' : '') + (s.locked ? ' lk' : '') + (cur === s.n ? ' cur' : '')}
-      style={{ flexGrow: s.grow }} aria-label={s.label} aria-current={cur === s.n ? 'true' : undefined} onClick={() => onJump(s.n)}>
+    <div className="segs">{stripOf(b).map(s => <button key={s.n} data-n={s.n} type="button" className={'seg' + (s.ready ? ' ok' : '') + (s.locked ? ' lk' : '') + (cur === s.n ? ' cur' : '') + (waits.has(s.n) ? ' wait' : '')}
+      style={{ flexGrow: s.grow }} aria-label={s.label + (waits.has(s.n) ? ', an effect waits here' : '')} aria-current={cur === s.n ? 'true' : undefined} onClick={() => onJump(s.n)}>
       <span>{s.n}</span>{s.ticks.map((t, i) => <i key={i} style={{ insetInlineStart: t + '%' }} />)}
     </button>)}</div>
     <span className="head" aria-hidden="true" />
@@ -85,8 +86,8 @@ function Extras({ b, ask }) {
 }
 
 // keysRef: filled with what the keys and the commands do on the stage (keys.js); onPin: a point pinned to the chat box;
-// send(route, body): a point sent from the picture; onBoard(board): for the chat's questions (its editor mode) and the Music drawer
-export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, onPinWaiting }) {
+// place: the effects being placed on cards (usePlace, with drop(id, card number, moment)); send(route, body): a point sent from the picture; onBoard(board): for the chat's questions (its editor mode) and the Music drawer
+export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, onPinWaiting, place }) {
   const B = useBoard(S.v, S.note, S.apply), b = B.b;
   const [view, setView] = useKept('sbview', 'board', s => (s === 'detail' ? 'detail' : 'board')), [size, setSize] = useKept('sbsize', SIZE.start, clampSize);
   const watch = useRef({}), stripRef = useRef(null), [cur, setCur] = useState(null), [lb, setLb] = useState(null);
@@ -103,7 +104,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
   }, [b]);
   // focus and a jump land below the stuck strip, however many rows it wraps to
   useEffect(() => { const s = stripRef.current, root = document.documentElement; if (!s || typeof ResizeObserver !== 'function') return;
-    const ro = new ResizeObserver(() => root.style.setProperty('--strip-h', s.offsetHeight + 'px')); ro.observe(s); return () => { ro.disconnect(); root.style.removeProperty('--strip-h'); }; }, [view, ready]);
+    const ro = new ResizeObserver(() => root.style.setProperty('--strip-h', s.offsetHeight + 'px')); ro.observe(s); return () => { ro.disconnect(); root.style.removeProperty('--strip-h'); }; }, [view, ready, place.waiting.length > 0]); // in Detail the bar is there while an effect waits, to show where
   // a jump is instant: the strip is how the board is crossed, often, and from the keyboard too
   const focused = useRef(null), [retrying, setRetrying] = useState(false), tries = useRef(0), refocus = useRef(false);
   const jump = n => { const el = document.getElementById('card-' + n); if (!el) return; el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); focused.current = n; };
@@ -164,8 +165,8 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
         </div>
         <SignOff b={b} B={B} note={S.note} />
         <Extras b={b} ask={asks} />
-        {view === 'board' && <Strip b={b} cur={cur} stripRef={stripRef} onJump={jump} />}
-        <div className="cards">{b.cards.map(c => <BoardCard key={c.n} b={b} c={c} view={view} size={size} first={firsts[c.n] || 0} cur={cur === c.n} act={act} watch={watch}
+        {(view === 'board' || place.waiting.length > 0) && <Strip b={b} cur={cur} stripRef={stripRef} onJump={jump} waits={new Set(place.waiting.map(r => r.n))} />}
+        <div className="cards">{b.cards.map(c => <BoardCard key={c.n} b={b} c={c} view={view} size={size} first={firsts[c.n] || 0} cur={cur === c.n} act={act} watch={watch} place={place}
           onEnlarge={i => setLb({ i, play: false })} />)}</div>
       </div>
     </div>
