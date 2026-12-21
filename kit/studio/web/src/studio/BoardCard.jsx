@@ -1,0 +1,113 @@
+// One card of the new Studio page's storyboard: its frames (Board: a row in time order, sized by the slider; Detail: the
+// take beside its words), what it says and what happens on it, its checks (Looks good, Lock), what to look at first, the
+// credits of its choices, Edit by hand and a note to the agent. Every rule is in board.js; this only draws it.
+// In: the board and the card, the view, the frame size, whether the player is in this card, the board actions (useBoard),
+//     the player (Watch apiRef), onEnlarge(index of a frame in the whole board)
+import { useEffect, useState } from 'react';
+import { ts, fileUrl, framesOf, tagsOf, creditsOf, keptOf, doublesOf, uncheckedOf, stopsOf, editRows, mineCount } from './board.js';
+import { Icon } from './icons.jsx';
+
+function Frames({ c, view, size, first, onEnlarge }) {
+  const fr = framesOf(c);
+  if (!fr.length) return <div className="frames none"><p className="hint">No picture of this card yet</p></div>;
+  return <ul className={'frames ' + view} style={{ '--fw': size + 'px' }} aria-label={`Frames of card ${c.n}, in time order`}>
+    {fr.map((f, k) => <li key={k} className="fr">
+      <button type="button" className="frbtn" aria-label={`Enlarge ${f.alt}`} onClick={() => onEnlarge(first + k)}>
+        <img loading={first + k < 6 ? 'eager' : 'lazy'} src={fileUrl(f.file)} alt="" />
+      </button>
+      {(f.at != null || f.fires.length > 0) && <p className="frcap">{f.at != null && <span className="time">{ts(f.at)}</span>}{f.fires.length > 0 && <span className="fx">{f.fires.join(', ')}</span>}</p>}
+    </li>)}
+  </ul>;
+}
+
+function Credits({ c }) {
+  const cr = creditsOf(c);
+  if (!cr.length) return null;
+  return <details className="credits"><summary>Credits<span className="vh"> for card {c.n}</span>, {cr.length === 1 ? 'one choice' : cr.length + ' choices'}</summary>
+    {cr.map((d, i) => <section key={i} className="credit"><h4>{d.label}</h4>
+      {d.credits.map((r, j) => <dl key={j}>{r.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>)}
+    </section>)}
+  </details>;
+}
+
+// Edit by hand: each field names what it is, when and on which card, for a screen reader as much as on screen
+function EditByHand({ c, act }) {
+  const rows = editRows(c), mine = mineCount(c), [unfolded, setUnfolded] = useState(false), [lib, setLib] = useState(null), [busy, setBusy] = useState('');
+  const [vals, setVals] = useState({}), [undo, setUndo] = useState(null);
+  if (!rows.length) return null;
+  const onToggle = async e => { const o = e.currentTarget.open; setUnfolded(o); if (o && !lib && rows.some(r => r.kind === 'broll')) setLib(await act.library()); };
+  // once the server answers, the field shows what it holds again, not what was typed
+  const drop = id => setVals(x => { const { [id]: _, ...rest } = x; return rest; });
+  const save = async r => { const v = String(vals[r.id] ?? r.value).trim(); if (!v || busy) return; setBusy(r.id); try { if (await act.pin(r.set(v))) { drop(r.id); setUndo(null); } } finally { setBusy(''); } };
+  // Take back removes the person's own change, so it says what it did and can put it back (the pin route keeps no version of it)
+  const clear = async r => { if (busy) return; setBusy(r.id); try { if (await act.pin(r.clear)) { drop(r.id); setUndo(r.was ? { r, was: r.was } : null); } } finally { setBusy(''); } };
+  const putBack = async () => { if (!undo || busy) return; setBusy(undo.r.id); try { if (await act.pin(undo.r.set(undo.was))) { drop(undo.r.id); setUndo(null); } } finally { setBusy(''); } };
+  return <details className="edit" open={unfolded} onToggle={onToggle}>
+    <summary>Edit by hand<span className="vh">, card {c.n}</span>{mine ? `, ${mine} of yours` : ''}</summary>
+    <p className="hint">What you change here is saved as yours: the agent&rsquo;s later drafts put it back instead of wiping it. It shows in the video on the next draft.</p>
+    {rows.map(r => <div key={r.id} className="er">
+      {r.kind === 'broll'
+        ? <><label htmlFor={`e-${c.n}-${r.id}`}>{r.shown}<span className="vh">{r.more}</span></label>
+          <select id={`e-${c.n}-${r.id}`} value={vals[r.id] ?? ''} onChange={e => setVals(x => ({ ...x, [r.id]: e.target.value }))}>
+            <option value="">Swap for…</option>{(lib || []).map(o => <option key={o.id} value={o.id}>{o.name || o.title || o.id}</option>)}
+          </select></>
+        : <><label htmlFor={`e-${c.n}-${r.id}`}>{r.shown}<span className="vh">{r.more}</span></label>
+          <input id={`e-${c.n}-${r.id}`} type="text" maxLength={80} value={vals[r.id] ?? r.value}
+            onChange={e => setVals(x => ({ ...x, [r.id]: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); save(r); } }} /></>}
+      <button type="button" className="btn sm" aria-label={`${r.kind === 'broll' ? 'Swap' : 'Save'} the ${r.label.toLowerCase()} at ${ts(r.at)}`} aria-disabled={busy === r.id || undefined} onClick={() => save(r)}>{r.kind === 'broll' ? 'Swap' : 'Save'}</button>
+      {r.clear && <button type="button" className="btn sm" aria-label={`Take back your ${r.label.toLowerCase()} at ${ts(r.at)}`} aria-disabled={busy === r.id || undefined} onClick={() => clear(r)}>Take back</button>}
+    </div>)}
+    <p className="hint" role="status">{undo ? <>Took back your {undo.r.label.toLowerCase()} at {ts(undo.r.at)}. <button type="button" className="link" onClick={putBack}>Put it back</button></> : null}</p>
+  </details>;
+}
+
+function Note({ c, act, watch, cur }) {
+  const [t, setT] = useState(''), [busy, setBusy] = useState(false), id = `note-${c.n}`;
+  const go = async e => { e.preventDefault(); const text = t.trim(); if (!text || busy) return; setBusy(true);
+    try { if (await act.sendNote(c, text, watch.current && watch.current.watching ? watch.current.watching(c.n) : null)) setT(cur2 => (cur2 === t ? '' : cur2)); } finally { setBusy(false); } };
+  return <form className="note" onSubmit={go}>
+    <label htmlFor={id}>Ask or change something on card {c.n}</label>
+    <input id={id} type="text" value={t} onChange={e => setT(e.target.value)} aria-describedby={cur ? id + '-at' : undefined} />
+    <button type="submit" className="btn sm" aria-disabled={busy || !t.trim() || undefined}>Send<span className="vh"> the note on card {c.n}</span></button>
+    {cur && <p className="hint" id={id + '-at'}>Your note goes with the moment you are watching.</p>}
+  </form>;
+}
+
+export function BoardCard({ b, c, view, size, first, cur, act, watch, onEnlarge }) {
+  const [busy, setBusy] = useState(''), [want, setWant] = useState({});
+  useEffect(() => setWant({}), [c.ready, c.revision, c.pin && c.pin.locked]); // what the server says wins once it answers
+  const pn = c.pin || {}, locked = !!pn.locked, tags = tagsOf(c), dbl = doublesOf(c), stops = stopsOf(b, c.n), kept = keptOf(c);
+  const aiFirst = b.editorMode === 'ai-first', why = !c.ready && c.readyWhy && c.readyWhy !== 'not checked yet' && !stops.length ? c.readyWhy : null;
+  const tick = async (k, fn) => { if (busy) return; setBusy(k); try { await fn(); } finally { setBusy(''); } };
+  const hid = `card-${c.n}-h`;
+  return <article className={'bcard ' + view + (locked ? ' locked' : '') + (cur ? ' cur' : '')} id={`card-${c.n}`} tabIndex={-1} aria-labelledby={hid}>
+    <Frames c={c} view={view} size={size} first={first} onEnlarge={onEnlarge} />
+    <div className="meta">
+      <div className="ch"><h3 id={hid}>Card {c.n}</h3><p className="when"><span className="time">{ts(c.start)} to {ts(c.end)}</span>{c.section ? `, ${c.section}` : ''}</p></div>
+      <p className="said">&ldquo;{c.said || '(no words)'}&rdquo;</p>
+      {c.sense && c.sense.why ? <p className="why">{c.sense.why}</p> : null}
+      {c.motionWarning ? <p className="hint">{c.motionWarning}</p> : null}
+      {tags.length ? <ul className="tags" aria-label={`On card ${c.n}`}>{tags.map((x, i) => <li key={i} className={'tag ' + x.tone} title={x.title || undefined}>{x.text}</li>)}</ul>
+        : <p className="hint">Just you talking</p>}
+      {dbl.length > 0 && <div className="look" role="note" aria-label={`Card ${c.n} shows words twice`}>
+        <Icon n="alert" /><div>{dbl.map((d, i) => <p key={i}>{d.text}</p>)}<p className="hint">Both read on screen at once. Say in the note below which one to keep, or reword the caption by hand.</p></div>
+      </div>}
+      {uncheckedOf(c) && <div className="look" role="note" aria-label={`Card ${c.n} was not checked for words shown twice`}><Icon n="alert" /><div><p>{uncheckedOf(c)}</p><p className="hint">Ask in the note below to draft it again, or look at its titles and captions yourself before you sign it.</p></div></div>}
+      {stops.map((p, i) => <p key={i} className="stop"><Icon n="alert" /><span>{ts(p.at)} {p.what}</span></p>)}
+      <div className="checks">
+        <label className="chk"><input type="checkbox" checked={want.ready ?? !!c.ready} aria-disabled={busy === 'ready' || undefined}
+          onChange={e => { const on = e.target.checked; if (busy) return; setWant(w => ({ ...w, ready: on })); tick('ready', async () => { if (!(await act.ready(c, on))) setWant(w => ({ ...w, ready: undefined })); }); }} /> Looks good<span className="vh">, card {c.n}</span></label>
+        <label className="chk lock"><input type="checkbox" checked={want.lock ?? locked} aria-disabled={busy === 'lock' || undefined}
+          onChange={e => { const on = e.target.checked; if (busy) return; setWant(w => ({ ...w, lock: on })); tick('lock', async () => { if (!(await act.pin({ action: on ? 'lock' : 'unlock', n: c.n }))) setWant(w => ({ ...w, lock: undefined })); }); }} /> Lock<span className="vh"> card {c.n}</span></label>
+        {watch.current && watch.current.hasVideo ? <button type="button" className="btn sm icon-l" onClick={() => watch.current.playCard(c)}><Icon n="play" />Play card {c.n}</button> : null}
+      </div>
+      {why ? <p className="hint">{why}</p> : null}
+      {stops.length > 0 && !aiFirst && <button type="button" className="btn sm" onClick={() => tick('ok', () => act.textOk(c))}>Keep the words and sign<span className="vh"> card {c.n}</span></button>}
+      {kept.map((k, i) => <p key={i} className="hint">{k}</p>)}
+      {locked && <p className="lockmsg">Locked: the agent can&rsquo;t change this card until you unlock it. You can still edit it by hand.</p>}
+      <Credits c={c} />
+      <EditByHand c={c} act={act} />
+      <Note c={c} act={act} watch={watch} cur={cur} />
+    </div>
+  </article>;
+}

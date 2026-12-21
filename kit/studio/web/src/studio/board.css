@@ -1,0 +1,201 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: project (the darkroom tokens of PR 1, shell.css) · v2.0.0
+ * signature: the storyboard read like a comic strip beside the one player, the current card ringed in the accent
+ * accent roles: the current card, the playhead, the focus ring (Quick render, the primary, is in the top bar) */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, a card carries many small labels; they are one quiet chip style and wrap */
+/* Hallmark · dismissed 4 · the sign-off box sits on the board, not in a card; a card's warnings are lines with an icon, never a box */
+/* Hallmark · dismissed 28a · the lazy pictures it names are the title-font sheet and the before-and-after pairs, never the first paint; the first frames load eagerly */
+/* Hallmark · waive 39b · button.link sits inside a sentence of .facts · an inline link in running text keeps text height (WCAG 2.5.8 inline exception) */
+/* Hallmark · answered F19 · weights: 400 text, 550 controls and 650 heads come from shell.css; this file adds none */
+/* Hallmark · dismissed 49 · It's fine like this is a .btn, which never wraps (shell.css white-space: nowrap) */
+
+/* The storyboard and the video of the new Studio page (Storyboard.jsx, BoardCard.jsx, Watch.jsx). Tokens come from
+   shell.css; the one new one is the video mat, a true neutral so a picture is judged on grey, not on a tint. */
+/* the mat stays dark in both themes, so its ink is fixed beside it: 13:1 and 5.6:1 on the mat in either theme */
+:root, [data-theme="dark"], [data-theme="light"] { --mat: #1e1e1e; --mat-ink: #ece9e4; --mat-muted: #9a9da3; --mat-hover: #2c2e32; --mat-accent: #5cf9e2; --mat-track: #6a6d74; --scrim: #000000cc; }
+
+.stage:has(.sb) { display: block; padding: 0; container: stage / inline-size; }
+.stage:has(.strip), .row:has(.strip) { scroll-padding-block-start: calc(var(--strip-h, 48px) + 16px); }
+/* the frame viewer keeps its dark scrim in both themes, as the mat does */
+dialog:has(.lb-cap) { --color-overlay: var(--scrim); }
+.sb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; padding: 16px 20px 40px; }
+.sb > .empty { justify-self: center; margin-block: 24px; }
+.board { min-width: 0; }
+@container stage (min-width: 860px) {
+  .sb { grid-template-columns: minmax(0, 1fr) minmax(240px, 30%); column-gap: 24px; }
+  /* stuck beside the board, and never taller than the window: its versions and a comparison scroll inside it */
+  .sb > .watch { grid-column: 2; grid-row: 1; position: sticky; top: 16px; max-height: calc(100dvh - var(--bar-h) - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  .sb > .board, .sb > .empty { grid-column: 1; grid-row: 1; }
+}
+
+/* ---------- the player: one transport for the draft and the finished video ---------- */
+.watch { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.player { display: grid; width: min(100%, 340px); margin-inline: auto; overflow: clip; /* clip, not hidden: the capped column must never squeeze the player */ border-radius: var(--radius); background: var(--mat);
+  --media-primary-color: var(--mat-ink); --media-secondary-color: transparent; --media-text-color: var(--mat-ink);
+  --media-control-background: var(--mat); --media-control-hover-background: var(--mat-hover);
+  --media-range-bar-color: var(--mat-accent); --media-range-track-background: var(--mat-track); --media-time-range-buffered-color: var(--mat-hover);
+  --media-range-thumb-background: var(--mat-accent); --media-focus-box-shadow: inset 0 0 0 2px var(--ring);
+  --media-font-family: var(--font-mono); --media-font-size: var(--text-xs);
+  --media-control-transition-in: opacity 150ms ease-out; --media-control-transition-out: opacity 100ms ease;
+}
+.mat { display: block; width: 100%; background: var(--mat); }
+.player media-control-bar { width: 100%; }
+.empty-mat { width: min(100%, 340px); margin-inline: auto; border-radius: var(--radius); }
+.watch.wide .player { width: 100%; }
+/* a narrow stage: the player is at most 42% of the window tall, with its labels and versions beside it, so the board starts on
+   the first screen; on a phone it sits over them, centred */
+@container stage (max-width: 859px) {
+  .watch:not(.wide) { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 16px; }
+  .watch:not(.wide) > .player, .watch:not(.wide) > .empty-mat { grid-row: 1 / span 2; width: min(100%, 340px, max(220px, calc(42dvh * 9 / 16))); margin: 0; }
+  .watch:not(.wide) > .versions { align-self: start; }
+  .watch:not(.wide) > .player .mat { max-height: calc(100dvh - 200px); }
+}
+@container stage (max-width: 480px) {
+  .watch:not(.wide) { grid-template-columns: minmax(0, 1fr); }
+  .watch:not(.wide) > .player, .watch:not(.wide) > .empty-mat { grid-row: auto; margin-inline: auto; }
+}
+.mat video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mc-range media-time-range { flex: 1 1 auto; width: 100%; }
+.mc-grow { flex: 1 1 auto; }
+.empty-mat { display: grid; place-items: center; padding: 16px; color: var(--mat-muted); text-align: center; }
+.empty-mat p { margin: 0; max-width: 28ch; }
+.wbar p, .vline { margin: 0; color: var(--muted-foreground); font-size: var(--text-xs); }
+.wbar b { color: var(--foreground); font-weight: 650; }
+.wbar.old { padding: 8px 12px; border: 1px solid var(--warning); border-radius: var(--radius); }
+.checked.warn { color: var(--warning); } .checked.ok { color: var(--success); }
+.versions { display: grid; gap: 8px; }
+.vbtns, .so-btns, .sb-tools, .seg-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cmp { display: grid; gap: 8px; padding-block-start: 8px; border-block-start: 1px solid var(--border); }
+.cmp h3 { margin: 0; font-size: var(--text-md); font-weight: 650; }
+.cmp p { margin: 0; }
+.cmp-card { margin: 0; display: grid; gap: 4px; }
+.cmp-card figcaption { color: var(--muted-foreground); font-size: var(--text-xs); }
+.cmp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.cmp-pair img { display: block; width: 100%; aspect-ratio: var(--ar, 9 / 16); object-fit: cover; border-radius: var(--radius-sm); background: var(--mat); }
+.cmp-none { display: grid; place-items: center; aspect-ratio: var(--ar, 9 / 16); border-radius: var(--radius-sm); background: var(--mat); color: var(--mat-muted); font-size: var(--text-xs); }
+
+/* ---------- the board's head, the sign-off and the facts over the cards ---------- */
+.sb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.sb-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; }
+.sb-title h2 { margin: 0; font-size: var(--text-h2); font-weight: 650; text-wrap: balance; }
+.seg-ctl { gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--card); }
+.seg-ctl .btn { background: transparent; }
+.seg-ctl .btn[aria-pressed="true"] { background: var(--ctl-hi); box-shadow: inset 0 0 0 1px var(--field-line); }
+.size { min-width: 140px; --color-accent: var(--foreground); } /* the accent is for the current card and the playhead only */
+.btn.ghost { background: transparent; }
+.btn.icon-l { gap: 4px; }
+.link { padding: 0; border: 0; background: none; color: var(--foreground); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.signoff { display: grid; gap: 8px; margin-block: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.signoff.ok { border-color: color-mix(in oklab, var(--success) 55%, transparent); }
+.signoff.warn { border-color: color-mix(in oklab, var(--warning) 55%, transparent); }
+.signoff p { margin: 0; }
+.so-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.so-row h3 { margin: 0; font-size: var(--text-md); font-weight: 650; font-variant-numeric: tabular-nums; }
+.so-step { display: grid; gap: 8px; padding-block-start: 8px; border-block-start: 1px solid var(--border); }
+.facts { display: grid; gap: 4px; margin-block: 8px; }
+.facts p, .sb .hint { margin: 0; }
+.facts p { color: var(--muted-foreground); font-size: var(--text-xs); }
+.bar.lost { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block: 8px; padding: 8px 12px; border: 1px solid var(--warning); border-radius: var(--radius); }
+.bar.lost p { flex: 1 1 240px; margin: 0; }
+.fonts { margin: 12px 0; display: grid; gap: 4px; }
+.fonts figcaption { color: var(--muted-foreground); font-size: var(--text-xs); }
+.fonts img { width: 100%; max-width: 560px; border-radius: var(--radius); }
+.consulted { margin-block: 8px; color: var(--muted-foreground); font-size: var(--text-xs); }
+.consulted ul { margin: 4px 0 0; padding-inline-start: 16px; }
+summary { cursor: pointer; }
+
+/* ---------- the strip: the whole video as one bar, a stretch per card, the playhead in the accent ---------- */
+.strip { position: sticky; top: 0; z-index: 2; margin-block: 8px 12px; padding-block: 8px; background: var(--background); }
+.segs { position: relative; display: flex; flex-wrap: wrap; gap: 4px 2px; }
+.seg {
+  position: relative; flex: 1 1 0; min-width: 24px; height: 32px; padding: 0 4px; overflow: hidden;
+  border: 1px solid var(--border); border-radius: 4px; background: var(--card); color: var(--muted-foreground);
+  font: 400 var(--text-xs)/1 var(--font-mono); font-variant-numeric: tabular-nums; text-align: start; cursor: pointer;
+  transition: background-color var(--dur-hover) ease, border-color var(--dur-hover) ease, transform var(--dur-hover) ease;
+}
+.seg:active, .frbtn:active { transform: scale(.97); }
+.seg, .frbtn { -webkit-tap-highlight-color: transparent; } /* they draw their own press */
+@media (hover: hover) { .seg:hover { background: var(--card-2); border-color: var(--field-line); } }
+.seg.ok { box-shadow: inset 0 -2px 0 var(--success); }
+.seg.lk { border-color: var(--field-line); border-style: dashed; }
+.seg.cur { border-color: var(--primary); color: var(--foreground); }
+.seg i { position: absolute; bottom: 4px; width: 2px; height: 10px; margin-inline-start: -1px; border-radius: 1px; background: var(--muted-foreground); }
+.strip .head { position: absolute; top: calc(8px + var(--hy, 0px)); left: var(--hx, 0px); height: var(--hh, 32px); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary); pointer-events: none; }
+
+/* ---------- a card: Board, a row of its frames beside its words; Detail, the take beside the words ---------- */
+.cards { display: grid; gap: 12px; }
+.bcard { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.bcard.board { display: flex; flex-wrap: wrap; gap: 12px 16px; }
+.bcard.detail { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+.bcard.locked { border-color: var(--field-line); border-style: dashed; }
+.bcard.cur { border-color: var(--primary); }
+.bcard:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.frames { margin: 0; padding: 0; list-style: none; min-width: 0; }
+.frames.board { flex: 0 1 auto; max-width: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-content: start; }
+.frames.detail { display: grid; gap: 8px; align-content: start; }
+.frames.none { display: grid; place-items: center; min-height: 80px; border-radius: var(--radius); background: var(--mat); }
+.frames.none .hint { color: var(--mat-muted); }
+.fr { width: calc(var(--fw, 120px) * var(--fk, 1)); min-width: 0; }
+.frames.detail .fr { width: 100%; }
+.frbtn { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--radius-sm); overflow: hidden; background: var(--mat); cursor: zoom-in; transition: transform var(--dur-hover) ease; }
+.frbtn img { display: block; width: 100%; aspect-ratio: var(--ar, 9 / 16); object-fit: cover; transition: opacity var(--dur-hover) ease; }
+@media (hover: hover) { .frbtn:hover img { opacity: .86; } }
+.frbtn img, .cmp-pair img, .fonts img { outline: 1px solid var(--border); outline-offset: -1px; }
+.frcap { margin: 4px 0 0; display: grid; gap: 2px; color: var(--muted-foreground); font-size: var(--text-xs); }
+.frcap .fx { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; color: var(--foreground); }
+.time { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 400; color: var(--muted-foreground); }
+.meta { flex: 1 1 300px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+.ch { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.ch h3 { margin: 0; font-size: var(--text-md); font-weight: 650; }
+.when { color: var(--muted-foreground); font-size: var(--text-xs); }
+.meta p { margin: 0; }
+.said { font-size: var(--text-md); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.why { color: var(--muted-foreground); font-size: var(--text-xs); }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.tag { padding: 2px 8px; border-radius: 99px; background: var(--card-2); color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.45; overflow-wrap: anywhere; }
+.tag.mine { color: var(--foreground); box-shadow: inset 0 0 0 1px var(--field-line); }
+.tag.lock { color: var(--foreground); box-shadow: inset 0 0 0 1px var(--field-line); }
+.tag.bad { color: var(--destructive); background: color-mix(in oklab, var(--destructive) 14%, var(--card)); }
+.look, .stop { display: flex; gap: 8px; align-items: flex-start; }
+.look .ic, .stop .ic { margin-top: 2px; }
+.look .ic { color: var(--warning); }
+.look > div { display: grid; gap: 4px; }
+.look > div > p:first-child { color: var(--warning); }
+.stop { color: var(--destructive); }
+.lockmsg { color: var(--foreground); font-size: var(--text-xs); }
+.checks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.chk { display: inline-flex; align-items: center; gap: 8px; min-height: var(--control); cursor: pointer; }
+.chk input { width: 18px; height: 18px; margin: 0; accent-color: var(--success); cursor: pointer; }
+.chk.lock input { accent-color: var(--foreground); }
+/* a check being saved: muted ink and fill, and a busy pointer, until the server answers */
+.chk:has(input[aria-disabled="true"]) { color: var(--muted-foreground); cursor: progress; }
+.chk input[aria-disabled="true"], .chk input:disabled { accent-color: var(--field-line); cursor: progress; }
+.meta > .btn { justify-self: start; }
+
+/* the credits and Edit by hand: folded until opened */
+.credits > summary, .edit > summary { min-height: 28px; padding-block: 4px; width: fit-content; color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.67; }
+@media (hover: hover) { .credits > summary:hover, .edit > summary:hover { color: var(--foreground); } }
+.credit { margin-block: 4px 8px; }
+.credit h4 { margin: 0 0 4px; font-size: var(--text-xs); font-weight: 650; overflow-wrap: anywhere; }
+.credit dl { display: grid; gap: 2px; margin: 0 0 4px; font-size: var(--text-xs); }
+.credit dl > div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; }
+.credit dt { color: var(--muted-foreground); } .credit dd { margin: 0; overflow-wrap: anywhere; }
+.edit[open] { display: grid; gap: 8px; }
+.edit > .hint { margin-block-end: 8px; }
+.er { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 8px; align-items: center; margin-block-end: 8px; }
+.er label { grid-column: 1 / -1; color: var(--muted-foreground); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.er input, .er select, .note input { min-width: 0; height: var(--control); padding: 0 12px; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--background); color: var(--foreground); }
+.note { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 4px; }
+.note label { flex-basis: 100%; color: var(--muted-foreground); font-size: var(--text-xs); }
+.note input { flex: 1 1 200px; }
+.note .hint { flex-basis: 100%; }
+.note .btn { height: var(--control); }
+
+/* the enlarged frame's caption, with the animatic's button */
+.lb-cap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; }
+
+/* ---------- narrow stages and touch ---------- */
+@container stage (max-width: 520px) { .sb { padding-inline: 12px; } .bcard.detail { grid-template-columns: 96px minmax(0, 1fr); } .size { flex: 1 1 100%; } }
+@media (max-width: 600px) { .er input, .er select, .note input { height: 44px; font-size: 16px; } }
+@media (pointer: coarse) { .seg { height: 44px; } .chk, .credits > summary, .edit > summary { min-height: 44px; } .er input, .er select, .note input { height: 44px; font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .frbtn, .frbtn img, .seg { transition: none; } .seg:active, .frbtn:active { transform: none; } }
+@media (forced-colors: active) { .strip .head { background: Highlight; } .bcard.cur, .seg.cur { border-color: Highlight; } }
