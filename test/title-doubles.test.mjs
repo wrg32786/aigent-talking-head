@@ -1,6 +1,6 @@
 // A title and the running captions that show the same words at the same time read twice on screen (found while making a real
-// ad: 23 of them in one draft). kit/studio/title-doubles.mjs finds them with kit/word-cover.cjs's own call on which flip shows
-// which word, the storyboard puts them on their card, and the new page's card says so (board.js doublesOf) and leaves the
+// ad: 23 of them in one draft). kit/studio/storyboard.mjs (titleDoubles) finds them with kit/word-cover.cjs's own call on which
+// flip shows which word, markDoubles puts them on their card (or marks every card not checked when the draft cannot be read), and the new page's card says so (board.js doublesOf) and leaves the
 // card out of "Looks good, sign all" (signoff.js).
 // Run: node --test test/title-doubles.test.mjs
 import test from 'node:test';
@@ -9,8 +9,9 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'nod
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import * as TD from '../kit/studio/title-doubles.mjs';
-import { doublesOf } from '../kit/studio/web/src/studio/board.js';
+import { titleDoubles, markDoubles } from '../kit/studio/storyboard.mjs';
+const TD = { doubles: titleDoubles, mark: markDoubles };
+import { doublesOf, uncheckedOf } from '../kit/studio/web/src/studio/board.js';
 import { signPlan } from '../kit/studio/web/src/studio/signoff.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -52,7 +53,7 @@ test('the storyboard puts each double on the card it starts on, and every card g
     assert.deepStrictEqual(cards.map(c => c.doubles.map(d => d.words)), [[], ['next one']]);
   } finally { rmSync(job, { recursive: true, force: true }); }
   // kit/studio/storyboard.mjs calls it on every board, after the frames of each card are known
-  assert.match(readFileSync(join(ROOT, 'kit', 'studio', 'storyboard.mjs'), 'utf8'), /import \* as TD from '\.\/title-doubles\.mjs';[\s\S]*\n  TD\.mark\(build, cards\);/);
+  assert.match(readFileSync(join(ROOT, 'kit', 'studio', 'storyboard.mjs'), 'utf8'), /\r?\n  markDoubles\(build, cards\);/);
 });
 
 test('the card says it in words, and sign all leaves that card for the person to look at', () => {
@@ -62,4 +63,18 @@ test('the card says it in words, and sign all leaves that card for the person to
   assert.deepStrictEqual(doublesOf({ n: 1 }), []);
   const b = { ready: true, cards: [c, { n: 4, start: 10, end: 12, revision: 'r1', doubles: [] }], signoff: { text: [] } };
   assert.deepStrictEqual(signPlan(b), { sign: [{ n: 4, revision: 'r1' }], skip: [{ n: 3, why: 'a title and the captions show the same words' }], ready: [] });
+});
+
+test('a draft the check cannot read is never "no doubles": every card says it was not checked, and sign all leaves it', () => {
+  const { job, build } = draft([CAP, NEXT, { mode: 7, text: 'YOU FEEL BEHIND', start: 0, end: 1.4 }]);
+  try {
+    writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS={broken');
+    assert.throws(() => TD.doubles(build), 'a captions.js that cannot be read throws, so it is not taken for none');
+    const cards = TD.mark(build, [{ n: 1, start: 0, end: 1.5, revision: 'r1' }, { n: 2, start: 1.5, end: 3, revision: 'r2' }]);
+    assert.ok(cards.every(c => c.doublesUnchecked && /\S/.test(c.doublesUnchecked.why) && !c.doublesUnchecked.why.includes('\n')), 'each card keeps the error\u2019s first line');
+    assert.match(uncheckedOf(cards[0]), /^Words shown twice by a title and the captions were not checked: /);
+    const plan = signPlan({ ready: true, cards, signoff: { text: [] } });
+    assert.deepStrictEqual(plan.sign, [], 'nothing is signed over doubles nobody checked');
+    assert.deepStrictEqual(plan.skip, [{ n: 1, why: 'its titles and captions could not be checked for words shown twice' }, { n: 2, why: 'its titles and captions could not be checked for words shown twice' }]);
+  } finally { rmSync(job, { recursive: true, force: true }); }
 });

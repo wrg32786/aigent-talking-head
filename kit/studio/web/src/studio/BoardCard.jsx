@@ -4,7 +4,7 @@
 // In: the board and the card, the view, the frame size, whether the player is in this card, the board actions (useBoard),
 //     the player (Watch apiRef), onEnlarge(index of a frame in the whole board)
 import { useEffect, useState } from 'react';
-import { ts, fileUrl, framesOf, tagsOf, creditsOf, keptOf, doublesOf, stopsOf, editRows, mineCount } from './board.js';
+import { ts, fileUrl, framesOf, tagsOf, creditsOf, keptOf, doublesOf, uncheckedOf, stopsOf, editRows, mineCount } from './board.js';
 import { Icon } from './icons.jsx';
 
 function Frames({ c, view, size, first, onEnlarge }) {
@@ -92,6 +92,7 @@ export function BoardCard({ b, c, view, size, first, cur, act, watch, onEnlarge 
       {dbl.length > 0 && <div className="look" role="note" aria-label={`Card ${c.n} shows words twice`}>
         <Icon n="alert" /><div>{dbl.map((d, i) => <p key={i}>{d.text}</p>)}<p className="hint">Both read on screen at once. Say in the note below which one to keep, or reword the caption by hand.</p></div>
       </div>}
+      {uncheckedOf(c) && <div className="look" role="note" aria-label={`Card ${c.n} was not checked for words shown twice`}><Icon n="alert" /><div><p>{uncheckedOf(c)}</p><p className="hint">Ask in the note below to draft it again, or look at its titles and captions yourself before you sign it.</p></div></div>}
       {stops.map((p, i) => <p key={i} className="stop"><Icon n="alert" /><span>{ts(p.at)} {p.what}</span></p>)}
       <div className="checks">
         <label className="chk"><input type="checkbox" checked={want.ready ?? !!c.ready} aria-disabled={busy === 'ready' || undefined}

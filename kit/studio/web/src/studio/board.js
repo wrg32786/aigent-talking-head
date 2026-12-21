@@ -3,7 +3,7 @@
 // draws (test/studio-board-view.test.mjs). Storyboard.jsx and BoardCard.jsx only draw what these return.
 // In:  the board GET /api/storyboard sends: cards, preview, signoff, pins, take, versions, canvas, editorMode, music
 // Out: ts, fileUrl, ratio, isWide, head, readyLine, stopsOf, firing, framesOf, stripOf, cardAt, tagsOf, creditsOf, keptOf,
-//      doublesOf, editRows, mineCount, previewLabel, lostLine, list, SIZE, clampSize
+//      doublesOf, uncheckedOf, editRows, mineCount, previewLabel, lostLine, list, SIZE, clampSize
 
 // 1:03.5, from seconds (the chat page's ts)
 export const ts = x => { x = +x || 0; return Math.floor(x / 60) + ':' + String((x % 60).toFixed(1)).padStart(4, '0'); };
@@ -107,9 +107,11 @@ export function creditsOf(c) {
 // a check the person waved through earlier, with their reason
 export const keptOf = c => (c.problems || []).filter(p => p.waived).map(p => `Kept as you chose: ${p.what} (${p.waived.why})`);
 
-// a title whose words the running captions say again at the same time (kit/studio/title-doubles.mjs): both read on screen
+// a title whose words the running captions say again at the same time (kit/studio/storyboard.mjs titleDoubles): both read on screen
 export const doublesOf = c => (c.doubles || []).map(d => ({ at: d.start, text: `A title and the captions both show \u201c${d.words}\u201d at ${ts(d.start)}${d.title && bare(d.title) !== bare(d.words) ? ` (title: \u201c${d.title}\u201d)` : ''}.` }));
 const bare = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+// the check for doubles could not read the draft: said on the card, never taken for none
+export const uncheckedOf = c => (c.doublesUnchecked ? `Words shown twice by a title and the captions were not checked: ${c.doublesUnchecked.why}.` : null);
 
 // Edit by hand: each title, caption and B-roll of the card as a field, with the name a screen reader says for it. A field the
 // person changed shows their text and can be taken back. The bodies go to POST /api/storyboard/pin (kit/card-pins.cjs).

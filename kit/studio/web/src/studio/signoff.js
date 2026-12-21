@@ -15,6 +15,7 @@ export function holdOf(b, c) {
   if (stop) return `${ts(stop.at)} ${stop.what}`;
   if (c.unchecked) return String(c.unchecked.why || 'its text is still being checked');
   if (c.missing && c.missing.length) return 'a B-roll clip it uses is gone';
+  if (c.doublesUnchecked) return 'its titles and captions could not be checked for words shown twice';
   if (c.doubles && c.doubles.length) return 'a title and the captions show the same words';
   // a question or a change they wrote under it that nothing has answered yet: signing it would close that
   if ((b.openNotes || []).some(x => +x.n === +c.n)) return 'you wrote under it, so it waits for the answer';
