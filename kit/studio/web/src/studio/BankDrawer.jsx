@@ -15,7 +15,7 @@ function Words({ id, title, text }) {
   const copy = async () => { await copyText(text, title + ' copied.'); setDone(true); clearTimeout(t.current); t.current = setTimeout(() => setDone(false), 2000); };
   return <section className="dsec" aria-labelledby={id}>
     <div className="dsec-h"><h4 id={id}>{title}</h4><button type="button" className="btn sm ghost" onClick={copy}><Icon n="copy" /><span>{done ? 'Copied' : 'Copy'}<span className="vh"> the {title.toLowerCase()}</span></span></button></div>
-    <pre className="words" tabIndex={0}>{text}</pre>
+    <pre className="words" tabIndex={0} role="region" aria-labelledby={id}>{text}</pre>
   </section>;
 }
 
@@ -38,7 +38,7 @@ export function BankDrawer() {
     <p className="hint">{one.line}{one.url ? <>{one.line ? ', ' : ''}<a href={one.url} target="_blank" rel="noreferrer">the reel<span className="vh">, opens in a new tab</span></a></> : null}</p>
     {one.script ? <Words id="bk-script" title="Script" text={one.script} /> : <p className="hint">No script saved yet. Ask the agent in the chat for the script.</p>}
     {one.cues ? <Words id="bk-cues" title="Cues" text={one.cues} /> : null}
-    {one.breakdown ? <section className="dsec" aria-labelledby="bk-bd"><h4 id="bk-bd">Breakdown</h4><pre className="words" tabIndex={0}>{one.breakdown}</pre></section> : null}
+    {one.breakdown ? <section className="dsec" aria-labelledby="bk-bd"><h4 id="bk-bd">Breakdown</h4><pre className="words" tabIndex={0} role="region" aria-labelledby="bk-bd">{one.breakdown}</pre></section> : null}
     {one.frames.length ? <section className="dsec" aria-labelledby="bk-fr"><h4 id="bk-fr">Frames</h4>
       <ul className="dlist frames">{one.frames.map((f, i) => <li key={f}><a href={f} target="_blank" rel="noreferrer" aria-label={`Frame sheet ${i + 1}, opens in a new tab`}><img src={f} alt="" loading="lazy" /></a></li>)}</ul></section> : null}
   </>;
@@ -51,7 +51,7 @@ export function BankDrawer() {
     <ul className="dlist bank">{rows.map(x => <li key={x.slug}>
       <button type="button" className="bank-row" data-bank={x.slug} aria-busy={busy === x.slug || undefined} onClick={() => open(x.slug)}>
         <img src={x.img} alt="" loading="lazy" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} />
-        <span><b>{x.title}</b><small>{x.line}</small>{x.has.length ? <small className="has">Has a {x.has.join(' and ')}</small> : null}</span>
+        <span><b>{x.title}</b><small>{x.line}</small>{x.has ? <small className="has">{x.has}</small> : null}</span>
       </button></li>)}</ul>
   </>;
 }

@@ -3,7 +3,7 @@
 // Teardowns (drawBank). Drawer.jsx and BankDrawer.jsx only draw what these return. Nothing here sends: a "use" puts a line
 // in the chat box, unsent, as the chat page's data-ask did.
 // In:  the catalog (GET /api/catalog), the board's music (GET /api/storyboard), the bank (GET /api/teardowns/bank[/<slug>])
-// Out: effectsOf, bedsOf, musicNow, bankImg, bankRows, bankOne
+// Out: effectsOf, bedsOf, musicNow, bankImg, bankRows, bankOne, hasLine
 import { fileUrl } from './board.js';
 
 const secs = x => (x ? Math.round(+x) + ' s' : '');
@@ -37,8 +37,14 @@ export const bankImg = (slug, f) => `/api/teardowns/bank/${encodeURIComponent(sl
 export function bankRows(r) {
   return ((r && r.teardowns) || []).map(x => ({
     slug: x.slug, title: x.title || x.slug, line: join(secs(x.seconds), x.shots ? x.shots + ' shots' : ''), url: x.url || '',
-    has: [x.breakdown && 'breakdown', x.script && 'script', x.cues && 'cues'].filter(Boolean), img: bankImg(x.slug, 'frames-01.jpg'),
+    has: hasLine([x.breakdown && 'a breakdown', x.script && 'a script', x.cues && 'cues'].filter(Boolean)), img: bankImg(x.slug, 'frames-01.jpg'),
   }));
+}
+
+// what a teardown has, as one line: "Has a breakdown, a script and cues"; nothing: ''
+export function hasLine(parts) {
+  if (!parts.length) return '';
+  return 'Has ' + (parts.length < 3 ? parts.join(' and ') : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]);
 }
 
 // one teardown: its words to copy, the breakdown and its frame sheets

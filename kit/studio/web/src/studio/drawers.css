@@ -50,7 +50,7 @@
 
 /* one teardown */
 .bank-t { overflow-wrap: anywhere; }
-.drawer a { color: var(--foreground); text-underline-offset: 2px; }
+.drawer a { color: var(--foreground); text-decoration-line: underline; text-underline-offset: 2px; }
 .words { max-height: 320px; overflow: auto; margin: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--card-2); font: var(--text-xs)/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .frames img { width: 100%; height: auto; border-radius: var(--radius-sm); background: var(--card-2); }
 
@@ -69,7 +69,7 @@
 .fcard h4 { margin-block: 8px 2px; font-size: var(--text-xs); font-weight: 650; }
 .fcard ul { margin-block: 0; padding: 0; list-style: none; }
 .fcard li { display: grid; justify-items: start; overflow-wrap: anywhere; } /* a render's link on its line, its checks under it */
-.fcard a { display: inline-block; padding-block: 4px; color: var(--foreground); }
+.fcard a { display: inline-block; padding-block: 4px; color: var(--foreground); text-decoration-line: underline; text-underline-offset: 2px; }
 .fcard .warn { color: var(--warning); }
 .fcard .hint { color: var(--muted-foreground); }
 .fcard .btn { margin-block-start: 8px; }

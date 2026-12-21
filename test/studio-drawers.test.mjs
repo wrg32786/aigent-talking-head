@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { effectsOf, bedsOf, musicNow, bankImg, bankRows, bankOne } from '../kit/studio/web/src/studio/drawers.js';
+import { effectsOf, bedsOf, musicNow, bankImg, bankRows, bankOne, hasLine } from '../kit/studio/web/src/studio/drawers.js';
 import { DRAWERS } from '../kit/studio/web/src/studio/shell.js';
 
 const SRC = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit', 'studio', 'web', 'src', 'studio'), read = f => readFileSync(join(SRC, f), 'utf8');
@@ -51,12 +51,20 @@ test('Teardowns: a picture by its file name whatever the system\u2019s path, the
   assert.strictEqual(bankImg('ig-abc', 'C:\\Users\\me\\.studio\\teardowns\\ig-abc\\frames-02.jpg'), '/api/teardowns/bank/ig-abc/file/frames-02.jpg');
   assert.strictEqual(bankImg('ig-abc', '/home/me/.studio/teardowns/ig-abc/frames-02.jpg'), '/api/teardowns/bank/ig-abc/file/frames-02.jpg');
   const rows = bankRows({ teardowns: [{ slug: 'ig-b', title: 'B', seconds: 90.03, shots: 34, breakdown: true, script: true }, { slug: 'ig-a', seconds: 36.4 }] });
-  assert.deepStrictEqual(rows.map(r => [r.slug, r.title, r.line, r.has.join('+')]), [['ig-b', 'B', '90 s, 34 shots', 'breakdown+script'], ['ig-a', 'ig-a', '36 s', '']]);
+  assert.deepStrictEqual(rows.map(r => [r.slug, r.title, r.line, r.has]), [['ig-b', 'B', '90 s, 34 shots', 'Has a breakdown and a script'], ['ig-a', 'ig-a', '36 s', '']]);
+  assert.strictEqual(hasLine(['a breakdown', 'a script', 'cues']), 'Has a breakdown, a script and cues');
+  assert.strictEqual(hasLine(['cues']), 'Has cues');
   assert.strictEqual(rows[0].img, '/api/teardowns/bank/ig-b/file/frames-01.jpg');
   assert.deepStrictEqual(bankRows(null), []);
   const one = bankOne({ slug: 'ig-b', title: 'B', frames: ['D:\\s\\teardowns\\ig-b\\frames-01.jpg'], breakdown: '# B', script: null });
   assert.deepStrictEqual([one.frames, one.breakdown, one.script], [['/api/teardowns/bank/ig-b/file/frames-01.jpg'], '# B', '']);
   assert.strictEqual(bankOne(null), null);
+});
+
+test('a link in a drawer or the Files card is underlined, not told from its line by colour alone', () => {
+  const css = read('drawers.css');
+  assert.match(css, /\.drawer a \{ color: var\(--foreground\); text-decoration-line: underline;/);
+  assert.match(css, /\.fcard a \{[^}]*text-decoration-line: underline;/);
 });
 
 test('Connectors is the step-by-step page\u2019s own list in the drawer, with its Connect agent steps and its Vault', () => {

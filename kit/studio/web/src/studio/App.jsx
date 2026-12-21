@@ -64,7 +64,12 @@ export function App() {
     if (id === 'quick') return !hasDraft(S.v) ? S.note('Quick render needs a draft first. Ask for one in the chat.') : busy(S.v) ? S.note('Studio is busy with a task. Quick render can start when it ends.') : S.quick();
     if (id === 'new') return S.newVideo();
     if (id === 'chat') return focusSay();
-    if (id.startsWith('drawer:')) return openDrawer(id.slice(7), true, palFrom.current || document.querySelector('.btn.cmdk')); // where the person was before the commands
+    if (id.startsWith('drawer:')) {
+      // Open, never close: the drawer already open just takes the focus. The focus comes back to where the person was before
+      // the commands, unless that was inside a drawer, which is gone by then
+      if (drawer && drawer.id === id.slice(7) && !drawer.closing) return document.getElementById('drawer-h')?.focus();
+      const f = palFrom.current; return openDrawer(id.slice(7), true, f && f.isConnected && !f.closest('#drawer') ? f : document.querySelector('.btn.cmdk'));
+    }
     if (id === 'approve' && !(e && e.isTrusted)) return; // only the person's own key signs; a script's, or a command, never does
     const f = boardKeys.current[id]; if (f) f();
   };

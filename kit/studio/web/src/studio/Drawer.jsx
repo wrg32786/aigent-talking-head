@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DRAWERS } from './shell.js';
 import { Icon } from './icons.jsx';
 import { call } from './store.jsx';
-import { onToast } from '../lib.jsx';
+import { onToast, toast } from '../lib.jsx';
 import { effectsOf, bedsOf, musicNow } from './drawers.js';
 import { BankDrawer } from './BankDrawer.jsx';
 import { KeysBody } from '../Keys.jsx';
@@ -37,18 +37,23 @@ function Effects({ ask }) {
         <img src={x.src} alt="" loading="lazy" onError={e => { if (x.still && !e.currentTarget.src.endsWith(x.still)) e.currentTarget.src = x.still; }} />
         <span><b>{x.id}</b><small>{x.label}</small></span>
       </button></li>)}</ul>
-      : <p className="hint">No effect has “{q}” in its name or what it does.</p>}
+      : <p className="hint">{q ? `No effect has “${q}” in its name or what it does.` : 'This kit has no effects yet. Ask the chat for one.'}</p>}
   </>;
 }
 
 // One player for the drawer, so one bed plays at a time, the video's own music included; each bed has one Play button (one
 // tab stop, and Escape still closes the drawer, which a native player's own controls keep for themselves)
+// a file that will not play says so in the drawer's status line, and the way on
 function usePlayer() {
-  const el = useRef(null), [on, setOn] = useState('');
-  const toggle = (id, src) => { const a = el.current; if (!a) return; if (on === id) { a.pause(); return; } a.src = src; a.play().then(() => setOn(id), () => setOn('')); };
-  return { on, toggle, audio: <audio ref={el} preload="none" onPause={() => setOn('')} onEnded={() => setOn('')} hidden /> };
+  const el = useRef(null), [on, setOn] = useState(''), cur = useRef('');
+  const failed = () => { setOn(''); if (cur.current) toast(`Could not play ${cur.current}. Ask the chat for other music.`, false); cur.current = ''; };
+  const toggle = (id, src, title) => {
+    const a = el.current; if (!a) return; if (on === id) { a.pause(); return; }
+    cur.current = title; a.src = src; a.play().then(() => setOn(id), e => { if (e && e.name === 'AbortError') return; failed(); });
+  };
+  return { on, toggle, audio: <audio ref={el} preload="none" onPause={() => setOn('')} onEnded={() => setOn('')} onError={failed} hidden /> };
 }
-const Play = ({ p, id, src, title }) => <button type="button" className="btn sm ghost" onClick={() => p.toggle(id, src)}>
+const Play = ({ p, id, src, title }) => <button type="button" className="btn sm ghost" onClick={() => p.toggle(id, src, title)}>
   <Icon n={p.on === id ? 'pause' : 'play'} /><span>{p.on === id ? 'Pause' : 'Play'}</span><span className="vh"> {title}</span></button>;
 
 function Music({ ask, music }) {
@@ -65,6 +70,7 @@ function Music({ ask, music }) {
       <h3 id="mu-kit">Music in the kit</h3>
       {err ? <Failed what="the kit's music" err={err} retry={retry} /> : !cat ? <p className="hint" role="status">Loading the music</p> : <>
         <p className="hint" id="mu-hint">Play one to hear it. Use puts it in the chat box. Nothing is sent until you press Send.</p>
+        {!beds.length ? <p className="hint">This kit has no music yet. Ask the chat for music.</p> : null}
         <ul className="dlist beds">{beds.map(b => <li key={b.id} className={b.on ? 'on' : undefined}>
           <p><b>{b.title}</b> <span className="hint">{b.line}</span>{b.on ? <> <span className="tag">On this video</span></> : null}</p>
           <div className="bed-btns"><Play p={p} id={b.id} src={b.file} title={b.title} />
@@ -108,6 +114,7 @@ export function Drawer({ d, onClose, onGone, ask, v, apply, music }) {
   // where the person is: under 901 px the chat is behind the sheet (App.jsx sends toasts there only with no drawer open)
   useEffect(() => onToast(setSaid), []);
   useEffect(() => setSaid(null), [d.id]);
+  useEffect(() => { if (!said || said.ok === false) return; const t = setTimeout(() => setSaid(null), 4000); return () => clearTimeout(t); }, [said]); // a done line goes; a failure stays
   useEffect(() => { h.current?.focus({ preventScroll: true }); }, [d.id]);
   useEffect(() => { if (!d.closing) return; if (d.instant) return onGone(); const t = setTimeout(onGone, 160); return () => clearTimeout(t); }, [d.closing, d.instant, onGone]);
   return <>{sheet && <div className={'drawer-scrim' + (d.instant ? ' instant' : '') + (d.closing ? ' out' : '')} aria-hidden="true" onClick={() => onClose(false)} />}<aside id="drawer" data-d={d.id} className={'drawer' + (d.instant ? ' instant' : '') + (d.closing ? ' out' : '')} role="dialog" aria-modal={sheet} aria-labelledby="drawer-h"

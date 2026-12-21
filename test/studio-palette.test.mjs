@@ -33,6 +33,12 @@ test('Enter with no row chosen: the first match for typed words, nothing for an 
   assert.match(pal, /data-cmd=\{item\.id\}/);
 });
 
+test('Open a drawer from the commands opens it, never closes it, and the focus comes back to where the person was', () => {
+  const app = read('App.jsx');
+  assert.match(app, /if \(drawer && drawer\.id === id\.slice\(7\) && !drawer\.closing\) return document\.getElementById\('drawer-h'\)\?\.focus\(\);/);
+  assert.match(app, /f && f\.isConnected && !f\.closest\('#drawer'\) \? f : document\.querySelector\('\.btn\.cmdk'\)/, 'not a field inside a drawer that is gone by then');
+});
+
 test('Quick render from the commands says why it cannot start, as the top bar refuses', () => {
   const app = read('App.jsx'), q = app.slice(app.indexOf("if (id === 'quick')"));
   assert.match(q, /^if \(id === 'quick'\) return !hasDraft\(S\.v\) \? S\.note\('Quick render needs a draft first\. Ask for one in the chat\.'\) : busy\(S\.v\) \? S\.note\(/);
