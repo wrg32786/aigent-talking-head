@@ -92,9 +92,12 @@ export function KeysBody({ V, apply, open, close, openConnect, openVault }) {
   // a key change turns sources on or off: refresh the page's view too (keys are not in the session, so no live push)
   const merge = j => { setKeys(x => ({ ...x, ...j })); api('/api/state').then(apply).catch(() => {}); };
   const save = async () => {
-    if (!f) return;
-    const r = await fetch('/api/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ broll: { generate: f.generate, library: f.library.trim() || null, vaultPictures: f.vaultPictures, models: Object.fromEntries(Object.entries(f.models).map(([k, v]) => [k, (v || '').trim() || null])) } }) });
-    const j = await r.json(); if (!r.ok) { setMsg(j.error); return; } apply(j); toast('B-roll settings saved', true); merge(await api('/api/keys'));
+    if (!f) return; setMsg('');
+    // a refused save, or Studio gone, says so once: in the toast (the new page's drawer shows it) and under the list
+    try {
+      apply(await api('/api/settings', { broll: { generate: f.generate, library: f.library.trim() || null, vaultPictures: f.vaultPictures, models: Object.fromEntries(Object.entries(f.models).map(([k, v]) => [k, (v || '').trim() || null])) } }, undefined, true));
+      toast('B-roll settings saved', true); merge(await api('/api/keys', undefined, undefined, true));
+    } catch (e) { setMsg(e.message); toast(e.message, false); }
   };
   const gens = keys ? keys.generate.providers.filter(p => !p.stub) : [];
   return <>

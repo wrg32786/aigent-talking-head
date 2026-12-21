@@ -111,3 +111,22 @@ test('under 901 px what acts behind the sheet closes it first, then acts', () =>
   assert.match(app, /if \(!id\.startsWith\('drawer:'\) && behind\(\(\) => \{ runNow\.current\(id, e\);/);
   assert.match(app, /if \(!behind\(showSay\)\) focusSay\(\);/, 'the skip link too');
 });
+
+test('an effect\u2019s preview moves only while its row is pointed at or focused, and never with reduced motion', () => {
+  const src = read('Drawer.jsx');
+  assert.match(src, /<img src=\{live === x\.id && !isPaused\(\) \? x\.src : x\.still \|\| x\.src\}/, 'the still by default');
+  assert.match(src, /onPointerEnter=\{e => \{ if \(e\.pointerType === 'mouse'\) setLive\(x\.id\); \}\}/, 'a finger does not start one');
+});
+
+test('the Connectors list stays under the Connect agent steps, and a short window gives the sheet the whole screen', () => {
+  assert.match(read('Drawer.jsx'), /<div className="conn-list" hidden=\{steps\}>\s*<KeysBody /, 'what was typed in the list is still there on the way back');
+  assert.match(read('drawers.css'), /#drawer \.conn-list\[hidden\] \{ display: none; \}/, 'hidden wins over display: contents');
+  assert.match(read('shell.css'), /@media \(max-height: 480px\) \{ \.drawer \{ max-height: 100dvh; \} \}/);
+});
+
+test('Escape gives the focus back only when it is in the drawer or nowhere; a gone opener sends it to the commands button', () => {
+  const app = read('App.jsx');
+  assert.match(app, /if \(a && a !== document\.body && !a\.closest\('#drawer'\)\) opener\.current = null; close\(true\);/);
+  assert.match(app, /\(to\.isConnected === false \? document\.querySelector\('\.btn\.cmdk'\) : to\)\?\.focus/);
+  assert.match(app, /onQuick=\{\(\) => run\('quick'\)\} onNew=\{\(\) => run\('new'\)\}/, 'the top bar goes the way of the commands: a sheet closes first');
+});

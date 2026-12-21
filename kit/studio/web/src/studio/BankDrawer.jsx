@@ -51,7 +51,7 @@ export function BankDrawer() {
     <ul className="dlist bank">{rows.map(x => <li key={x.slug}>
       <button type="button" className="bank-row" data-bank={x.slug} aria-busy={busy === x.slug || undefined} onClick={() => open(x.slug)}>
         <img src={x.img} alt="" loading="lazy" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} />
-        <span><b>{x.title}</b><small>{x.line}</small>{x.has ? <small className="has">{x.has}</small> : null}</span>
+        <span><b>{x.title}</b><small>{busy === x.slug ? 'Opening' : x.line}</small>{x.has ? <small className="has">{x.has}</small> : null}</span>
       </button></li>)}</ul>
   </>;
 }

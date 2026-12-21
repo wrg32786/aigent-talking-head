@@ -39,7 +39,8 @@ export function App() {
   // the focus moves once the drawer is gone: under 901 px the panes behind its sheet are inert until it is (Drawer.jsx)
   const back = useRef(null);
   const gone = useCallback(() => { back.current = opener.current; opener.current = null; setDrawer(null); }, []);
-  useEffect(() => { if (drawer || !back.current) return; const to = back.current; back.current = null; to.focus?.({ preventScroll: true }); }, [drawer]);
+  // (an opener that is gone by then, a field in the Vault: the commands button)
+  useEffect(() => { if (drawer || !back.current) return; const to = back.current; back.current = null; (to.isConnected === false ? document.querySelector('.btn.cmdk') : to)?.focus?.({ preventScroll: true }); }, [drawer]);
   // Ask in the chat: the question goes in the chat box, unsent, and the focus goes there when the drawer closes
   const ask = q => { setText(cur => (cur.trim() ? cur.replace(/\s*$/, '\n') : '') + q); opener.current = { focus: () => showSay() }; close(true); };
   // the storyboard's Ask buttons: the question goes in the chat box, unsent, and the focus goes there
@@ -81,7 +82,10 @@ export function App() {
       if (e.defaultPrevented) return;
       const id = keyAction(e, platform); if (!id) return;
       if (id === 'close') { const over = e.target && e.target.closest && e.target.closest('[aria-modal="true"], dialog[open]'); if (over && over.id !== 'drawer') return; // the Vault or a dialog over the page closes itself
-        if (drawer && !drawer.closing) { e.preventDefault(); close(true); } else if (boardKeys.current.unpoint && boardKeys.current.unpoint()) e.preventDefault(); return; }
+        if (drawer && !drawer.closing) {
+          e.preventDefault(); const a = document.activeElement; // the focus is somewhere else on the page: it stays there
+          if (a && a !== document.body && !a.closest('#drawer')) opener.current = null; close(true);
+        } else if (boardKeys.current.unpoint && boardKeys.current.unpoint()) e.preventDefault(); return; }
       if (id !== 'commands' && (pal || document.querySelector('dialog[open], .aim'))) return; // the commands, the enlarged frame or the crosshair take their own keys
       const k = KEYS.find(x => x.id === id); if (!k.mod && k.key.length === 1 && !(e.target && e.target.closest && e.target.closest('#stage'))) return; // a single key acts on the stage only
       e.preventDefault(); run(id, e);
@@ -91,7 +95,7 @@ export function App() {
   return <Theme theme={aigentTheme} mode={mode}>
     <div className="shell">
       <a className="skip" href="#say" onClick={e => { e.preventDefault(); if (!behind(showSay)) focusSay(); }}>Skip to the chat box</a>
-      <TopBar v={S.v} online={S.online} drawer={drawer && !drawer.closing ? drawer.id : null} onDrawer={openDrawer} onQuick={S.quick} onNew={S.newVideo} onCommands={openPal} />
+      <TopBar v={S.v} online={S.online} drawer={drawer && !drawer.closing ? drawer.id : null} onDrawer={openDrawer} onQuick={() => run('quick')} onNew={() => run('new')} onCommands={openPal} />
       <main className="row">
         <ChatRail v={S.v} online={S.online} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} pinned={pinned} unpin={() => { setPinned(null); focusSay(); }} sendPinned={sendPinned} sendRef={sendRef}
           cards={<ChatCards v={S.v} editorMode={editorMode} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />} />
