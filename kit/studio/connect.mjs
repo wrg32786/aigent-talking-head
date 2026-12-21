@@ -4,7 +4,7 @@
 //   npm run studio:connect -- codex                          [mcp_servers.aigent-talking-head] in ~/.codex/config.toml
 //   npm run studio:connect -- cursor [--user]                .cursor/mcp.json in the kit (--user: ~/.cursor/mcp.json)
 //   npm run studio:connect -- print                          show the config for any MCP client, change nothing
-// Safe to run again: it only adds what is missing. Restart the agent (or reload its MCP servers) once afterwards.
+// Safe to run again: it only adds what is missing, and raises an older Codex entry's tool wait to an hour. Restart the agent (or reload its MCP servers) once afterwards.
 import { spawnSync } from 'child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, join, delimiter } from 'path';
@@ -44,11 +44,19 @@ function claude(user, hooks) {
   writeJson(f, j);
   say(added ? `Claude Code: Studio hook added to ${f} (UserPromptSubmit, PostToolUse, Stop)` : `Claude Code: Studio hook already in ${f}`);
 }
+const WAIT = 3600; // s Codex waits for one tool call: a cutout of a 10 s clip takes about 7 minutes
 function codex() {
   const f = join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'config.toml');
-  const cur = existsSync(f) ? readFileSync(f, 'utf8') : '';
-  if (cur.includes(`[mcp_servers.${NAME}]`)) return say(`Codex: ${NAME} is already in ${f}`);
-  const block = `\n[mcp_servers.${NAME}]\ncommand = ${JSON.stringify(NODE)}\nargs = [${JSON.stringify(MCP)}]\ntool_timeout_sec = 3600\n${PY ? `env = { PYTHON = ${JSON.stringify(PY)} }\n` : ''}`;
+  const cur = existsSync(f) ? readFileSync(f, 'utf8') : '', head = `[mcp_servers.${NAME}]`, at = cur.indexOf(head);
+  if (at >= 0) {
+    // an entry from before 12-20 waits 300 s: raise a shorter wait in Studio's own table only, and keep the rest of the file
+    const rest = cur.slice(at + head.length), next = rest.search(/\r?\n[ \t]*\[/), end = next < 0 ? cur.length : at + head.length + next;
+    const table = cur.slice(at, end), m = /^([ \t]*tool_timeout_sec[ \t]*=[ \t]*)(\d+)/m.exec(table), nl = cur.includes('\r\n') ? '\r\n' : '\n';
+    if (m && +m[2] >= WAIT) return say(`Codex: ${NAME} is already in ${f}`);
+    writeFileSync(f, cur.slice(0, at) + (m ? table.replace(m[0], m[1] + WAIT) : table.replace(head, head + nl + `tool_timeout_sec = ${WAIT}`)) + cur.slice(end));
+    return say(`Codex: ${NAME} was already in ${f}; its tool_timeout_sec is now ${WAIT} (was ${m ? m[2] : 'not set'}), so a long cutout or render is not cut off. Restart Codex once.`);
+  }
+  const block = `\n[mcp_servers.${NAME}]\ncommand = ${JSON.stringify(NODE)}\nargs = [${JSON.stringify(MCP)}]\ntool_timeout_sec = ${WAIT}\n${PY ? `env = { PYTHON = ${JSON.stringify(PY)} }\n` : ''}`;
   mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, cur + block);
   say(`Codex: added ${NAME} to ${f}. Codex has no hook for this; it checks studio_get_pending each turn (AGENTS.md).`);
 }
