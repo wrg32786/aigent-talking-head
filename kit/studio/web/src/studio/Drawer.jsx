@@ -38,7 +38,7 @@ function Effects({ ask }) {
         <img src={live === x.id && !isPaused() ? x.src : x.still || x.src} alt="" loading="lazy" onError={e => { if (x.still && !e.currentTarget.src.endsWith(x.still)) e.currentTarget.src = x.still; }} />
         <span><b>{x.id}</b><small>{x.label}</small></span>
       </button></li>)}</ul>
-      : <p className="hint">{q ? `No effect has “${q}” in its name or what it does.` : 'This kit has no effects yet. Ask the chat for one.'}</p>}
+      : <p className="hint">{q ? `No effect has “${q}” in its name or what it does. Try fewer words, or ask the chat for it.` : 'This kit has no effects yet. Ask the chat for one.'}</p>}
   </>;
 }
 
@@ -50,7 +50,7 @@ function usePlayer() {
   const failed = () => { setOn(''); if (cur.current) toast(`Could not play ${cur.current}. Ask the chat for other music.`, false); cur.current = ''; };
   const toggle = (id, src, title) => {
     const a = el.current; if (!a) return; if (on === id) { a.pause(); return; }
-    cur.current = title; a.src = src; a.play().then(() => setOn(id), e => { if (e && e.name === 'AbortError') return; failed(); });
+    cur.current = title; for (const v of document.querySelectorAll('#stage video, #stage audio')) v.pause(); a.src = src; a.play().then(() => setOn(id), e => { if (e && e.name === 'AbortError') return; failed(); });
   };
   return { on, toggle, audio: <audio ref={el} preload="none" onPause={() => setOn('')} onEnded={() => setOn('')} onError={failed} hidden /> };
 }
@@ -100,13 +100,18 @@ function Connectors({ v, apply, close }) {
   </>;
 }
 
-// Under 901 px the drawer is a sheet over most of the page: what is behind it is inert, so the focus never lands under it
-const SHEET = '(max-width: 900px)';
+// Under 901 px the drawer is a sheet over most of the page: what is behind it is inert, so the focus never lands under it.
+// In a short window (shell.css: 480 px tall or less) the sheet covers the top bar too, so that goes inert as well
+const SHEET = '(max-width: 900px)', FULL = '(max-width: 900px) and (max-height: 480px)';
+function useMatch(q) {
+  const [on, setOn] = useState(() => matchMedia(q).matches);
+  useEffect(() => { const m = matchMedia(q), f = () => setOn(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, [q]);
+  return on;
+}
 function useSheet() {
-  const [sheet, setSheet] = useState(() => matchMedia(SHEET).matches);
-  useEffect(() => { const m = matchMedia(SHEET), on = () => setSheet(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
+  const sheet = useMatch(SHEET), full = useMatch(FULL);
   // after every render: the stage's element can change under the sheet (its loading, failed and ready states)
-  useEffect(() => { const set = on => document.querySelectorAll('#chat, #stage, .resizer').forEach(el => { el.inert = on; }); set(sheet); return () => set(false); });
+  useEffect(() => { const set = (q, on) => document.querySelectorAll(q).forEach(el => { el.inert = on; }); set('#chat, #stage, .resizer', sheet); set('.topbar', full); return () => { set('#chat, #stage, .resizer, .topbar', false); }; });
   return sheet;
 }
 

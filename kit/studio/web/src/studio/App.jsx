@@ -81,7 +81,7 @@ export function App() {
     const onKey = e => {
       if (e.defaultPrevented) return;
       const id = keyAction(e, platform); if (!id) return;
-      if (id === 'close') { const over = e.target && e.target.closest && e.target.closest('[aria-modal="true"], dialog[open]'); if (over && over.id !== 'drawer') return; // the Vault or a dialog over the page closes itself
+      if (id === 'close') { if (document.querySelector('.vault-wrap, dialog[open]')) return; // the Vault or a dialog over the page closes itself (asked of the page: opening an item in it can leave the focus nowhere)
         if (drawer && !drawer.closing) {
           e.preventDefault(); const a = document.activeElement; // the focus is somewhere else on the page: it stays there
           if (a && a !== document.body && !a.closest('#drawer')) opener.current = null; close(true);

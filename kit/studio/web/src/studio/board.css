@@ -14,7 +14,7 @@
 :root, [data-theme="dark"], [data-theme="light"] { --mat: #1e1e1e; --mat-ink: #ece9e4; --mat-muted: #9a9da3; --mat-hover: #2c2e32; --mat-accent: #5cf9e2; --mat-track: #6a6d74; --scrim: #000000cc; }
 
 .stage:has(.sb) { display: block; padding: 0; container: stage / inline-size; }
-.stage:has(.strip), .row:has(.strip) { scroll-padding-block-start: calc(var(--strip-h, 48px) + 16px); }
+.stage:has(.strip), main.row:has(.strip) { scroll-padding-block-start: calc(var(--strip-h, 48px) + 16px); }
 /* the frame viewer keeps its dark scrim in both themes, as the mat does */
 dialog:has(.lb-cap) { --color-overlay: var(--scrim); }
 .sb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; padding: 16px 20px 40px; }

@@ -91,7 +91,8 @@ test('the drawer moves inside the plan\u2019s bounds: in 150 to 200 ms, out in 1
 
 test('Escape closes the drawer at every width, its sheet too; only a dialog over it (the Vault, the folder list) keeps its own Escape', () => {
   const app = read('App.jsx');
-  assert.match(app, /const over = e\.target && e\.target\.closest && e\.target\.closest\('\[aria-modal="true"\], dialog\[open\]'\); if \(over && over\.id !== 'drawer'\) return;/);
+  // asked of the page, not of the key's target: opening an item in the Vault leaves the focus nowhere
+  assert.match(app, /if \(document\.querySelector\('\.vault-wrap, dialog\[open\]'\)\) return;/);
   assert.match(read('Drawer.jsx'), /role="dialog" aria-modal=\{sheet\}/, 'under 901 px the sheet is modal, and Escape still closes it');
 });
 
@@ -122,6 +123,8 @@ test('the Connectors list stays under the Connect agent steps, and a short windo
   assert.match(read('Drawer.jsx'), /<div className="conn-list" hidden=\{steps\}>\s*<KeysBody /, 'what was typed in the list is still there on the way back');
   assert.match(read('drawers.css'), /#drawer \.conn-list\[hidden\] \{ display: none; \}/, 'hidden wins over display: contents');
   assert.match(read('shell.css'), /@media \(max-height: 480px\) \{ \.drawer \{ max-height: 100dvh; \} \}/);
+  assert.match(read('Drawer.jsx'), /FULL = '\(max-width: 900px\) and \(max-height: 480px\)'/);
+  assert.match(read('Drawer.jsx'), /set\('\.topbar', full\)/, 'the top bar it covers there takes no focus');
 });
 
 test('Escape gives the focus back only when it is in the drawer or nowhere; a gone opener sends it to the commands button', () => {
