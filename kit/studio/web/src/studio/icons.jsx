@@ -11,6 +11,8 @@ const P = {
   x: <path d="M6 6l12 12M18 6L6 18" />,
   play: <path d="M8 5.5v13l10.5-6.5z" />,
   alert: <><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17.5v.5" /></>,
+  back: <path d="M19 12H6M11 6l-6 6 6 6" />,
+  copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></>,
   film: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 3v18M16 3v18M4 8h4M4 13h4M16 8h4M16 13h4M4 17h4M16 17h4" /></>,
 };
 export const Icon = ({ n }) => <svg className="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{P[n]}</svg>;

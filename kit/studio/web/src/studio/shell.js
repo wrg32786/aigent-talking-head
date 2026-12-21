@@ -4,21 +4,19 @@
 // In: the view the server sends (GET /api/state, SSE /api/events): task, env.settings.cloudRender and cloudReady.
 // Out: DRAWERS, QUICK_TIP, NO_DRAFT_TIP, KEYS, keyHint, isCommands, status, busy, hasDraft, failure, clock.
 
-// The four tucked-away drawers, opened from the top bar. A later step fills them; until then each says what it is for
-// and gives a real way in: Connectors opens its page, the others put a question in the chat box (nothing is sent).
+// The four tucked-away drawers, opened from the top bar or the commands, each on the page itself (Drawer.jsx)
 export const DRAWERS = [
-  { id: 'connectors', label: 'Connectors', icon: 'plug', says: 'Your keys and accounts: stock footage, HeyGen, Higgsfield and posting.', link: { href: '/connectors', label: 'Open Connectors' } },
-  { id: 'music', label: 'Music', icon: 'music', says: 'Music gets its own drawer here in a coming update. Until then, the chat picks and changes the music.', ask: 'What music would suit this video?' },
-  { id: 'effects', label: 'Effects', icon: 'spark', says: 'Effects get their own drawer here in a coming update. Until then, the chat adds and places them.', ask: 'Which effects would suit this video?' },
-  { id: 'teardowns', label: 'Teardowns', icon: 'layers', says: 'Your saved teardowns get a drawer here in a coming update. Until then, the chat finds and uses them.', ask: 'Show me my saved teardowns.' },
+  { id: 'connectors', label: 'Connectors', icon: 'plug' },
+  { id: 'music', label: 'Music', icon: 'music' },
+  { id: 'effects', label: 'Effects', icon: 'spark' },
+  { id: 'teardowns', label: 'Teardowns', icon: 'layers' },
 ];
 
 // the one primary action of the page, and what its tooltip says
 export const QUICK_TIP = 'The whole draft small and rough, in one to three minutes';
 export const NO_DRAFT_TIP = 'Make a draft in the chat first. Quick render then makes it small and rough, in one to three minutes';
 
-// The page's keyboard. The chat is always there: no key hides, collapses or moves it. The command palette comes in a
-// later step; until then the commands key goes to the chat box, where everything else is asked.
+// The page's keyboard. The chat is always there: no key hides, collapses or moves it (the keys themselves: keys.js).
 export const KEYS = { commands: 'Mod+K', send: 'Enter or Mod+Enter', newLine: 'Shift+Enter', closeDrawer: 'Escape' };
 export const isMac = (platform = '') => /mac|iphone|ipad/i.test(platform);
 export const keyHint = (platform = '') => (isMac(platform) ? '⌘K' : 'Ctrl K');

@@ -1,0 +1,81 @@
+// The new Studio page's drawers (kit/studio/web/src/studio/drawers.js, Drawer.jsx, shell.css), with no Chrome: Effects and
+// Music list the kit's catalog as the chat page's drawLib and drawMusic did, with this video's music and its player; the
+// Teardowns bank reads its pictures by file name on any system; Connectors is the step-by-step page's own list in the
+// drawer, not a jump to another page; and the drawer's motion stays inside the plan's bounds.
+// Run: node --test test/studio-drawers.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { effectsOf, bedsOf, musicNow, bankImg, bankRows, bankOne } from '../kit/studio/web/src/studio/drawers.js';
+import { DRAWERS } from '../kit/studio/web/src/studio/shell.js';
+
+const SRC = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit', 'studio', 'web', 'src', 'studio'), read = f => readFileSync(join(SRC, f), 'utf8');
+const CAT = {
+  items: {
+    'effect:backdrop-word': { kind: 'effect', id: 'backdrop-word', label: 'A giant word rises in behind you.', preview: { src: 'docs/menu/effects/backdrop-word.webp', still: 'showcase/media/effect/backdrop-word.jpg' } },
+    'effect:tape-label': { kind: 'effect', id: 'tape-label', label: 'A strip of yellow tape with your line.', preview: { still: 'showcase/media/effect/tape label.jpg' } },
+    'transition:whip': { kind: 'transition', id: 'whip', label: 'A whip pan.' },
+  },
+  beds: [{ id: 'awaken-freedom', title: 'Awaken Freedom', seconds: 51.2, energy: 'high', file: 'kit/music/awaken-freedom.mp3' }, { id: 'vinyl', title: 'Vinyl Sunrise', seconds: 120, energy: 'mid', file: 'kit/music/vinyl.mp3' }],
+};
+
+test('Effects: only the effects, every word of the search in the name or the line, a use that only fills the chat box', () => {
+  assert.deepStrictEqual(effectsOf(CAT).map(x => x.id), ['backdrop-word', 'tape-label']);
+  assert.deepStrictEqual(effectsOf(CAT, 'yellow TAPE').map(x => x.id), ['tape-label']);
+  assert.deepStrictEqual(effectsOf(CAT, 'tape rises').map(x => x.id), [], 'every word, not any word');
+  assert.deepStrictEqual(effectsOf(null), []);
+  const [a, b] = effectsOf(CAT);
+  assert.strictEqual(a.ask, 'Use the backdrop-word effect');
+  assert.strictEqual(a.src, '/files/docs/menu/effects/backdrop-word.webp');
+  assert.strictEqual(a.still, '/files/showcase/media/effect/backdrop-word.jpg');
+  assert.strictEqual(b.src, '/files/showcase/media/effect/tape%20label.jpg', 'no moving preview: its still, encoded');
+});
+
+test('Music: the kit\u2019s beds with the one this video plays marked, and this video\u2019s own music with a file to play', () => {
+  const beds = bedsOf(CAT, { bed: 'vinyl', title: 'Vinyl Sunrise', file: 'kit/music/vinyl.mp3' });
+  assert.deepStrictEqual(beds.map(b => [b.title, b.line, b.on]), [['Awaken Freedom', 'high, 51 s', false], ['Vinyl Sunrise', 'mid, 120 s', true]]);
+  assert.strictEqual(beds[0].ask, 'Use the Awaken Freedom music');
+  assert.strictEqual(beds[0].file, '/files/kit/music/awaken-freedom.mp3');
+  assert.strictEqual(bedsOf(CAT, null).some(b => b.on), false);
+  assert.deepStrictEqual(musicNow({ bed: 'vinyl', title: 'Vinyl Sunrise', file: 'kit/music/vinyl.mp3', beatSync: true }), { title: 'Vinyl Sunrise', line: 'Cuts on the beat', file: '/files/kit/music/vinyl.mp3' });
+  assert.deepStrictEqual(musicNow({ bed: 'none' }), { title: 'No music', line: '', file: '' });
+  assert.strictEqual(musicNow(undefined).title, 'Studio picks when it drafts', 'no board yet');
+  // the drawer plays it: the player the storyboard's music line left out
+  assert.match(read('Drawer.jsx'), /now\.file \? <audio src=\{now\.file\} controls/);
+});
+
+test('Teardowns: a picture by its file name whatever the system\u2019s path, the list newest first as sent, and one teardown', () => {
+  assert.strictEqual(bankImg('ig-abc', 'C:\\Users\\me\\.studio\\teardowns\\ig-abc\\frames-02.jpg'), '/api/teardowns/bank/ig-abc/file/frames-02.jpg');
+  assert.strictEqual(bankImg('ig-abc', '/home/me/.studio/teardowns/ig-abc/frames-02.jpg'), '/api/teardowns/bank/ig-abc/file/frames-02.jpg');
+  const rows = bankRows({ teardowns: [{ slug: 'ig-b', title: 'B', seconds: 90.03, shots: 34, breakdown: true, script: true }, { slug: 'ig-a', seconds: 36.4 }] });
+  assert.deepStrictEqual(rows.map(r => [r.slug, r.title, r.line, r.has.join('+')]), [['ig-b', 'B', '90 s, 34 shots', 'breakdown+script'], ['ig-a', 'ig-a', '36 s', '']]);
+  assert.strictEqual(rows[0].img, '/api/teardowns/bank/ig-b/file/frames-01.jpg');
+  assert.deepStrictEqual(bankRows(null), []);
+  const one = bankOne({ slug: 'ig-b', title: 'B', frames: ['D:\\s\\teardowns\\ig-b\\frames-01.jpg'], breakdown: '# B', script: null });
+  assert.deepStrictEqual([one.frames, one.breakdown, one.script], [['/api/teardowns/bank/ig-b/file/frames-01.jpg'], '# B', '']);
+  assert.strictEqual(bankOne(null), null);
+});
+
+test('Connectors is the step-by-step page\u2019s own list in the drawer, with its Connect agent steps and its Vault', () => {
+  assert.deepStrictEqual(DRAWERS.map(d => d.id), ['connectors', 'music', 'effects', 'teardowns']);
+  assert.ok(DRAWERS.every(d => !d.link && !d.href), 'no drawer jumps to another page');
+  const src = read('Drawer.jsx');
+  for (const part of ['<KeysBody ', '<ConnectBody ', '<Vault ']) assert.ok(src.includes(part), part);
+});
+
+test('the drawer moves inside the plan\u2019s bounds: in 150 to 200 ms, out in 100, none from the keys, only a fade with reduced motion', () => {
+  const css = read('shell.css'), ms = name => +css.match(new RegExp(`--${name}: (\\d+)ms`))[1];
+  assert.ok(ms('dur-enter') >= 150 && ms('dur-enter') <= 200, 'enter ' + ms('dur-enter'));
+  assert.strictEqual(ms('dur-exit'), 100);
+  assert.match(css, /\.drawer \{[^}]*animation: drawer-in var\(--dur-enter\) var\(--ease-out\)/);
+  assert.match(css, /\.drawer\.out \{ animation: drawer-out var\(--dur-exit\)/);
+  assert.match(css, /\.drawer\.instant, \.drawer\.instant\.out \{ animation: none; \}/);
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(reduced, /\.drawer \{ animation-name: fade-in; \} \.drawer\.out \{ animation-name: fade-out; \}/);
+  assert.match(css, /@keyframes fade-in \{ from \{ opacity: 0; \} \}/);
+  // a drawer the keyboard opens: TopBar passes Enter and Space (detail 0), the commands pass instant
+  assert.match(read('TopBar.jsx'), /onDrawer\(d\.id, e\.detail === 0, e\.currentTarget\)/);
+  assert.match(read('App.jsx'), /openDrawer\(id\.slice\(7\), true,/);
+});

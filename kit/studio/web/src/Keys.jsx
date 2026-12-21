@@ -66,13 +66,13 @@ export function KeyRow({ k, setKeys }) {
 }
 
 // your agent: the connection Studio sees, and the connectors that live in the agent itself
-function AgentGroup({ V, openConnect, close }) {
+function AgentGroup({ V, openConnect }) {
   const env = V.env || {}, a = env.agent || {}, on = env.backend === 'agent' && (a.listening || a.connected);
   return <fieldset id="conn-agent"><legend>Your agent</legend><ul className="key-list">
     <li className="key-row conn" data-id="agent" data-state={on ? 'on' : 'off'}>
       <Head id="agent" mark={<Icon n="plug" />} name={on ? a.name || 'Your agent' : 'Your agent'} line="The terminal agent that drafts and edits with you: Claude Code, Codex or another">
         <Badge label={on ? 'Connected' : 'Not connected'} variant={on ? 'success' : 'neutral'} /></Head>
-      <div className="kr-act"><Button id="conn-agent-open" size="sm" variant={on ? 'secondary' : 'primary'} label={on ? 'Details' : 'Connect'} onClick={() => { close(); openConnect(); }} /></div>
+      <div className="kr-act"><Button id="conn-agent-open" size="sm" variant={on ? 'secondary' : 'primary'} label={on ? 'Details' : 'Connect'} onClick={openConnect} /></div>
     </li>
     <li className="key-row conn" data-id="higgsfield-mcp" data-state="agent">
       <Head id="higgsfield-mcp" mark="H" name="Higgsfield in your agent" line="Higgsfield's own connection for your agent. No key: you sign in with your Higgsfield account in your agent, and generations use its credits">
@@ -84,7 +84,9 @@ function AgentGroup({ V, openConnect, close }) {
   </ul></fieldset>;
 }
 
-export function Keys({ V, apply, open, setOpen, openConnect }) {
+// The list itself, in the classic page's drawer below and in the new page's Connectors drawer (studio/Drawer.jsx).
+// close: the footer's Close; openConnect: Your agent's Connect; openVault: the new page's way into the Vault, from its fieldset
+export function KeysBody({ V, apply, open, close, openConnect, openVault }) {
   const [keys, setKeys] = useState(null), [f, setF] = useState(null), [msg, setMsg] = useState('');
   useEffect(() => { if (!open) return; api('/api/keys').then(j => { setKeys(j); const b = V.env.broll || {}; setF({ generate: !!b.generate, library: b.library || '', vaultPictures: !!b.vaultPictures, models: { ...(b.models || {}) } }); }).catch(() => {}); setMsg(''); }, [open]);
   // a key change turns sources on or off: refresh the page's view too (keys are not in the session, so no live push)
@@ -94,11 +96,10 @@ export function Keys({ V, apply, open, setOpen, openConnect }) {
     const j = await r.json(); if (!r.ok) { setMsg(j.error); return; } apply(j); toast('B-roll settings saved', true); merge(await api('/api/keys'));
   };
   const gens = keys ? keys.generate.providers.filter(p => !p.stub) : [];
-  return <Drawer id="keys" className="settings-sheet" isOpen={open} onOpenChange={setOpen} side="end" width={520} label="Connectors" padding={0} experimental={{ isFullWidthOnMobile: true }}>
-    <header className="sheet-h"><h2 id="h-keys">Connectors</h2><IconBtn n="x" label="Close" onClick={() => setOpen(false)} /></header>
+  return <>
     <div className="sheet-b">
       <p className="fine" id="keys-where">Keys stay on this computer, in a file only you can read ({keys ? keys.file.replace(/^.*?(jobs\/\.studio\/)/, '$1') : 'jobs/.studio/keys.json'}){keys && /jobs\/\.studio\//.test(keys.file) ? ', which git ignores' : ''}. Studio never shows a key again and your agent only sees whether one is set. A key set in the environment wins.</p>
-      {openConnect && <AgentGroup V={V} openConnect={openConnect} close={() => setOpen(false)} />}
+      {openConnect && <AgentGroup V={V} openConnect={openConnect} />}
       {keys && GROUPS.map(([g, label]) => <fieldset key={g}><legend>{label}</legend>
         <ul className="key-list">{keys.keys.filter(k => k.group === g).map(k => <KeyRow key={k.id} k={k} setKeys={merge} />)}</ul></fieldset>)}
       {keys && <fieldset id="broll-sources"><legend>B-roll sources</legend>
@@ -113,9 +114,18 @@ export function Keys({ V, apply, open, setOpen, openConnect }) {
       {f && <fieldset><legend>Vault</legend>
         <FolderField id="broll-lib" label="Vault folder" value={f.library} onChange={v => setF(x => ({ ...x, library: v }))} placeholder={V.broll ? V.broll.library.dir : 'vault in the kit'} defaultPath={V.broll ? V.broll.library.dir : undefined} note="A full path. Your Vault lives here and every job uses it. Empty uses vault in the kit, which is never committed." />
         <Switch id="vault-pictures" label="Let my agent see Vault pictures" description="Off: your agent gets words about each item. Pictures stay here unless you turn this on." value={f.vaultPictures} onChange={v => setF(x => ({ ...x, vaultPictures: v }))} />
+        {openVault && <Button id="open-vault-keys" size="sm" variant="secondary" label="Open the Vault" icon={<Icon n="grid" />} onClick={openVault} />}
         <p id="keys-msg" className="fine" role="status">{msg}</p>
       </fieldset>}
     </div>
-    <footer className="sheet-f"><Button variant="ghost" label="Close" onClick={() => setOpen(false)} /><Button id="save-broll-settings" variant="primary" label="Save" onClick={save} /></footer>
+    <footer className="sheet-f"><Button variant="ghost" label="Close" onClick={close} /><Button id="save-broll-settings" variant="primary" label="Save" onClick={save} /></footer>
+  </>;
+}
+
+export function Keys({ V, apply, open, setOpen, openConnect }) {
+  const close = () => setOpen(false);
+  return <Drawer id="keys" className="settings-sheet" isOpen={open} onOpenChange={setOpen} side="end" width={520} label="Connectors" padding={0} experimental={{ isFullWidthOnMobile: true }}>
+    <header className="sheet-h"><h2 id="h-keys">Connectors</h2><IconBtn n="x" label="Close" onClick={close} /></header>
+    <KeysBody V={V} apply={apply} open={open} close={close} openConnect={openConnect && (() => { close(); openConnect(); })} />
   </Drawer>;
 }

@@ -5,8 +5,8 @@
 // A single letter, a bracket or Space acts only while the focus is on the stage (WCAG 2.1.4; App.jsx onStage), so a stray or
 // dictated letter elsewhere does nothing.
 // In:  a keydown event (key, ctrl, meta, alt, shift, target), the platform
-// Out: KEYS, isTyping(target), keyAction(e, platform), JUMP, hintOf(id, platform)
-import { isMac } from './shell.js';
+// Out: KEYS, isTyping(target), keyAction(e, platform), JUMP, hintOf(id, platform), commandList(platform), paletteEnter(o)
+import { isMac, DRAWERS } from './shell.js';
 
 export const JUMP = 5; // seconds J and L move the player
 // what each key does, in the order the commands list shows them; mod: Cmd on a Mac, Ctrl elsewhere
@@ -57,3 +57,16 @@ export function hintOf(id, platform = '') {
   const k = s.key === ' ' ? 'Space' : s.key === 'Escape' ? 'Esc' : s.key.length === 1 ? s.key.toUpperCase() : s.key;
   return s.mod ? (isMac(platform) ? '\u2318' + k : 'Ctrl ' + k) : k;
 }
+
+// The commands as the palette lists them, each with the key that does it too. One list whatever the video's state: a list
+// that changes under the person runs the palette's search again (Quick render says why when it cannot start, App.jsx).
+// Signing a card is never a command, and neither are the keys the palette itself takes (Send, Close) or K's Pause.
+export const commandList = platform => [
+  { id: 'quick', label: 'Quick render' }, { id: 'new', label: 'New video' },
+  ...DRAWERS.map(d => ({ id: 'drawer:' + d.id, label: 'Open ' + d.label })), { id: 'chat', label: 'Go to the chat box' },
+  ...KEYS.filter(k => !['commands', 'send', 'close', 'pause', 'approve'].includes(k.id)).map(k => ({ id: k.id, label: k.says, hint: hintOf(k.id, platform) })),
+];
+
+// Enter in the palette with no row chosen by the arrows: the first match runs, but only for words the person typed. With
+// nothing typed and nothing chosen, Enter runs nothing (the APG combobox).
+export const paletteEnter = ({ typed, active, first }) => (String(typed || '').trim() && !active && first ? first : null);

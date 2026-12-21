@@ -21,12 +21,47 @@ export function connState(a) {
   return { k: 'off', dot: 'neutral', text: 'Waiting for your agent' };
 }
 
-export function Connect({ V, apply, open, setOpen }) {
+// The steps themselves, in the classic page's drawer below and in the new page's Connectors drawer (studio/Drawer.jsx)
+export function ConnectBody({ V, apply, open }) {
   const [info, setInfo] = useState(null), [pick, setPick] = useState(null), [mode, setMode] = useState('steps');
   useEffect(() => {
     if (!open) return;
     api('/api/connect').then(j => { setInfo(j); setPick(p => p || j.selected || 'claude'); }).catch(() => {});
   }, [open]);
+  const choose = id => { setPick(id); api('/api/settings', { agent: id }).then(apply).catch(() => {}); };
+  const st = connState(V.env.agent || {}), ag = info && info.agents.find(x => x.id === pick);
+  return <div className="sheet-b">
+    <div id="connect-status" className={'conn-status ' + st.k} role="status" aria-live="polite">
+      {st.k === 'on' ? <Icon n="check" className="conn-ok" /> : <StatusDot variant={st.dot} label={st.text} isPulsing={st.k === 'off'} />}
+      <span><b>{st.text}</b><small>{st.k === 'on' ? 'Type in the Studio chat. It answers there.' : st.k === 'busy' ? 'Studio messages wait for its next step.' : 'Do the steps below. This turns green when it connects.'}</small></span>
+    </div>
+    {!info ? <p className="fine">Loading</p> : <>
+      {info.install && <div className="conn-install" id="connect-install">
+        <p className="fine"><b>One line for any agent.</b> Paste it into your agent on any computer. It installs the kit, sets it up, connects itself here and opens Studio.</p>
+        <CopyBlock id="install-line" code={info.install} label="the one-line install" />
+      </div>}
+      <fieldset><legend>Your agent</legend>
+        <div className="agent-grid" role="radiogroup" aria-label="Your agent">
+          {info.agents.map(x => <button key={x.id} type="button" role="radio" aria-checked={pick === x.id} className={'agent-card' + (pick === x.id ? ' on' : '')} data-agent={x.id} onClick={() => choose(x.id)}>{x.name}</button>)}
+        </div>
+      </fieldset>
+      <div id="connect-mode"><SegmentedControl label="How" size="sm" value={mode} onChange={setMode}>
+        <SegmentedControlItem value="steps" label="Step by step" /><SegmentedControlItem value="agent" label="Let my agent set it up" /></SegmentedControl></div>
+      {mode === 'agent' ? <div className="conn-steps" id="connect-prompt">
+        <p className="fine">Paste this into {ag ? ag.name : 'your agent'}. It reads AGENTS.md, registers itself and starts listening.</p>
+        <CopyBlock id="setup-prompt" code={info.prompt} label="the setup prompt" />
+      </div> : ag && <ol className="conn-steps" id="connect-steps">
+        {ag.steps.map((s, i) => <li key={i}><b>{s.title}</b>{s.note && <small>{s.note}</small>}<CopyBlock code={s.code} label={s.title.toLowerCase()} /></li>)}
+        <li><b>Restart {ag.name}</b><small>{ag.restart}{ag.check ? ` Check with: ${ag.check}` : ''}</small></li>
+        <li><b>Then say this to it</b><CopyBlock id="say-line" code={ag.say} label="what to say" /></li>
+      </ol>}
+      {ag && <p className="fine conn-docs">{ag.verified ? <Badge label="Checked against the docs" variant="success" /> : <Badge label="Not verified" variant="warning" />}{' '}
+        {ag.docs.map((d, i) => <a key={d} href={d} target="_blank" rel="noreferrer">{i ? `docs ${i + 1}` : 'Official docs'}</a>)}</p>}
+    </>}
+  </div>;
+}
+
+export function Connect({ V, apply, open, setOpen }) {
   // once your agent is listening, the sheet closes by itself so the chat beside it is free to use
   const was = useRef(null), k = connState(V.env.agent || {}).k;
   useEffect(() => {
@@ -41,38 +76,8 @@ export function Connect({ V, apply, open, setOpen }) {
     const esc = e => { if (e.key === 'Escape' && !e.defaultPrevented) setOpen(false); };
     window.addEventListener('keydown', esc, true); return () => window.removeEventListener('keydown', esc, true);
   }, [open]);
-  const choose = id => { setPick(id); api('/api/settings', { agent: id }).then(apply).catch(() => {}); };
-  const a = V.env.agent || {}, st = connState(a), ag = info && info.agents.find(x => x.id === pick);
   return <Drawer id="connect" className="settings-sheet connect-sheet" isOpen={open} onOpenChange={setOpen} side="end" width={540} label="Connect agent" padding={0} experimental={{ isFullWidthOnMobile: true }}>
     <header className="sheet-h"><h2 id="h-connect">Connect agent</h2><IconBtn n="x" label="Close" onClick={() => setOpen(false)} /></header>
-    <div className="sheet-b">
-      <div id="connect-status" className={'conn-status ' + st.k} role="status" aria-live="polite">
-        {st.k === 'on' ? <Icon n="check" className="conn-ok" /> : <StatusDot variant={st.dot} label={st.text} isPulsing={st.k === 'off'} />}
-        <span><b>{st.text}</b><small>{st.k === 'on' ? 'Type in the Studio chat. It answers there.' : st.k === 'busy' ? 'Studio messages wait for its next step.' : 'Do the steps below. This turns green when it connects.'}</small></span>
-      </div>
-      {!info ? <p className="fine">Loading</p> : <>
-        {info.install && <div className="conn-install" id="connect-install">
-          <p className="fine"><b>One line for any agent.</b> Paste it into your agent on any computer. It installs the kit, sets it up, connects itself here and opens Studio.</p>
-          <CopyBlock id="install-line" code={info.install} label="the one-line install" />
-        </div>}
-        <fieldset><legend>Your agent</legend>
-          <div className="agent-grid" role="radiogroup" aria-label="Your agent">
-            {info.agents.map(x => <button key={x.id} type="button" role="radio" aria-checked={pick === x.id} className={'agent-card' + (pick === x.id ? ' on' : '')} data-agent={x.id} onClick={() => choose(x.id)}>{x.name}</button>)}
-          </div>
-        </fieldset>
-        <div id="connect-mode"><SegmentedControl label="How" size="sm" value={mode} onChange={setMode}>
-          <SegmentedControlItem value="steps" label="Step by step" /><SegmentedControlItem value="agent" label="Let my agent set it up" /></SegmentedControl></div>
-        {mode === 'agent' ? <div className="conn-steps" id="connect-prompt">
-          <p className="fine">Paste this into {ag ? ag.name : 'your agent'}. It reads AGENTS.md, registers itself and starts listening.</p>
-          <CopyBlock id="setup-prompt" code={info.prompt} label="the setup prompt" />
-        </div> : ag && <ol className="conn-steps" id="connect-steps">
-          {ag.steps.map((s, i) => <li key={i}><b>{s.title}</b>{s.note && <small>{s.note}</small>}<CopyBlock code={s.code} label={s.title.toLowerCase()} /></li>)}
-          <li><b>Restart {ag.name}</b><small>{ag.restart}{ag.check ? ` Check with: ${ag.check}` : ''}</small></li>
-          <li><b>Then say this to it</b><CopyBlock id="say-line" code={ag.say} label="what to say" /></li>
-        </ol>}
-        {ag && <p className="fine conn-docs">{ag.verified ? <Badge label="Checked against the docs" variant="success" /> : <Badge label="Not verified" variant="warning" />}{' '}
-          {ag.docs.map((d, i) => <a key={d} href={d} target="_blank" rel="noreferrer">{i ? `docs ${i + 1}` : 'Official docs'}</a>)}</p>}
-      </>}
-    </div>
+    <ConnectBody V={V} apply={apply} open={open} />
   </Drawer>;
 }

@@ -34,7 +34,7 @@ export function TopBar({ v, online, drawer, onDrawer, onQuick, onNew, onCommands
       </Tooltip>)}
     </div>
     <button type="button" className="btn cmdk" aria-label={`Commands, ${hint}`} aria-keyshortcuts={hint === '⌘K' ? 'Meta+K' : 'Control+K'}
-      title="Commands: everything the keys do, by name" onClick={onCommands}><Icon n="search" /><kbd>{hint}</kbd></button>
+      title="Commands, by name, with their keys" onClick={onCommands}><Icon n="search" /><kbd>{hint}</kbd></button>
     <span className="grow" />
     <p className={'status ' + st.tone} role="status" title={st.title}><span>{st.text}</span>{st.time ? <span className="time" aria-hidden="true">{st.time}</span> : null}</p>
     <Tooltip content={draft ? QUICK_TIP : NO_DRAFT_TIP} placement="below" alignment="end">

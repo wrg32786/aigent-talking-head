@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KEYS, keyAction, isTyping, hintOf, JUMP } from '../kit/studio/web/src/studio/keys.js';
+import { KEYS, keyAction, isTyping, hintOf, JUMP, commandList } from '../kit/studio/web/src/studio/keys.js';
 
 const SRC = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit', 'studio', 'web', 'src', 'studio'), read = f => readFileSync(join(SRC, f), 'utf8');
 const el = (tagName, more = {}) => ({ tagName, ...more }), body = el('BODY');
@@ -49,8 +49,8 @@ test('the page runs them: the commands list every key but never a sign-off, and 
   assert.match(app, /if \(id !== 'commands' && \(pal \|\| document\.querySelector\('dialog\[open\], \.aim'\)\)\) return;/, 'an open dialog or the crosshair takes its own keys');
   assert.match(app, /if \(!k\.mod && k\.key\.length === 1 && !\(e\.target && e\.target\.closest && e\.target\.closest\('#stage'\)\)\) return;/, 'a single key acts on the stage only (WCAG 2.1.4)');
   assert.match(app, /if \(id === 'approve' && !\(e && e\.isTrusted\)\) return;/, 'no event (a command) or a script\u2019s key: no sign-off');
-  assert.match(app, /KEYS\.filter\(k => !\['commands', 'send', 'close', 'pause', 'approve'\]\.includes\(k\.id\)\)/, 'Looks good is no command');
-  assert.doesNotMatch(app.slice(app.indexOf('const draft = hasDraft'), app.indexOf('const run = ')), /sign/i, 'no command signs cards');
+  assert.match(read('keys.js'), /KEYS\.filter\(k => !\['commands', 'send', 'close', 'pause', 'approve'\]\.includes\(k\.id\)\)/, 'Looks good is no command');
+  assert.ok(!commandList('Win32').some(c => /sign|approve|looks good/i.test(c.id + ' ' + c.label)), 'no command signs cards');
   assert.match(app, /onCommands=\{\(\) => setPal\(true\)\}/, 'the top bar\u2019s commands key opens the palette');
   assert.deepStrictEqual(KEYS.map(k => k.id), ['commands', 'send', 'prev', 'next', 'view', 'point', 'approve', 'play', 'back', 'pause', 'forward', 'close']);
   // the commands are Astryx's palette; nothing in it animates, since the keyboard opens it

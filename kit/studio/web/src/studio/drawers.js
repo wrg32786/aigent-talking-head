@@ -1,0 +1,51 @@
+// What three of the new Studio page's drawers show, as plain rules with no React and no DOM, so test/studio-drawers.test.mjs
+// reads them: Effects and Music (the chat page's drawLib and drawMusic, with the board's own music and its player) and
+// Teardowns (drawBank). Drawer.jsx and BankDrawer.jsx only draw what these return. Nothing here sends: a "use" puts a line
+// in the chat box, unsent, as the chat page's data-ask did.
+// In:  the catalog (GET /api/catalog), the board's music (GET /api/storyboard), the bank (GET /api/teardowns/bank[/<slug>])
+// Out: effectsOf, bedsOf, musicNow, bankImg, bankRows, bankOne
+import { fileUrl } from './board.js';
+
+const secs = x => (x ? Math.round(+x) + ' s' : '');
+const join = (...xs) => xs.filter(Boolean).join(', ');
+
+// the effects of the kit, those whose name or line has every word of the search
+export function effectsOf(cat, q = '') {
+  const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
+  return Object.values((cat && cat.items) || {}).filter(x => x && x.kind === 'effect')
+    .filter(x => { const t = (x.id + ' ' + (x.label || '')).toLowerCase(); return words.every(w => t.includes(w)); })
+    .map(x => { const p = x.preview || {}; return { id: x.id, label: x.label || '', src: fileUrl(p.src || p.still), still: fileUrl(p.still), ask: `Use the ${x.id} effect` }; });
+}
+
+// the music beds of the kit, with the one this video plays marked
+export function bedsOf(cat, music) {
+  const on = music && music.bed;
+  return ((cat && cat.beds) || []).map(b => ({ id: b.id, title: b.title || b.id, line: join(b.energy, secs(b.seconds)), file: fileUrl(b.file), on: !!on && on === b.id, ask: `Use the ${b.title || b.id} music` }));
+}
+
+// this video's music as the board has it (the chat page's board Music row): a file to play, or what happens instead
+export function musicNow(music) {
+  const m = music || {};
+  if (m.file) return { title: m.title || 'Your music', line: m.beatSync ? 'Cuts on the beat' : '', file: fileUrl(m.file) };
+  return { title: m.bed === 'none' ? 'No music' : m.title || 'Studio picks when it drafts', line: '', file: '' };
+}
+
+// a picture of the bank: only a slug and a file name the server's route takes, nothing of a path
+export const bankImg = (slug, f) => `/api/teardowns/bank/${encodeURIComponent(slug)}/file/${encodeURIComponent(String(f).split(/[\\/]/).pop())}`;
+
+// the bank's list, newest first as the server keeps it: what each one has, and its first frame sheet as the picture
+export function bankRows(r) {
+  return ((r && r.teardowns) || []).map(x => ({
+    slug: x.slug, title: x.title || x.slug, line: join(secs(x.seconds), x.shots ? x.shots + ' shots' : ''), url: x.url || '',
+    has: [x.breakdown && 'breakdown', x.script && 'script', x.cues && 'cues'].filter(Boolean), img: bankImg(x.slug, 'frames-01.jpg'),
+  }));
+}
+
+// one teardown: its words to copy, the breakdown and its frame sheets
+export function bankOne(t) {
+  if (!t) return null;
+  return {
+    slug: t.slug, title: t.title || t.slug, url: t.url || '', line: join(secs(t.seconds), t.shots ? t.shots + ' shots' : ''),
+    script: t.script || '', cues: t.cues || '', breakdown: t.breakdown || '', frames: (t.frames || []).map(f => bankImg(t.slug, f)),
+  };
+}
