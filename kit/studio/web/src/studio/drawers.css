@@ -86,10 +86,13 @@
 .qlooks img, .qlooks .ph { width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover; background: var(--ctl); }
 .qlooks span { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .qlooks small { color: var(--muted-foreground); font-size: var(--text-xs); }
-/* the shelf over the message box: two buttons, and the open one's list above them, never taller than 45% of the window */
-.shelf { display: flex; flex-direction: column-reverse; flex-shrink: 0; border-block-start: 1px solid var(--border); }
-.shelf-b { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px; }
-#shelf-in { display: grid; justify-items: start; gap: 8px; max-height: min(320px, 45dvh); overflow-y: auto; padding: 12px 16px 4px; scrollbar-width: thin; scrollbar-color: var(--field-line) transparent; }
+/* the shelf over the message box: two buttons, and the open one's list above them, never taller than 45% of the window. The list
+   takes its room from the thread, then scrolls in what is left: the message box stays where it is, long before it would shrink */
+.shelf { display: flex; flex-direction: column-reverse; flex-shrink: 0; min-height: 0; border-block-start: 1px solid var(--border); }
+.shelf:has(#shelf-in) { flex-shrink: 999; min-height: 112px; } /* never less than its buttons and one look */
+@media (max-height: 600px) { .chat:has(#shelf-in) .thread { padding-block: 0; } } /* a very short window: its last pixels too */
+.shelf-b { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px; }
+#shelf-in { min-height: 0; display: grid; justify-items: start; gap: 8px; max-height: min(320px, 45dvh); overflow-y: auto; padding: 12px 16px 4px; scrollbar-width: thin; scrollbar-color: var(--field-line) transparent; }
 #shelf-in p, .files h3, .files ul { margin: 0; }
 #shelf-in .qlooks { justify-self: stretch; }
 #shelf-in.files { gap: 4px; }
@@ -120,7 +123,7 @@
 @media (min-width: 481px) { #drawer .key-row.conn > p { margin-inline-start: 44px; } } /* under the entry's name, past its mark */
 #drawer .kr-st { display: inline-flex; gap: 8px; }
 #drawer :is(.kr-in, .kr-act) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#drawer .kr-in input { flex: 1 1 160px; min-width: 0; font-family: var(--font-mono); }
+#drawer .kr-in input { flex: 1 1 200px; min-width: 0; font-family: var(--font-mono); }
 #drawer :is(.key-row input, .model-in input, #broll-lib, .fb-new input) { min-height: 34px; padding: 8px 12px; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--background); font-size: 14px; }
 #drawer .src-list li { display: grid; grid-template-columns: 16px minmax(0, 120px) minmax(0, 1fr); align-items: center; gap: 8px; color: var(--muted-foreground); }
 #drawer .src-list li.on { color: var(--foreground); }

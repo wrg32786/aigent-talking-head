@@ -10,6 +10,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { signPlan, signAll, planSaid, skipRows, signSaid, holdOf } from '../kit/studio/web/src/studio/signoff.js';
+import { noteOf, offNote } from '../kit/studio/web/src/studio/place.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), SRC = join(ROOT, 'kit', 'studio', 'web', 'src', 'studio');
 const read = f => readFileSync(join(SRC, f), 'utf8');
@@ -57,6 +58,22 @@ test('the plan: sign the open cards as they are, skip and name every card with s
   assert.match(planSaid(signPlan({ ready: true, cards: [card(1, { pin: { locked: true } })], signoff: {} })), /^Nothing to sign: every card left has something to look at first\.$/);
 });
 
+test('a card with an effect they asked for, or asked to take off, waits until that is done, whatever the agent answered', () => {
+  const fx = { id: 'scribble', at: 7.5 }, ask = noteOf({ id: 'scribble', n: 8, said: 'line 8', had: [] }).text, off = offNote(fx, card(8)), why = 'your scribble request isn\u2019t done yet';
+  const on = (notes, effects = [], more = {}) => { const b = board(); b.cards = b.cards.map(c => (c.n === 8 ? { ...c, effects, ...more } : c)); b.openNotes = notes.map(text => ({ n: 8, text, at: 1, done: true })); return b; };
+  const of8 = (b, mine) => { const p = signPlan(b, mine); return (p.skip.find(x => x.n === 8) || {}).why || (p.sign.some(x => x.n === 8) && 'signs'); };
+  assert.strictEqual(of8(on([off], [fx])), why, 'asked to take off, answered, and still on it');
+  assert.strictEqual(of8(on([off])), 'signs', 'and gone');
+  assert.strictEqual(of8(on([ask])), why, 'asked for, answered, and not on it');
+  assert.strictEqual(of8(on([ask], [fx])), 'signs', 'and on it');
+  assert.strictEqual(of8(on([ask], [{ id: 'orbit', at: 7.5 }])), why, 'another effect came in its place: they look first');
+  assert.strictEqual(of8(on([]), [{ n: 8, id: 'scribble', text: ask }]), why, 'sent a moment ago, and the board not read again yet');
+  // a new draft numbered the cards again: the card that shows the request waits, and so does the one its note is under, since signing that one closes it
+  const moved = on([ask]); moved.cards = moved.cards.map(c => (c.n === 8 ? { ...c, said: 'new words' } : c.n === 9 ? { ...c, said: 'line 8' } : c));
+  assert.deepStrictEqual(signPlan(moved).skip.filter(x => x.n > 7), [{ n: 8, why }, { n: 9, why }]);
+  assert.match(read('Storyboard.jsx'), /plan: signPlan\(b, sent\)/); assert.match(read('Storyboard.jsx'), /B\.signAll\(shown\.board, sent\)/); assert.match(read('Storyboard.jsx'), /<SignOff b=\{b\} B=\{B\} note=\{S\.note\} jump=\{jump\} sent=\{place\.sent\} \/>/);
+});
+
 test('signing: one card after the other, each through POST /api/storyboard/ready with its revision, never two at once', async () => {
   const sent = []; let open = 0, most = 0;
   const post = async body => { open++; most = Math.max(most, open); sent.push(body); await new Promise(r => setTimeout(r, 5)); open--; return { ok: true }; };
@@ -83,11 +100,11 @@ test('only the person\u2019s own click on the page signs: no other caller, and a
   assert.deepStrictEqual(calls.sort(), ['Storyboard.jsx', 'signoff.js', 'useBoard.jsx'].sort());
   const sb = read('Storyboard.jsx'), go = sb.slice(sb.indexOf('const go = async e =>'), sb.indexOf('const all = '));
   assert.match(go, /if \(!e\.isTrusted \|\| busy/, 'a click a script makes (isTrusted false) signs nothing');
-  assert.match(go, /B\.signAll\(shown\.board\)/, 'it signs the board the step shows');
-  assert.match(sb, /const shown = step \? \{ board: b, plan: signPlan\(b\) \} : null;/, 'the step is worked out from the board on screen each time it is drawn, so a card locked while it is open drops out');
+  assert.match(go, /B\.signAll\(shown\.board, sent\)/, 'it signs the board the step shows');
+  assert.match(sb, /const shown = step \? \{ board: b, plan: signPlan\(b, sent\) \} : null;/, 'the step is worked out from the board on screen each time it is drawn, so a card locked while it is open drops out');
   assert.match(sb, />Looks good, sign all</);
   // the route is the card's own checkbox's: no other route, no textOk, and nothing in the chat or the agent's tools sends it
-  assert.match(read('useBoard.jsx'), /signEach\(board, body => call\('\/api\/storyboard\/ready', body\)\)/);
+  assert.match(read('useBoard.jsx'), /signEach\(board, body => call\('\/api\/storyboard\/ready', body\), mine\)/);
   assert.doesNotMatch(read('signoff.js'), /textOk/);
   for (const f of ['ChatRail.jsx', 'thread.js', 'store.jsx']) assert.doesNotMatch(read(f), /signAll|sign all/i, f);
   assert.doesNotMatch(readFileSync(join(ROOT, 'kit', 'mcp.mjs'), 'utf8'), /sign all/i);

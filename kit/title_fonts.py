@@ -209,9 +209,10 @@ def label():
     return font_at({"file": os.path.join(FONTS, "InterTight-VF.ttf"), "weight": 650}, 17)
 
 
-def ground(stops):
-    """What letters of these colours are drawn on, so they can be read: dark, or light under dark letters."""
-    return 24 if stops.mean() > 70 else 225
+def ground(words):
+    """What these words are drawn on (a word: its colours, B G R): of dark, light and grey, the one farthest in lightness from the word nearest to it."""
+    tones = [sum(.114 * c[0] + .587 * c[1] + .299 * c[2] for c in w) / len(w) for w in words]
+    return max((24, 225, 120), key=lambda g: min(abs(t - g) for t in tones))
 
 
 def lockup(F, pair, words, fill, H, W):
@@ -240,7 +241,7 @@ def lockup(F, pair, words, fill, H, W):
         put.append((m, y, fill.get(role) or ["#ffffff"]))
         top = min(top, y)
     w, h = int(max(m.shape[1] for m, _, _ in put)) + 40, int(max(y + len(m) for m, y, _ in put) - top) + 40
-    back = ground(np.array([bgr(c) for _, _, stops in put for c in stops], np.float32))
+    back = ground([[bgr(c) for c in stops] for _, _, stops in put])
     im = np.full((h, w, 3), back, np.float32)
     for m, y, stops in put:
         a, b = int(y - top) + 20, (w - m.shape[1]) // 2
@@ -307,7 +308,7 @@ def pictures(folder, rows):
         m = fit(render_mask(face, text, 300) * 255, H - 2 * P, W - 2 * P).astype(np.float32)[..., None] / 255
         stops = np.array([bgr(c) for c in fill], np.float32)
         down = np.stack([np.interp(np.linspace(0, len(stops) - 1, len(m)), range(len(stops)), stops[:, j]) for j in range(3)], 1)[:, None, :]
-        back = ground(stops)
+        back = ground([stops])
         return back * (1 - m) + down * m, back
 
     def cell(im, back, says):

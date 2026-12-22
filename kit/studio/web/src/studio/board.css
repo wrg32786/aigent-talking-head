@@ -211,8 +211,12 @@ summary { cursor: pointer; }
 .note .hint { flex-basis: 100%; }
 .note .btn { height: var(--control); }
 
+.miss { scroll-margin-block: calc(var(--strip-h, 0px) + 12px) 12px; }
+
 /* the enlarged frame's caption, with the animatic's button */
 .lb-cap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; }
+/* Astryx's band under the picture is two lines tall, whatever is in it: here it is as tall as its words and buttons, and the picture gives the room */
+.astryx-lightbox div:has(> div > div > .astryx-text .lb-cap) { block-size: auto; }
 
 /* ---------- narrow stages and touch ---------- */
 @container stage (max-width: 520px) { .sb { padding-inline: 12px; } .size { flex: 1 1 100%; } }

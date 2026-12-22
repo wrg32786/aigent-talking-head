@@ -112,7 +112,10 @@ function useDrop(c, locked, { drop, refuse }) {
   }];
 }
 
-export function BoardCard({ b, c, size, first, cur, act, watch, onEnlarge, place }) {
+// why the video did not go to this card's moment (Storyboard.jsx), brought into view each time it is said
+function Miss({ miss }) { const p = useRef(null); useEffect(() => { p.current.scrollIntoView({ block: 'nearest' }); }, [miss]); /* braces: Chrome answers a scroll with a promise, which React would call to clean up */ return <p className="hint miss" ref={p}>{miss.text}</p>; }
+
+export function BoardCard({ b, c, size, first, cur, act, watch, onEnlarge, place, miss }) {
   const [busy, setBusy] = useState(''), [want, setWant] = useState({});
   useEffect(() => setWant({}), [c.ready, c.revision, c.pin && c.pin.locked]); // what the server says wins once it answers
   const pn = c.pin || {}, locked = !!pn.locked, asks = asksOf(b, c, place.sent), waits = place.waiting.filter(r => +r.n === +c.n), off = place.off && !place.off.lost && +place.off.n === +c.n && !waits.length ? place.off : null, refocus = useRef(false), open = asks.filter(a => a.state === 'sent' || (a.state === 'off' && !a.e)), tags = tagsOf(c, asks), dbl = doublesOf(c), stops = stopsOf(b, c.n), kept = keptOf(c);
@@ -147,6 +150,7 @@ export function BoardCard({ b, c, size, first, cur, act, watch, onEnlarge, place
         {watch.current && watch.current.hasVideo ? <div className="card-acts"><button type="button" className="btn sm icon-l" onClick={() => watch.current.playCard(c)}><Icon n="play" />Play card {c.n}</button>
           <button type="button" className="btn sm icon-l" onClick={() => watch.current.pointAt(pointT(c, watch.current.watching(c.n)))}><Icon n="aim" />Point at card {c.n}</button></div> : null}
       </div>
+      {miss ? <Miss miss={miss} /> : null}
       {why ? <p className="hint">{why}</p> : null}
       {stops.length > 0 && !aiFirst && <button type="button" className="btn sm" onClick={() => tick('ok', () => act.textOk(c))}>Keep the words and sign<span className="vh"> card {c.n}</span></button>}
       {kept.map((k, i) => <p key={i} className="hint">{k}</p>)}

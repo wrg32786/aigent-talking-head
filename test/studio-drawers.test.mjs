@@ -72,6 +72,12 @@ test('a teardown never names a file of this computer, and the words it does not 
   assert.strictEqual(noFiles('In /home/me/notes/method.md. He talks fast.'), 'He talks fast.');
   for (const t of ['The reel: https://www.instagram.com/reel/abc/ has 34 shots.', 'Read https://github.com/me/tool/readme.md first.', 'Built with Next.js and 24/7 captions.', '']) assert.strictEqual(noFiles(t), t);
   assert.strictEqual(bankOne({ slug: 'a', breakdown: 'One. In notes/a.md. Two.' }).breakdown, 'One. Two.');
+  for (const p of ['frames/f-03.jpg', 'teardown/ig-a/frames/', 'C:\\Users\\Jo Smith\\My Videos\\notes one.md', 'C:\\Users\\Jo\\kit', '/home/me/a.mp3', '`jobs/x/Reel.md`']) assert.strictEqual(noFiles(`The hook is in ${p}. Big type.`), 'Big type.', p);
+  // the words to copy keep every line: only the path goes
+  const own = bankOne({ slug: 'a', script: 'Here are three signs.', cues: '0:03 zoom on the face (frames/f-03.jpg)\n0:05 cut, see C:\\s\\a\\cut.mp4' });
+  assert.deepStrictEqual([own.script, own.cues], ['Here are three signs.', '0:03 zoom on the face\n0:05 cut, see']);
+  assert.strictEqual(bankOne({ slug: 'a', cues: '0:03 zoom C:\\My Videos\\cut one.mp4 and hold, w/ music 24/7' }).cues, '0:03 zoom and hold, w/ music 24/7');
+  for (const cues of ['From https://a.co/x/f.jpg at 24/7', 'See https://www.instagram.com/reel/abc/ and instagram.com/reel/abc/ on 12/22/2026, w/ music, him/her.']) assert.strictEqual(bankOne({ slug: 'a', cues }).cues, cues);
   const t = { slug: 'ig-b', title: 'Three signs', script: '', cues: '' };
   assert.strictEqual(wordsAsk(t), 'Write the script and cues for the teardown \u201cThree signs\u201d (ig-b) and save them with it.');
   assert.strictEqual(wordsAsk({ ...t, script: 'x' }), 'Write the cues for the teardown \u201cThree signs\u201d (ig-b) and save them with it.');
@@ -95,7 +101,9 @@ test('Connectors is the step-by-step page\u2019s own list in the drawer, with it
 test('Connectors: a key\u2019s box is there whether one is saved or not, and Higgsfield in the agent shows what the agent said', async () => {
   const keys = readFileSync(join(SRC, '..', 'Keys.jsx'), 'utf8');
   assert.match(keys, /\{!env && <div className="kr-in">/, 'only a key from the environment has no box');
-  assert.match(keys, /asks = first => \(k\.set \? 'Key saved\. Paste a new one to replace it\.' : first\)/); assert.doesNotMatch(keys, /Replace key/);
+  assert.match(keys, /placeholder=\{k\.whole \? 'key-id:key-secret' : k\.set \? 'Paste a new key' : 'Paste your key'\}/, 'short enough for the box, and the one with a form shows it'); assert.doesNotMatch(keys, /Replace key/);
+  assert.match(keys, /placeholder=\{k\.pair\[0\]\}/); assert.match(keys, /placeholder=\{k\.pair\[1\]\}/, 'two boxes keep their own names, saved or not');
+  assert.match(read('../../../server.mjs'), /k = `\$\{a\.name\}\|\$\{a\.connected\}\|\$\{a\.listening\}\|\$\{a\.connectors\.higgsfield\}`/, 'the open list changes when the agent answers');
   assert.match(keys, /label=\{hf \? 'Connected' : hf === false \? 'Not connected' : 'Not checked'\}/); assert.match(keys, /label="Ask your agent to check" onClick=\{\(\) => ask\(HF_ASK\)\}/);
   // the agent's own word, through its tool, until another agent takes over
   const dir = mkdtempSync(join(tmpdir(), 'conn-')), was = process.env.STUDIO_DIR; process.env.STUDIO_DIR = dir;
@@ -108,6 +116,13 @@ test('Connectors: a key\u2019s box is there whether one is saved or not, and Hig
     tool.direct({ higgsfield: false }); assert.deepStrictEqual(CH.presence().connectors, { higgsfield: false });
     name = null; tool.direct({ higgsfield: true }); assert.deepStrictEqual(CH.presence().connectors, { higgsfield: true }, 'an agent with no name too');
     assert.throws(() => tool.direct({ higgsfield: 'yes' }), /true or false/);
+    // only while that agent is connected, and not after it starts again: a new program under the same name has said nothing
+    name = 'claude-code'; CH.touch({ name }); tool.direct({ higgsfield: true });
+    const gone = CH.presence(Date.now() + CH.CONNECTED_MS + 1); assert.deepStrictEqual([gone.connected, gone.connectors], [false, {}]);
+    const again = await import('../kit/studio/channel.mjs?started-again'); again.touch({ name }); assert.deepStrictEqual(again.presence().connectors, {});
+    CH.touch({ name, connectors: { by: name, higgsfield: true } }); CH.arrived(); CH.touch({ name }); assert.deepStrictEqual(CH.presence().connectors, {}, 'nor after a new session with a program that stays up (Studio\u2019s own /mcp)');
+    assert.match(read('../../../../mcp.mjs'), /clientName = v\.name; Channel\.arrived\(\);/); assert.match(read('../../../mcp-http.mjs'), /M\.named\(server\);/);
+    again.touch({ name, connectors: { by: name, higgsfield: true } }); again.touch({ name }); assert.deepStrictEqual(again.presence().connectors, { higgsfield: true }, 'and what it says then stays');
   } finally { if (was === undefined) delete process.env.STUDIO_DIR; else process.env.STUDIO_DIR = was; rmSync(dir, { recursive: true, force: true }); }
 });
 

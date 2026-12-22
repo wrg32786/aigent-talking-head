@@ -131,6 +131,11 @@ p = im(4.2); print(json.dumps({'run': rows(im(1.2)), 'flat': rows(im(2.7)), 'red
 def corner(c): return int(T.lockup(f, P, {"hero": "SIGNS"}, {"hero": [c]}, 200, 400)[2, 2].mean())
 print(json.dumps([corner("#0a0a0a"), corner("#ffffff"), corner("#ffd400")]))`);
     assert.ok(g[0] > 200 && g[1] < 60 && g[2] < 60, JSON.stringify(g));
+    // a dark word with a white or a yellow one: neither sits on its own lightness
+    const mix = py(`f = T.faces(); k = next(iter(f))
+def two(c): return int(T.lockup(f, {"hero": k, "accent": k}, {"hero": "SIGNS", "accent": "three"}, {"hero": ["#0a0a0a"], "accent": [c]}, 200, 400)[2, 2].mean())
+print(json.dumps([two("#ffffff"), two("#ffd400")]))`);
+    assert.ok(mix.every(m => m > 90 && m < 160), JSON.stringify(mix));
   });
   await t('a picture in the chat is one of this kit', () => {
     for (const picture of ['/etc/hosts.png', 'teardown/../../x.png', 'teardown/none.jpg', 'kit/mcp.mjs']) assert.match(CH.reply({ text: 'hi', picture }).errs[0], /picture/, picture);

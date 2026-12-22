@@ -25,20 +25,20 @@ function useKept(key, start, fix = x => x) {
 
 // the sign-off: how many cards are checked, and "Looks good, sign all" with a step that says what it signs and, for each card it
 // skips, why and the way to it (jump)
-function SignOff({ b, B, note, jump }) {
+function SignOff({ b, B, note, jump, sent }) {
   const line = readyLine(b), [step, setStep] = useState(false), [busy, setBusy] = useState(false), [said, setSaid] = useState(''), btn = useRef(null), h = useRef(null), back = useRef(false);
   // the step closes (Cancel, or after signing): the focus goes back to the button, or to the count when every card is signed
   useEffect(() => { if (step || !back.current) return; back.current = false; (btn.current || h.current)?.focus({ preventScroll: true }); }, [step, b]);
   const close = () => { back.current = true; setStep(false); };
   // The step is worked out from the board on screen every time it is drawn, so a card locked, changed or given a note while it
   // is open drops out of it at once. The click signs exactly what the step says at that moment, each card at its revision.
-  const shown = step ? { board: b, plan: signPlan(b) } : null;
+  const shown = step ? { board: b, plan: signPlan(b, sent) } : null;
   const toggle = () => { setSaid(''); setStep(o => !o); };
   // the person's own click only: a script's synthetic click is no sign-off
   const go = async e => {
     if (!e.isTrusted || busy || !shown || !shown.plan.sign.length) return;
     setBusy(true);
-    try { const r = await B.signAll(shown.board), s = signSaid(r); setSaid(s); note(s); close(); } finally { setBusy(false); }
+    try { const r = await B.signAll(shown.board, sent), s = signSaid(r); setSaid(s); note(s); close(); } finally { setBusy(false); }
   };
   const all = b.signoff && b.signoff.allReady;
   return <section className={'signoff ' + line.tone} aria-labelledby="so-h">
@@ -121,7 +121,11 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
   // after Load it again works, the focus goes to the board's heading, so a screen reader is told where it is
   useEffect(() => { if (refocus.current && ready) { refocus.current = false; document.getElementById('stage-h')?.focus({ preventScroll: true }); } }, [ready]);
   const retry = async () => { if (retrying) return; setRetrying(true); refocus.current = true; try { const nb = await B.retry(); if (nb && nb.failed) { tries.current++; refocus.current = false; } } finally { setRetrying(false); } };
-  const shortSaid = end => S.note(`This preview shows only the first ${Math.round(end)} seconds of the draft. Press Quick render in the top bar to see all of it, then try again.`);
+  // a moment the video on the stage cannot show: said in the chat and, since that can be far above, on its card, until another video is there
+  const [miss, setMiss] = useState(null), video = b && b.preview && b.preview.file, missed = (t, text) => { S.note(text); setMiss({ n: (b.cards.findLast(c => c.start <= t) || b.cards[0]).n, text }); };
+  useEffect(() => setMiss(null), [video]);
+  const shortSaid = (end, t) => missed(t, `This preview shows only the first ${Math.round(end)} seconds of the draft. Press Quick render in the top bar to see all of it, then try again.`);
+  const oldSaid = t => missed(t, 'This video is from an older draft, so that moment may have changed. Press Quick render in the top bar, then point again.');
   const asks = { chat: ask, pin: B.pin, dismissLost: () => B.pin({ action: 'dismiss-lost' }) };
   const act = { ready: B.ready, textOk: B.textOk, sendNote: B.sendNote, pin: B.pin, library: B.library };
   const job = S.v && S.v.state && S.v.state.job;
@@ -161,7 +165,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
 
   return <section className="stage" id="stage" aria-labelledby="stage-h" style={{ '--ar': b.canvas ? `${+b.canvas[0]} / ${+b.canvas[1]}` : undefined, '--fk': b.canvas && +b.canvas[0] > +b.canvas[1] ? 2 : 1 }}>
     <div className="sb">
-      <Watch b={b} apiRef={watch} onTime={onTime} onShort={shortSaid} versions={B.versions} compare={B.compare} onPin={onPin} send={send} pinWaiting={pinWaiting} onPinWaiting={onPinWaiting} onReview={S.review} reviewOff={running(S.v)} />
+      <Watch b={b} apiRef={watch} onTime={onTime} onShort={shortSaid} onOld={oldSaid} versions={B.versions} compare={B.compare} onPin={onPin} send={send} pinWaiting={pinWaiting} onPinWaiting={onPinWaiting} onReview={S.review} reviewOff={running(S.v)} />
       <div className="board">
         <div className="sb-head">
           <div className="sb-title"><h2 id="stage-h" tabIndex={-1}>Storyboard</h2><p className="hint">{head(b)}</p></div>
@@ -170,10 +174,10 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
             <div className="size"><Slider label="Frame size" min={SIZE.min} max={SIZE.max} step={SIZE.step} value={size} onChange={x => setSize(clampSize(x))} valueDisplay="none" width={140} /></div>
           </div>
         </div>
-        <SignOff b={b} B={B} note={S.note} jump={jump} />
+        <SignOff b={b} B={B} note={S.note} jump={jump} sent={place.sent} />
         <Extras b={b} ask={asks} />
         <Strip b={b} cur={cur} stripRef={stripRef} onJump={jump} waits={new Set(place.waiting.map(r => r.n))} />
-        <div className="cards">{b.cards.map(c => <BoardCard key={c.n} b={b} c={c} size={size} first={firsts[c.n] || 0} cur={cur === c.n} act={act} watch={watch} place={place}
+        <div className="cards">{b.cards.map(c => <BoardCard key={c.n} b={b} c={c} size={size} first={firsts[c.n] || 0} cur={cur === c.n} act={act} watch={watch} place={place} miss={miss && miss.n === c.n ? miss : null}
           onEnlarge={i => setLb({ i, play: false })} />)}</div>
       </div>
     </div>

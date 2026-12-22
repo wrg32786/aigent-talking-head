@@ -115,15 +115,19 @@ const near = (es, t) => (t == null ? es[0] : es.reduce((a, e) => (Math.abs(e.at 
 // The requests sent for a card that it is not signed since (openNotes; mine: those sent that the board on screen does not
 // have yet), each with what became of it: 'sent', 'placed' (the board has one more of that effect on the card than when it
 // was asked for) or 'instead' (another effect came on the card, one nobody asked for by name); or 'off', one they asked to have
-// off the card, until it is gone and the agent has answered. e: that effect of the card. A request that never came on the board
-// goes once the agent has answered it and a later note on the card too ("remove the effect we added")
+// off the card, until it is gone and the agent has answered. e: that effect of the card; under: the card its note is under. A
+// request that never came on the board goes once the agent has answered it and a later note there about that effect: one that
+// names it, or says "the effect" with no other asked for in between and none named ("remove the effect we added")
 // A new draft can number the cards again: a request is on the card that says its line, when just one other than its own does
 // ponytail: an effect changed in place counts as still asked for, until the card is signed; the board does not say more
 export function asksOf(b, c, mine = []) {
   const asks = new Map(), cs = (b && b.cards) || []; // the newest request for an effect stands for the older ones
   const now = (n, line) => { const says = x => line && lineOf(x.said) === line, own = cs.find(x => +x.n === +n), alike = cs.filter(says); return own && says(own) ? +n : alike.length === 1 ? +alike[0].n : +n; };
-  const notes = [...((b && b.openNotes) || []), ...mine.filter(r => !held(b, r))], since = i => notes.some((y, k) => k > i && y.done && +y.n === +notes[i].n);
-  notes.forEach((x, i) => { const o = readOff(x.text), a = o || readNote(x.text); if (a && now(x.n, a.line) === +c.n) { asks.delete(a.id); asks.set(a.id, { ...a, off: !!o, done: !!x.done, over: !!x.done && since(i) }); } });
+  const notes = [...((b && b.openNotes) || []), ...mine.filter(r => !held(b, r))], reqs = notes.map(x => readOff(x.text) || readNote(x.text));
+  const names = (id, t) => t.includes(id) || t.includes(nameOf(id)), there = (i, k) => k > i && +notes[k].n === +notes[i].n;
+  const about = (i, k) => { const id = reqs[i].id, t = notes[k].text.toLowerCase(); return reqs[k] ? reqs[k].id === id : names(id, t) || (/\beffect\b/.test(t) && !reqs.some((r, j) => r && r.id !== id && ((there(i, j) && j < k) || names(r.id, t)))); };
+  const since = i => notes.some((y, k) => there(i, k) && y.done && about(i, k));
+  notes.forEach((x, i) => { const a = reqs[i]; if (a && now(x.n, a.line) === +c.n) { asks.delete(a.id); asks.set(a.id, { ...a, under: x.n, off: !!readOff(x.text), done: !!x.done, over: !!x.done && since(i) }); } });
   const fx = c.effects || [], used = new Set();
   return [...asks.values()].map(({ off, done, over, ...a }) => {
     if (off) { const its = fx.filter(e => e.id === a.id), e = its.length ? near(its, a.at) : null; return (e || !done) && { ...a, state: 'off', e }; }

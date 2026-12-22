@@ -68,11 +68,19 @@ test('while the agent has a message, the chat says what it is doing, for how lon
   for (const [chat, a] of [[[m('answered', 1)], here], [[], here], [[m('seen', 2)], { ...here, listening: true }], [[m('queued')], gone], [null, null], [[{ role: 'user', text: 'x' }], here]]) assert.strictEqual(w(chat, a, 40), null);
   // no call from it for a while: first it may still be thinking, then the line says what to type
   assert.strictEqual(w([m('seen', 0)], gone, 150).text, 'Your agent is working on your last message');
-  assert.strictEqual(w([m('seen', 0)], gone, 250).text, 'Your agent read your last message 4 minutes ago and hasn\u2019t answered yet. If it stays quiet, type this in the Claude app: Keep listening to Studio until I say stop.');
+  const quiet = (s, where, chat = [m('seen', 0)], a = gone) => assert.deepStrictEqual(w(chat, a, 250), { text: `Your agent read ${s} If it stays quiet, type this ${where}: Keep listening to Studio until I say stop.`, since: at, quiet: true });
+  quiet('your last message and hasn\u2019t answered yet.', 'in the Claude app');
+  quiet('your message and hasn\u2019t answered yet, and 1 more message is waiting.', 'in the Claude app', [m('seen', 0), m('queued')]);
+  quiet('your last message and hasn\u2019t answered yet.', 'in Codex', undefined, { ...gone, name: 'Codex' });
+  quiet('your last message and hasn\u2019t answered yet.', 'to your agent', undefined, { ...gone, name: null });
+  assert.strictEqual(w([m('seen', 0)], gone, 250).text, w([m('seen', 0)], gone, 900).text, 'the line does not change with the minutes: it is read out once');
+  // the header never says there is no agent while the line says it works
+  for (const [s, says] of [[150, ['busy', 'Claude Code is working']], [250, ['', 'No agent connected']]]) assert.deepStrictEqual(T.agentLine({ env: { agent: gone } }, w([m('seen', 0)], gone, s)), says);
   assert.strictEqual(w([m('seen', 0)], here, 900).text, 'Your agent is working on your last message', 'still calling Studio: at work, however long');
   assert.deepStrictEqual([{ ...here, listening: true }, here, { ...here, name: null }, gone].map(agent => T.agentLine({ env: { agent } })), [['on', 'Agent listening: Claude Code'], ['busy', 'Claude Code is working'], ['busy', 'Your agent is working'], ['', 'No agent connected']]);
   assert.strictEqual(T.queuedSaid({ via: 'agent', agent: here }), ''); assert.match(T.queuedSaid({ via: 'agent', agent: gone }), /^Queued for the agent\./); assert.strictEqual(T.queuedSaid({ via: 'model' }), '');
   const rail = read('ChatRail.jsx');
+  assert.match(rail, /agentLine\(v, useWork\(v\)\[0\]\)/);
   assert.match(rail, /<p role="status">\{w \? w\.text : ''\}<\/p>\{w && w\.since != null && <span className="time" aria-hidden="true">/, 'the line is read out when it changes, the seconds never');
   assert.match(rail, /if \(!on\) return; const t = setInterval/, 'nothing ticks while nothing waits');
 });

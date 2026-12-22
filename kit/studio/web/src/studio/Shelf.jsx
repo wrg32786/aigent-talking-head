@@ -9,8 +9,9 @@ import { looksCard, filesCard, useLook } from './cards.js';
 
 export function Shelf({ v, note, apply, ask, done }) {
   const s = (v && v.state) || {}, [shown, setShown] = useState(''), [looks, setLooks] = useState(null), [busy, setBusy] = useState(''), box = useRef(null);
-  // read again when the looks open, so one saved meanwhile is there; and on another video, which starts with the shelf closed
-  useEffect(() => { if (!s.job) return; let live = true; call('/api/style-looks').then(r => live && setLooks(r.looks || []), () => {}); return () => { live = false; }; }, [s.job, shown === 'looks']); // eslint-disable-line react-hooks/exhaustive-deps
+  // read again when the looks open and when the chat grows (a look is saved by asking there), so one saved meanwhile is there; and on another video, which starts with the shelf closed
+  const said = (s.chat || []).length;
+  useEffect(() => { if (!s.job) return; let live = true; call('/api/style-looks').then(r => live && setLooks(r.looks || []), () => {}); return () => { live = false; }; }, [s.job, said, shown === 'looks']); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setShown(''), [s.job]);
   const lk = looksCard(v, looks), files = filesCard(v), is = shown === 'looks' ? lk && 'looks' : shown === 'files' ? files && 'files' : '';
   const go = q => { setShown(''); ask(q); };

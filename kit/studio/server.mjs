@@ -2309,7 +2309,7 @@ const server = http.createServer(async (req, res) => {
 watchFile(C.statePath(), { interval: 400 }, pushState);
 // the agent's presence: push when it connects, starts or stops waiting, and when it goes quiet
 let lastAgent = '';
-const agentTick = () => { const a = CH.presence(), k = `${a.name}|${a.connected}|${a.listening}`; if (k !== lastAgent) { lastAgent = k; pushState(true); } };
+const agentTick = () => { const a = CH.presence(), k = `${a.name}|${a.connected}|${a.listening}|${a.connectors.higgsfield}`; if (k !== lastAgent) { lastAgent = k; pushState(true); } };
 watchFile(CH.presencePath(), { interval: 700 }, agentTick);
 setInterval(agentTick, 5000).unref();
 // double-clicking the launcher twice: if Studio already runs on this port, open it instead of failing

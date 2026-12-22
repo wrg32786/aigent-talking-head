@@ -15,6 +15,7 @@ import { spawn } from 'node:child_process';
 import { FX_TYPE, waitSaid, whySaid, putOn, onBoard, standing, goneSaid, noteOf, readNote, offNote, readOff, shortNote, held, answered, sendAsks, failSaid, asksOf, cardRows } from '../kit/studio/web/src/studio/place.js';
 import { tagsOf } from '../kit/studio/web/src/studio/board.js';
 import { textOf } from '../kit/studio/web/src/studio/thread.js';
+import { signPlan } from '../kit/studio/web/src/studio/signoff.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), SRC = join(ROOT, 'kit', 'studio', 'web', 'src', 'studio'), read = f => readFileSync(join(SRC, f), 'utf8');
 const req = (id, n, more = {}) => ({ key: id + n, job: 'j', n, id, at: null, words: '', err: '', ...more });
@@ -93,6 +94,13 @@ test('the x on an effect, or on a request the agent has, asks to have it off; th
   assert.deepStrictEqual(at([n(ask, true), words], card(3)).asks, []);
   assert.deepStrictEqual(at([n(ask, true), { ...words, done: false }], card(3)).asks.map(a => a.state), ['sent']);
   assert.deepStrictEqual(at([n(ask, true)], card(3)).asks.map(a => a.state), ['sent'], 'answered only: the draft may still be on its way');
+  // a later note about something else, or about another effect, answers nothing about this one
+  const led = noteOf(req('led-sign', 3)).text, ids = notes => at(notes.map(x => n(x, true)), card(3)).asks.map(a => a.id);
+  assert.deepStrictEqual(ids([ask, 'make the caption bigger']), ['tape-label']);
+  assert.deepStrictEqual(ids([ask, led]), ['tape-label', 'led-sign']);
+  assert.deepStrictEqual(ids([ask, led, 'remove the led sign effect']), ['tape-label']);
+  assert.deepStrictEqual(ids([ask, led, 'remove the effect we added']), ['tape-label'], '\u201cthe effect\u201d is the last one asked for');
+  assert.deepStrictEqual(ids([ask, led, 'no tape label please']), ['led-sign']);
   assert.strictEqual(shortNote('[Card 3, 0:30.0 to 0:35.0, "you use AI"] ' + off), 'Take tape label off card 3');
   const bc = read('BoardCard.jsx');
   assert.match(bc, /aria-label=\{`Ask your agent to take \$\{nameOf\(x\.id\)\} off card \$\{c\.n\}`\}/);
@@ -270,6 +278,16 @@ test('a real Studio keeps the request and gives it back; the pill turns solid wh
     assert.strictEqual(textOf({ role: 'user', text: said }), 'Effect: tape label on card 1 at 0:01.2\nbig', 'and the thread shows it short');
     const b1 = await board(); // as a reloaded page reads it: nothing of the page's own
     assert.deepStrictEqual(asksOf(b1, b1.cards[0]).map(a => [a.id, a.state, a.at]), [['tape-label', 'sent', 1.2]]);
+    // the agent reads it and answers, as its tool does (channel.mjs): the answer alone lets go of a plain note, never of a request that is not on the card
+    const was = process.env.STUDIO_DIR; process.env.STUDIO_DIR = STATE;
+    try {
+      const CH = await import('../kit/studio/channel.mjs'), plan = async () => { const b = await board(), chat = (await call('/api/state')).state.chat, d = answered(b, chat); return signPlan({ ...b, signoff: {}, cards: b.cards.map(c => ({ ...c, unchecked: null, missing: [] })), openNotes: b.openNotes.map((x, i) => ({ ...x, done: d[i] })) }); }; // its x.mp4 is no real file: what is wrong with that is not what is tested
+      const says = async text => { assert.ok(CH.take().messages.length, 'the agent got it'); assert.deepStrictEqual(CH.reply({ text, agent: 'claude-code' }).errs, []); return plan(); };
+      assert.deepStrictEqual((await plan()).skip, [{ n: 1, why: 'your agent hasn\u2019t answered your note yet' }]);
+      assert.deepStrictEqual((await says('I will put it in the next draft.')).skip, [{ n: 1, why: 'your tape label request isn\u2019t done yet' }]);
+      await post({ n: 1, text: 'forget the tape label' }); assert.deepStrictEqual((await says('Fine, I left it out.')).sign.map(x => x.n), [1]);
+      await post({ n: 1, text: noteOf(req('tape-label', 1, { said: b0.cards[0].said })).text }); assert.strictEqual((await says('It goes in now.')).sign.length, 0, 'asked for again');
+    } finally { if (was === undefined) delete process.env.STUDIO_DIR; else process.env.STUDIO_DIR = was; }
     writeFileSync(join(JD, 'word-edits.json'), JSON.stringify({ effects: [{ say: 'friend', effect: 'tape-label', fields: { text: 'FRIEND' } }] })); // what the agent's tool writes
     const b2 = await board(), a2 = asksOf(b2, b2.cards[0]);
     assert.deepStrictEqual(a2.map(a => [a.id, a.state]), [['tape-label', 'placed']], JSON.stringify(b2.cards[0].effects));

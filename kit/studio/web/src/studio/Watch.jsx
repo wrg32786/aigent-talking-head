@@ -39,7 +39,7 @@ function Versions({ vs, versions, compare }) {
   </div>;
 }
 
-export function Watch({ b, apiRef, onTime, onShort, versions, compare, onPin, send, pinWaiting, onPinWaiting, onReview, reviewOff }) {
+export function Watch({ b, apiRef, onTime, onShort, onOld, versions, compare, onPin, send, pinWaiting, onPinWaiting, onReview, reviewOff }) {
   const p = b && b.preview, L = previewLabel(p), vid = useRef(null), mc = useRef(null), stopAt = useRef(null), seen = useRef({}), raf = useRef(0);
   const [aiming, setAiming] = useState(false), aimFrom = useRef(null), aimBtn = useRef(null), aimingRef = useRef(false);
   aimingRef.current = aiming;
@@ -50,23 +50,26 @@ export function Watch({ b, apiRef, onTime, onShort, versions, compare, onPin, se
   // scrolling the stage, so it goes back without moving it. Else what opened it, a card further down too, comes back into view
   const unaim = keep => { setAiming(false); const f = aimFrom.current; aimFrom.current = null; if (!keep) (f && f.isConnected && f !== document.body ? f : aimBtn.current)?.focus({ preventScroll: keep === false }); };
   const src = p ? fileUrl(p.file) : '';
-  // the draft's sample is only its first seconds: a moment after its end is said (onShort), never shown as the last frame it has
-  const short = t => { const v = vid.current, end = v && v.duration; if (!(end > 0) || t < end) return false; onShort(end); return true; };
+  // the draft's sample is only its first seconds: a moment after its end is said (onShort, with that moment), never shown as the last frame it has
+  const short = t => { const v = vid.current, end = v && v.duration; if (!(end > 0) || t < end) return false; onShort(end, t); return true; };
+  // and that end is known only once the video's first bytes are here: a moment asked for before that waits for them
+  const later = useRef(null), known = fn => { const v = vid.current; if (!v || !src) return false; if (v.duration > 0) { later.current = null; return fn(); } later.current = fn; return true; };
   useEffect(() => {
     apiRef.current = {
       // play one card's moment, from its start to its end
       // (checked every frame while it plays, so it stops on the card's last frame, not up to a quarter second into the next)
-      playCard(c) {
-        const v = vid.current; if (!v || !src || short(c.start)) return false; stopAt.current = c.end; v.currentTime = c.start; v.play().catch(() => {});
+      playCard(c) { return known(() => {
+        const v = vid.current; if (short(c.start)) return false; stopAt.current = c.end; v.currentTime = c.start; v.play().catch(() => {});
         cancelAnimationFrame(raf.current); const watch = () => { if (stopAt.current == null) return; if (v.currentTime >= stopAt.current - 0.03) { v.pause(); stopAt.current = null; return; } raf.current = requestAnimationFrame(watch); };
         raf.current = requestAnimationFrame(watch); return true;
-      },
+      }); },
       // the moment of card n last watched, when it was a moment ago
       watching(n) { const s = seen.current[n]; return s && Date.now() - s.ts < RECENT ? +s.t.toFixed(2) : null; },
       hasVideo: !!src,
       point,
-      // point at another moment (a card, an enlarged frame): the player goes to it, with the crosshair open over it
-      pointAt(t) { if (short(t) || !point()) return false; apiRef.current.seek(t); return true; },
+      // point at another moment (a card, an enlarged frame): the player goes to it, with the crosshair open over it. Never on a
+      // video of an older draft, whose moments are not this board's
+      pointAt(t) { if (L && L.old) { onOld(t); return false; } return known(() => { if (short(t) || !point()) return false; apiRef.current.seek(t); return true; }); },
       // Escape with the focus away from the crosshair: closes it; true when it was open
       unpoint() { if (!aimingRef.current) return false; unaim(); return true; },
       // the transport, for Space, J, K and L
@@ -77,7 +80,7 @@ export function Watch({ b, apiRef, onTime, onShort, versions, compare, onPin, se
       jump: JUMP,
     };
   }, [apiRef, src, b, pinWaiting]);
-  useEffect(() => { seen.current = {}; stopAt.current = null; return () => cancelAnimationFrame(raf.current); }, [src]);
+  useEffect(() => { seen.current = {}; stopAt.current = null; later.current = null; return () => cancelAnimationFrame(raf.current); }, [src]);
   // the controls stay on screen while it plays: an editor reads the time all the time (Media Chrome hides them after 2 s)
   useEffect(() => { if (mc.current) mc.current.setAttribute('autohide', '-1'); });
   // the page's own C, J, K and L (keys.js) mean the same inside the player: Media Chrome's captions key and 10 s seeks are off
@@ -98,7 +101,7 @@ export function Watch({ b, apiRef, onTime, onShort, versions, compare, onPin, se
     <div className="matbox">
     <MediaController id="sb-player" ref={mc} className="mat" style={{ aspectRatio: ratio(b) }}>
       <video slot="media" ref={vid} src={src} poster={b && b.cards && b.cards[0] && b.cards[0].thumb ? fileUrl(b.cards[0].thumb) : undefined} playsInline preload="metadata" aria-label={`${L.kind} ${L.what} of this video`}
-        onTimeUpdate={tick} onSeeked={tick} onPause={() => { stopAt.current = null; paused(); }} />
+        onLoadedMetadata={() => later.current && known(later.current)} onTimeUpdate={tick} onSeeked={tick} onPause={() => { stopAt.current = null; paused(); }} />
     </MediaController>
     <PointOverlay video={vid} on={aiming} onClose={unaim} onPin={onPin} send={send} videoPath={p.file} />
     </div>

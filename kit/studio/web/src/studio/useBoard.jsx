@@ -48,6 +48,6 @@ export function useBoard(v, note, apply) {
   const lib = useRef(null);
   const library = useCallback(async () => { if (lib.current) return lib.current; try { const r = await call('/api/broll/library'); lib.current = (r.clips || []).filter(c => c.id).slice(0, 200); } catch { lib.current = []; } return lib.current; }, []);
   // "Looks good, sign all": the person's click only. Each card through the same route as its checkbox, one after the other
-  const signAll = useCallback(async board => { try { return await signEach(board, body => call('/api/storyboard/ready', body)); } finally { reload(); } }, [reload]);
+  const signAll = useCallback(async (board, mine) => { try { return await signEach(board, body => call('/api/storyboard/ready', body), mine); } finally { reload(); } }, [reload]);
   return { b, loading, reload, retry, ready, textOk, sendNote, pin, versions, compare, library, signAll };
 }

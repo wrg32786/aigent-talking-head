@@ -59,9 +59,15 @@ test('the page: the crosshair works from the keyboard, the box is named, and a p
 test('pointing starts from a card and from an enlarged frame too, on the moment it shows', () => {
   const c = { n: 5, start: 15.4, end: 16.8, previews: [{ at: 15.9, file: 'a.jpg' }] };
   assert.deepStrictEqual([pointT(c, 16.2), pointT(c, null), pointT({ n: 5, start: 15.4, end: 16.8 }, undefined)], [16.2, 15.9, 15.4], 'the moment on screen, else its first picture\u2019s, else its start');
-  assert.match(read('Watch.jsx'), /pointAt\(t\) \{ if \(short\(t\) \|\| !point\(\)\) return false; apiRef\.current\.seek\(t\); return true; \}/, 'a point that waits, or no video: the player stays where it is');
-  assert.match(read('Watch.jsx'), /if \(!\(end > 0\) \|\| t < end\) return false; onShort\(end\); return true;/, 'a moment after the end of a short sample is said, never taken for its last frame');
-  assert.match(read('Watch.jsx'), /playCard\(c\) \{\r?\n\s+const v = vid\.current; if \(!v \|\| !src \|\| short\(c\.start\)\) return false;/);
+  assert.match(read('Watch.jsx'), /pointAt\(t\) \{ if \(L && L\.old\) \{ onOld\(t\); return false; \} return known\(\(\) => \{ if \(short\(t\) \|\| !point\(\)\) return false; apiRef\.current\.seek\(t\); return true; \}\); \}/, 'a point that waits, or no video: the player stays where it is; a video of an older draft says so');
+  assert.match(read('Watch.jsx'), /if \(v\.duration > 0\) \{ later\.current = null; return fn\(\); \} later\.current = fn; return true;/, 'before its length is known, a moment waits for it');
+  assert.match(read('Watch.jsx'), /onLoadedMetadata=\{\(\) => later\.current && known\(later\.current\)\}/); assert.match(read('Watch.jsx'), /seen\.current = \{\}; stopAt\.current = null; later\.current = null;/, 'and is dropped with its video');
+  assert.match(read('Watch.jsx'), /if \(!\(end > 0\) \|\| t < end\) return false; onShort\(end, t\); return true;/, 'a moment after the end of a short sample is said, never taken for its last frame');
+  assert.match(read('Watch.jsx'), /playCard\(c\) \{ return known\(\(\) => \{\r?\n\s+const v = vid\.current; if \(short\(c\.start\)\) return false;/);
+  assert.match(read('board.css'), /\.astryx-lightbox div:has\(> div > div > \.astryx-text \.lb-cap\) \{ block-size: auto; \}/, 'the band under an enlarged frame is as tall as its buttons: on a phone Point at this frame was under the edge');
+  // said in the chat and on the card itself, which can be thousands of pixels under the chat
+  const sb = read('Storyboard.jsx'); assert.match(sb, /missed = \(t, text\) => \{ S\.note\(text\); setMiss\(\{ n: \(b\.cards\.findLast\(c => c\.start <= t\) \|\| b\.cards\[0\]\)\.n, text \}\); \};/); assert.match(sb, /useEffect\(\(\) => setMiss\(null\), \[video\]\);/); assert.match(sb, /miss=\{miss && miss\.n === c\.n \? miss : null\}/);
+  assert.match(read('BoardCard.jsx'), /useEffect\(\(\) => \{ p\.current\.scrollIntoView\(\{ block: 'nearest' \}\); \}, \[miss\]\);/, 'an effect hands React nothing back: a scroll answers with a promise in Chrome, and the page went blank');
   assert.match(read('BoardCard.jsx'), /onClick=\{\(\) => watch\.current\.pointAt\(pointT\(c, watch\.current\.watching\(c\.n\)\)\)\}><Icon n="aim" \/>Point at card \{c\.n\}<\/button>/);
   assert.match(read('FrameViewer.jsx'), /\{onPoint && f\.at != null && <button[^>]*onClick=\{\(\) => \{ stop\(\); onPoint\(f\.at\); \}\}><Icon n="aim" \/>Point at this frame<\/button>\}/);
   assert.match(read('Storyboard.jsx'), /if \(lb \|\| aimAt\.current == null\) return;/, 'the picture closes first, then the crosshair opens');

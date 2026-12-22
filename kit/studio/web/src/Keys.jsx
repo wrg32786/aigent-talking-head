@@ -41,7 +41,7 @@ export function KeyRow({ k, setKeys }) {
   const test = async () => { const g = gen.current; setBusy('test'); setRes(null); try { const j = await api('/api/keys/test', { id: k.id }, undefined, false, PAGE); if (g === gen.current) { setRes(j); setKeys(j); } } catch {} setBusy(''); };
   const remove = async () => { setBusy('rm'); gen.current++; try { setKeys(await api('/api/keys', { id: k.id, remove: true }, undefined, false, PAGE)); setRes(null); } catch {} setBusy(''); };
   const tested = res || (k.tested && { ok: k.tested.ok });
-  const st = !k.set ? 'off' : tested && tested.ok === false ? 'warn' : tested && tested.ok === true ? 'on' : 'saved', asks = first => (k.set ? 'Key saved. Paste a new one to replace it.' : first);
+  const st = !k.set ? 'off' : tested && tested.ok === false ? 'warn' : tested && tested.ok === true ? 'on' : 'saved';
   return <li className="key-row conn" data-id={k.id} data-state={st}>
     <Head id={k.id} mark={k.name[0]} name={k.name} line={k.for}>
       <Badge label={STATE[st][0]} variant={STATE[st][1]} />
@@ -49,9 +49,9 @@ export function KeyRow({ k, setKeys }) {
     </Head>
     {!env && <div className="kr-in">
       {two ? <>
-        <input type="password" id={'key-in-' + k.id} aria-label={`${k.name} ${k.pair[0]}`} placeholder={asks(k.pair[0])} autoComplete="off" spellCheck="false" value={v} onChange={e => setV(e.target.value)} />
-        <input type="password" id={'key-in2-' + k.id} aria-label={`${k.name} ${k.pair[1]}`} placeholder={asks(k.pair[1])} autoComplete="off" spellCheck="false" value={v2} onChange={e => setV2(e.target.value)} /></>
-        : <input type="password" id={'key-in-' + k.id} aria-label={`${k.name} key`} placeholder={asks('Paste your key' + (k.whole ? ' (key-id:key-secret)' : ''))} autoComplete="off" spellCheck="false" value={v} onChange={e => setV(e.target.value)} />}
+        <input type="password" id={'key-in-' + k.id} aria-label={`${k.name} ${k.pair[0]}`} placeholder={k.pair[0]} autoComplete="off" spellCheck="false" value={v} onChange={e => setV(e.target.value)} />
+        <input type="password" id={'key-in2-' + k.id} aria-label={`${k.name} ${k.pair[1]}`} placeholder={k.pair[1]} autoComplete="off" spellCheck="false" value={v2} onChange={e => setV2(e.target.value)} /></>
+        : <input type="password" id={'key-in-' + k.id} aria-label={`${k.name} key`} placeholder={k.whole ? 'key-id:key-secret' : k.set ? 'Paste a new key' : 'Paste your key'} autoComplete="off" spellCheck="false" value={v} onChange={e => setV(e.target.value)} />}
       <Button id={'key-save-' + k.id} size="sm" variant={k.set ? 'secondary' : 'primary'} label={k.set ? 'Save' : 'Connect'} isDisabled={!v.trim() || (two && !v2.trim())} isLoading={busy === 'save'} onClick={save} />
     </div>}
     <div className="kr-act">

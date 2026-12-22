@@ -62,9 +62,11 @@ test('the shelf: between the thread and the message box, one list open at a time
   const src = read('Shelf.jsx'), rail = read('ChatRail.jsx'), css = read('drawers.css');
   assert.match(rail, /<Waits P=\{place\} done=\{toThread\} \/>\s+\{shelf\}\s+<form className="composer"/);
   assert.doesNotMatch(read('ChatCards.jsx'), /looksCard|filesCard/, 'and nowhere else');
+  assert.match(src, /said = \(s\.chat \|\| \[\]\)\.length/); assert.match(src, /\}, \[s\.job, said, shown === 'looks'\]\);/, 'the first look saved while the video is open shows its button: the agent says so in the chat');
   assert.match(src, /aria-expanded=\{is === id\}[^\n]*onClick=\{\(\) => setShown\(is === id \? '' : id\)\}/);
   assert.match(src, /e\.preventDefault\(\); box\.current\.querySelector\('\[aria-expanded="true"\]'\)\?\.focus\(\); setShown\(''\);/);
   assert.match(css, /\.shelf \{ display: flex; flex-direction: column-reverse;/); assert.match(css, /#shelf-in \{[^}]*max-height: min\(320px, 45dvh\); overflow-y: auto;/);
+  assert.match(css, /\.shelf:has\(#shelf-in\) \{ flex-shrink: 999; min-height: 112px; \}/, 'an open list scrolls in the room there is, before the message box gives any'); assert.match(css, /\.shelf-b \{ flex-shrink: 0;/); assert.match(css, /#shelf-in \{ min-height: 0;/);
 });
 
 test('the thread rests on the last message when the cards after it would push it out of view', () => {

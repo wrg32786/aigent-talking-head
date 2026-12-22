@@ -198,8 +198,11 @@ main.row:has(.aim) > .drawer { opacity: 0; pointer-events: none; } /* not visibi
 @media (max-height: 480px) {
   .rail-h, .waits, .thread { padding-block: 4px; }
   .composer { gap: 4px; padding-block: 8px; }
-  .composer > label, #say-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .say-row textarea { max-height: 64px; }
+}
+/* there and on a small phone, the box's label and hint are for a screen reader only: the line over it and an open list need the room */
+@media (max-height: 480px), (max-width: 600px) and (max-height: 600px) {
+  .composer > label, #say-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 600px) {
   .topbar { --gap: 8px; padding-inline: 12px; }

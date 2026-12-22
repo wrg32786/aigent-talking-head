@@ -42,11 +42,18 @@ function Message({ m }) {
   </div>;
 }
 
-// While the agent has a message of theirs, one line over the message box says so, with a running time (thread.js working). A
-// screen reader hears the line when it changes, never the seconds
-function Working({ v }) {
+// the line while the agent has something of theirs (thread.js working), looked at again every second while there is one
+function useWork(v) {
   const chat = (v && v.state && v.state.chat) || [], agent = v && v.env && v.env.agent, [now, setNow] = useState(Date.now), w = working(chat, agent, now), on = !!w;
   useEffect(() => { setNow(Date.now()); if (!on) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [on, v]);
+  return [w, now];
+}
+// who the chat talks to, never against that line
+function Who({ v }) { const [tone, who] = agentLine(v, useWork(v)[0]); return <span className={'agent ' + tone}>{who}</span>; }
+// While the agent has a message of theirs, one line over the message box says so, with a running time. A
+// screen reader hears the line when it changes, never the seconds
+function Working({ v }) {
+  const [w, now] = useWork(v);
   return <div className={w ? 'working' : undefined}><p role="status">{w ? w.text : ''}</p>{w && w.since != null && <span className="time" aria-hidden="true">{clock((now - w.since) / 1000)}</span>}</div>;
 }
 
@@ -94,9 +101,9 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
   };
   // Cmd or Ctrl and Enter sends the chat box from anywhere on the page (keys.js)
   useEffect(() => { if (sendRef) sendRef.current = go; });
-  const t = v && v.task, failed = failure(v), [tone, who] = agentLine(v);
+  const t = v && v.task, failed = failure(v);
   return <section className="chat" id="chat" aria-labelledby="chat-h">
-    <div className="rail-h"><h2 id="chat-h">Chat</h2><span className={'agent ' + tone}>{who}</span></div>
+    <div className="rail-h"><h2 id="chat-h">Chat</h2><Who v={v} /></div>
     <div className="thread" ref={th} onScroll={onScroll} role="log" aria-label="Messages" tabIndex={0}><div className="thread-in" ref={inner}>
       {!v ? <div className="m note">{online ? 'Loading the chat' : 'The chat comes back when Studio runs again'}</div> : !chat.length && <div className="m note">{EMPTY}</div>}
       {list.map(m => <Message key={(m.note ? '' : 'm') + m.id} m={m} />)}
