@@ -5,7 +5,7 @@
 // or one they locked, is skipped and named; so is one the server refuses.
 // In:  the board from GET /api/storyboard; post(body), which sends POST /api/storyboard/ready and throws what the server said
 // Out: signPlan(board) -> { sign: [{ n, revision }], skip: [{ n, why }], ready: [n] }; signAll(board, post) -> { signed, skipped,
-//      ready }; planSaid(plan) and signSaid(result), the lines the page shows before and after
+//      ready }; planSaid(plan), skipRows(plan) and signSaid(result), the lines the page shows before and after
 import { ts, stopsOf, list } from './board.js';
 
 // why a card is not signed with the others; null when it may be
@@ -17,8 +17,8 @@ export function holdOf(b, c) {
   if (c.missing && c.missing.length) return 'a B-roll clip it uses is gone';
   if (c.doublesUnchecked) return 'its titles and captions could not be checked for words shown twice';
   if (c.doubles && c.doubles.length) return 'a title and the captions show the same words';
-  // a question or a change they wrote under it that nothing has answered yet: signing it would close that
-  if ((b.openNotes || []).some(x => +x.n === +c.n)) return 'you wrote under it, so it waits for the answer';
+  // a question or a change they wrote under it that the agent has not answered yet (done: place.js answered): signing it would close that
+  if ((b.openNotes || []).some(x => +x.n === +c.n && !x.done)) return 'your agent hasn\u2019t answered your note yet';
   return null;
 }
 
@@ -54,11 +54,12 @@ export async function signAll(b, post) {
 const cards = ns => (ns.length === 1 ? `card ${ns[0]}` : `cards ${list(ns.map(String))}`);
 const skips = s => s.map(x => `card ${x.n}, ${x.why}`).join('; ');
 
-// what the confirm step says: what it signs and what it leaves, before anything is sent
+// what the confirm step says: what it signs and how many it leaves, before anything is sent; each one it leaves is a row under it, with the way to it
 export function planSaid(p) {
-  if (!p.sign.length) return p.skip.length ? `Nothing to sign: every card left has something to look at first. Skipped: ${skips(p.skip)}.` : 'Every card is already signed.';
-  return `Signs ${p.sign.length === 1 ? 'one card as it is' : p.sign.length + ' cards as they are'} now: ${cards(p.sign.map(x => x.n))}.${p.skip.length ? ` Skips ${p.skip.length === 1 ? 'one' : p.skip.length}: ${skips(p.skip)}.` : ''}`;
+  if (!p.sign.length) return p.skip.length ? 'Nothing to sign: every card left has something to look at first.' : 'Every card is already signed.';
+  return `Signs ${p.sign.length === 1 ? 'one card as it is' : p.sign.length + ' cards as they are'} now: ${cards(p.sign.map(x => x.n))}.${p.skip.length ? ` Skips ${p.skip.length === 1 ? 'one' : p.skip.length}.` : ''}`;
 }
+export const skipRows = p => p.skip.map(x => ({ n: x.n, says: `Card ${x.n}: ${x.why}.` }));
 // and after: what was signed and what was not, by number and reason
 export function signSaid(r) {
   const a = r.signed.length ? `Signed ${cards(r.signed)}.` : 'Signed no card.';

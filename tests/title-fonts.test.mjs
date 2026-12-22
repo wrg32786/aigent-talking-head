@@ -125,6 +125,13 @@ p = im(4.2); print(json.dumps({'run': rows(im(1.2)), 'flat': rows(im(2.7)), 'red
     s.reference.mode = 'off'; assert.deepStrictEqual([arg(), FM.rolesArg(s, true)], [null, null]); s.reference.mode = 'look'; s.reference.queue = []; s.reference.out = q[0].out; delete s.reference.colors; assert.strictEqual(FM.rolesArg(s, true), 'none', 'a render takes off what is no longer there');
   });
 
+  await t('the fonts of the titles are shown on a ground their letters can be read on: light under dark letters, dark under the rest', () => {
+    if (!CV) return skip('no Python with OpenCV here');
+    const g = py(`f = T.faces(); k = next(iter(f)); P = {"hero": k}
+def corner(c): return int(T.lockup(f, P, {"hero": "SIGNS"}, {"hero": [c]}, 200, 400)[2, 2].mean())
+print(json.dumps([corner("#0a0a0a"), corner("#ffffff"), corner("#ffd400")]))`);
+    assert.ok(g[0] > 200 && g[1] < 60 && g[2] < 60, JSON.stringify(g));
+  });
   await t('a picture in the chat is one of this kit', () => {
     for (const picture of ['/etc/hosts.png', 'teardown/../../x.png', 'teardown/none.jpg', 'kit/mcp.mjs']) assert.match(CH.reply({ text: 'hi', picture }).errs[0], /picture/, picture);
     const f = join(ROOT, 'jobs', `pic-${process.pid}.jpg`); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, 'x');

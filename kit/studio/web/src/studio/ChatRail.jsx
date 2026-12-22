@@ -2,8 +2,8 @@
 // control; the bar beside it only resizes it (panels.js, 'studio'). Its rules are the chat page's (static/chat.html
 // drawThread, richText, send), kept as data in thread.js.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, merge, changesOf, endScroll } from './thread.js';
-import { failure } from './shell.js';
+import { EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, merge, changesOf, endScroll, agentLine, working } from './thread.js';
+import { failure, clock } from './shell.js';
 import { Icon } from './icons.jsx';
 import { chipOf } from './point.js';
 
@@ -42,12 +42,12 @@ function Message({ m }) {
   </div>;
 }
 
-// who the chat talks to: the agent's presence, as the chat page's header pill said it
-function agentLine(v) {
-  const a = (v && v.env && v.env.agent) || {};
-  if (a.listening) return ['on', `Agent listening: ${a.name || 'agent'}`];
-  if (a.connected) return ['warn', `Agent connected, not listening${a.name ? ': ' + a.name : ''}`];
-  return ['', 'No agent connected'];
+// While the agent has a message of theirs, one line over the message box says so, with a running time (thread.js working). A
+// screen reader hears the line when it changes, never the seconds
+function Working({ v }) {
+  const chat = (v && v.state && v.state.chat) || [], agent = v && v.env && v.env.agent, [now, setNow] = useState(Date.now), w = working(chat, agent, now), on = !!w;
+  useEffect(() => { setNow(Date.now()); if (!on) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [on, v]);
+  return <div className={w ? 'working' : undefined}><p role="status">{w ? w.text : ''}</p>{w && w.since != null && <span className="time" aria-hidden="true">{clock((now - w.since) / 1000)}</span>}</div>;
 }
 
 // The effects that wait on their cards, one line over the message box: how many, and the one button that sends them. The
@@ -66,8 +66,8 @@ function Waits({ P, done }) {
 }
 
 // pinned: a point on the picture waiting in the chat box (PointOverlay); it goes with the words when they are sent
-// place: the effects waiting on their cards (usePlace)
-export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned, unpin, sendPinned, sendRef, cards, place }) {
+// place: the effects waiting on their cards (usePlace); cards: what the chat asks, at the thread's end; shelf: their looks and the video's files, over the message box
+export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned, unpin, sendPinned, sendRef, cards, shelf, place }) {
   const chat = (v && v.state && v.state.chat) || [], list = merge(chat.slice(-LAST), notes), key = keyOf(chat);
   const th = useRef(null), stick = useRef(true), seen = useRef(false), [fresh, setFresh] = useState(false), [sending, setSending] = useState(false), [said, setSaid] = useState('');
   useEffect(() => { announce = setSaid; return () => { announce = () => {}; }; }, []);
@@ -105,7 +105,9 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
     {t && t.status === 'running' && <p className="task">Working on the {t.kind}: {(t.lines || []).slice(-1)[0] || 'starting'}</p>}
     {failed && <p className="task bad">{failed}</p>}
     <p className="vh" role="status">{said}</p>
+    <Working v={v} />
     <Waits P={place} done={toThread} />
+    {shelf}
     <form className="composer" onSubmit={e => { e.preventDefault(); go(); }}>
       <label htmlFor="say">Message Studio</label>
       {pinned && <p className="chip" id="say-pin"><span>{chipOf(pinned)}</span><button type="button" className="btn icon sm" aria-label="Take the pinned point out of the chat box" onClick={unpin}><Icon n="x" /></button></p>}

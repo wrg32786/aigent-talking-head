@@ -3,7 +3,7 @@
 // Teardowns (drawBank). Drawer.jsx and BankDrawer.jsx only draw what these return. Nothing here sends: a "use" puts a line
 // in the chat box, unsent, as the chat page's data-ask did.
 // In:  the catalog (GET /api/catalog), the board (GET /api/storyboard, its music), the bank (GET /api/teardowns/bank[/<slug>])
-// Out: effectsOf, bedsOf, musicNow, bankImg, bankRows, bankOne, hasLine
+// Out: effectsOf, bedsOf, musicNow, bankImg, bankRows, bankOne, hasLine, noFiles, wordsAsk
 import { fileUrl } from './board.js';
 
 const secs = x => (x ? Math.round(+x) + ' s' : '');
@@ -53,11 +53,17 @@ export function hasLine(parts) {
   return 'Has ' + (parts.length < 3 ? parts.join(' and ') : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]);
 }
 
+// the agent's notes can name files on this computer (notes/method.md): a sentence that does is left out; a web address stays
+const FILE = /(?<![\w/\\:.-])(?:[a-z]:)?[/\\]?(?:[\w.-]+[/\\])+[\w.-]+\.(?:md|json|txt|py|[cm]?js|jsx)\b/i;
+export const noFiles = text => String(text || '').split('\n').map(l => (FILE.test(l) ? l.split(/(?<=[.!?])\s+/).filter(x => !FILE.test(x)).join(' ') : l)).join('\n');
+// what the chat box gets to have the missing words written; the short name in brackets is the one the agent finds it by
+export const wordsAsk = t => `Write the ${t.script ? '' : t.cues ? 'script' : 'script and '}${t.cues ? '' : 'cues'} for the teardown \u201c${t.title}\u201d${t.title === t.slug ? '' : ` (${t.slug})`} and save them with it.`;
+
 // one teardown: its words to copy, the breakdown and its frame sheets
 export function bankOne(t) {
   if (!t) return null;
   return {
     slug: t.slug, title: t.title || t.slug, url: t.url || '', line: join(secs(t.seconds), t.shots ? t.shots + ' shots' : ''),
-    script: t.script || '', cues: t.cues || '', breakdown: t.breakdown || '', frames: (t.frames || []).map(f => bankImg(t.slug, f)),
+    script: t.script || '', cues: t.cues || '', breakdown: noFiles(t.breakdown), frames: (t.frames || []).map(f => bankImg(t.slug, f)),
   };
 }

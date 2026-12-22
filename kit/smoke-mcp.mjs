@@ -36,7 +36,7 @@ async function check(mode) {
       studio_save_to_library studio_use_library_item studio_create_style studio_build_tasks studio_save_style
       studio_use_style studio_job_notes studio_color_pick studio_plan_video approve_storyboard storyboard_signoff_card approve_storyboard_signed studio_watch
       studio_judge studio_review_draft studio_render_frames studio_review_render studio_judge_render studio_versions
-      studio_run_report find_reference_recipes studio_eye_check studio_names set_grade web_search fetch_image
+      studio_my_connectors studio_run_report find_reference_recipes studio_eye_check studio_names set_grade web_search fetch_image
       capture_page fetch_screenshots fetch_clip compare_scene motion_library motion_new_track motion_get_track
       build_scene remove_scene preview_scene render_motion motion_status build_3d build_mf_scene
       use_motion_in_video fetch_logo find_icon make_icon hyperframes_guide hyperframes_compose hyperframes_check hyperframes_render hyperframes_add hyperframes_cut hyperframes_cutout hyperframes_read send_to_review match_mascot list_scripts get_script load_teleprompter write_script

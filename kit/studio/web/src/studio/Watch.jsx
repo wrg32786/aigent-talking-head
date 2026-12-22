@@ -1,8 +1,8 @@
 // Watching on the new Studio page: one Media Chrome player for the draft and the finished video (the newest one, labelled
-// rough or final, as the chat page's stage was), and the versions of the edit under it (undo, redo, before and after).
+// rough or final, as the chat page's stage was), and the versions of the edit under it (undo, redo, what changed).
 // A card's Play button plays that card's moment here and stops at its end, so there is one transport for the whole stage;
 // the moment last watched inside a card goes with a note written under it. Keys: Space, the arrows and the player's own.
-// In: the board (preview, canvas, versions, cards), apiRef (filled with playCard and watching), onTime(t, card) as it plays
+// In: the board (preview, canvas, versions, cards), apiRef (filled with playCard, pointAt and watching), onTime(t, card) as it plays
 import { useEffect, useRef, useState } from 'react';
 import { MediaController, MediaControlBar, MediaPlayButton, MediaTimeRange, MediaTimeDisplay, MediaMuteButton, MediaFullscreenButton } from 'media-chrome/react';
 import { fileUrl, previewLabel, ratio, isWide, cardAt } from './board.js';
@@ -14,7 +14,7 @@ const RECENT = 120000; // a moment watched in the last 2 minutes goes with a not
 function Versions({ vs, versions, compare }) {
   const [cmp, setCmp] = useState(null), [busy, setBusy] = useState(''), box = useRef(null);
   // a comparison opens under the versions, inside a column that may be capped: its heading is brought into the column's view
-  // when the column scrolls, the Before and after row goes to its top with the comparison under it; else its heading comes into view
+  // when the column scrolls, the See what changed row goes to its top with the comparison under it; else its heading comes into view
   useEffect(() => { if (!cmp || !box.current) return; const col = box.current.closest('.watch'), row = box.current.parentNode.querySelector('.vbtns');
     if (col && row && col.scrollHeight > col.clientHeight) col.scrollTop += row.getBoundingClientRect().top - col.getBoundingClientRect().top - 8; else box.current.querySelector('h3')?.scrollIntoView({ block: 'nearest' }); }, [cmp]);
   if (!vs || !vs.count) return null;
@@ -22,10 +22,10 @@ function Versions({ vs, versions, compare }) {
   return <div className="versions">
     <p className="vline"><span>Version {vs.at}{vs.count > 1 ? ` of ${vs.count}` : ''}</span></p>
     <div className="vbtns" role="group" aria-label="Versions of the edit">
-      <button type="button" className="btn sm" aria-disabled={!vs.undo || !!busy || undefined} onClick={() => vs.undo && !busy && go('undo', () => versions('undo'))}>Undo</button>
+      <button type="button" className="btn sm" aria-disabled={!vs.undo || !!busy || undefined} onClick={() => vs.undo && !busy && go('undo', () => versions('undo'))}>Undo the last change</button>
       <button type="button" className="btn sm" aria-disabled={!vs.redo || !!busy || undefined} onClick={() => vs.redo && !busy && go('redo', () => versions('redo'))}>Redo</button>
       <button type="button" className="btn sm" aria-expanded={!!cmp} aria-disabled={!vs.undo || !!busy || undefined}
-        onClick={() => { if (cmp) return setCmp(null); if (vs.undo && !busy) go('cmp', async () => setCmp(await compare())); }}>Before and after</button>
+        onClick={() => { if (cmp) return setCmp(null); if (vs.undo && !busy) go('cmp', async () => setCmp(await compare())); }}>See what changed</button>
     </div>
     {cmp && <section ref={box} className="cmp" tabIndex={0} aria-label={`Version ${cmp.from} and version ${cmp.to}`}>
       <h3>Version {cmp.from} and version {cmp.to}</h3>
@@ -39,22 +39,25 @@ function Versions({ vs, versions, compare }) {
   </div>;
 }
 
-export function Watch({ b, apiRef, onTime, versions, compare, onPin, send, pinWaiting, onPinWaiting, onReview, reviewOff }) {
+export function Watch({ b, apiRef, onTime, onShort, versions, compare, onPin, send, pinWaiting, onPinWaiting, onReview, reviewOff }) {
   const p = b && b.preview, L = previewLabel(p), vid = useRef(null), mc = useRef(null), stopAt = useRef(null), seen = useRef({}), raf = useRef(0);
   const [aiming, setAiming] = useState(false), aimFrom = useRef(null), aimBtn = useRef(null), aimingRef = useRef(false);
   aimingRef.current = aiming;
   // point at the frame on screen: the video pauses and the crosshair opens over it; closing it gives the focus back
   // the opener is the control itself, also inside the player's own controls (the scrub bar's input is in its shadow root)
   const point = () => { const v = vid.current; if (!v || !src || !b || !b.ready) return false; if (pinWaiting) { onPinWaiting(); return false; } v.pause(); stopAt.current = null; let f = document.activeElement; while (f && f.shadowRoot && f.shadowRoot.activeElement) f = f.shadowRoot.activeElement; aimFrom.current = f; setAiming(true); return true; };
-  // keep: the focus already went somewhere the person chose (or the chat box takes it), so it is not moved back
-  const unaim = keep => { setAiming(false); const f = aimFrom.current; aimFrom.current = null; if (!keep) (f && f.isConnected && f !== document.body ? f : aimBtn.current)?.focus({ preventScroll: true }); };
+  // keep: the focus already went somewhere the person chose (or the chat box takes it), so it is not moved back; false: they are
+  // scrolling the stage, so it goes back without moving it. Else what opened it, a card further down too, comes back into view
+  const unaim = keep => { setAiming(false); const f = aimFrom.current; aimFrom.current = null; if (!keep) (f && f.isConnected && f !== document.body ? f : aimBtn.current)?.focus({ preventScroll: keep === false }); };
   const src = p ? fileUrl(p.file) : '';
+  // the draft's sample is only its first seconds: a moment after its end is said (onShort), never shown as the last frame it has
+  const short = t => { const v = vid.current, end = v && v.duration; if (!(end > 0) || t < end) return false; onShort(end); return true; };
   useEffect(() => {
     apiRef.current = {
       // play one card's moment, from its start to its end
       // (checked every frame while it plays, so it stops on the card's last frame, not up to a quarter second into the next)
       playCard(c) {
-        const v = vid.current; if (!v || !src) return false; stopAt.current = c.end; v.currentTime = c.start; v.play().catch(() => {});
+        const v = vid.current; if (!v || !src || short(c.start)) return false; stopAt.current = c.end; v.currentTime = c.start; v.play().catch(() => {});
         cancelAnimationFrame(raf.current); const watch = () => { if (stopAt.current == null) return; if (v.currentTime >= stopAt.current - 0.03) { v.pause(); stopAt.current = null; return; } raf.current = requestAnimationFrame(watch); };
         raf.current = requestAnimationFrame(watch); return true;
       },
@@ -62,6 +65,8 @@ export function Watch({ b, apiRef, onTime, versions, compare, onPin, send, pinWa
       watching(n) { const s = seen.current[n]; return s && Date.now() - s.ts < RECENT ? +s.t.toFixed(2) : null; },
       hasVideo: !!src,
       point,
+      // point at another moment (a card, an enlarged frame): the player goes to it, with the crosshair open over it
+      pointAt(t) { if (short(t) || !point()) return false; apiRef.current.seek(t); return true; },
       // Escape with the focus away from the crosshair: closes it; true when it was open
       unpoint() { if (!aimingRef.current) return false; unaim(); return true; },
       // the transport, for Space, J, K and L

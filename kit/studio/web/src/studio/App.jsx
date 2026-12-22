@@ -10,6 +10,7 @@ import { hasDraft, busy } from './shell.js';
 import { useStudio, call } from './store.jsx';
 import { KEYS, keyAction, commandList } from './keys.js';
 import { routeOf } from './point.js';
+import { queuedSaid } from './thread.js';
 import { nameOf, waitSaid } from './place.js';
 import { usePlace } from './usePlace.jsx';
 import { TopBar } from './TopBar.jsx';
@@ -18,6 +19,7 @@ import { Storyboard } from './Storyboard.jsx';
 import { Drawer } from './Drawer.jsx';
 import { Palette } from './Palette.jsx';
 import { ChatCards } from './ChatCards.jsx';
+import { Shelf } from './Shelf.jsx';
 import { modeOf } from './cards.js';
 
 export function App() {
@@ -49,7 +51,7 @@ export function App() {
   const askChat = q => { setText(cur => (cur.trim() ? cur.replace(/\s*$/, '\n') : '') + q); focusSay(); };
   // a point on the picture sent from the picture, or with the words of the chat box when it was pinned there
   const post = async (route, body) => { const r = await call(route, body); if (r && r.state) S.apply(r); return r; };
-  const queued = r => { if (r && r.via === 'agent' && !(r.agent && r.agent.listening)) S.note('Queued for the agent. It is not listening right now; it reads this when it next checks.'); };
+  const queued = r => { const q = queuedSaid(r); if (q) S.note(q); };
   const sendPoint = async (route, body) => { const r = await post(route, body); queued(r); return r; };
   // a point pinned to the chat box, with any words typed beside it; focus: the chat box takes the focus
   // One point waits in the chat box at a time: pointing again first says so (Watch.jsx), so a new point never replaces it
@@ -117,7 +119,8 @@ export function App() {
       <TopBar v={S.v} online={S.online} drawer={drawer && !drawer.closing ? drawer.id : null} onDrawer={openDrawer} onQuick={() => run('quick')} onNew={() => run('new')} />
       <main className="row">
         <ChatRail v={S.v} online={S.online} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} pinned={pinned} unpin={() => { setPinned(null); focusSay(); }} sendPinned={sendPinned} sendRef={sendRef} place={P}
-          cards={<ChatCards v={S.v} editorMode={editorMode} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />} />
+          cards={<ChatCards v={S.v} editorMode={editorMode} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />}
+          shelf={<Shelf v={S.v} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />} />
         <div className="resizer" ref={barRef('studio')} />
         <Storyboard S={S} ask={askChat} keysRef={boardKeys} onPin={pin} send={sendPoint} onBoard={setBoard} pinWaiting={!!pinned} onPinWaiting={pointWaits} place={{ ...P, drop, refuse, takeOff }} />
         {drawer && <Drawer d={drawer} onClose={close} onGone={gone} ask={ask} v={S.v} apply={S.apply} board={P.board} reload={reload} waiting={P.waiting} place={placeOn} />}

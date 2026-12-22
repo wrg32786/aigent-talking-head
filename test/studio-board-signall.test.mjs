@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { signPlan, signAll, planSaid, signSaid, holdOf } from '../kit/studio/web/src/studio/signoff.js';
+import { signPlan, signAll, planSaid, skipRows, signSaid, holdOf } from '../kit/studio/web/src/studio/signoff.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), SRC = join(ROOT, 'kit', 'studio', 'web', 'src', 'studio');
 const read = f => readFileSync(join(SRC, f), 'utf8');
@@ -39,15 +39,22 @@ test('the plan: sign the open cards as they are, skip and name every card with s
   assert.deepStrictEqual(p.ready, [1]);
   assert.deepStrictEqual(p.skip, [
     { n: 3, why: 'locked by you' }, { n: 4, why: '0:03.4 letters on letters' }, { n: 5, why: 'its text is still being checked' },
-    { n: 6, why: 'a B-roll clip it uses is gone' }, { n: 7, why: 'a title and the captions show the same words' }, { n: 8, why: 'you wrote under it, so it waits for the answer' },
+    { n: 6, why: 'a B-roll clip it uses is gone' }, { n: 7, why: 'a title and the captions show the same words' }, { n: 8, why: 'your agent hasn\u2019t answered your note yet' },
   ]);
-  assert.strictEqual(planSaid(p), 'Signs 2 cards as they are now: cards 2 and 9. Skips 6: card 3, locked by you; card 4, 0:03.4 letters on letters; card 5, its text is still being checked; card 6, a B-roll clip it uses is gone; card 7, a title and the captions show the same words; card 8, you wrote under it, so it waits for the answer.');
+  assert.strictEqual(planSaid(p), 'Signs 2 cards as they are now: cards 2 and 9. Skips 6.');
+  // each card it leaves out is a row: why, and a button to the card
+  assert.deepStrictEqual(skipRows(p).filter(x => x.n > 6), [{ n: 7, says: 'Card 7: a title and the captions show the same words.' }, { n: 8, says: 'Card 8: your agent hasn\u2019t answered your note yet.' }]);
+  assert.match(read('Storyboard.jsx'), /skipRows\(shown\.plan\)\.map\(s => <li key=\{s\.n\}><span>\{s\.says\}<\/span><button type="button" className="btn sm" onClick=\{\(\) => jump\(s\.n\)\}>Go to card \{s\.n\}<\/button>/);
+  // a note the agent has answered holds the card no longer
+  const said = { ...board(), openNotes: [{ n: 8, text: 'make it shorter', at: 1, done: true }] };
+  assert.strictEqual(holdOf(said, card(8)), null);
+  assert.ok(signPlan(said).sign.some(x => x.n === 8));
   // a lock wins over everything else on the card
   assert.strictEqual(holdOf(board(), card(4, { pin: { locked: true } })), 'locked by you');
   // no board, or one not drawn yet: nothing to sign
   assert.deepStrictEqual(signPlan({ ready: false, why: 'draft first' }), { sign: [], skip: [], ready: [] });
   assert.strictEqual(planSaid(signPlan({ ready: true, cards: [card(1, { ready: true })], signoff: {} })), 'Every card is already signed.');
-  assert.match(planSaid(signPlan({ ready: true, cards: [card(1, { pin: { locked: true } })], signoff: {} })), /^Nothing to sign: .*card 1, locked by you\.$/);
+  assert.match(planSaid(signPlan({ ready: true, cards: [card(1, { pin: { locked: true } })], signoff: {} })), /^Nothing to sign: every card left has something to look at first\.$/);
 });
 
 test('signing: one card after the other, each through POST /api/storyboard/ready with its revision, never two at once', async () => {

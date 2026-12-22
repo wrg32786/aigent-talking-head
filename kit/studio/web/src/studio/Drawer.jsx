@@ -7,6 +7,7 @@
 // In: d ({ id, instant, closing }), onClose(instant), onGone(), ask(text), the view (v), apply(view), the board (its music,
 // its cards), reload(), which reads the board again, waiting (the effects on their cards, unsent) and place(id, card number)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Lightbox } from '@astryxdesign/core/Lightbox';
 import { DRAWERS } from './shell.js';
 import { Icon } from './icons.jsx';
 import { call } from './store.jsx';
@@ -33,7 +34,7 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function Effects({ ask, board, waiting, place, sheet }) {
   const [cat, err, retry] = useCatalog(), [q, setQ] = useState(''), [live, setLive] = useState(''), list = effectsOf(cat, q), rows = cardRows(board, waiting);
   // the list of cards takes the effects' place; on the way back the effects are where they were, with the focus on the same button
-  const [pick, setPick] = useState(null), from = useRef(null), top = useRef(null), box = () => top.current?.closest('.drawer-b');
+  const [pick, setPick] = useState(null), [big, setBig] = useState(null), from = useRef(null), top = useRef(null), box = () => top.current?.closest('.drawer-b');
   const open = x => { from.current = { id: x.id, y: box()?.scrollTop || 0 }; setPick(x); };
   useLayoutEffect(() => { const b = box(); if (!b || !from.current) return; b.scrollTop = pick ? 0 : from.current.y; if (!pick && mayFocus()) document.getElementById('place-' + from.current.id)?.focus({ preventScroll: true }); }, [pick]);
   useEffect(() => { if (pick && !rows.length) setPick(null); }, [pick, rows.length]); // the storyboard is being drawn again: back to the effects, and it stays there
@@ -41,14 +42,20 @@ function Effects({ ask, board, waiting, place, sheet }) {
   if (!cat) return <p className="hint" role="status">Loading the effects</p>;
   return <><span ref={top} hidden />{pick && rows.length ? <PlaceList x={pick} rows={rows} place={n => place(pick.id, n)} ask={ask} back={() => setPick(null)} /> : <>
     <input type="search" className="find" placeholder="Find an effect" aria-label="Find an effect" aria-describedby="fx-hint" value={q} onChange={e => setQ(e.target.value)} />
+    <p className="hint">{`All ${effectsOf(cat).length} effects are in this list. Click a picture to see it bigger.`}</p>
     <p className="hint" id="fx-hint">{!rows.length ? 'Choosing one puts it in the chat box.' : sheet ? 'Place one on a card of your storyboard.' : 'Place one on a card of your storyboard, or drag it onto the card or one of its frames.'} Nothing is sent until you press Send{rows.length ? ' to your agent' : ''}.</p>
     <p className="vh" role="status">{q ? `${list.length} ${list.length === 1 ? 'effect' : 'effects'}` : ''}</p>
-    {list.length ? <ul className="dlist fx-list">{list.map(x => <li key={x.id} className="fx" draggable={rows.length > 0 && !sheet} onDragStart={e => { e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData(FX_TYPE, x.id); e.dataTransfer.setData('text/plain', x.ask); }}
+    {list.length ? <><ul className="dlist fx-list">{list.map((x, i) => <li key={x.id} className="fx" draggable={rows.length > 0 && !sheet} onDragStart={e => { e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData(FX_TYPE, x.id); e.dataTransfer.setData('text/plain', x.ask); }}
       onPointerEnter={e => { if (e.pointerType === 'mouse') setLive(x.id); }} onPointerLeave={() => setLive('')} onFocus={() => setLive(x.id)} onBlur={() => setLive('')}>
-      <img draggable={false} src={live === x.id && !still() ? x.src : x.still || x.src} alt="" loading="lazy" onError={e => { if (x.still && !e.currentTarget.src.endsWith(x.still)) e.currentTarget.src = x.still; }} />
+      <button type="button" className="fx-see" aria-label={`See ${x.name} bigger`} onClick={() => setBig(i)}>
+        <img draggable={false} src={live === x.id && !still() ? x.src : x.still || x.src} alt="" loading="lazy" onError={e => { if (x.still && !e.currentTarget.src.endsWith(x.still)) e.currentTarget.src = x.still; }} /></button>
       <div><b>{x.name}</b><small>{x.label}</small>
         <button type="button" className="btn sm" id={'place-' + x.id} aria-describedby="fx-hint" onClick={() => (rows.length ? open(x) : ask(x.ask))}>{rows.length ? 'Place on card\u2026' : 'Use'}<span className="vh"> {x.name}</span></button></div>
     </li>)}</ul>
+      {q ? null : <div className="fx-end"><p>That&rsquo;s all of them. Want one that isn&rsquo;t here?</p><button type="button" className="btn sm" onClick={() => ask('Make a new effect: ')}>Ask for a new effect</button></div>}
+      {/* the sample plays big, over the page, with the ones before and after it; with reduced motion, its still */}
+      {big != null && <Lightbox isOpen index={Math.min(big, list.length - 1)} onIndexChange={setBig} onOpenChange={o => { if (!o) setBig(null); }}
+        media={list.map(x => ({ src: still() ? x.still || x.src : x.src, alt: `A sample of ${x.name}`, caption: <span className="lb-cap"><span><b>{x.name}</b>. {x.label}</span></span> }))} />}</>
       : <p className="hint">{q ? `No effect has “${q}” in its name or what it does. Try fewer words, or ask the chat for it.` : 'This kit has no effects yet. Ask the chat for one.'}</p>}
   </>}</>;
 }
@@ -103,7 +110,7 @@ function NoView({ apply }) {
 }
 
 // the step-by-step page's Connectors list, its Connect agent steps in the same drawer, and its Vault over the page
-function Connectors({ v, apply, close }) {
+function Connectors({ v, apply, close, ask }) {
   const [view, setView] = useState('keys'), [vault, setVault] = useState(null), back = useRef(null), moved = useRef(false), steps = view === 'connect';
   // the focus follows a move between the list and the steps: to Back, or to the button that opened the steps
   useEffect(() => { if (!moved.current) return; if (view === 'connect') back.current?.focus(); else document.getElementById('conn-agent-open')?.focus(); }, [view]);
@@ -115,7 +122,7 @@ function Connectors({ v, apply, close }) {
       <h3>Connect your agent</h3></div>
       <ConnectBody V={v} apply={apply} open /></>}
     <div className="conn-list" hidden={steps}>
-      <KeysBody V={v} apply={apply} open close={e => close(!!e && e.detail === 0)} openConnect={() => go('connect')} openVault={() => setVault({ beat: null })} /></div>
+      <KeysBody V={v} apply={apply} open close={e => close(!!e && e.detail === 0)} openConnect={() => go('connect')} openVault={() => setVault({ beat: null })} ask={ask} /></div>
     <Vault at={vault} close={() => setVault(null)} apply={apply} />
   </>;
 }
@@ -154,8 +161,8 @@ export function Drawer({ d, onClose, onGone, ask, v, apply, board, reload, waiti
     onAnimationEnd={e => { if (d.closing && e.target === e.currentTarget) onGone(); }}>
     <div className="drawer-h"><h2 id="drawer-h" tabIndex={-1} ref={h}>{info.label}</h2>
       <button type="button" className="btn icon" aria-label={'Close ' + info.label} onClick={e => onClose(e.detail === 0)}><Icon n="x" /></button></div>
-    {d.id === 'connectors' ? <Connectors v={v} apply={apply} close={onClose} />
-      : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} board={board} reload={reload} /> : d.id === 'effects' ? <Effects ask={ask} board={board} waiting={waiting} place={place} sheet={sheet} /> : <BankDrawer />}</div>}
+    {d.id === 'connectors' ? <Connectors v={v} apply={apply} close={onClose} ask={ask} />
+      : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} board={board} reload={reload} /> : d.id === 'effects' ? <Effects ask={ask} board={board} waiting={waiting} place={place} sheet={sheet} /> : <BankDrawer ask={ask} />}</div>}
     {/* after the list, so what it says never moves the rows the person is reaching for */}
     <p className={'drawer-said' + (said && said.ok === false ? ' bad' : '')} role="status">{said && said.msg ? <span key={said.at}>{said.msg}</span> : ''}</p>
   </div></>;

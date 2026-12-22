@@ -1,11 +1,11 @@
 // The Teardowns drawer: every reel Studio has torn down (the chat page's drawBank). The list, newest first; one of them
 // opens in the drawer with its script and cues to copy, its breakdown and its frame sheets. Back gives the focus to the
-// row it came from. Nothing here changes a teardown. Rules in drawers.js.
-// In: GET /api/teardowns/bank and /api/teardowns/bank/<slug>
+// row it came from. Nothing here changes a teardown: words it does not have yet are asked for in the chat. Rules in drawers.js.
+// In: GET /api/teardowns/bank and /api/teardowns/bank/<slug>; ask(text) puts a line in the chat box, unsent
 import { useEffect, useRef, useState } from 'react';
 import { call } from './store.jsx';
 import { Icon } from './icons.jsx';
-import { bankRows, bankOne } from './drawers.js';
+import { bankRows, bankOne, wordsAsk } from './drawers.js';
 import { copyText, Failed, said } from '../Connect.jsx';
 import { toast } from '../lib.jsx';
 
@@ -20,7 +20,7 @@ function Words({ id, title, text }) {
   </section>;
 }
 
-export function BankDrawer() {
+export function BankDrawer({ ask }) {
   const [rows, setRows] = useState(null), [one, setOne] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(''), [n, setN] = useState(0);
   const from = useRef(''), head = useRef(null), moved = useRef(false);
   useEffect(() => { setErr(''); call('/api/teardowns/bank').then(r => setRows(bankRows(r)), e => setErr(e.message)); }, [n]);
@@ -37,8 +37,12 @@ export function BankDrawer() {
     <button type="button" className="btn sm ghost" onClick={() => { moved.current = true; setOne(null); }}><Icon n="back" /><span>All teardowns</span></button>
     <h3 className="bank-t" tabIndex={-1} ref={head}>{one.title}</h3>
     <p className="hint">{one.line}{one.url ? <>{one.line ? ', ' : ''}<a href={one.url} target="_blank" rel="noreferrer">the reel<span className="vh">, opens in a new tab</span></a></> : null}</p>
-    {one.script ? <Words id="bk-script" title="Script" text={one.script} /> : <p className="hint">No script saved yet. Ask the agent in the chat for the script.</p>}
+    {one.script ? <Words id="bk-script" title="Script" text={one.script} /> : null}
     {one.cues ? <Words id="bk-cues" title="Cues" text={one.cues} /> : null}
+    {one.script && one.cues ? null : <section className="dsec">
+      <p>{one.script ? 'No cues saved yet.' : one.cues ? 'No script saved yet.' : 'No script or cues saved yet.'}</p>
+      <button type="button" className="btn sm" onClick={() => ask(wordsAsk(one))}>{one.script ? 'Ask for the cues' : one.cues ? 'Ask for the script' : 'Ask for the script and cues'}</button>
+    </section>}
     {one.breakdown ? <section className="dsec"><h4 id="bk-bd">Breakdown</h4><pre className="words" tabIndex={0} role="region" aria-labelledby="bk-bd">{one.breakdown}</pre></section> : null}
     {one.frames.length ? <section className="dsec" aria-labelledby="bk-fr"><h4 id="bk-fr">Frames</h4>
       <ul className="dlist frames">{one.frames.map((f, i) => <li key={f}><a href={f} target="_blank" rel="noreferrer" aria-label={`Frame sheet ${i + 1}, opens in a new tab`}><img src={f} alt="" loading="lazy" /></a></li>)}</ul></section> : null}

@@ -59,6 +59,24 @@ test('reference links in a message start a teardown; other links do not', () => 
   assert.deepStrictEqual(T.teardownLinks('https://tiktok.com/@a/video/1'), ['https://tiktok.com/@a/video/1']); assert.deepStrictEqual(T.teardownLinks(''), []);
 });
 
+test('while the agent has a message, the chat says what it is doing, for how long, and what to type when it has gone quiet', () => {
+  const at = 1_000_000_000_000, iso = s => new Date(at + s * 1000).toISOString(), m = (status, seen, more = {}) => ({ role: 'user', to: 'agent', status, at: iso(0), ...(seen != null ? { seenAt: iso(seen) } : {}), ...more });
+  const here = { name: 'Claude Code', connected: true, listening: false }, gone = { name: 'Claude Code', connected: false, listening: false }, w = (chat, a, s) => T.working(chat, a, at + s * 1000);
+  assert.deepStrictEqual(w([m('answered', 1), m('seen', 2)], here, 40), { text: 'Your agent is working on your last message', since: at + 2000 });
+  assert.strictEqual(w([m('seen', 2), m('queued'), m('queued')], here, 40).text, 'Your agent is working. 2 more messages are waiting.');
+  assert.deepStrictEqual(w([m('answered', 1), m('queued')], here, 40), { text: 'Your agent is working. 1 more message is waiting.', since: null }, 'busy with something before it');
+  for (const [chat, a] of [[[m('answered', 1)], here], [[], here], [[m('seen', 2)], { ...here, listening: true }], [[m('queued')], gone], [null, null], [[{ role: 'user', text: 'x' }], here]]) assert.strictEqual(w(chat, a, 40), null);
+  // no call from it for a while: first it may still be thinking, then the line says what to type
+  assert.strictEqual(w([m('seen', 0)], gone, 150).text, 'Your agent is working on your last message');
+  assert.strictEqual(w([m('seen', 0)], gone, 250).text, 'Your agent read your last message 4 minutes ago and hasn\u2019t answered yet. If it stays quiet, type this in the Claude app: Keep listening to Studio until I say stop.');
+  assert.strictEqual(w([m('seen', 0)], here, 900).text, 'Your agent is working on your last message', 'still calling Studio: at work, however long');
+  assert.deepStrictEqual([{ ...here, listening: true }, here, { ...here, name: null }, gone].map(agent => T.agentLine({ env: { agent } })), [['on', 'Agent listening: Claude Code'], ['busy', 'Claude Code is working'], ['busy', 'Your agent is working'], ['', 'No agent connected']]);
+  assert.strictEqual(T.queuedSaid({ via: 'agent', agent: here }), ''); assert.match(T.queuedSaid({ via: 'agent', agent: gone }), /^Queued for the agent\./); assert.strictEqual(T.queuedSaid({ via: 'model' }), '');
+  const rail = read('ChatRail.jsx');
+  assert.match(rail, /<p role="status">\{w \? w\.text : ''\}<\/p>\{w && w\.since != null && <span className="time" aria-hidden="true">/, 'the line is read out when it changes, the seconds never');
+  assert.match(rail, /if \(!on\) return; const t = setInterval/, 'nothing ticks while nothing waits');
+});
+
 test('the status: what runs with its time, a failure, or where a render goes', () => {
   const v = (task, settings = {}) => ({ state: {}, task, env: { settings } }), now = 1_000_000;
   assert.deepStrictEqual(S.status(v({ kind: 'quick render', status: 'running', startedAt: now - 65_000 }), now), { text: 'Quick render', time: '1:05', tone: 'busy', title: 'Working on this computer' });

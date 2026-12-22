@@ -4,7 +4,8 @@
 //   page line   -> { role: user, to: agent, status: queued }   (POST /api/chat while the backend is agent)
 //   agent reads -> status seen      (studio_wait_for_message long-polls; studio_get_pending checks without waiting)
 //   agent reply -> status answered  (studio_reply with replyTo)
-// Presence lives in agent.json next to the session: who is connected, when it was last seen, whether it is waiting.
+// Presence lives in agent.json next to the session: who is connected, when it was last seen, whether it is waiting, and which
+// connectors of its own it said it has (studio_my_connectors), until another agent takes over.
 import { existsSync, readFileSync, renameSync, writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import * as C from './core.mjs';
@@ -21,7 +22,8 @@ export const prettyName = n => !n ? 'Your agent' : NAMES[n] || NAMES[String(n).t
 export function readPresence() { try { return JSON.parse(readFileSync(presencePath(), 'utf8')); } catch { return {}; } }
 export function presence(now = Date.now()) {
   const p = readPresence(), seen = p.lastSeen ? now - p.lastSeen : Infinity;
-  return { name: p.name ? prettyName(p.name) : null, client: p.name || null, connected: seen < CONNECTED_MS, listening: !!p.waiting && seen < LISTENING_MS, lastSeen: p.lastSeen || null };
+  return { name: p.name ? prettyName(p.name) : null, client: p.name || null, connected: seen < CONNECTED_MS, listening: !!p.waiting && seen < LISTENING_MS, lastSeen: p.lastSeen || null,
+    connectors: p.connectors && p.connectors.by === (p.name || null) ? { higgsfield: p.connectors.higgsfield } : {} };
 }
 export function touch(info = {}) {
   const p = { ...readPresence(), ...info, lastSeen: Date.now() };

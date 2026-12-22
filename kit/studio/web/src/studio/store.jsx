@@ -2,7 +2,7 @@
 // same view the chat page gets), and the page's actions. The rules are the chat page's (static/chat.html: api, onState,
 // connect, send, the New video and Quick render buttons); what can be tested without a browser lives in thread.js.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { newer, teardownLinks } from './thread.js';
+import { newer, teardownLinks, queuedSaid } from './thread.js';
 
 export const OFFLINE = 'Studio is not running, so this could not be done. Start Studio again and this page reconnects by itself.';
 // a request to Studio: the answer's JSON, or an Error with what the server said
@@ -42,7 +42,7 @@ export function useStudio() {
     let r; try { r = await call('/api/chat', { text }); } catch (e) { note('Could not send: ' + e.message); return false; }
     const links = teardownLinks(text);
     if (links.length) { try { await call('/api/reference/url', { urls: links }); note('Reading the reference: ' + links.join(', ')); } catch (e) { note('Could not start the teardown: ' + e.message); } }
-    if (r.via === 'agent' && !(r.agent && r.agent.listening)) note('Queued for the agent. It is not listening right now; it reads this when it next checks.');
+    const q = queuedSaid(r); if (q) note(q);
     if (r.reply && r.via !== 'agent') apply(r);
     return true;
   }, [apply, note]);

@@ -209,6 +209,11 @@ def label():
     return font_at({"file": os.path.join(FONTS, "InterTight-VF.ttf"), "weight": 650}, 17)
 
 
+def ground(stops):
+    """What letters of these colours are drawn on, so they can be read: dark, or light under dark letters."""
+    return 24 if stops.mean() > 70 else 225
+
+
 def lockup(F, pair, words, fill, H, W):
     """A title in a pair of fonts, as the video sets it (kit/brush-title.cjs): the accent over the lower part of the big word, or across its middle
     and thinner with a line under them on its foot, each as tall as "sizes" in faces.json lets it be. A picture of H by W."""
@@ -235,7 +240,8 @@ def lockup(F, pair, words, fill, H, W):
         put.append((m, y, fill.get(role) or ["#ffffff"]))
         top = min(top, y)
     w, h = int(max(m.shape[1] for m, _, _ in put)) + 40, int(max(y + len(m) for m, y, _ in put) - top) + 40
-    im = np.full((h, w, 3), 24, np.float32)
+    back = ground(np.array([bgr(c) for _, _, stops in put for c in stops], np.float32))
+    im = np.full((h, w, 3), back, np.float32)
     for m, y, stops in put:
         a, b = int(y - top) + 20, (w - m.shape[1]) // 2
         edge = np.zeros((h, w), np.float32)
@@ -246,7 +252,7 @@ def lockup(F, pair, words, fill, H, W):
         col = np.zeros((h, 1, 3), np.float32)
         col[a:a + len(m), 0] = run
         im = im * (1 - 0.35 * soft) * (1 - edge[..., None]) + col * edge[..., None]
-    k, out = fit(im, H - 12, W - 12), np.full((H, W, 3), 24, np.uint8)
+    k, out = fit(im, H - 12, W - 12), np.full((H, W, 3), back, np.uint8)
     y, x = (H - len(k)) // 2, (W - k.shape[1]) // 2
     out[y:y + len(k), x:x + k.shape[1]] = k.clip(0, 255)
     return out
@@ -265,7 +271,8 @@ def lockups(q):
     if q.get("crop"):
         im = cv2.imread(q["crop"]["image"])
         (h, w), (x, y, bw, bh), g = im.shape[:2], q["crop"]["box"], 0.012
-        half.append((fit(im[max(0, int((y - g) * h)):int((y + bh + g) * h), max(0, int((x - g) * w)):int((x + bw + g) * w)], H, W), "The reel"))
+        side = 0.15  # the box holds the words that were matched, not the whole line: room for the rest of it
+        half.append((fit(im[max(0, int((y - g) * h)):int((y + bh + g) * h), max(0, int((x - side) * w)):int((x + bw + side) * w)], H, W), "The reel"))
     half.append((lockup(F, p, q["words"], q["fill"], H, W), "Yours: " + " + ".join(dict.fromkeys(F[p[r]]["family"] for r in ("hero", "accent", "sub") if p.get(r)))))
     sheet = np.full((H + 76, W * len(half), 3), 14, np.uint8)
     for i, (im, _) in enumerate(half):
@@ -281,6 +288,7 @@ def lockups(q):
             rgb = [bgr(v)[::-1] for v in c]
             for j in range(28):
                 d.line([(x, H + 40 + j), (x + 28, H + 40 + j)], fill=tuple(int(np.interp(j / 27 * (len(c) - 1), range(len(c)), [v[n] for v in rgb])) for n in range(3)))
+            d.rectangle((x, H + 40, x + 28, H + 67), outline=(110, 114, 122))  # a dark colour shows on the dark sheet
             says = ROLES[role] + "  " + (c[0] if len(c) == 1 else c[0] + " to " + c[-1])
             d.text((x + 38, H + 44), says, font=label(), fill=(190, 195, 205))
             x += 62 + int(d.textlength(says, font=label()))
@@ -299,7 +307,7 @@ def pictures(folder, rows):
         m = fit(render_mask(face, text, 300) * 255, H - 2 * P, W - 2 * P).astype(np.float32)[..., None] / 255
         stops = np.array([bgr(c) for c in fill], np.float32)
         down = np.stack([np.interp(np.linspace(0, len(stops) - 1, len(m)), range(len(stops)), stops[:, j]) for j in range(3)], 1)[:, None, :]
-        back = 24 if stops.mean() > 70 else 225
+        back = ground(stops)
         return back * (1 - m) + down * m, back
 
     def cell(im, back, says):
