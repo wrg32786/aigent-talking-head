@@ -1,7 +1,7 @@
 // The files a person adds on the new Studio page (Add a file under the message box, or dropped anywhere on the page), as plain
 // rules so test/studio-add-files.test.mjs reads them: what Studio takes, what a video can be, where it goes and what the chat
 // says about it. The routes and the messages to the agent are the chat page's (static/chat.html offer and upload).
-// In: File objects (name, size). Out: ACCEPT, sortFiles, leftOut, asksOf, KINDS, losesEdit, losesSaid, uploadTo, addingSaid, addedSaid, hasFiles.
+// In: File objects (name, size). Out: ACCEPT, sortFiles, leftOut, asksOf, KINDS, cutTouched, losesEdit, losesSaid, uploadTo, addingSaid, addedSaid, hasFiles.
 
 const VIDEO = ['mp4', 'mov', 'm4v', 'webm', 'mkv'], AUDIO = ['mp3', 'wav', 'm4a', 'aac', 'flac']; // server.mjs VIDEO and AUDIO
 const ext = f => String(f.name).split('.').pop().toLowerCase();
@@ -27,7 +27,10 @@ export const KINDS = [
 const MUSIC = { kind: 'music', tells: n => `I added music: ${n}` };
 
 // A new take, added or recorded, starts the edit over (core.mjs addFootage), so the page says so first: is there an edit to lose?
-export const losesEdit = v => { const s = v && v.state, b = s && s.job && (s.broll || {})[s.job]; return !!(s && s.job && (s.cut || s.drafted || (v.draftPreview && !s.draftStale) || (b && Object.keys(b.slots || {}).length))); };
+// The clips Studio finds by itself in a new take are no edit (server.mjs oursUntouched, the same rule).
+const some = o => Object.keys(o || {}).length > 0;
+export const cutTouched = c => !!c && !!(c.picked || (c.scoredBy && c.scoredBy !== 'rules') || (c.candidates || []).some(y => y.by === 'you' || y.trimmed));
+export const losesEdit = v => { const s = v && v.state, b = s && s.job && (s.broll || {})[s.job]; return !!(s && s.job && (cutTouched(s.cut) || some(s.pieces) || some(s.lines) || (s.cleanup && s.cleanup.on) || s.drafted || (v.draftPreview && !s.draftStale) || some(b && b.slots))); };
 export const losesSaid = what => `${what} starts this edit over: the cuts, the B-roll and the draft are cleared. To keep them, press New video first.`;
 
 export const uploadTo = (kind, name) => `/api/upload?kind=${kind}&name=${encodeURIComponent(name)}`;

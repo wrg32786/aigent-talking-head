@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname, basename, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACCEPT, sortFiles, leftOut, asksOf, KINDS, losesEdit, losesSaid, uploadTo, addingSaid, addedSaid, hasFiles } from '../kit/studio/web/src/studio/files.js';
+import { ACCEPT, sortFiles, leftOut, asksOf, KINDS, cutTouched, losesEdit, losesSaid, uploadTo, addingSaid, addedSaid, hasFiles } from '../kit/studio/web/src/studio/files.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), read = f => readFileSync(join(ROOT, 'kit/studio', f), 'utf8'), src = f => read('web/src/studio/' + f);
 const f = (name, size = 1) => ({ name, size });
@@ -58,8 +58,11 @@ test('the recorder: a running take is never closed over, and only its own frame 
 
 test('a new take clears the edit, so the page says so before My take and before Record, and only when there is an edit', () => {
   const v = (state, more) => ({ state: { job: 'j', footage: ['a.mp4'], ...state }, ...more });
-  for (const x of [v({ cut: {} }), v({ drafted: { key: 'k' } }), v({}, { draftPreview: { segs: [] } }), v({ broll: { j: { slots: { a: 1 } } } })]) assert.strictEqual(losesEdit(x), true, JSON.stringify(x));
-  for (const x of [null, v({}), v({ draftStale: true, drafted: null, cut: null, broll: { j: { slots: {} } } }, { draftPreview: { segs: [] } }), { state: { cut: {} } }]) assert.strictEqual(losesEdit(x), false, JSON.stringify(x));
+  for (const x of [v({ cut: { scoredBy: 'rules', picked: true } }), v({ pieces: { 'a.mp4': { ids: ['p1'] } } }), v({ lines: { 'a.mp4': {} } }), v({ cleanup: { on: true } }), v({ drafted: { key: 'k' } }), v({}, { draftPreview: { segs: [] } }), v({ broll: { j: { slots: { a: 1 } } } })]) assert.strictEqual(losesEdit(x), true, JSON.stringify(x));
+  for (const x of [null, v({}), v({ cut: { scoredBy: 'rules', candidates: [{ id: 'c1' }] }, lines: {}, pieces: {}, cleanup: { on: false } }), v({ draftStale: true, drafted: null, cut: null, broll: { j: { slots: {} } } }, { draftPreview: { segs: [] } }), { state: { cut: {} } }]) assert.strictEqual(losesEdit(x), false, JSON.stringify(x));
+  // the same answer as the server's own rule for clips nobody has touched
+  const ours = new Function(read('server.mjs').match(/^const oursUntouched = .*$/m)[0] + '\nreturn oursUntouched;')();
+  for (const c of [{}, { pending: 'transcript', scoredBy: null }, { scoredBy: 'rules', candidates: [{ id: 'a' }] }, { scoredBy: 'agent' }, { scoredBy: 'rules', picked: true }, { candidates: [{ by: 'you' }] }, { candidates: [{ trimmed: true }] }]) assert.strictEqual(cutTouched(c), !ours(c), JSON.stringify(c));
   assert.match(losesSaid('My take'), /^My take starts this edit over: .*cleared.*New video/);
   assert.ok(src('useAdd.jsx').includes("losesSaid('My take')") && src('RecordPanel.jsx').includes("{loses && !now && <p"));
 });
