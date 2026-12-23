@@ -3,6 +3,7 @@
 // Out: tool definitions for kit/mcp.mjs; each result says how to place the clip and how to credit it on the storyboard
 import { basename, dirname, join, resolve } from 'node:path';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { phoneTool } from './phone-reveal.mjs';
 import * as WC from '../studio/wide-cut.mjs';
 import { review } from '../studio/cut-reel.mjs';
 import { createRequire } from 'node:module';
@@ -161,6 +162,7 @@ export function tools({ root, media = () => [] }) {
       inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The composition.' }, file: { type: 'string', description: 'index.html (default), or a path the answer lists, such as compositions/intro.html.' },
         offset: { type: 'integer', minimum: 1, description: 'The first line, from 1.' }, limit: { type: 'integer', minimum: 1, maximum: READ.most, description: 'How many lines.' } }, required: ['name'], additionalProperties: false },
       direct: async a => ({ ...readText(root(), a.name, a), next: 'Change it with hyperframes_compose under the same name: send index.html and the files you change; the others stay.' }) },
+    phoneTool({root, media}),
     { name: 'send_to_review', description: 'Send the video as it stands to be looked at, for example on the person\'s phone: jobs/<job>/review-out/vN/ with video.mp4 (the HyperFrames cut\'s parts joined into one file, or with no cut the newest finished reel; at most 1280 wide, under 30 MB, at delivery loudness), poster.jpg and review.json (title, version, date, length, what changed, your question). Each send is a new version. It makes no reel and changes nothing else. Say in the chat what changed and what you want to know.',
       inputSchema: { type: 'object', properties: { title: { type: 'string', maxLength: 120, description: 'What this video is, in a few words.' }, changes: { type: 'array', maxItems: 12, items: { type: 'string', maxLength: 200 }, description: 'What changed since the last send, one short line each.' },
         question: { type: 'string', maxLength: 400, description: 'The one thing you want to know back.' } }, additionalProperties: false },

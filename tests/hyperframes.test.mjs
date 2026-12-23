@@ -175,7 +175,11 @@ test('tool input never becomes command text: topic from its list, frames and at 
   assert.equal(H.status({HYPERFRAMES_BIN: cmd, PATH: ''}).installed, false);
   mkdirSync(dirname(js), {recursive: true}); writeFileSync(js, ''); writeFileSync(join(dirname(js), '..', 'package.json'), JSON.stringify({name: 'hyperframes', version: H.PIN.version}));
   assert.deepEqual(H.findBin({HYPERFRAMES_BIN: cmd}), {bin: js, from: 'HYPERFRAMES_BIN', node: true}, 'the script npm put beside the shim, run with node');
-  if (process.platform === 'win32') assert.deepEqual(H.findBin({PATH: dir, PATHEXT: '.CMD'}), {bin: js, from: 'PATH', node: true}, 'the same for a shim found on PATH');
+  if (process.platform === 'win32') {
+    const own = join(H.RUNTIME, 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs');
+    const expected = existsSync(own) ? {bin: own, from: 'kit/hyperframes/runtime', node: true} : {bin: js, from: 'PATH', node: true};
+    assert.deepEqual(H.findBin({PATH: dir, PATHEXT: '.CMD'}), expected, 'the local runtime takes precedence over a shim found on PATH');
+  }
   assert.doesNotMatch(read('kit/hyperframes/engine.mjs'), /shell\s*:/, 'no engine call runs through a shell');
 });
 
@@ -401,6 +405,67 @@ test('a see-through render becomes the numbered frames and meta a motion-track l
   assert.deepEqual(JSON.parse(readFileSync(join(root, 'frames', 'card', 'meta.json'), 'utf8')).count, 5);
 });
 
+// Synthetic inputs keep the editor, the reel and out-of-job media separate.
+function phoneFixture(t, screen = 'editor.png') {
+  const root = folder(t), media = folder(t);
+  function make(file, size, seconds = 6) {
+    const path = join(media, file);
+    execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=s=' + size + ':r=25:d=' + seconds,
+      '-threads', '1', ...(file.endsWith('.png') ? ['-frames:v', '1'] : ['-c:v', 'libx264', '-preset', 'ultrafast']), path]);
+    return path;
+  }
+  const tool = tools({root: () => root, media: () => [media]}).find(x => x.name === 'hyperframes_phone_reveal');
+  assert.ok(tool);
+  assert.equal(tool.inputSchema.additionalProperties, false);
+  const args = {name: 'reveal', screen: make(screen, '640x360'), reel: make('reel.mp4', '144x256'),
+    x: 440, y: 48, width: 144, height: 256, accent: '#50edcd', background: '#17191c', lift: 1.2, duration: 6};
+  return {root, make, tool, args, index: join(root, args.name, 'index.html')};
+}
+
+test('hyperframes_phone_reveal carries one playing reel out of a still editor and back without overwriting a composition', {skip: !ffmpeg && 'no ffmpeg'}, async t => {
+  const {args, tool, index} = phoneFixture(t);
+  const originals = [args.screen, args.reel].map(f => readFileSync(f));
+  const saved = await tool.direct({...args, returnAt: 4.6});
+  assert.deepEqual(saved.check.at, [0, 1.6, 2, 5, 5.96]);
+  const html = readFileSync(index, 'utf8');
+  assert.match(html, /<video id="picture"[^>]* muted/);
+  assert.deepEqual(H.contractNotes(html), []);
+  assert.equal(html.match(/<video\b/gi)?.length, 1);
+  assert.equal(html.match(/gsap\.timeline\s*\(/g)?.length, 1);
+  assert.match(html, /gsap\.timeline\s*\(\s*\{[^}]*paused\s*:\s*true/);
+  assert.ok(!html.includes(args.screen) && !html.includes(args.reel));
+  await assert.rejects(tool.direct({...args, accent: '#ff0000'}));
+  assert.equal(readFileSync(index, 'utf8'), html);
+  assert.deepEqual([args.screen, args.reel].map(f => readFileSync(f)), originals);
+});
+
+test('hyperframes_phone_reveal accepts a screen recording and can finish on the phone', {skip: !ffmpeg && 'no ffmpeg'}, async t => {
+  const {args, tool, index} = phoneFixture(t, 'editor.mp4');
+  const reel = join(dirname(args.reel), 'voice.mp4');
+  execFileSync('ffmpeg', ['-v', 'error', '-i', args.reel, '-f', 'lavfi', '-i', 'sine=duration=6', '-c:v', 'copy', '-c:a', 'aac', reel]);
+  await tool.direct({...args, reel});
+  const html = readFileSync(index, 'utf8');
+  assert.match(html, /<video id="editor"[^>]* muted/);
+  assert.match(html, /<video id="picture"[^>]* data-has-audio="true"/);
+  assert.deepEqual(H.contractNotes(html), []);
+  assert.equal(html.match(/<video\b/gi)?.length, 2);
+});
+
+test('hyperframes_phone_reveal rejects outside files, bad geometry, injected styles and impossible timing before writing', {skip: !ffmpeg && 'no ffmpeg'}, async t => {
+  const {args, tool, make, root} = phoneFixture(t);
+  const outside = folder(t), screen = join(outside, 'editor.png'), reel = join(outside, 'reel.mp4');
+  copyFileSync(args.screen, screen); copyFileSync(args.reel, reel);
+  for (const bad of [
+    {screen}, {reel}, {reel: make('wide.mp4', '256x144')}, {reel: make('wrong.mp4', '144x192')},
+    {reel: make('short.mp4', '144x256', 2)}, {screen: make('brief.mp4', '640x360', 2)},
+    {x: -1}, {x: 540}, {y: 150}, {height: 0}, {accent: '#112233;display:none'}, {background: 'red</style>'},
+    {duration: 1.9}, {duration: 121}, {lift: -1}, {lift: 5.6}, {returnAt: 2.2}, {returnAt: 5.5}
+  ]) {
+    await assert.rejects(tool.direct({...args, ...bad}), JSON.stringify(bad));
+    assert.ok(!existsSync(join(root, args.name)), 'no partial composition for ' + JSON.stringify(bad));
+  }
+});
+
 test('the agent tools: guide, compose, check with stills and render, with closed schemas', async t => {
   const root = folder(t), {bin} = fakeCli(root), saved = process.env.HYPERFRAMES_BIN;
   process.env.HYPERFRAMES_BIN = bin; t.after(() => { if (saved == null) delete process.env.HYPERFRAMES_BIN; else process.env.HYPERFRAMES_BIN = saved; });
@@ -471,9 +536,10 @@ test('a hyperframes source is a valid credit, reads as HyperFrames: <name> on th
 });
 
 test('the Modal stage, the MCP list, the setup script and the attribution are wired', () => {
-  const stages = read('kit/cloud/modal_stages.py'), client = read('kit/cloud/modal_client.py');
+  const pythonSource = file => read(file).replace(/\r\n/g, '\n');
+  const stages = pythonSource('kit/cloud/modal_stages.py'), client = pythonSource('kit/cloud/modal_client.py');
   // H6: Node from nodejs.org with its SHA-256 checked, the CLI from the lock with no install scripts, nothing piped into a shell
-  const engine = read('kit/cloud/modal_hyperframes.py');
+  const engine = pythonSource('kit/cloud/modal_hyperframes.py');
   assert.match(engine, /NODE = "v22\.19\.0", "[a-f0-9]{64}"[\s\S]*sha256sum -c -[\s\S]*hyperframes\/lock\/package-lock\.json[\s\S]*npm ci --ignore-scripts[\s\S]*browser ensure[\s\S]*hyperframes_task\.py/);
   for (const py of [engine, stages]) assert.ok(!/\| *(?:ba)?sh\b/.test(py), 'no script piped into a shell');
   // H4, H5, H7: the page renders in a Sandbox made from the engine's own image: no network, no volumes, no secrets, a time limit, CPU and
