@@ -4,11 +4,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, renameSync, rmSync, writeFileSync, readdirSync, statSync, existsSync, utimesSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, renameSync, rmSync, writeFileSync, readdirSync, statSync, existsSync, utimesSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { storyboard, stillsPending } from '../kit/studio/storyboard.mjs';
 import { sigOf } from '../kit/studio/board-preview.mjs';
+import { newestVideo } from '../kit/motion/tools.mjs';
 import { videoUrl } from '../kit/studio/web/src/studio/board.js';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'storyboard-test-'));
@@ -121,6 +122,18 @@ test('a drafted job: cards, times, dead air, pace, beats, music and thumbnails',
   writeFileSync(join(quick, 'quick.sig'), sigOf(build)); assert.deepEqual((({ kind, current }) => [kind, current])(storyboard(ROOT, state, catalog).preview), ['quick render', true]);
   // a change by hand is in no draft yet, so a quick render from before it is an older one
   writeFileSync(join(ROOT, 'jobs', 'demo', 'card-edits.json'), '{}'); assert.equal(storyboard(ROOT, state, catalog).preview.kind, 'draft sample');
+});
+
+test("a supplied empty-room clip (plate-user.mp4) is newest in the job folder and is still never taken for the video", async () => {
+  const jd = join(ROOT, 'jobs', 'plated'), quick = join(jd, 'build', 'quick'), at = (f, later) => { const d = new Date(Date.now() + later); writeFileSync(f, 'x'); utimesSync(f, d, d); };
+  mkdirSync(quick, { recursive: true }); writeFileSync(join(jd, 'build', 'cut.json'), readFileSync(join(ROOT, 'jobs', 'demo', 'build', 'cut.json')));
+  const look = () => storyboard(ROOT, { job: 'plated' }, null).preview;
+  at(join(quick, 'quick.mp4'), 2000); at(join(jd, 'plate-user.mp4'), 400e3); at(join(jd, 'base.mp4'), 400e3); // more than the two minutes in which a known name wins anyway
+  assert.equal(look().file, 'jobs/plated/build/quick/quick.mp4');
+  at(join(jd, 'reel-v1.mp4'), 200e3); assert.deepEqual((({ file, kind }) => [file, kind])(look()), ['jobs/plated/reel-v1.mp4', 'render'], 'a finished video still counts');
+  // compare_scene's own pick (kit/motion/tools.mjs): the same rule
+  assert.equal(newestVideo(jd), join(jd, 'reel-v1.mp4'));
+  for (let i = 0; i < 400 && stillsPending(); i++) await new Promise(r => setTimeout(r, 50)); // the cards' stills are made in the background: done before the folder goes
 });
 
 test('no ffmpeg: thumbs are null, the rest of the board is there', () => {

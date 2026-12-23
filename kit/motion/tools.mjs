@@ -9,6 +9,7 @@ import { stills, frames, SOUNDS } from './render.mjs';
 import { findBlender, render3d, KINDS3D } from './blender.mjs';
 import { mfStatus, renderMf } from './motionforge.mjs';
 import { finishes, finishMark } from '../brand-marks/finish.mjs';
+import { isReel } from '../studio/sizes.mjs';
 import { fetchLogo, art, py, slugOf } from '../logo-fetch.mjs';
 const require = createRequire(import.meta.url);
 const E = require('./engine.cjs'), LIB = require('./library.cjs'), PINS = require('../card-pins.cjs'), FC = require('../flash_check.cjs');
@@ -37,10 +38,10 @@ function momentsOf(t, id) {
 // where fetched logos and matched mascots are kept: the open video's folder, or beside the tracks when none is open yet
 export const artDir = kind => join(lockDir() || E.motionDir(), 'assets', kind);
 
-// the newest picture of the open video: a render, or a sample of the draft
-function newestVideo() {
-  const d = lockDir(); if (!d) return null;
-  const all = [d, join(d, 'build', 'samples')].flatMap(p => { try { return readdirSync(p).filter(f => f.endsWith('.mp4')).map(f => join(p, f)); } catch { return []; } });
+// the newest picture of the open video: a render (not another clip kept there, such as the empty room, plate-user.mp4), or a sample of the draft
+export function newestVideo(d = lockDir()) {
+  if (!d) return null;
+  const all = [d, join(d, 'build', 'samples')].flatMap(p => { try { return readdirSync(p).filter(p === d ? isReel : f => f.endsWith('.mp4')).map(f => join(p, f)); } catch { return []; } });
   return all.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0] || null;
 }
 

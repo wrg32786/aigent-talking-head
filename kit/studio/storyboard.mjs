@@ -17,6 +17,7 @@ import * as SBR from './sb-ready.mjs';
 import { placeLane, laneFile } from './as-rendered.mjs';
 import { goneClips } from './broll-run.mjs';
 import * as WC from './wide-cut.mjs';
+import { isReel } from './sizes.mjs';
 const require = createRequire(import.meta.url);
 const SP = require('../spoken.cjs'), BT = require('../beats.cjs'), WE = require('../word-edits.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs'), CS = require('../cut-sense/index.cjs'), CV = require('../canvas.cjs');
 
@@ -185,7 +186,7 @@ function boardOf(root, s, catalog) {
   // person's hand tweaks and locks, spoken effects, the motion pick). Otherwise it shows an older draft than the edits.
   let cutM = 0, edited = '', byHand = 0; for (const [f, name, at] of [[join(build, 'cut.json'), 'the cut'], [join(build, 'captions.js'), 'the captions'], [join(jd, 'card-edits.json'), 'card edits'], [join(jd, 'word-edits.json'), 'what sits on your words'], [join(jd, 'card-pins.json'), 'your hand changes', (rd(join(jd, 'card-pins.json')) || {}).editedAt], [join(jd, 'spoken-fx.json'), 'the effects'], [join(jd, 'motion.json'), 'the motion pick']]) { try { const m = at !== undefined ? +at || 0 : statSync(f).mtimeMs; if (m > cutM) { cutM = m; edited = name; } if (!['the cut', 'the captions', 'the effects'].includes(name)) byHand = Math.max(byHand, m); } catch {} }
   const vids = [];
-  for (const d of [join(build, 'samples'), join(build, 'quick'), jd]) { try { for (const f of readdirSync(d)) if (d === join(build, 'quick') ? f === 'quick.mp4' : /\.mp4$/.test(f) && f !== 'base.mp4') { /* from quick/ only the finished quick render: not one still being written (quick.mp4.part.mp4), nor the take its face pass copies there (head.mp4) */ const p = join(d, f); vids.push({ path: rel(root, p), m: statSync(p).mtimeMs, kind: d.endsWith('samples') ? 'draft sample' : d.endsWith('quick') ? 'quick render' : 'render' }); } } catch {} }
+  for (const d of [join(build, 'samples'), join(build, 'quick'), jd]) { try { for (const f of readdirSync(d)) if (d === join(build, 'quick') ? f === 'quick.mp4' : d === jd ? isReel(f) : /\.mp4$/.test(f)) { /* from quick/ only the finished quick render: not one still being written (quick.mp4.part.mp4), nor the take its face pass copies there (head.mp4) */ const p = join(d, f); vids.push({ path: rel(root, p), m: statSync(p).mtimeMs, kind: d.endsWith('samples') ? 'draft sample' : d.endsWith('quick') ? 'quick render' : 'render' }); } } catch {} }
   vids.sort((x, y) => y.m - x.m);
   // a draft made again with the same result has newer files and the same signature: the quick render still shows it (quick-render.mjs isFresh)
   let sameDraft = false; try { sameDraft = readFileSync(join(build, 'quick', 'quick.sig'), 'utf8') === sig; } catch {}
