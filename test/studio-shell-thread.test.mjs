@@ -31,7 +31,7 @@ test('who said it, and how it is drawn', () => {
   assert.deepStrictEqual([T.kindOf({ role: 'user' }), T.whoOf({ role: 'user' }), T.whoOf({ role: 'user', to: 'agent' }), T.whoOf({ role: 'user', toAgent: true })], ['me', 'You', 'You, to your agent', 'You, to your agent']);
   assert.deepStrictEqual([T.kindOf({ role: 'assistant', from: 'agent' }), T.whoOf({ role: 'assistant', from: 'agent' }), T.whoOf({ role: 'assistant', channel: 'agent' })], ['them', 'Agent', 'Agent']);
   assert.deepStrictEqual([T.kindOf({ role: 'assistant', kind: 'action' }), T.kindOf({ role: 'assistant', from: 'studio' }), T.whoOf({ role: 'assistant', from: 'studio' }), T.whoOf({ role: 'assistant' })], ['note', 'note', 'Studio', 'Studio']);
-  assert.strictEqual(T.textOf({ text: 'Pick a palette\nA\nB', palettes: [{}] }), 'Pick a palette', 'the pickers come later: their first line');
+  assert.strictEqual(T.textOf({ text: 'Pick a palette\nA\nB', palettes: [{}] }), 'Pick a palette', 'their first line; the choices are drawn under it (Picks.jsx)');
   assert.strictEqual(T.textOf({ text: 'a\nb' }), 'a\nb');
   assert.deepStrictEqual(T.changesOf({ changed: ['captions bigger', 'music softer'], more: 2, same: ['cuts'] }), { changed: 'captions bigger; music softer and 2 more', same: 'cuts' });
   assert.deepStrictEqual(T.changesOf({ changed: [], same: [] }), { changed: '', same: 'nothing' }); assert.strictEqual(T.changesOf(null), null);

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MediaController, MediaControlBar, MediaPlayButton, MediaTimeRange, MediaTimeDisplay, MediaMuteButton, MediaFullscreenButton } from 'media-chrome/react';
 import { fileUrl, videoUrl, previewLabel, ratio, isWide, cardAt } from './board.js';
 import { PointOverlay } from './PointOverlay.jsx';
+import { Miss } from './BoardCard.jsx';
 import { JUMP } from './keys.js';
 
 const RECENT = 120000; // a moment watched in the last 2 minutes goes with a note on its card (the chat page's playAt)
@@ -39,14 +40,14 @@ function Versions({ vs, versions, compare }) {
   </div>;
 }
 
-export function Watch({ b, apiRef, onTime, onShort, onOld, versions, compare, onPin, send, pinWaiting, onPinWaiting, onReview, reviewOff }) {
+export function Watch({ b, apiRef, onTime, onShort, onOld, versions, compare, onPin, send, pinWaiting, onPinWaiting, onReview, reviewOff, miss }) {
   const p = b && b.preview, L = previewLabel(p), vid = useRef(null), mc = useRef(null), stopAt = useRef(null), seen = useRef({}), raf = useRef(0);
   const [aiming, setAiming] = useState(false), aimFrom = useRef(null), aimBtn = useRef(null), aimingRef = useRef(false);
   aimingRef.current = aiming;
   // point at the frame on screen: the video pauses and the crosshair opens over it; closing it gives the focus back
   // the opener is the control itself, also inside the player's own controls (the scrub bar's input is in its shadow root)
-  // never on a video of an older draft, whose moments are not this board's. t: the moment to say that of
-  const point = t => { const v = vid.current; if (!v || !src || !b || !b.ready) return false; if (L.old) { onOld(t ?? v.currentTime); return false; } if (pinWaiting) { onPinWaiting(); return false; } v.pause(); stopAt.current = null; later.current = null; let f = document.activeElement; while (f && f.shadowRoot && f.shadowRoot.activeElement) f = f.shadowRoot.activeElement; aimFrom.current = f; setAiming(true); return true; };
+  // never on a video of an older draft, whose moments are not this board's. t: the moment a card asked for; none from the button and C, so that is said here
+  const point = t => { const v = vid.current; if (!v || !src || !b || !b.ready) return false; if (L.old) { onOld(t); return false; } if (pinWaiting) { onPinWaiting(); return false; } v.pause(); stopAt.current = null; later.current = null; let f = document.activeElement; while (f && f.shadowRoot && f.shadowRoot.activeElement) f = f.shadowRoot.activeElement; aimFrom.current = f; setAiming(true); return true; };
   // keep: the focus already went somewhere the person chose (or the chat box takes it), so it is not moved back; false: they are
   // scrolling the stage, so it goes back without moving it. Else what opened it, a card further down too, comes back into view
   const unaim = keep => { setAiming(false); const f = aimFrom.current; aimFrom.current = null; if (!keep) (f && f.isConnected && f !== document.body ? f : aimBtn.current)?.focus({ preventScroll: keep === false }); };
@@ -123,6 +124,7 @@ export function Watch({ b, apiRef, onTime, onShort, onOld, versions, compare, on
       {L.checked && <p className={'checked ' + L.checked.tone}>{L.checked.text}</p>}
       {b && b.ready ? <button type="button" className="btn sm" ref={aimBtn} aria-pressed={aiming} onMouseDown={e => aiming && e.preventDefault()} onClick={() => (aiming ? unaim() : point())}>Point at something</button> : null}
       {onReview ? <button type="button" className="btn sm" aria-disabled={reviewOff || undefined} onClick={() => !reviewOff && onReview(p.file)}>Send to review</button> : null}
+      {miss ? <Miss miss={miss} /> : null}
     </div>
     <Versions vs={b && b.versions} versions={versions} compare={compare} />
   </section>;

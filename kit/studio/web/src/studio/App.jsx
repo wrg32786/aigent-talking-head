@@ -21,6 +21,8 @@ import { Palette } from './Palette.jsx';
 import { ChatCards } from './ChatCards.jsx';
 import { Shelf } from './Shelf.jsx';
 import { modeOf } from './cards.js';
+import { useAdd, DropCue } from './useAdd.jsx';
+import { RecordPanel } from './RecordPanel.jsx';
 
 export function App() {
   const S = useStudio(), say = useRef(null), opener = useRef(null);
@@ -76,6 +78,20 @@ export function App() {
   };
   const takeOff = r => { P.remove(r.key); tell(`Took ${nameOf(r.id)} off card ${r.n}. Put it back is on the card.`); };
   const drop = (id, n, at) => { if (P.place(id, n, at)) toast(waitSaid({ id, n }, waitsOn(id, n))); };
+  const add = useAdd({ addFile: S.addFile, note: S.note, behind, done: focusSay });
+  // The recorder lies over the storyboard until it is closed. A running take is never closed over; closed, the focus goes back
+  // to the button that opened it
+  const [rec, setRec] = useState(false), live = useRef(null), recFrom = useRef(null);
+  const openRec = async (from, script) => {
+    try { await (script ? S.prompter(...script) : S.needVideo()); } catch (e) { return S.note((script ? 'Teleprompter: ' : '') + e.message); }
+    recFrom.current = from; if (rec) document.getElementById('rec-h')?.focus(); else setRec(true);
+  };
+  const closeRec = () => { if (live.current) return S.note(live.current.phase === 'saving' ? 'The take is being saved. Close the recorder after that.' : 'Stop the take first, then close the recorder.'); setRec(false); };
+  const wasRec = useRef(false);
+  useEffect(() => { if (wasRec.current && !rec) { const f = recFrom.current; (f && f.isConnected ? f : document.getElementById('rec'))?.focus(); } wasRec.current = rec; }, [rec]);
+  const read = (text, title) => { const a = document.activeElement; return openRec(a === document.body ? null : a, [text, title]); };
+  // from the Teardowns drawer, which closes: the recorder has the focus once the drawer is gone
+  const readFrom = (text, title) => { opener.current = { focus: () => read(text, title) }; close(true); };
   // The commands, as the palette lists them (keys.js): one list for the page, so the palette's search never runs again under the person
   const commands = useMemo(() => commandList(platform), [platform]);
   const run = (id, e) => {
@@ -118,13 +134,15 @@ export function App() {
       <a className="skip" href="#say" onClick={e => { e.preventDefault(); if (!behind(showSay)) focusSay(); }}>Skip to the chat box</a>
       <TopBar v={S.v} online={S.online} drawer={drawer && !drawer.closing ? drawer.id : null} onDrawer={openDrawer} onQuick={() => run('quick')} onNew={() => run('new')} />
       <main className="row">
-        <ChatRail v={S.v} online={S.online} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} pinned={pinned} unpin={() => { setPinned(null); focusSay(); }} sendPinned={sendPinned} sendRef={sendRef} place={P}
+        <ChatRail v={S.v} online={S.online} notes={S.notes} send={S.send} text={text} setText={setText} sayRef={say} pinned={pinned} unpin={() => { setPinned(null); focusSay(); }} sendPinned={sendPinned} sendRef={sendRef} place={P} note={S.note} add={add} read={read} rec={{ on: rec, toggle: from => (rec ? closeRec() : openRec(from)) }}
           cards={<ChatCards v={S.v} editorMode={editorMode} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />}
           shelf={<Shelf v={S.v} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />} />
         <div className="resizer" ref={barRef('studio')} />
         <Storyboard S={S} ask={askChat} keysRef={boardKeys} onPin={pin} send={sendPoint} onBoard={setBoard} pinWaiting={!!pinned} onPinWaiting={pointWaits} place={{ ...P, drop, refuse, takeOff }} />
-        {drawer && <Drawer d={drawer} onClose={close} onGone={gone} ask={ask} v={S.v} apply={S.apply} board={P.board} reload={reload} waiting={P.waiting} place={placeOn} />}
+        {rec && <RecordPanel live={live} onClose={closeRec} />}
+        {drawer && <Drawer d={drawer} onClose={close} onGone={gone} ask={ask} read={readFrom} v={S.v} apply={S.apply} board={P.board} reload={reload} waiting={P.waiting} place={placeOn} />}
       </main>
+      <DropCue A={add} />
       {/* closed with the focus nowhere (the box it came from is gone): the chat box takes it, once the dialog has handed it back */}
       <Palette open={pal} onOpenChange={o => { setPal(o); if (!o) setTimeout(() => { if (document.activeElement === document.body) focusSay(); }, 60); }} commands={commands} run={run} />
     </div>

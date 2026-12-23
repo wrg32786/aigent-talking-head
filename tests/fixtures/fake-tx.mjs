@@ -30,7 +30,7 @@ for (let k = 0; ; k++) {
 }
 let duration = +(secs || t + 0.6).toFixed(2);
 if (process.env.FAKE_TX_WORDS) {
-  const map = JSON.parse(readFileSync(process.env.FAKE_TX_WORDS, 'utf8')), k = Object.keys(map).find(k => src.includes(k));
+  const map = JSON.parse(readFileSync(process.env.FAKE_TX_WORDS, 'utf8')), k = Object.keys(map).find(k => src.replaceAll('\\', '/').includes(k)); // Windows paths too
   if (k) { words.length = 0; words.push(...map[k].words); duration = map[k].duration; }
 }
 const total = Math.max(1, Math.ceil(duration / chunk));

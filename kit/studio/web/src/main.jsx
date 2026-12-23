@@ -22,5 +22,6 @@ new MutationObserver(ms => { for (const m of ms) { if (m.type === 'attributes') 
 // /connectors is the Connectors list alone (ConnectorsPage.jsx). The chat page shows all three in its own panels, never the classic layout
 const memory = /^\/memory\/?$/.test(location.pathname), connectors = /^\/connectors\/?$/.test(location.pathname), alone = memory || connectors || /^\/record\/?$/.test(location.pathname);
 const Root = memory ? MemoryPage : connectors ? ConnectorsPage : alone ? RecordOnly : App;
-if (alone) document.documentElement.dataset.theme = 'dark'; // the chat page around it is dark
+// the chat page around it is dark; the new Studio page frames the recorder (?framed) in its own theme
+if (alone) document.documentElement.dataset.theme = (new URLSearchParams(location.search).has('framed') && parent.document.documentElement.dataset.theme) || 'dark';
 createRoot(document.getElementById('root')).render(<Root />);

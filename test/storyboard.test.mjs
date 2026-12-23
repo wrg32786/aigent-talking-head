@@ -8,6 +8,7 @@ import { mkdtempSync, mkdirSync, renameSync, rmSync, writeFileSync, readdirSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { storyboard, stillsPending } from '../kit/studio/storyboard.mjs';
+import { sigOf } from '../kit/studio/board-preview.mjs';
 import { videoUrl } from '../kit/studio/web/src/studio/board.js';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'storyboard-test-'));
@@ -111,6 +112,15 @@ test('a drafted job: cards, times, dead air, pace, beats, music and thumbnails',
   const quick = join(build, 'quick'), look = (words, later) => { const part = join(quick, 'part.mp4'), at = new Date(Date.now() + later); writeFileSync(part, words); utimesSync(part, at, at); renameSync(part, join(quick, 'quick.mp4')); return storyboard(ROOT, state, catalog).preview; };
   mkdirSync(quick, { recursive: true }); const one = look('one', 2000), two = look('two', 9000);
   assert.deepEqual([one.file, two.file], Array(2).fill('jobs/demo/build/quick/quick.mp4')); assert.notEqual(videoUrl(one), videoUrl(two));
+  // a sample made after a quick render that still shows the draft does not take its place (Quick render makes no new file when nothing changed,
+  // so the page would stay on the few seconds of the sample); a quick render from before the cut does give way to it
+  const at = (f, later) => { const d = new Date(Date.now() + later); utimesSync(f, d, d); return storyboard(ROOT, state, catalog).preview; }, sample = join(build, 'samples', 'draft.mp4'), qf = join(quick, 'quick.mp4');
+  assert.deepEqual((({ kind, current }) => [kind, current])(at(sample, 60000)), ['quick render', true]);
+  assert.equal(at(qf, -3600e3).kind, 'draft sample');
+  // the draft made again with the same result: newer files, the same signature, so the quick render is still the one of this draft
+  writeFileSync(join(quick, 'quick.sig'), sigOf(build)); assert.deepEqual((({ kind, current }) => [kind, current])(storyboard(ROOT, state, catalog).preview), ['quick render', true]);
+  // a change by hand is in no draft yet, so a quick render from before it is an older one
+  writeFileSync(join(ROOT, 'jobs', 'demo', 'card-edits.json'), '{}'); assert.equal(storyboard(ROOT, state, catalog).preview.kind, 'draft sample');
 });
 
 test('no ffmpeg: thumbs are null, the rest of the board is there', () => {

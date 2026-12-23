@@ -516,7 +516,7 @@ html { background: var(--background); } body { background: transparent; }
 @media (max-width: 900px) { .rec-body { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
   .sources { grid-template-columns: 1fr; } .drop.big.recsrc { min-height: 140px; }
-  .recorder { padding: 10px; } .rec-stage { --sh: 58vh; }
+  .recorder { padding: 10px; } .rec-stage { --sh: max(320px, 58vh); }
   .take { grid-template-columns: 48px 1fr auto; } .take .tstate { display: none; } .take .tthumb { width: 48px; height: 62px; }
   .rec-format { display: none; }
 }
@@ -1518,5 +1518,8 @@ button.rp-made { cursor: pointer; } button.rp-made:hover { background: color-mix
 /* the recorder alone (/record), inside the chat page's recorder panel (RecordOnly.jsx) */
 .rec-only { padding: 12px; max-width: 1180px; margin: 0 auto; }
 .rec-only .recorder { margin: 0; }
+.rec-only.framed .rec-head { display: none; }
+.rec-only .rec-off { padding-inline: 8px; } /* "Turn on camera" stays whole at 320 px */
+.rec-off p, .rec-prompter p { color: inherit; } /* over the dark camera picture in the light theme too */
 /* its notes sit at the bottom, off the teleprompter text at the top of the camera picture */
 .rec-only ~ .toast { top: auto; bottom: 12px; }

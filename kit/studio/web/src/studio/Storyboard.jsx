@@ -125,7 +125,8 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
   const [miss, setMiss] = useState(null), video = videoUrl(b && b.preview), missed = (t, text) => { S.note(text); setMiss({ n: (b.cards.findLast(c => c.start <= t) || b.cards[0]).n, text }); };
   useEffect(() => setMiss(null), [video]);
   const shortSaid = (end, t) => missed(t, `This preview shows only the first ${Math.round(end)} seconds of the draft. Press Quick render in the top bar to see all of it, then try again.`);
-  const oldSaid = t => missed(t, 'This video is from an older draft, so that moment may have changed. Press Quick render in the top bar, then point again.');
+  // asked for at the player (no moment of a card), it is said there: the page stays where it is
+  const oldSaid = t => { const text = 'This video is from an older draft, so that moment may have changed. Press Quick render in the top bar, then point again.'; if (t != null) return missed(t, text); S.note(text); setMiss({ n: null, text }); };
   const asks = { chat: ask, pin: B.pin, dismissLost: () => B.pin({ action: 'dismiss-lost' }) };
   const act = { ready: B.ready, textOk: B.textOk, sendNote: B.sendNote, pin: B.pin, library: B.library };
   const job = S.v && S.v.state && S.v.state.job;
@@ -165,7 +166,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
 
   return <section className="stage" id="stage" aria-labelledby="stage-h" style={{ '--ar': b.canvas ? `${+b.canvas[0]} / ${+b.canvas[1]}` : undefined, '--fk': b.canvas && +b.canvas[0] > +b.canvas[1] ? 2 : 1 }}>
     <div className="sb">
-      <Watch b={b} apiRef={watch} onTime={onTime} onShort={shortSaid} onOld={oldSaid} versions={B.versions} compare={B.compare} onPin={onPin} send={send} pinWaiting={pinWaiting} onPinWaiting={onPinWaiting} onReview={S.review} reviewOff={running(S.v)} />
+      <Watch b={b} apiRef={watch} onTime={onTime} onShort={shortSaid} onOld={oldSaid} versions={B.versions} compare={B.compare} onPin={onPin} send={send} pinWaiting={pinWaiting} onPinWaiting={onPinWaiting} onReview={S.review} reviewOff={running(S.v)} miss={miss && miss.n == null ? miss : null} />
       <div className="board">
         <div className="sb-head">
           <div className="sb-title"><h2 id="stage-h" tabIndex={-1}>Storyboard</h2><p className="hint">{head(b)}</p></div>

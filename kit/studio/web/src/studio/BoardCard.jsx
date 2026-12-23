@@ -113,7 +113,7 @@ function useDrop(c, locked, { drop, refuse }) {
 }
 
 // why the video did not go to this card's moment (Storyboard.jsx), brought into view each time it is said
-function Miss({ miss }) { const p = useRef(null); useEffect(() => { p.current.scrollIntoView({ block: 'nearest' }); }, [miss]); /* braces: Chrome answers a scroll with a promise, which React would call to clean up */ return <p className="hint miss" ref={p}>{miss.text}</p>; }
+export function Miss({ miss }) { const p = useRef(null); useEffect(() => { p.current.scrollIntoView({ block: 'nearest' }); }, [miss]); /* braces: Chrome answers a scroll with a promise, which React would call to clean up */ return <p className="hint miss" ref={p}>{miss.text}</p>; }
 
 export function BoardCard({ b, c, size, first, cur, act, watch, onEnlarge, place, miss }) {
   const [busy, setBusy] = useState(''), [want, setWant] = useState({});
