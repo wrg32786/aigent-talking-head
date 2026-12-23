@@ -4,10 +4,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, renameSync, rmSync, writeFileSync, readdirSync, statSync, existsSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { storyboard, stillsPending } from '../kit/studio/storyboard.mjs';
+import { videoUrl } from '../kit/studio/web/src/studio/board.js';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'storyboard-test-'));
 test.after(() => rmSync(ROOT, { recursive: true, force: true }));
@@ -104,7 +105,12 @@ test('a drafted job: cards, times, dead air, pace, beats, music and thumbnails',
 
   // a draft sample newer than the cut is the preview
   mkdirSync(join(build, 'samples'), { recursive: true }); writeFileSync(join(build, 'samples', 'draft.mp4'), 'x');
-  assert.deepEqual(storyboard(ROOT, state, catalog).preview, { file: 'jobs/demo/build/samples/draft.mp4', kind: 'draft sample', current: true });
+  const { stamp, ...preview } = storyboard(ROOT, state, catalog).preview; assert.deepEqual(preview, { file: 'jobs/demo/build/samples/draft.mp4', kind: 'draft sample', current: true });
+  assert.equal(stamp, Math.round(statSync(join(ROOT, preview.file)).mtimeMs), 'with when it was written');
+  // two quick renders write the same file: the page asks for the second at a new address, else its player keeps the first
+  const quick = join(build, 'quick'), look = (words, later) => { const part = join(quick, 'part.mp4'), at = new Date(Date.now() + later); writeFileSync(part, words); utimesSync(part, at, at); renameSync(part, join(quick, 'quick.mp4')); return storyboard(ROOT, state, catalog).preview; };
+  mkdirSync(quick, { recursive: true }); const one = look('one', 2000), two = look('two', 9000);
+  assert.deepEqual([one.file, two.file], Array(2).fill('jobs/demo/build/quick/quick.mp4')); assert.notEqual(videoUrl(one), videoUrl(two));
 });
 
 test('no ffmpeg: thumbs are null, the rest of the board is there', () => {

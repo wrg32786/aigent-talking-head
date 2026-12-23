@@ -2,12 +2,14 @@
 // firing, decisionHtml and cardEdit in static/chat.html, with no React and no DOM, so the Node tests read what the page
 // draws (test/studio-board-view.test.mjs). Storyboard.jsx and BoardCard.jsx only draw what these return.
 // In:  the board GET /api/storyboard sends: cards, preview, signoff, pins, take, versions, canvas, editorMode, music
-// Out: ts, fileUrl, ratio, isWide, head, readyLine, stopsOf, firing, framesOf, pointT, stripOf, cardAt, tagsOf, creditsOf, keptOf,
+// Out: ts, fileUrl, videoUrl, ratio, isWide, head, readyLine, stopsOf, firing, framesOf, pointT, stripOf, cardAt, tagsOf, creditsOf, keptOf,
 //      doublesOf, uncheckedOf, editRows, mineCount, previewLabel, lostLine, list, stepTo, SIZE, clampSize
 
 // 1:03.5, from seconds (the chat page's ts)
 export const ts = x => { x = +x || 0; return Math.floor(x / 60) + ':' + String((x % 60).toFixed(1)).padStart(4, '0'); };
 export const fileUrl = p => (p ? '/files/' + String(p).split('/').map(encodeURIComponent).join('/') : '');
+// the draft's video (board.preview): a new render can write over the same file, so when it was written is part of the address
+export const videoUrl = p => (p && p.file ? fileUrl(p.file) + (p.stamp ? '?v=' + p.stamp : '') : '');
 // the frame of the edit: 9 by 16 for a reel, 16 by 9 for a wide cut (board.canvas)
 const canvas = b => { const c = (b && b.canvas) || []; return [+c[0] || 1080, +c[1] || 1920]; };
 export const ratio = b => canvas(b).join(' / ');

@@ -5,7 +5,7 @@
 // In: the board (preview, canvas, versions, cards), apiRef (filled with playCard, pointAt and watching), onTime(t, card) as it plays
 import { useEffect, useRef, useState } from 'react';
 import { MediaController, MediaControlBar, MediaPlayButton, MediaTimeRange, MediaTimeDisplay, MediaMuteButton, MediaFullscreenButton } from 'media-chrome/react';
-import { fileUrl, previewLabel, ratio, isWide, cardAt } from './board.js';
+import { fileUrl, videoUrl, previewLabel, ratio, isWide, cardAt } from './board.js';
 import { PointOverlay } from './PointOverlay.jsx';
 import { JUMP } from './keys.js';
 
@@ -45,14 +45,17 @@ export function Watch({ b, apiRef, onTime, onShort, onOld, versions, compare, on
   aimingRef.current = aiming;
   // point at the frame on screen: the video pauses and the crosshair opens over it; closing it gives the focus back
   // the opener is the control itself, also inside the player's own controls (the scrub bar's input is in its shadow root)
-  const point = () => { const v = vid.current; if (!v || !src || !b || !b.ready) return false; if (pinWaiting) { onPinWaiting(); return false; } v.pause(); stopAt.current = null; let f = document.activeElement; while (f && f.shadowRoot && f.shadowRoot.activeElement) f = f.shadowRoot.activeElement; aimFrom.current = f; setAiming(true); return true; };
+  // never on a video of an older draft, whose moments are not this board's. t: the moment to say that of
+  const point = t => { const v = vid.current; if (!v || !src || !b || !b.ready) return false; if (L.old) { onOld(t ?? v.currentTime); return false; } if (pinWaiting) { onPinWaiting(); return false; } v.pause(); stopAt.current = null; later.current = null; let f = document.activeElement; while (f && f.shadowRoot && f.shadowRoot.activeElement) f = f.shadowRoot.activeElement; aimFrom.current = f; setAiming(true); return true; };
   // keep: the focus already went somewhere the person chose (or the chat box takes it), so it is not moved back; false: they are
   // scrolling the stage, so it goes back without moving it. Else what opened it, a card further down too, comes back into view
   const unaim = keep => { setAiming(false); const f = aimFrom.current; aimFrom.current = null; if (!keep) (f && f.isConnected && f !== document.body ? f : aimBtn.current)?.focus({ preventScroll: keep === false }); };
-  const src = p ? fileUrl(p.file) : '';
+  // an open crosshair keeps the video it was opened on: a new one would start at 0:00 under it. It comes when the crosshair closes
+  const shown = useRef(''), src = (aiming && shown.current) || videoUrl(p); shown.current = src;
   // the draft's sample is only its first seconds: a moment after its end is said (onShort, with that moment), never shown as the last frame it has
   const short = t => { const v = vid.current, end = v && v.duration; if (!(end > 0) || t < end) return false; onShort(end, t); return true; };
-  // and that end is known only once the video's first bytes are here: a moment asked for before that waits for them
+  // and that end is known only once the video's first bytes are here: a moment asked for before that waits for them,
+  // until the person plays, pauses or moves the video themselves
   const later = useRef(null), known = fn => { const v = vid.current; if (!v || !src) return false; if (v.duration > 0) { later.current = null; return fn(); } later.current = fn; return true; };
   useEffect(() => {
     apiRef.current = {
@@ -67,15 +70,14 @@ export function Watch({ b, apiRef, onTime, onShort, onOld, versions, compare, on
       watching(n) { const s = seen.current[n]; return s && Date.now() - s.ts < RECENT ? +s.t.toFixed(2) : null; },
       hasVideo: !!src,
       point,
-      // point at another moment (a card, an enlarged frame): the player goes to it, with the crosshair open over it. Never on a
-      // video of an older draft, whose moments are not this board's
-      pointAt(t) { if (L && L.old) { onOld(t); return false; } return known(() => { if (short(t) || !point()) return false; apiRef.current.seek(t); return true; }); },
+      // point at another moment (a card, an enlarged frame): the player goes to it, with the crosshair open over it
+      pointAt(t) { if (L && L.old) return point(t); return known(() => { if (short(t) || !point()) return false; apiRef.current.seek(t); return true; }); },
       // Escape with the focus away from the crosshair: closes it; true when it was open
       unpoint() { if (!aimingRef.current) return false; unaim(); return true; },
       // the transport, for Space, J, K and L
       toggle() { const v = vid.current; if (!v || !src) return; stopAt.current = null; if (v.paused) v.play().catch(() => {}); else v.pause(); },
-      pause() { const v = vid.current; if (v) v.pause(); },
-      seek(t, by) { const v = vid.current; if (!v || !src) return; stopAt.current = null; v.currentTime = Math.max(0, Math.min(v.duration || 1e9, by ? v.currentTime + t : t)); },
+      pause() { const v = vid.current; later.current = null; if (v) v.pause(); },
+      seek(t, by) { const v = vid.current; if (!v || !src) return; stopAt.current = null; later.current = null; v.currentTime = Math.max(0, Math.min(v.duration || 1e9, by ? v.currentTime + t : t)); },
       time() { const v = vid.current; return v ? v.currentTime : 0; },
       jump: JUMP,
     };
@@ -101,7 +103,7 @@ export function Watch({ b, apiRef, onTime, onShort, onOld, versions, compare, on
     <div className="matbox">
     <MediaController id="sb-player" ref={mc} className="mat" style={{ aspectRatio: ratio(b) }}>
       <video slot="media" ref={vid} src={src} poster={b && b.cards && b.cards[0] && b.cards[0].thumb ? fileUrl(b.cards[0].thumb) : undefined} playsInline preload="metadata" aria-label={`${L.kind} ${L.what} of this video`}
-        onLoadedMetadata={() => later.current && known(later.current)} onTimeUpdate={tick} onSeeked={tick} onPause={() => { stopAt.current = null; paused(); }} />
+        onLoadedMetadata={() => later.current && known(later.current)} onTimeUpdate={tick} onSeeked={tick} onPlay={() => { later.current = null; }} onPause={() => { stopAt.current = null; later.current = null; paused(); }} />
     </MediaController>
     <PointOverlay video={vid} on={aiming} onClose={unaim} onPin={onPin} send={send} videoPath={p.file} />
     </div>

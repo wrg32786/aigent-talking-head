@@ -5,7 +5,7 @@
 // In: the page's store (useStudio: v, online, note, apply), ask(text) to put a question in the chat box unsent
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Slider } from '@astryxdesign/core/Slider';
-import { ts, framesOf, stripOf, head, readyLine, lostLine, stepTo, SIZE, clampSize } from './board.js';
+import { ts, videoUrl, framesOf, stripOf, head, readyLine, lostLine, stepTo, SIZE, clampSize } from './board.js';
 import { busy as running } from './shell.js';
 import { signPlan, planSaid, skipRows, signSaid } from './signoff.js';
 import { answered } from './place.js';
@@ -122,7 +122,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
   useEffect(() => { if (refocus.current && ready) { refocus.current = false; document.getElementById('stage-h')?.focus({ preventScroll: true }); } }, [ready]);
   const retry = async () => { if (retrying) return; setRetrying(true); refocus.current = true; try { const nb = await B.retry(); if (nb && nb.failed) { tries.current++; refocus.current = false; } } finally { setRetrying(false); } };
   // a moment the video on the stage cannot show: said in the chat and, since that can be far above, on its card, until another video is there
-  const [miss, setMiss] = useState(null), video = b && b.preview && b.preview.file, missed = (t, text) => { S.note(text); setMiss({ n: (b.cards.findLast(c => c.start <= t) || b.cards[0]).n, text }); };
+  const [miss, setMiss] = useState(null), video = videoUrl(b && b.preview), missed = (t, text) => { S.note(text); setMiss({ n: (b.cards.findLast(c => c.start <= t) || b.cards[0]).n, text }); };
   useEffect(() => setMiss(null), [video]);
   const shortSaid = (end, t) => missed(t, `This preview shows only the first ${Math.round(end)} seconds of the draft. Press Quick render in the top bar to see all of it, then try again.`);
   const oldSaid = t => missed(t, 'This video is from an older draft, so that moment may have changed. Press Quick render in the top bar, then point again.');
