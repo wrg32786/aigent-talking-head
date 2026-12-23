@@ -23,6 +23,7 @@ import { Shelf } from './Shelf.jsx';
 import { modeOf } from './cards.js';
 import { useAdd, DropCue } from './useAdd.jsx';
 import { RecordPanel } from './RecordPanel.jsx';
+import { losesEdit } from './files.js';
 
 export function App() {
   const S = useStudio(), say = useRef(null), opener = useRef(null);
@@ -78,7 +79,7 @@ export function App() {
   };
   const takeOff = r => { P.remove(r.key); tell(`Took ${nameOf(r.id)} off card ${r.n}. Put it back is on the card.`); };
   const drop = (id, n, at) => { if (P.place(id, n, at)) toast(waitSaid({ id, n }, waitsOn(id, n))); };
-  const add = useAdd({ addFile: S.addFile, note: S.note, behind, done: focusSay });
+  const add = useAdd({ addFile: S.addFile, note: S.note, behind, done: focusSay, loses: losesEdit(S.v) });
   // The recorder lies over the storyboard until it is closed. A running take is never closed over; closed, the focus goes back
   // to the button that opened it
   const [rec, setRec] = useState(false), live = useRef(null), recFrom = useRef(null);
@@ -100,6 +101,8 @@ export function App() {
     if (!id.startsWith('drawer:') && behind(() => { runNow.current(id, e); if (document.activeElement === document.body) showSay(); })) return;
     if (id === 'send') return sendRef.current && sendRef.current();
     if (id === 'quick') return !hasDraft(S.v) ? S.note('Quick render needs a draft first. Ask for one in the chat.') : busy(S.v) ? S.note('Studio is busy with a task. Quick render can start when it ends.') : S.quick();
+    // a take belongs to the video it was started in, from its countdown on
+    if (id === 'new' && live.current) { live.hold(); return S.note(live.current.phase === 'saving' ? 'The take is being saved. Start a new video after that.' : 'Stop the take first, then start a new video.'); }
     if (id === 'new') return S.newVideo();
     if (id === 'chat') return focusSay();
     if (id.startsWith('drawer:')) {
@@ -139,7 +142,7 @@ export function App() {
           shelf={<Shelf v={S.v} note={S.note} apply={S.apply} ask={askChat} done={focusSay} />} />
         <div className="resizer" ref={barRef('studio')} />
         <Storyboard S={S} ask={askChat} keysRef={boardKeys} onPin={pin} send={sendPoint} onBoard={setBoard} pinWaiting={!!pinned} onPinWaiting={pointWaits} place={{ ...P, drop, refuse, takeOff }} />
-        {rec && <RecordPanel live={live} onClose={closeRec} />}
+        {rec && <RecordPanel live={live} onClose={closeRec} takes={S.v && S.v.state.takes} loses={losesEdit(S.v)} />}
         {drawer && <Drawer d={drawer} onClose={close} onGone={gone} ask={ask} read={readFrom} v={S.v} apply={S.apply} board={P.board} reload={reload} waiting={P.waiting} place={placeOn} />}
       </main>
       <DropCue A={add} />

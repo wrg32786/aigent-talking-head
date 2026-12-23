@@ -33,7 +33,7 @@ export function RecordOnly() {
     }).catch(e => toast('Studio could not load: ' + e.message));
     return () => es && es.close();
   }, []);
-  const onTake = useCallback(id => { api('/api/chat', { text: `I recorded take ${id} here.` }).then(apply).catch(() => {}); toChat('take'); }, []);
+  const onTake = useCallback(id => { api('/api/chat', { text: `I recorded take ${id} here.` }).then(apply).catch(() => {}); toChat(framed ? { saved: id } : 'take'); }, []);
   // a file dropped on the recorder would open in its place, and end the take
   useEffect(() => { const no = e => e.preventDefault(); addEventListener('dragover', no); addEventListener('drop', no); return () => { removeEventListener('dragover', no); removeEventListener('drop', no); }; }, []);
   const close = () => toChat('close-recorder');

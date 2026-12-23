@@ -1,7 +1,7 @@
 // The files a person adds on the new Studio page (Add a file under the message box, or dropped anywhere on the page), as plain
 // rules so test/studio-add-files.test.mjs reads them: what Studio takes, what a video can be, where it goes and what the chat
 // says about it. The routes and the messages to the agent are the chat page's (static/chat.html offer and upload).
-// In: File objects (name, size). Out: ACCEPT, sortFiles, leftOut, asksOf, KINDS, uploadTo, addingSaid, addedSaid, hasFiles.
+// In: File objects (name, size). Out: ACCEPT, sortFiles, leftOut, asksOf, KINDS, losesEdit, losesSaid, uploadTo, addingSaid, addedSaid, hasFiles.
 
 const VIDEO = ['mp4', 'mov', 'm4v', 'webm', 'mkv'], AUDIO = ['mp3', 'wav', 'm4a', 'aac', 'flac']; // server.mjs VIDEO and AUDIO
 const ext = f => String(f.name).split('.').pop().toLowerCase();
@@ -25,6 +25,10 @@ export const KINDS = [
   { kind: 'plate', label: 'The background, without me', tells: n => `I added a clip of the empty room with nobody in it: ${n}. Use it as the clean background for Dust away and the other effects that need the room without me.` },
 ];
 const MUSIC = { kind: 'music', tells: n => `I added music: ${n}` };
+
+// A new take, added or recorded, starts the edit over (core.mjs addFootage), so the page says so first: is there an edit to lose?
+export const losesEdit = v => { const s = v && v.state, b = s && s.job && (s.broll || {})[s.job]; return !!(s && s.job && (s.cut || s.drafted || (v.draftPreview && !s.draftStale) || (b && Object.keys(b.slots || {}).length))); };
+export const losesSaid = what => `${what} starts this edit over: the cuts, the B-roll and the draft are cleared. To keep them, press New video first.`;
 
 export const uploadTo = (kind, name) => `/api/upload?kind=${kind}&name=${encodeURIComponent(name)}`;
 export const addingSaid = f => `Adding ${f.name}, ${(f.size / 1e6).toFixed(1)} MB`;

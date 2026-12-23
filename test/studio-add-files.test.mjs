@@ -5,9 +5,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, basename, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACCEPT, sortFiles, leftOut, asksOf, KINDS, uploadTo, addingSaid, addedSaid, hasFiles } from '../kit/studio/web/src/studio/files.js';
+import { ACCEPT, sortFiles, leftOut, asksOf, KINDS, losesEdit, losesSaid, uploadTo, addingSaid, addedSaid, hasFiles } from '../kit/studio/web/src/studio/files.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), read = f => readFileSync(join(ROOT, 'kit/studio', f), 'utf8'), src = f => read('web/src/studio/' + f);
 const f = (name, size = 1) => ({ name, size });
@@ -54,6 +54,27 @@ test('the recorder: a running take is never closed over, and only its own frame 
   assert.match(src('Drawer.jsx'), /const BEHIND = '#chat, #stage, #recorder, \.resizer'/, 'behind a sheet the recorder is out of reach too');
   assert.match(read('web/src/RecordOnly.jsx'), /addEventListener\('drop', no\)/, 'a file dropped on the recorder does not open in its place');
   assert.match(read('web/src/studio/RecordPanel.jsx'), /src="\/record\?framed"/); assert.match(read('web/src/studio.css'), /\.rec-only\.framed \.rec-head \{ display: none; \}/, 'one heading, one close button'); assert.match(read('web/src/studio/RecordPanel.jsx'), /'Saving the take' : held === now.phase \? 'Stop the take first'/, 'the outer line says what the hidden one said');
+});
+
+test('a new take clears the edit, so the page says so before My take and before Record, and only when there is an edit', () => {
+  const v = (state, more) => ({ state: { job: 'j', footage: ['a.mp4'], ...state }, ...more });
+  for (const x of [v({ cut: {} }), v({ drafted: { key: 'k' } }), v({}, { draftPreview: { segs: [] } }), v({ broll: { j: { slots: { a: 1 } } } })]) assert.strictEqual(losesEdit(x), true, JSON.stringify(x));
+  for (const x of [null, v({}), v({ draftStale: true, drafted: null, cut: null, broll: { j: { slots: {} } } }, { draftPreview: { segs: [] } }), { state: { cut: {} } }]) assert.strictEqual(losesEdit(x), false, JSON.stringify(x));
+  assert.match(losesSaid('My take'), /^My take starts this edit over: .*cleared.*New video/);
+  assert.ok(src('useAdd.jsx').includes("losesSaid('My take')") && src('RecordPanel.jsx').includes("{loses && !now && <p"));
+});
+
+test('a take keeps its video from the countdown on, starts at 0:00, and is said to be saved only once its file is ready', () => {
+  assert.match(src('App.jsx'), /if \(id === 'new' && live\.current\) \{ live\.hold\(\); return S\.note\(/);
+  assert.match(read('web/src/Recorder.jsx'), /const busy = \['countdown', 'recording', 'paused', 'saving'\]/, 'the countdown counts as a take');
+  assert.match(read('web/src/Recorder.jsx'), /setSecs\(0\);[^\n]*\n\s*if \(countdownOn\)/);
+  assert.match(src('RecordPanel.jsx'), /status === 'ready' \? `Take \$\{done\} saved`/); assert.ok(read('web/src/RecordOnly.jsx').includes("toChat(framed ? { saved: id } : 'take')"));
+});
+
+test('a long file name keeps its extension', () => {
+  const safe = new Function('basename', 'extname', read('server.mjs').match(/^const safeName = .*$/m)[0] + '\nreturn safeName;')(basename, extname);
+  const long = safe('x'.repeat(97) + '.mp4'); assert.ok(long.length === 80 && long.endsWith('x.mp4'), long);
+  assert.deepStrictEqual(['my take #2.MP4', '', '../../a.mov', 'y'.repeat(90)].map(safe), ['my-take-2.MP4', 'file', 'a.mov', 'y'.repeat(80)]);
 });
 
 test('a script goes to the teleprompter from the chat and from a saved teardown', () => {

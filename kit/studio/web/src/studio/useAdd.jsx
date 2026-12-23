@@ -1,12 +1,12 @@
 // Adding files on the new Studio page: Add a file under the message box, or a file dropped anywhere on the page. Music goes on
 // the video at once; for a video the page first asks what it is, over the message box (Asks), one video at a time. Files go in one after another, so
 // two dropped together never start two videos. Rules in files.js, the requests in store.jsx (addFile).
-// In: addFile(file, kind), note(text), behind(then) (App.jsx: a sheet over the chat closes first), done() (the chat box takes the focus)
+// In: addFile(file, kind), note(text), behind(then) (App.jsx: a sheet over the chat closes first), done() (the chat box takes the focus), loses: a new take would clear the edit
 import { useEffect, useRef, useState } from 'react';
-import { ACCEPT, sortFiles, leftOut, asksOf, KINDS, hasFiles } from './files.js';
+import { ACCEPT, sortFiles, leftOut, asksOf, KINDS, losesSaid, hasFiles } from './files.js';
 import { Icon } from './icons.jsx';
 
-export function useAdd({ addFile, note, behind, done }) {
+export function useAdd({ addFile, note, behind, done, loses }) {
   const [asked, setAsked] = useState([]), [over, setOver] = useState(false), line = useRef(Promise.resolve());
   const add = (files, kind) => { for (const f of files) line.current = line.current.then(() => addFile(f, kind)); };
   const offer = list => {
@@ -27,7 +27,7 @@ export function useAdd({ addFile, note, behind, done }) {
     addEventListener('dragover', on); addEventListener('dragleave', off); addEventListener('drop', put);
     return () => { removeEventListener('dragover', on); removeEventListener('dragleave', off); removeEventListener('drop', put); };
   }, []);
-  return { asked, over, offer, answer, skip: () => setAsked(a => a.slice(1)) };
+  return { asked, over, loses, offer, answer, skip: () => setAsked(a => a.slice(1)) };
 }
 
 export function AddFile({ A }) {
@@ -46,8 +46,9 @@ export function Asks({ A }) {
   const q = asksOf(A.asked);
   return <section className="asks" aria-labelledby="asks-h">
     <p id="asks-h" tabIndex={-1} ref={head}><b>{q.title}</b>{q.more ? <span className="hint"> {q.more}</span> : null}</p>
+    {A.loses && <p className="hint" id="asks-loses">{losesSaid('My take')}</p>}
     <div className="qbtns">
-      {KINDS.map(k => <button key={k.kind} type="button" className="btn sm" onClick={() => A.answer(k.kind)}>{k.label}</button>)}
+      {KINDS.map(k => <button key={k.kind} type="button" className="btn sm" aria-describedby={A.loses && k.kind === 'footage' ? 'asks-loses' : undefined} onClick={() => A.answer(k.kind)}>{k.label}</button>)}
       <button type="button" className="btn sm ghost" onClick={() => { A.skip(); if (last) document.getElementById('add-file')?.focus(); }}>{last ? 'Cancel' : 'Skip this one'}</button>
     </div>
   </section>;

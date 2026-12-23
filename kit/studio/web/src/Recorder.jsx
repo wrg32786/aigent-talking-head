@@ -107,6 +107,7 @@ export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scr
   // ---------- recording ----------
   async function begin() {
     if (!stream.current) return;
+    setSecs(0); // the last take's length is not this one's
     if (countdownOn) { setPhase('countdown'); for (const n of [3, 2, 1]) { setCount(n); await sleep(1000); if (!stream.current) return; } }
     setCount(0);
     const v = video.current, c = canvas.current, box = cropFor(v.videoWidth || 1280, v.videoHeight || 720, FRAMES[frame]);
