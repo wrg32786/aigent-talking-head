@@ -32,14 +32,17 @@ export const steps = (job, renderSteps) => [['kit/studio/cut-reel.mjs', ['--name
 
 const encoding = f => execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,width,height,r_frame_rate,pix_fmt,sample_rate,channels', '-of', 'csv=p=0', f], { encoding: 'utf8' }).trim();
 
-// the parts one after another, as they are
+// The parts one after another: the picture as it is, the sound opened and cut to its part's picture, since AAC tracks copied end to end
+// keep each one's own silence at the start and padding at the end. Left uncompressed, so make() and review() encode it once
 function joined(parts, out, work) {
   if (parts.length === 1) return copyFileSync(parts[0].render, out);
   const first = encoding(parts[0].render), odd = parts.find(x => encoding(x.render) !== first);
   if (odd) throw new Error(`${odd.composition}'s render is not encoded like ${parts[0].composition}'s, so the parts cannot be joined without encoding again: render every part with the same settings.`);
   const list = join(work, 'cut-reel.txt');
-  writeFileSync(list, parts.map(x => `file '${x.render.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n') + '\n');
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', out], { stdio: ['ignore', 'inherit', 'inherit'] });
+  const long = parts.map(x => +execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', x.render], { encoding: 'utf8' }).trim());
+  writeFileSync(list, parts.map((x, i) => `file '${x.render.replace(/\\/g, '/').replace(/'/g, "'\\''")}'\nduration ${long[i]}`).join('\n') + '\n');
+  const sound = !/audio/.test(first) ? [] : [...parts.flatMap(x => ['-i', x.render]), '-filter_complex', parts.map((_, i) => `[${i + 1}:a:0]apad=whole_dur=${long[i]},atrim=end=${long[i]}[a${i}]`).join(';') + ';' + parts.map((_, i) => `[a${i}]`).join('') + `concat=n=${parts.length}:v=0:a=1[a]`, '-map', '[a]', '-c:a', 'pcm_f32le'];
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, ...sound, '-map', '0:v:0', '-c:v', 'copy', '-bsf:v', 'setts=pts=PTS-STARTPTS:dts=DTS-STARTPTS', out], { stdio: ['ignore', 'inherit', 'inherit'] });
 }
 
 // The sound at the level kit/assemble.cjs delivers (-14 LUFS, peaks under -1 dBTP): measured, then one gain for the whole video and a
@@ -56,11 +59,11 @@ function level(file) {
 export function make(jobDir) {
   const p = plan(jobDir); if (!p) throw new Error('This video has no HyperFrames cut.'); if (p.refuse) throw new Error(p.refuse);
   let v = 1; while (existsSync(join(jobDir, `reel-v${v}.mp4`))) v++;
-  const out = join(jobDir, `reel-v${v}.mp4`), work = join(jobDir, 'build'), whole = join(work, 'cut-reel.mp4'); mkdirSync(work, { recursive: true });
+  const out = join(jobDir, `reel-v${v}.mp4`), work = join(jobDir, 'build'), whole = join(work, 'cut-reel.mov'); mkdirSync(work, { recursive: true });
   try {
     joined(p.parts, whole, work); const af = level(whole);
-    if (!af) renameSync(whole, out);
-    else execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', whole, '-map', '0', '-c', 'copy', '-af', af, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out], { stdio: ['ignore', 'inherit', 'inherit'] });
+    if (!af && p.parts.length === 1) renameSync(whole, out);
+    else execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', whole, '-map', '0', '-c', 'copy', ...(af ? ['-af', af] : []), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out], { stdio: ['ignore', 'inherit', 'inherit'] });
   } catch (e) { rmSync(out, { force: true }); throw e; }
   finally { rmSync(whole, { force: true }); }
   return out;
@@ -76,7 +79,7 @@ export function review(jobDir, { title = '', changes = [], question = '', env = 
   const p = plan(jobDir), reel = p ? null : newestReel(jobDir); if (p && p.refuse) throw new Error(p.refuse);
   if (!p && !reel) throw new Error('No finished render to send yet: Render the video first, or name its HyperFrames parts with hyperframes_cut.');
   const out = join(jobDir, 'review-out'), work = join(jobDir, 'build'); let v = 1; while (existsSync(join(out, 'v' + v))) v++;
-  const dir = join(out, 'v' + v), video = join(dir, 'video.mp4'), src = p ? join(work, 'review.mp4') : reel;
+  const dir = join(out, 'v' + v), video = join(dir, 'video.mp4'), src = p ? join(work, 'review.mov') : reel;
   mkdirSync(work, { recursive: true }); mkdirSync(dir, { recursive: true });
   try {
     if (p) joined(p.parts, src, work);
