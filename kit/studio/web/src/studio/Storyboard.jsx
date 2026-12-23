@@ -1,13 +1,14 @@
-// The stage of the new Studio page: the storyboard and the video beside it (the chat page's drawBoard). The cards in Board
-// view (each a row of its frames in time order, read like a comic strip, sized by the slider) or Detail view (the take beside
-// the words), the whole video as one bar to jump by, the sign-off with "Looks good, sign all", the enlarged frame and the
-// animatic, and one player for the draft and the finished video. The view and the frame size are kept in this browser.
+// The stage of the new Studio page: the storyboard and the video beside it (the chat page's drawBoard). The cards (each a row
+// of its frames in time order, read like a comic strip, sized by the slider), the whole video as one bar to jump by, the
+// sign-off with "Looks good, sign all", the enlarged frame and the animatic, and one player for the draft and the finished
+// video. The frame size is kept in this browser.
 // In: the page's store (useStudio: v, online, note, apply), ask(text) to put a question in the chat box unsent
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Slider } from '@astryxdesign/core/Slider';
-import { ts, framesOf, stripOf, head, readyLine, lostLine, stepTo, SIZE, clampSize } from './board.js';
+import { ts, videoUrl, framesOf, stripOf, head, readyLine, lostLine, stepTo, SIZE, clampSize } from './board.js';
 import { busy as running } from './shell.js';
-import { signPlan, planSaid, signSaid } from './signoff.js';
+import { signPlan, planSaid, skipRows, signSaid } from './signoff.js';
+import { answered } from './place.js';
 import { framesInOrder, canPlay } from './animatic.js';
 import { useBoard } from './useBoard.jsx';
 import { BoardCard } from './BoardCard.jsx';
@@ -22,21 +23,22 @@ function useKept(key, start, fix = x => x) {
   return [v, set];
 }
 
-// the sign-off: how many cards are checked, and "Looks good, sign all" with a step that says what it signs and what it skips
-function SignOff({ b, B, note }) {
+// the sign-off: how many cards are checked, and "Looks good, sign all" with a step that says what it signs and, for each card it
+// skips, why and the way to it (jump)
+function SignOff({ b, B, note, jump, sent }) {
   const line = readyLine(b), [step, setStep] = useState(false), [busy, setBusy] = useState(false), [said, setSaid] = useState(''), btn = useRef(null), h = useRef(null), back = useRef(false);
   // the step closes (Cancel, or after signing): the focus goes back to the button, or to the count when every card is signed
   useEffect(() => { if (step || !back.current) return; back.current = false; (btn.current || h.current)?.focus({ preventScroll: true }); }, [step, b]);
   const close = () => { back.current = true; setStep(false); };
   // The step is worked out from the board on screen every time it is drawn, so a card locked, changed or given a note while it
   // is open drops out of it at once. The click signs exactly what the step says at that moment, each card at its revision.
-  const shown = step ? { board: b, plan: signPlan(b) } : null;
+  const shown = step ? { board: b, plan: signPlan(b, sent) } : null;
   const toggle = () => { setSaid(''); setStep(o => !o); };
   // the person's own click only: a script's synthetic click is no sign-off
   const go = async e => {
     if (!e.isTrusted || busy || !shown || !shown.plan.sign.length) return;
     setBusy(true);
-    try { const r = await B.signAll(shown.board), s = signSaid(r); setSaid(s); note(s); close(); } finally { setBusy(false); }
+    try { const r = await B.signAll(shown.board, sent), s = signSaid(r); setSaid(s); note(s); close(); } finally { setBusy(false); }
   };
   const all = b.signoff && b.signoff.allReady;
   return <section className={'signoff ' + line.tone} aria-labelledby="so-h">
@@ -47,6 +49,7 @@ function SignOff({ b, B, note }) {
     <p>{line.text}</p>
     {shown && <div className="so-step" id="so-step" role="group" aria-label="Sign all the cards">
       <p id="so-plan">{planSaid(shown.plan)}</p>
+      {shown.plan.skip.length > 0 && <ul className="so-skips">{skipRows(shown.plan).map(s => <li key={s.n}><span>{s.says}</span><button type="button" className="btn sm" onClick={() => jump(s.n)}>Go to card {s.n}</button></li>)}</ul>}
       <div className="so-btns">
         {shown.plan.sign.length > 0 && <button type="button" className="btn" aria-describedby="so-plan" aria-disabled={busy || undefined} onClick={go}>{busy ? 'Signing' : `Sign ${shown.plan.sign.length === 1 ? 'one card' : shown.plan.sign.length + ' cards'}`}</button>}
         <button type="button" className="btn ghost" onClick={close}>{shown.plan.sign.length ? 'Cancel' : 'Close'}</button>
@@ -74,10 +77,10 @@ function Extras({ b, ask }) {
   return <>
     <p className="vh" role="status">{lost || ''}</p>
     {lost && <div className="bar lost"><p>{lost}</p><button type="button" className="btn sm" onClick={() => ask.dismissLost()}>Dismiss</button></div>}
-    {b.estimate && b.estimate.text ? <p className="hint">{b.estimate.text}</p> : null}
     <div className="facts">
-      {b.pace ? <p>Pace {b.pace.wps} words a second, {b.pace.pausesOver05} pause{b.pace.pausesOver05 === 1 ? '' : 's'} over 0.5 s{b.pace.longestPause ? `, the longest ${b.pace.longestPause} s` : ''}. <button type="button" className="link" onClick={() => ask.chat('Tighten the pace and cut the dead air:')}>Ask to tighten</button></p> : null}
-      <p>Music: {mu.file ? `${mu.title}${mu.beatSync ? ', cuts on the beat' : ''}` : mu.bed === 'none' ? 'none' : mu.title || 'Studio picks when it drafts'}. <button type="button" className="link" onClick={() => ask.chat('Change the music:')}>Ask for other music</button></p>
+      {b.estimate && b.estimate.text ? <p>{b.estimate.text}</p> : null}
+      {b.pace ? <div className="fact"><p><b>Pace</b> {b.pace.wps} words a second, {b.pace.pausesOver05} pause{b.pace.pausesOver05 === 1 ? '' : 's'} over 0.5 s{b.pace.longestPause ? `, the longest ${b.pace.longestPause} s` : ''}.</p><button type="button" className="btn sm" onClick={() => ask.chat('Cut the dead air and tighten the pace.')}>Cut the dead air</button></div> : null}
+      <div className="fact"><p><b>Music</b> {mu.file ? `${mu.title}${mu.beatSync ? ', cuts on the beat' : ''}` : mu.bed === 'none' ? 'none' : mu.title || 'Studio picks when it drafts'}.</p><button type="button" className="btn sm" onClick={() => ask.chat('Change the music:')}>Ask for other music</button></div>
       {b.motion ? <label className="chk"><input type="checkbox" checked={!!b.motion.locked} onChange={e => ask.pin({ action: e.target.checked ? 'lock' : 'unlock', kind: 'motion' })} /> Lock the motion track ({b.motion.track})</label> : null}
     </div>
     {b.previews && b.previews.status && b.previews.status !== 'ready' ? <p className="hint">{b.previews.status === 'building' ? 'Drawing the previews with titles and B-roll.' : 'The pictures below are plain frames of your take: ' + (b.previews.why || 'no previews')}</p> : null}
@@ -89,8 +92,10 @@ function Extras({ b, ask }) {
 // keysRef: filled with what the keys and the commands do on the stage (keys.js); onPin: a point pinned to the chat box;
 // place: the effects being placed on cards (usePlace, with drop(id, card number, moment)); send(route, body): a point sent from the picture; onBoard(board): for the chat's questions (its editor mode) and the Music drawer
 export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, onPinWaiting, place }) {
-  const B = useBoard(S.v, S.note, S.apply), b = B.b;
-  const [view, setView] = useKept('sbview', 'board', s => (s === 'detail' ? 'detail' : 'board')), [size, setSize] = useKept('sbsize', SIZE.start, clampSize);
+  // the board, with the notes the agent has answered marked so (place.js): a new object only when the board or one of them changes
+  const B = useBoard(S.v, S.note, S.apply), raw = B.b, done = answered(raw, S.v && S.v.state && S.v.state.chat).join();
+  const b = useMemo(() => { if (!raw || !raw.openNotes) return raw; const d = done.split(','); return { ...raw, openNotes: raw.openNotes.map((x, i) => ({ ...x, done: d[i] === 'true' })) }; }, [raw, done]);
+  const [size, setSize] = useKept('sbsize', SIZE.start, clampSize);
   const watch = useRef({}), stripRef = useRef(null), [cur, setCur] = useState(null), [lb, setLb] = useState(null);
   const ready = !!(b && b.ready && Array.isArray(b.cards));
   const frames = useMemo(() => (ready ? framesInOrder(b, framesOf) : []), [b, ready]);
@@ -105,14 +110,22 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
   }, [b]);
   // focus and a jump land below the stuck strip, however many rows it wraps to
   useEffect(() => { const s = stripRef.current, root = document.documentElement; if (!s || typeof ResizeObserver !== 'function') return;
-    const ro = new ResizeObserver(() => root.style.setProperty('--strip-h', s.offsetHeight + 'px')); ro.observe(s); return () => { ro.disconnect(); root.style.removeProperty('--strip-h'); }; }, [view, ready, place.waiting.length > 0]); // in Detail the bar is there while an effect waits, to show where
+    const ro = new ResizeObserver(() => root.style.setProperty('--strip-h', s.offsetHeight + 'px')); ro.observe(s); return () => { ro.disconnect(); root.style.removeProperty('--strip-h'); }; }, [ready]);
   // a jump is instant: the strip is how the board is crossed, often, and from the keyboard too
   const focused = useRef(null), [retrying, setRetrying] = useState(false), tries = useRef(0), refocus = useRef(false);
   const jump = n => { const el = document.getElementById('card-' + n); if (!el) return; el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); focused.current = n; };
   useEffect(() => { onBoard && onBoard(b); }, [b]); // eslint-disable-line react-hooks/exhaustive-deps
+  // point at an enlarged frame: its picture closes first and gives the focus back (in a moment), then the crosshair opens on the same moment
+  const aimAt = useRef(null), pointFrom = t => { aimAt.current = t; setLb(null); };
+  useEffect(() => { if (lb || aimAt.current == null) return; const t = aimAt.current; aimAt.current = null; setTimeout(() => watch.current.pointAt && watch.current.pointAt(t), 60); }, [lb]);
   // after Load it again works, the focus goes to the board's heading, so a screen reader is told where it is
   useEffect(() => { if (refocus.current && ready) { refocus.current = false; document.getElementById('stage-h')?.focus({ preventScroll: true }); } }, [ready]);
   const retry = async () => { if (retrying) return; setRetrying(true); refocus.current = true; try { const nb = await B.retry(); if (nb && nb.failed) { tries.current++; refocus.current = false; } } finally { setRetrying(false); } };
+  // a moment the video on the stage cannot show: said in the chat and, since that can be far above, on its card, until another video is there
+  const [miss, setMiss] = useState(null), video = videoUrl(b && b.preview), missed = (t, text) => { S.note(text); setMiss({ n: (b.cards.findLast(c => c.start <= t) || b.cards[0]).n, text }); };
+  useEffect(() => setMiss(null), [video]);
+  const shortSaid = (end, t) => missed(t, `This preview shows only the first ${Math.round(end)} seconds of the draft. Press Quick render in the top bar to see all of it, then try again.`);
+  const oldSaid = t => missed(t, 'This video is from an older draft, so that moment may have changed. Press Quick render in the top bar, then point again.');
   const asks = { chat: ask, pin: B.pin, dismissLost: () => B.pin({ action: 'dismiss-lost' }) };
   const act = { ready: B.ready, textOk: B.textOk, sendNote: B.sendNote, pin: B.pin, library: B.library };
   const job = S.v && S.v.state && S.v.state.job;
@@ -122,7 +135,7 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
   const curCard = () => ready && b.cards.find(c => c.n === (inFocus() ?? cur ?? focused.current));
   const step = d => { if (!ready) return; const n = stepTo(b.cards, inFocus() ?? cur ?? focused.current, d), c = b.cards.find(x => x.n === n); if (!c) return; jump(n); if (watch.current.seek) watch.current.seek(c.start); };
   useEffect(() => { if (!keysRef) return; keysRef.current = {
-    retry: B.retry, prev: () => step(-1), next: () => step(1), view: () => setView(view === 'board' ? 'detail' : 'board'),
+    retry: B.retry, prev: () => step(-1), next: () => step(1),
     point: () => (watch.current.point ? watch.current.point() : false), unpoint: () => (watch.current.unpoint ? watch.current.unpoint() : false),
     approve: () => { const c = curCard(); if (!c) return S.note('Play a card or click one first, then tick Looks good on it.'); if (c.ready) return S.note(`Card ${c.n} is already signed.`); act.ready(c, true).then(ok => ok && S.note(`Card ${c.n}: looks good, signed.`)); },
     play: () => watch.current.toggle && watch.current.toggle(), pause: () => watch.current.pause && watch.current.pause(),
@@ -152,26 +165,23 @@ export function Storyboard({ S, ask, keysRef, onPin, send, onBoard, pinWaiting, 
 
   return <section className="stage" id="stage" aria-labelledby="stage-h" style={{ '--ar': b.canvas ? `${+b.canvas[0]} / ${+b.canvas[1]}` : undefined, '--fk': b.canvas && +b.canvas[0] > +b.canvas[1] ? 2 : 1 }}>
     <div className="sb">
-      <Watch b={b} apiRef={watch} onTime={onTime} versions={B.versions} compare={B.compare} onPin={onPin} send={send} pinWaiting={pinWaiting} onPinWaiting={onPinWaiting} onReview={S.review} reviewOff={running(S.v)} />
+      <Watch b={b} apiRef={watch} onTime={onTime} onShort={shortSaid} onOld={oldSaid} versions={B.versions} compare={B.compare} onPin={onPin} send={send} pinWaiting={pinWaiting} onPinWaiting={onPinWaiting} onReview={S.review} reviewOff={running(S.v)} />
       <div className="board">
         <div className="sb-head">
           <div className="sb-title"><h2 id="stage-h" tabIndex={-1}>Storyboard</h2><p className="hint">{head(b)}</p></div>
           <div className="sb-tools">
-            <div className="seg-ctl" role="group" aria-label="How the cards are shown">
-              {[['board', 'Board'], ['detail', 'Detail']].map(([k, l]) => <button key={k} type="button" className="btn sm" aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>)}
-            </div>
-            {view === 'board' && canPlay(b) && frames.length > 0 && <button type="button" className="btn sm icon-l" onClick={() => setLb({ i: 0, play: true })}><Icon n="play" />Play the animatic</button>}
-            {view === 'board' && <div className="size"><Slider label="Frame size" min={SIZE.min} max={SIZE.max} step={SIZE.step} value={size} onChange={x => setSize(clampSize(x))} valueDisplay="none" width={140} /></div>}
+            {canPlay(b) && frames.length > 0 && <button type="button" className="btn sm icon-l" onClick={() => setLb({ i: 0, play: true })}><Icon n="play" />Play the animatic</button>}
+            <div className="size"><Slider label="Frame size" min={SIZE.min} max={SIZE.max} step={SIZE.step} value={size} onChange={x => setSize(clampSize(x))} valueDisplay="none" width={140} /></div>
           </div>
         </div>
-        <SignOff b={b} B={B} note={S.note} />
+        <SignOff b={b} B={B} note={S.note} jump={jump} sent={place.sent} />
         <Extras b={b} ask={asks} />
-        {(view === 'board' || place.waiting.length > 0) && <Strip b={b} cur={cur} stripRef={stripRef} onJump={jump} waits={new Set(place.waiting.map(r => r.n))} />}
-        <div className="cards">{b.cards.map(c => <BoardCard key={c.n} b={b} c={c} view={view} size={size} first={firsts[c.n] || 0} cur={cur === c.n} act={act} watch={watch} place={place}
+        <Strip b={b} cur={cur} stripRef={stripRef} onJump={jump} waits={new Set(place.waiting.map(r => r.n))} />
+        <div className="cards">{b.cards.map(c => <BoardCard key={c.n} b={b} c={c} size={size} first={firsts[c.n] || 0} cur={cur === c.n} act={act} watch={watch} place={place} miss={miss && miss.n === c.n ? miss : null}
           onEnlarge={i => setLb({ i, play: false })} />)}</div>
       </div>
     </div>
-    <FrameViewer b={b} frames={frames} open={lb} onClose={() => setLb(null)} />
+    <FrameViewer b={b} frames={frames} open={lb} onClose={() => setLb(null)} onPoint={b.preview ? pointFrom : null} />
   </section>;
 }
 

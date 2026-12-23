@@ -5,10 +5,11 @@
 // Run: node --test test/studio-drawers.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { effectsOf, bedsOf, musicNow, bankImg, bankRows, bankOne, hasLine } from '../kit/studio/web/src/studio/drawers.js';
+import { effectsOf, bedsOf, musicNow, bankImg, bankRows, bankOne, hasLine, noFiles, wordsAsk } from '../kit/studio/web/src/studio/drawers.js';
 import { DRAWERS } from '../kit/studio/web/src/studio/shell.js';
 
 const SRC = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit', 'studio', 'web', 'src', 'studio'), read = f => readFileSync(join(SRC, f), 'utf8');
@@ -65,10 +66,29 @@ test('Teardowns: a picture by its file name whatever the system\u2019s path, the
   assert.strictEqual(bankOne(null), null);
 });
 
-test('a link in a drawer or the Files card is underlined, not told from its line by colour alone', () => {
+test('a teardown never names a file of this computer, and the words it does not have yet are asked for in the chat', () => {
+  assert.strictEqual(noFiles('Fast cuts. The method is in notes/research/method.md. Big type.'), 'Fast cuts. Big type.');
+  assert.strictEqual(noFiles('See C:\\Users\\me\\notes\\method.md\nHe holds each shot 2 s.'), '\nHe holds each shot 2 s.');
+  assert.strictEqual(noFiles('In /home/me/notes/method.md. He talks fast.'), 'He talks fast.');
+  for (const t of ['The reel: https://www.instagram.com/reel/abc/ has 34 shots.', 'Read https://github.com/me/tool/readme.md first.', 'Built with Next.js and 24/7 captions.', '']) assert.strictEqual(noFiles(t), t);
+  assert.strictEqual(bankOne({ slug: 'a', breakdown: 'One. In notes/a.md. Two.' }).breakdown, 'One. Two.');
+  for (const p of ['frames/f-03.jpg', 'teardown/ig-a/frames/', 'C:\\Users\\Jo Smith\\My Videos\\notes one.md', 'C:\\Users\\Jo\\kit', '/home/me/a.mp3', '`jobs/x/Reel.md`']) assert.strictEqual(noFiles(`The hook is in ${p}. Big type.`), 'Big type.', p);
+  // the words to copy keep every line: only the path goes
+  const own = bankOne({ slug: 'a', script: 'Here are three signs.', cues: '0:03 zoom on the face (frames/f-03.jpg)\n0:05 cut, see C:\\s\\a\\cut.mp4' });
+  assert.deepStrictEqual([own.script, own.cues], ['Here are three signs.', '0:03 zoom on the face\n0:05 cut, see']);
+  assert.strictEqual(bankOne({ slug: 'a', cues: '0:03 zoom C:\\My Videos\\cut one.mp4 and hold, w/ music 24/7' }).cues, '0:03 zoom and hold, w/ music 24/7');
+  for (const cues of ['From https://a.co/x/f.jpg at 24/7', 'See https://www.instagram.com/reel/abc/ and instagram.com/reel/abc/ on 12/22/2026, w/ music, him/her.']) assert.strictEqual(bankOne({ slug: 'a', cues }).cues, cues);
+  const t = { slug: 'ig-b', title: 'Three signs', script: '', cues: '' };
+  assert.strictEqual(wordsAsk(t), 'Write the script and cues for the teardown \u201cThree signs\u201d (ig-b) and save them with it.');
+  assert.strictEqual(wordsAsk({ ...t, script: 'x' }), 'Write the cues for the teardown \u201cThree signs\u201d (ig-b) and save them with it.');
+  assert.strictEqual(wordsAsk({ ...t, title: 'ig-b', cues: 'x' }), 'Write the script for the teardown \u201cig-b\u201d and save them with it.');
+  assert.match(read('BankDrawer.jsx'), /onClick=\{\(\) => ask\(wordsAsk\(one\)\)\}/);
+});
+
+test('a link in a drawer or in the video\u2019s files is underlined, not told from its line by colour alone', () => {
   const css = read('drawers.css');
   assert.match(css, /\.drawer a \{ color: var\(--foreground\); text-decoration-line: underline;/);
-  assert.match(css, /\.fcard a \{[^}]*text-decoration-line: underline;/);
+  assert.match(css, /\.files a \{[^}]*text-decoration-line: underline;/);
 });
 
 test('Connectors is the step-by-step page\u2019s own list in the drawer, with its Connect agent steps and its Vault', () => {
@@ -76,6 +96,34 @@ test('Connectors is the step-by-step page\u2019s own list in the drawer, with it
   assert.ok(DRAWERS.every(d => !d.link && !d.href), 'no drawer jumps to another page');
   const src = read('Drawer.jsx');
   for (const part of ['<KeysBody ', '<ConnectBody ', '<Vault ']) assert.ok(src.includes(part), part);
+});
+
+test('Connectors: a key\u2019s box is there whether one is saved or not, and Higgsfield in the agent shows what the agent said', async () => {
+  const keys = readFileSync(join(SRC, '..', 'Keys.jsx'), 'utf8');
+  assert.match(keys, /\{!env && <div className="kr-in">/, 'only a key from the environment has no box');
+  assert.match(keys, /placeholder=\{k\.whole \? 'key-id:key-secret' : k\.set \? 'Paste a new key' : 'Paste your key'\}/, 'short enough for the box, and the one with a form shows it'); assert.doesNotMatch(keys, /Replace key/);
+  assert.match(keys, /placeholder=\{k\.pair\[0\]\}/); assert.match(keys, /placeholder=\{k\.pair\[1\]\}/, 'two boxes keep their own names, saved or not');
+  assert.match(read('../../../server.mjs'), /k = `\$\{a\.name\}\|\$\{a\.connected\}\|\$\{a\.listening\}\|\$\{a\.connectors\.higgsfield\}`/, 'the open list changes when the agent answers');
+  assert.match(keys, /label=\{hf \? 'Connected' : hf === false \? 'Not connected' : 'Not checked'\}/); assert.match(keys, /label="Ask your agent to check" onClick=\{\(\) => ask\(HF_ASK\)\}/);
+  // the agent's own word, through its tool, until another agent takes over
+  const dir = mkdtempSync(join(tmpdir(), 'conn-')), was = process.env.STUDIO_DIR; process.env.STUDIO_DIR = dir;
+  try {
+    const CH = await import('../kit/studio/channel.mjs'), { tools } = await import('../kit/studio/memory-tools.mjs');
+    let name = 'claude-code'; const tool = tools({ seen: (x = {}) => CH.touch({ name, ...x }), agentName: () => name || 'agent' }).find(x => x.name === 'studio_my_connectors');
+    CH.touch({ name }); assert.deepStrictEqual(CH.presence().connectors, {}, 'nobody has said: not checked');
+    tool.direct({ higgsfield: true }); CH.touch({ name, waiting: true }); assert.deepStrictEqual(CH.presence().connectors, { higgsfield: true });
+    name = 'codex'; CH.touch({ name }); assert.deepStrictEqual(CH.presence().connectors, {}, 'another agent has connectors of its own');
+    tool.direct({ higgsfield: false }); assert.deepStrictEqual(CH.presence().connectors, { higgsfield: false });
+    name = null; tool.direct({ higgsfield: true }); assert.deepStrictEqual(CH.presence().connectors, { higgsfield: true }, 'an agent with no name too');
+    assert.throws(() => tool.direct({ higgsfield: 'yes' }), /true or false/);
+    // only while that agent is connected, and not after it starts again: a new program under the same name has said nothing
+    name = 'claude-code'; CH.touch({ name }); tool.direct({ higgsfield: true });
+    const gone = CH.presence(Date.now() + CH.CONNECTED_MS + 1); assert.deepStrictEqual([gone.connected, gone.connectors], [false, {}]);
+    const again = await import('../kit/studio/channel.mjs?started-again'); again.touch({ name }); assert.deepStrictEqual(again.presence().connectors, {});
+    CH.touch({ name, connectors: { by: name, higgsfield: true } }); CH.arrived(); CH.touch({ name }); assert.deepStrictEqual(CH.presence().connectors, {}, 'nor after a new session with a program that stays up (Studio\u2019s own /mcp)');
+    assert.match(read('../../../../mcp.mjs'), /clientName = v\.name; Channel\.arrived\(\);/); assert.match(read('../../../mcp-http.mjs'), /M\.named\(server\);/);
+    again.touch({ name, connectors: { by: name, higgsfield: true } }); again.touch({ name }); assert.deepStrictEqual(again.presence().connectors, { higgsfield: true }, 'and what it says then stays');
+  } finally { if (was === undefined) delete process.env.STUDIO_DIR; else process.env.STUDIO_DIR = was; rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('the drawer moves inside the plan\u2019s bounds: in 150 to 200 ms, out in 100, none from the keys, only a fade with reduced motion', () => {
@@ -149,7 +197,7 @@ test('Escape gives the focus back only when it is in the drawer or nowhere; a go
 
 test('the focus is never lost: a teardown opens at its top, the crosshair closes to its button, and the thread takes over from "Show the new message"', () => {
   assert.match(read('BankDrawer.jsx'), /if \(one\) \{ head\.current\?\.closest\('\.drawer-b'\)\?\.scrollTo\(0, 0\); head\.current\?\.focus\(\{ preventScroll: true \}\); \}/, 'its name is in view, however far down the list it was');
-  assert.match(read('Watch.jsx'), /if \(!keep\) \(f && f\.isConnected && f !== document\.body \? f : aimBtn\.current\)\?\.focus\(\{ preventScroll: true \}\);/);
+  assert.match(read('Watch.jsx'), /if \(!keep\) \(f && f\.isConnected && f !== document\.body \? f : aimBtn\.current\)\?\.focus\(\{ preventScroll: keep === false \}\);/, 'and back into view, unless the person is scrolling');
   assert.match(read('ChatRail.jsx'), /onClick=\{\(\) => toThread\(true\)\}>Show the new message</);
   assert.match(read('ChatRail.jsx'), /const toThread = focus => \{ land\(\); if \(focus\) th\.current\?\.focus\(\{ preventScroll: true \}\); \};/);
 });

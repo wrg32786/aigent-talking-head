@@ -18,7 +18,7 @@
 .stage:has(.strip), main.row:has(.strip) { scroll-padding-block-start: calc(var(--strip-h, 48px) + 16px); }
 /* the frame viewer keeps its dark scrim in both themes, as the mat does */
 dialog:has(.lb-cap) { --color-overlay: var(--scrim); }
-.sb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; padding: 16px 20px 40px; }
+.sb { --text-xs: 13px; --text-md: 15px; font-size: var(--text-md); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; padding: 16px 20px 40px; } /* read from further back than the chat: its text is one step up */
 .sb > .empty { justify-self: center; margin-block: 24px; }
 .board { min-width: 0; }
 @container stage (min-width: 860px) {
@@ -65,7 +65,7 @@ dialog:has(.lb-cap) { --color-overlay: var(--scrim); }
 .wbar.old { padding: 8px 12px; border: 1px solid var(--warning); border-radius: var(--radius); }
 .checked.warn { color: var(--warning); } .checked.ok { color: var(--success); }
 .versions { display: grid; gap: 8px; }
-.vbtns, .so-btns, .sb-tools, .seg-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vbtns, .so-btns, .sb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cmp { display: grid; gap: 8px; padding-block-start: 8px; border-block-start: 1px solid var(--border); }
 .cmp h3 { margin: 0; font-size: var(--text-md); font-weight: 650; scroll-margin-block: 8px; }
 .cmp p { margin: 0; }
@@ -79,9 +79,6 @@ dialog:has(.lb-cap) { --color-overlay: var(--scrim); }
 .sb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .sb-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; }
 .sb-title h2 { margin: 0; font-size: var(--text-h2); font-weight: 650; text-wrap: balance; }
-.seg-ctl { gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--card); }
-.seg-ctl .btn { background: transparent; }
-.seg-ctl .btn[aria-pressed="true"] { background: var(--ctl-hi); box-shadow: inset 0 0 0 1px var(--field-line); }
 .size { min-width: 140px; --color-accent: var(--foreground); } /* the accent is for the current card and the playhead only */
 .btn.ghost { background: transparent; }
 .btn.icon-l { gap: 4px; }
@@ -93,9 +90,20 @@ dialog:has(.lb-cap) { --color-overlay: var(--scrim); }
 .so-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .so-row h3 { margin: 0; font-size: var(--text-md); font-weight: 650; font-variant-numeric: tabular-nums; }
 .so-step { display: grid; gap: 8px; padding-block-start: 8px; border-block-start: 1px solid var(--border); }
-.facts { display: grid; gap: 4px; margin-block: 8px; }
+/* each card that is left out: why, and the way to it */
+.so-skips { display: grid; margin: 0; padding: 0; list-style: none; }
+.so-skips li, .fact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.so-skips li { padding-block: 4px; }
+.so-skips li + li { border-block-start: 1px solid var(--border); }
+.so-skips span, .fact p { flex: 1 1 240px; }
+/* what the render costs, the pace and the music: one box, a line each, what can be asked for as a button at its end */
+.facts { margin-block: 12px; padding-inline: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.facts > * { min-height: 48px; padding-block: 8px; }
+.facts > * + * { border-block-start: 1px solid var(--border); }
+.facts > p { display: grid; align-items: center; }
 .facts p, .sb .hint { margin: 0; }
-.facts p { color: var(--muted-foreground); font-size: var(--text-xs); }
+.facts p { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.facts b { color: var(--foreground); font-weight: 650; }
 .bar.lost { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block: 8px; padding: 8px 12px; border: 1px solid var(--warning); border-radius: var(--radius); }
 .bar.lost p { flex: 1 1 240px; margin: 0; }
 .fonts { margin: 12px 0; display: grid; gap: 4px; }
@@ -124,11 +132,9 @@ summary { cursor: pointer; }
 .seg.wait::after { content: ""; position: absolute; inset: 3px 4px auto; border-block-start: 2px dashed var(--primary); } /* an effect waits on this card */
 .strip .head { position: absolute; top: calc(8px + var(--hy, 0px)); left: var(--hx, 0px); height: var(--hh, 32px); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary); pointer-events: none; }
 
-/* ---------- a card: Board, a row of its frames beside its words; Detail, the take beside the words ---------- */
+/* ---------- a card: a row of its frames beside its words ---------- */
 .cards { display: grid; gap: 12px; }
-.bcard { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
-.bcard.board { display: flex; flex-wrap: wrap; gap: 12px 16px; }
-.bcard.detail { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+.bcard { display: flex; flex-wrap: wrap; gap: 12px 16px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
 .bcard.locked { border-color: var(--field-line); border-style: dashed; }
 .bcard.cur { border-color: var(--primary); }
 /* a dragged effect over the card, or over one frame of it; the request shows dashed until the draft has the effect */
@@ -136,13 +142,10 @@ summary { cursor: pointer; }
 .bcard.drop { box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 70%, transparent); }
 .fr.drop .frbtn { box-shadow: 0 0 0 3px var(--primary); }
 .bcard:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.frames { margin: 0; padding: 0; list-style: none; min-width: 0; }
-.frames.board { flex: 0 1 auto; max-width: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-content: start; }
-.frames.detail { display: grid; gap: 8px; align-content: start; }
+.frames { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 8px; align-content: start; margin: 0; padding: 0; list-style: none; min-width: 0; max-width: 100%; }
 .frames.none { display: grid; place-items: center; min-height: 80px; border-radius: var(--radius); background: var(--mat); }
 .frames.none .hint { color: var(--mat-muted); }
 .fr { width: calc(var(--fw, 120px) * var(--fk, 1)); min-width: 0; }
-.frames.detail .fr { width: 100%; }
 .frbtn { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--radius-sm); overflow: hidden; background: var(--mat); cursor: zoom-in; transition: transform var(--dur-hover) ease; }
 .frbtn img { display: block; width: 100%; aspect-ratio: var(--ar, 9 / 16); object-fit: cover; transition: opacity var(--dur-hover) ease; }
 @media (hover: hover) { .frbtn:hover img { opacity: .86; } }
@@ -166,9 +169,9 @@ summary { cursor: pointer; }
 .waiting .hint { overflow-wrap: anywhere; }
 .waiting label { color: var(--muted-foreground); font-size: var(--text-xs); }
 .waiting input { width: 100%; }
-.tag.ask.x { display: inline-flex; align-items: center; gap: 4px; padding-block: 0; padding-inline-end: 0; }
-.tag.ask .btn { width: 24px; height: 24px; border-radius: 99px; }
-.tag.ask .ic { width: 14px; height: 14px; }
+.tag.x { display: inline-flex; align-items: center; gap: 4px; padding-block: 0; padding-inline-end: 0; }
+.tag.x .btn { flex-shrink: 0; width: 24px; height: 24px; border-radius: 99px; }
+.tag.x .ic { width: 14px; height: 14px; }
 .waiting input:read-only { color: var(--muted-foreground); cursor: progress; }
 .tag.bad { color: var(--destructive); background: color-mix(in oklab, var(--destructive) 14%, var(--card)); }
 .look, .stop { display: flex; gap: 8px; align-items: flex-start; }
@@ -180,6 +183,7 @@ summary { cursor: pointer; }
 .meta .hint.bad { color: var(--destructive); }
 .lockmsg { color: var(--foreground); font-size: var(--text-xs); }
 .checks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.card-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .chk { display: inline-flex; align-items: center; gap: 8px; min-height: var(--control); cursor: pointer; }
 .chk input { width: 18px; height: 18px; margin: 0; accent-color: var(--success); cursor: pointer; }
 .chk.lock input { accent-color: var(--foreground); }
@@ -207,12 +211,16 @@ summary { cursor: pointer; }
 .note .hint { flex-basis: 100%; }
 .note .btn { height: var(--control); }
 
+.miss { scroll-margin-block: calc(var(--strip-h, 0px) + 12px) 12px; }
+
 /* the enlarged frame's caption, with the animatic's button */
 .lb-cap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; }
+/* Astryx's band under the picture is two lines tall, whatever is in it: here it is as tall as its words and buttons, and the picture gives the room */
+.astryx-lightbox div:has(> div > div > .astryx-text .lb-cap) { block-size: auto; }
 
 /* ---------- narrow stages and touch ---------- */
-@container stage (max-width: 520px) { .sb { padding-inline: 12px; } .bcard.detail { grid-template-columns: 96px minmax(0, 1fr); } .size { flex: 1 1 100%; } }
+@container stage (max-width: 520px) { .sb { padding-inline: 12px; } .size { flex: 1 1 100%; } }
 @media (max-width: 600px) { .er input, .er select, .note input, .waiting input { height: 44px; font-size: 16px; } }
-@media (pointer: coarse) { .tag.ask .btn { width: 44px; height: 44px; } .seg { height: 44px; } .chk, .credits > summary, .edit > summary { min-height: 44px; } .er input, .er select, .note input, .waiting input { height: 44px; font-size: 16px; } }
+@media (pointer: coarse) { .tag.x .btn { width: 44px; height: 44px; } .seg { height: 44px; } .chk, .credits > summary, .edit > summary { min-height: 44px; } .er input, .er select, .note input, .waiting input { height: 44px; font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .bcard, .frbtn, .frbtn img, .seg { transition: none; } .seg:active, .frbtn:active { transform: none; } }
 @media (forced-colors: active) { .bcard.drop, .fr.drop .frbtn { outline: 3px solid Highlight; } .strip .head { background: Highlight; } .bcard.cur, .seg.cur { border-color: Highlight; } }

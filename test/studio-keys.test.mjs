@@ -21,9 +21,9 @@ test('each key does what the plan says, on Windows and on a Mac', () => {
   assert.strictEqual(keyAction(key('k', { metaKey: true }), win), null, 'the Windows key is not Ctrl');
   assert.strictEqual(keyAction(key('Enter', { ctrlKey: true }), win), 'send');
   assert.strictEqual(keyAction(key('k', { ctrlKey: true, target: el('TEXTAREA') }), win), 'commands', 'the commands open from the chat box too');
-  assert.deepStrictEqual(['[', ']', 'b', 'B', 'c', 'a', ' ', 'j', 'k', 'l', 'Escape'].map(k => keyAction(key(k), win)), ['prev', 'next', 'view', 'view', 'point', 'approve', 'play', 'back', 'pause', 'forward', 'close']);
+  assert.deepStrictEqual(['[', ']', 'b', 'c', 'C', 'a', ' ', 'j', 'k', 'l', 'Escape'].map(k => keyAction(key(k), win)), ['prev', 'next', null, 'point', 'point', 'approve', 'play', 'back', 'pause', 'forward', 'close']);
   assert.strictEqual(keyAction(key('Enter'), win), null, 'Enter alone is a control\u2019s own');
-  assert.strictEqual(keyAction(key('b', { altKey: true }), win), null);
+  assert.strictEqual(keyAction(key('c', { altKey: true }), win), null);
   assert.strictEqual(keyAction(key('B', { shiftKey: true }), win), null, 'Shift and a letter is no shortcut');
   assert.strictEqual(keyAction(key('c', { ctrlKey: true }), win), null, 'Ctrl and C stays copy');
   assert.strictEqual(JUMP, 5);
@@ -33,7 +33,7 @@ test('each key does what the plan says, on Windows and on a Mac', () => {
 test('none while the person types in a field; Cmd or Ctrl and Enter and Escape still reach the page', () => {
   for (const t of [el('TEXTAREA'), el('INPUT', { type: 'text' }), el('INPUT', { type: 'search' }), el('SELECT'), el('DIV', { isContentEditable: true })]) {
     assert.ok(isTyping(t), t.tagName);
-    for (const k of ['[', ']', 'b', 'c', 'a', ' ', 'j', 'k', 'l']) assert.strictEqual(keyAction(key(k, { target: t }), 'Win32'), null, `${k} in ${t.tagName}`);
+    for (const k of ['[', ']', 'c', 'a', ' ', 'j', 'k', 'l']) assert.strictEqual(keyAction(key(k, { target: t }), 'Win32'), null, `${k} in ${t.tagName}`);
     assert.strictEqual(keyAction(key('Enter', { target: t, ctrlKey: true }), 'Win32'), 'send');
     assert.strictEqual(keyAction(key('Escape', { target: t }), 'Win32'), 'close');
   }
@@ -53,7 +53,7 @@ test('the page runs them: the commands list every key but never a sign-off, and 
   assert.ok(!commandList('Win32').some(c => /sign|approve|looks good/i.test(c.id + ' ' + c.label)), 'no command signs cards');
   assert.match(app, /if \(id === 'commands'\) return openPal\(\);/, 'Ctrl or Cmd and K still opens the palette, an extra with no key in the top bar');
   assert.match(app, /openPal = \(\) => \{ if \(pal\) return; const a = document\.activeElement; palFrom\.current = a && a !== document\.body \? a : null; setPal\(true\); \};/, 'and remembers where the focus was');
-  assert.deepStrictEqual(KEYS.map(k => k.id), ['commands', 'send', 'prev', 'next', 'view', 'point', 'approve', 'play', 'back', 'pause', 'forward', 'close']);
+  assert.deepStrictEqual(KEYS.map(k => k.id), ['commands', 'send', 'prev', 'next', 'point', 'approve', 'play', 'back', 'pause', 'forward', 'close']);
   // the commands are Astryx's palette; nothing in it animates, since the keyboard opens it
   assert.match(read('Palette.jsx'), /from '@astryxdesign\/core\/CommandPalette'/);
   assert.match(read('point.css'), /dialog\.palette, dialog\.palette::backdrop, dialog\.palette \* \{ animation: none !important; transition: none !important; \}/);

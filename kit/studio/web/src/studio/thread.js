@@ -1,7 +1,8 @@
 // The chat thread of the new Studio page as data: the rules of drawThread, richText and send in static/chat.html, with
 // no React and no DOM, so the Node tests read them (test/studio-shell-thread.test.mjs). ChatRail.jsx draws what these return.
 // In: state.chat from the server's view (GET /api/state, SSE /api/events), the page's own notes, the text typed.
-// Out: EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, teardownLinks, newer, merge, changesOf, endScroll.
+// Out: EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, teardownLinks, newer, merge, changesOf, endScroll, agentLine, queuedSaid,
+//      working.
 import { shortNote } from './place.js';
 
 export const EMPTY = 'Start by saying what the video is. For example: \u201cA 30 second reel about my repo github.com/me/tool\u201d. Paste an Instagram reel you like and the agent copies its style.';
@@ -63,6 +64,30 @@ export function merge(chat, notes) {
 
 // what an edit changed since the last answer, and what it left alone (kit/studio/versions.mjs); Undo comes with the storyboard
 export const changesOf = c => (c && Array.isArray(c.changed) ? { changed: c.changed.join('; ') + (c.more ? ` and ${c.more} more` : ''), same: (c.same || []).join(', ') || 'nothing' } : null);
+
+// who the chat talks to, in its header: the agent's presence. Connected and not waiting for a message, it is at work; so is one
+// that has not used Studio for a while, as long as the line over the message box (w: working()) says so
+export function agentLine(v, w) {
+  const a = (v && v.env && v.env.agent) || {};
+  return a.listening ? ['on', `Agent listening: ${a.name || 'agent'}`] : a.connected || (w && !w.quiet) ? ['busy', `${a.name || 'Your agent'} is working`] : ['', 'No agent connected'];
+}
+// what the page says about a message that only waits (r: POST /api/chat, or a note's answer): nothing while an agent is there, since working() shows what it does
+export const queuedSaid = r => (r && r.via === 'agent' && !(r.agent && r.agent.connected) ? 'Queued for the agent. It is not listening right now; it reads this when it next checks.' : '');
+
+// The line over the message box while the agent has something of theirs, or null: { text, since (ms the message was read; null when
+// it is busy with something before it), quiet }. It read a message and is at it; others may wait behind that one. Gone from Studio
+// for a while with a message read and not answered (quiet), it may have stopped listening: the line says what to type to get it
+// back, and where. The time stays out of the text, which a screen reader hears each time it changes.
+export const QUIET = 3 * 60e3;
+export function working(chat, agent, now) {
+  const a = agent || {}, open = (chat || []).filter(m => m.role === 'user' && m.to === 'agent' && m.status !== 'answered'), read = open.filter(m => m.status === 'seen'), wait = open.length - read.length;
+  if (!open.length || a.listening) return null;
+  const more = `${wait === 1 ? '1 more message is' : wait + ' more messages are'} waiting.`, busy = 'Your agent is working. ' + more;
+  if (!read.length) return a.connected ? { text: busy, since: null } : null;
+  const since = Date.parse(read[read.length - 1].seenAt || read[read.length - 1].at) || now, where = !a.name ? 'to your agent' : /^claude/i.test(a.name) ? 'in the Claude app' : 'in ' + a.name;
+  if (!a.connected && now - since >= QUIET) return { text: `Your agent read your ${wait ? '' : 'last '}message and hasn\u2019t answered yet${wait ? ', and ' + more : '.'} If it stays quiet, type this ${where}: Keep listening to Studio until I say stop.`, since, quiet: true };
+  return { text: wait ? busy : 'Your agent is working on your last message', since };
+}
 
 // Where the thread rests when it follows what is new: its very end, unless the cards after the last message would push that
 // message out of view above; then the message sits at the top and the cards come after it. All in px of the scrolled content.

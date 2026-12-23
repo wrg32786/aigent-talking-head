@@ -179,6 +179,7 @@ function boardOf(root, s, catalog) {
   const up = bedPath ? (rel(root, resolve(build, bedPath)) || null) : (!cut.bed && s.music && s.music.bed === 'upload' && s.music.upload ? s.music.upload : null);
   const music = bedId === null && !up ? { bed: 'none' } : { bed: up ? 'your upload' : bedId, title: bedF ? bedF.title : basename(up || bedPath || bedId), file: up || (bedF ? bedF.file : null), beatSync: !!cut.beatSync, volume: cut.bedVol ?? null };
   // the newest picture of the draft: a sample made after this cut, else the newest render
+  // "stamp": when that file was written: every quick render writes the same one, and the page loads it again by this
   // "current": the picture is newer than the cut and every file a change lands in (captions, the agent's card edits, the
   // person's hand tweaks and locks, spoken effects, the motion pick). Otherwise it shows an older draft than the edits.
   let cutM = 0, edited = ''; for (const [f, name, at] of [[join(build, 'cut.json'), 'the cut'], [join(build, 'captions.js'), 'the captions'], [join(jd, 'card-edits.json'), 'card edits'], [join(jd, 'word-edits.json'), 'what sits on your words'], [join(jd, 'card-pins.json'), 'your hand changes', (rd(join(jd, 'card-pins.json')) || {}).editedAt], [join(jd, 'spoken-fx.json'), 'the effects'], [join(jd, 'motion.json'), 'the motion pick']]) { try { const m = at !== undefined ? +at || 0 : statSync(f).mtimeMs; if (m > cutM) { cutM = m; edited = name; } } catch {} }
@@ -186,7 +187,7 @@ function boardOf(root, s, catalog) {
   for (const d of [join(build, 'samples'), join(build, 'quick'), jd]) { try { for (const f of readdirSync(d)) if (d === join(build, 'quick') ? f === 'quick.mp4' : /\.mp4$/.test(f) && f !== 'base.mp4') { /* from quick/ only the finished quick render: not one still being written (quick.mp4.part.mp4), nor the take its face pass copies there (head.mp4) */ const p = join(d, f); vids.push({ path: rel(root, p), m: statSync(p).mtimeMs, kind: d.endsWith('samples') ? 'draft sample' : d.endsWith('quick') ? 'quick render' : 'render' }); } } catch {} }
   vids.sort((x, y) => y.m - x.m);
   const v = vids.find(x => vids[0].m - x.m < 120000 && /(^|\/)(reel(-fx)?-v\d+|quick|[0-9a-f]{20})\.mp4$/.test(x.path)) || vids[0] || null;
-  const preview = v ? { file: v.path, kind: v.kind, current: v.m >= cutM - 1000, ...(v.m >= cutM - 1000 ? {} : { olderThan: edited }) } : null;
+  const preview = v ? { file: v.path, stamp: Math.round(v.m), kind: v.kind, current: v.m >= cutM - 1000, ...(v.m >= cutM - 1000 ? {} : { olderThan: edited }) } : null;
   // the motion track chosen for this video and its scenes with the plain params a hand tweak can change
   let motion = null; const sceneSpans = [];
   try {

@@ -138,7 +138,7 @@ try {
     await pg.fill('#key-in-pexels', PEX); await pg.click('#key-save-pexels');
     await pg.waitForFunction(() => /Key saved.*Saved on this computer/s.test(document.querySelector('#key-status-pexels').textContent));
     assert.ok(!/Connected/.test(await pg.textContent('#key-status-pexels')), 'a key nobody has tested is not Connected');
-    assert.strictEqual(await pg.locator('#key-in-pexels').count(), 0, 'the key field closes once connected'); assert.ok(!(await pg.content()).includes(PEX), 'the key is not in the page');
+    assert.strictEqual(await pg.inputValue('#key-in-pexels'), '', 'the key field stays, empty, for a new key'); assert.ok(!(await pg.content()).includes(PEX), 'the key is not in the page');
     await pg.click('#key-test-pexels'); await pg.waitForFunction(() => /Connected/.test(document.querySelector('#key-status-pexels').textContent));
     assert.ok(/accepted the key/.test(await pg.textContent('#key-res-pexels')));
     assert.ok(await pg.$('#broll-sources li[data-id="pexels"].on'));

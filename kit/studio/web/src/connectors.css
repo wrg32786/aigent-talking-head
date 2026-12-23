@@ -1,6 +1,6 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: project (Studio Plinth tokens in studio.css, by request: the shell is the project's own)
  * paper: var(--background) · accent: var(--primary) · display: Hanken Grotesk · body: Hanken Grotesk
- * nav: the drawer header · signature: the connectors list, each entry with its state and one button · states: connected, not connected, needs attention, set up in your agent
+ * nav: the drawer header · signature: the connectors list, each entry with its state and one button · states: connected, not connected, needs attention, not checked
  * axes: plinth/hanken/teal · posture: restrained · contrast: pass (light theme, measured: text 6.06:1 or more, badges 13.3:1) · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the marks are letters, not the services' logos (none licensed to ship); kept plain on purpose */
 /* Hallmark · waive 26b · every button here is an Astryx Button (Keys.jsx imports @astryxdesign/core/Button), which draws its own pressed and disabled states · the drawer adds no control of its own */

@@ -1,19 +1,19 @@
-// One card of the new Studio page's storyboard: its frames (Board: a row in time order, sized by the slider; Detail: the
-// take beside its words), what it says and what happens on it, its checks (Looks good, Lock), what to look at first, the
-// credits of its choices, Edit by hand and a note to the agent. An effect dragged from the Effects drawer lands on the card,
-// or on the moment of one frame, and shows as "Requested" until the board has it (place.js). Every rule is in board.js and
-// place.js; this only draws it.
-// In: the board and the card, the view, the frame size, whether the player is in this card, the board actions (useBoard),
+// One card of the new Studio page's storyboard: its frames (a row in time order, sized by the slider), what it says and what
+// happens on it, its checks (Looks good, Lock), playing it and pointing at it, what to look at first, the credits of its
+// choices, Edit by hand and a note to the agent. An effect dragged from the Effects drawer lands on the card, or on the moment
+// of one frame, and shows as "Requested" until the board has it; the x on an effect, or on a request, asks the agent to take it
+// off (place.js). Every rule is in board.js and place.js; this only draws it.
+// In: the board and the card, the frame size, whether the player is in this card, the board actions (useBoard),
 //     the player (Watch apiRef), onEnlarge(index of a frame in the whole board), the effects being placed (usePlace)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ts, fileUrl, framesOf, tagsOf, creditsOf, keptOf, doublesOf, uncheckedOf, stopsOf, editRows, mineCount } from './board.js';
-import { FX_TYPE, nameOf, asksOf, whySaid } from './place.js';
+import { ts, fileUrl, framesOf, pointT, tagsOf, creditsOf, keptOf, doublesOf, uncheckedOf, stopsOf, editRows, mineCount } from './board.js';
+import { FX_TYPE, nameOf, asksOf, whySaid, offNote } from './place.js';
 import { Icon } from './icons.jsx';
 
-function Frames({ c, view, size, first, onEnlarge, over }) {
+function Frames({ c, size, first, onEnlarge, over }) {
   const fr = framesOf(c);
   if (!fr.length) return <div className="frames none"><p className="hint">No picture of this card yet</p></div>;
-  return <ul className={'frames ' + view} style={{ '--fw': size + 'px' }} aria-label={`Frames of card ${c.n}, in time order`}>
+  return <ul className="frames" style={{ '--fw': size + 'px' }} aria-label={`Frames of card ${c.n}, in time order`}>
     {fr.map((f, k) => <li key={k} className={'fr' + (f.at != null && over === f.at ? ' drop' : '')} data-at={f.at ?? undefined}>
       <button type="button" className="frbtn" aria-label={`Enlarge ${f.alt}`} onClick={() => onEnlarge(first + k)}>
         <img loading={first + k < 6 ? 'eager' : 'lazy'} src={fileUrl(f.file)} alt="" />
@@ -112,23 +112,28 @@ function useDrop(c, locked, { drop, refuse }) {
   }];
 }
 
-export function BoardCard({ b, c, view, size, first, cur, act, watch, onEnlarge, place }) {
+// why the video did not go to this card's moment (Storyboard.jsx), brought into view each time it is said
+function Miss({ miss }) { const p = useRef(null); useEffect(() => { p.current.scrollIntoView({ block: 'nearest' }); }, [miss]); /* braces: Chrome answers a scroll with a promise, which React would call to clean up */ return <p className="hint miss" ref={p}>{miss.text}</p>; }
+
+export function BoardCard({ b, c, size, first, cur, act, watch, onEnlarge, place, miss }) {
   const [busy, setBusy] = useState(''), [want, setWant] = useState({});
   useEffect(() => setWant({}), [c.ready, c.revision, c.pin && c.pin.locked]); // what the server says wins once it answers
-  const pn = c.pin || {}, locked = !!pn.locked, asks = asksOf(b, c, place.sent), waits = place.waiting.filter(r => +r.n === +c.n), off = place.off && !place.off.lost && +place.off.n === +c.n && !waits.length ? place.off : null, refocus = useRef(false), open = asks.filter(a => a.state === 'sent'), tags = tagsOf(c, asks), dbl = doublesOf(c), stops = stopsOf(b, c.n), kept = keptOf(c);
-  const aiFirst = b.editorMode === 'ai-first', why = !c.ready && c.readyWhy && c.readyWhy !== 'not checked yet' && !stops.length ? (open.length && /^you wrote under it/.test(c.readyWhy) ? 'You asked for an effect after signing this card. Sign it again when the effect is in.' : c.readyWhy) : null;
+  const pn = c.pin || {}, locked = !!pn.locked, asks = asksOf(b, c, place.sent), waits = place.waiting.filter(r => +r.n === +c.n), off = place.off && !place.off.lost && +place.off.n === +c.n && !waits.length ? place.off : null, refocus = useRef(false), open = asks.filter(a => a.state === 'sent' || (a.state === 'off' && !a.e)), tags = tagsOf(c, asks), dbl = doublesOf(c), stops = stopsOf(b, c.n), kept = keptOf(c);
+  const aiFirst = b.editorMode === 'ai-first', why = !c.ready && c.readyWhy && c.readyWhy !== 'not checked yet' && !stops.length ? (/^you wrote under it/.test(c.readyWhy) && asks.some(a => a.state === 'off') ? 'You asked to take an effect off after signing this card. Sign it again once it\u2019s gone.' : open.length && /^you wrote under it/.test(c.readyWhy) ? 'You asked for an effect after signing this card. Sign it again when the effect is in.' : c.readyWhy) : null;
   const tick = async (k, fn) => { if (busy) return; setBusy(k); try { await fn(); } finally { setBusy(''); } };
   const hid = `card-${c.n}-h`, [over, drops] = useDrop(c, locked, place), when = a => (a.at != null ? ` at ${ts(a.at)}` : '');
-  const takeOut = r => { place.takeOff(r); document.getElementById(`card-${c.n}`)?.focus({ preventScroll: true }); }; // its x is gone: the card takes the focus
-  return <article className={'bcard ' + view + (locked ? ' locked' : '') + (cur ? ' cur' : '') + (over != null ? ' drop' : '')} id={`card-${c.n}`} tabIndex={-1} aria-labelledby={hid} {...drops}>
-    <Frames c={c} view={view} size={size} first={first} onEnlarge={onEnlarge} over={over} />
+  const toCard = () => document.getElementById(`card-${c.n}`)?.focus({ preventScroll: true }), takeOut = r => { place.takeOff(r); toCard(); }; // its x is gone: the card takes the focus
+  // an effect the agent has: the x asks at once to have it off. A locked card has none: the agent may not change it
+  const off1 = x => (locked ? null : <button type="button" className="btn icon" title="Ask your agent to take it off" aria-label={`Ask your agent to take ${nameOf(x.id)} off card ${c.n}`} aria-disabled={busy === 'off' || undefined} onClick={() => tick('off', async () => { if (await act.sendNote(c, offNote(x, c))) toCard(); })}><Icon n="x" /></button>);
+  return <article className={'bcard' + (locked ? ' locked' : '') + (cur ? ' cur' : '') + (over != null ? ' drop' : '')} id={`card-${c.n}`} tabIndex={-1} aria-labelledby={hid} {...drops}>
+    <Frames c={c} size={size} first={first} onEnlarge={onEnlarge} over={over} />
     <div className="meta">
       <div className="ch"><h3 id={hid}>Card {c.n}</h3><p className="when"><span className="time">{ts(c.start)} to {ts(c.end)}</span>{c.section ? `, ${c.section}` : ''}</p></div>
       <p className="said">&ldquo;{c.said || '(no words)'}&rdquo;</p>
       {c.sense && c.sense.why ? <p className="why">{c.sense.why}</p> : null}
       {c.motionWarning ? <p className="hint">{c.motionWarning}</p> : null}
-      {tags.length || open.length ? <ul className="tags" aria-label={`On card ${c.n}`}>{tags.map((x, i) => <li key={i} className={'tag ' + x.tone} title={x.title || undefined}>{x.text}</li>)}
-        {open.map(a => <li key={a.id} className="tag ask">Requested: {nameOf(a.id)}{when(a)}</li>)}</ul>
+      {tags.length || open.length ? <ul className="tags" aria-label={`On card ${c.n}`}>{tags.map((x, i) => <li key={i} className={'tag ' + x.tone + (x.fx && !locked ? ' x' : '')} title={x.title || undefined}>{x.text}{x.fx ? off1(x.fx) : null}</li>)}
+        {open.map(a => (a.state === 'off' ? <li key={a.id} className="tag ask">Asked to take off: {nameOf(a.id)}</li> : <li key={a.id} className={'tag ask' + (locked ? '' : ' x')}>Requested: {nameOf(a.id)}{when(a)}{off1(a)}</li>))}</ul>
         : <p className="hint">Just you talking</p>}
       {waits.map(r => <Waiting key={r.key} r={r} place={place} when={when(r)} takeOut={takeOut} refocus={refocus} />)}
       {off ? <p className="hint">Took {nameOf(off.id)} off. <button type="button" className="link" onClick={() => { refocus.current = true; place.putBack(); }}>Put it back</button></p> : null}
@@ -142,8 +147,10 @@ export function BoardCard({ b, c, view, size, first, cur, act, watch, onEnlarge,
           onChange={e => { const on = e.target.checked; if (busy) return; setWant(w => ({ ...w, ready: on })); tick('ready', async () => { if (!(await act.ready(c, on))) setWant(w => ({ ...w, ready: undefined })); }); }} /> Looks good<span className="vh">, card {c.n}</span></label>
         <label className="chk lock"><input type="checkbox" checked={want.lock ?? locked} aria-disabled={busy === 'lock' || undefined}
           onChange={e => { const on = e.target.checked; if (busy) return; setWant(w => ({ ...w, lock: on })); tick('lock', async () => { if (!(await act.pin({ action: on ? 'lock' : 'unlock', n: c.n }))) setWant(w => ({ ...w, lock: undefined })); }); }} /> Lock<span className="vh"> card {c.n}</span></label>
-        {watch.current && watch.current.hasVideo ? <button type="button" className="btn sm icon-l" onClick={() => watch.current.playCard(c)}><Icon n="play" />Play card {c.n}</button> : null}
+        {watch.current && watch.current.hasVideo ? <div className="card-acts"><button type="button" className="btn sm icon-l" onClick={() => watch.current.playCard(c)}><Icon n="play" />Play card {c.n}</button>
+          <button type="button" className="btn sm icon-l" onClick={() => watch.current.pointAt(pointT(c, watch.current.watching(c.n)))}><Icon n="aim" />Point at card {c.n}</button></div> : null}
       </div>
+      {miss ? <Miss miss={miss} /> : null}
       {why ? <p className="hint">{why}</p> : null}
       {stops.length > 0 && !aiFirst && <button type="button" className="btn sm" onClick={() => tick('ok', () => act.textOk(c))}>Keep the words and sign<span className="vh"> card {c.n}</span></button>}
       {kept.map((k, i) => <p key={i} className="hint">{k}</p>)}

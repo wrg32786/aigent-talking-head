@@ -89,6 +89,8 @@ test('the strip, the head and the sign-off line', () => {
   assert.strictEqual(B.readyLine({ ...b, signoff: { total: 2, readyCount: 2, allReady: true, text: [] } }).text, 'Every card is signed, so Render can start.');
   assert.deepStrictEqual(B.previewLabel({ file: 'q.mp4', kind: 'quick', current: false, olderThan: 'the captions' }), { kind: 'Rough', what: 'quick', old: true, note: 'From an older draft (the captions changed since). Quick render makes one of this draft.', checked: null });
   assert.strictEqual(B.previewLabel({ file: 'r.mp4', kind: 'render', current: true, checked: { open: 0, text: 'checked' } }).checked.tone, 'ok');
+  const quick = { file: 'jobs/a b/build/quick/quick.mp4', kind: 'quick render' }; assert.notStrictEqual(B.videoUrl({ ...quick, stamp: 1 }), B.videoUrl({ ...quick, stamp: 2 }), 'every quick render writes the same file: the second is a new address, so the player loads it');
+  assert.deepStrictEqual([B.videoUrl({ ...quick, stamp: 2 }), B.videoUrl(quick), B.videoUrl(null)], ['/files/jobs/a%20b/build/quick/quick.mp4?v=2', '/files/jobs/a%20b/build/quick/quick.mp4', '']);
   assert.strictEqual(B.ratio({ canvas: [1920, 1080] }), '1920 / 1080'); assert.strictEqual(B.isWide({ canvas: [1920, 1080] }), true); assert.strictEqual(B.ratio({}), '1080 / 1920');
   assert.deepStrictEqual([B.clampSize(10), B.clampSize(121), B.clampSize(999), B.clampSize('x')], [72, 120, 240, 120]);
   assert.match(B.lostLine({ pins: { lost: [{ kind: 'broll', what: 'desk.mp4', why: 'its card is gone' }] } }), /^One of your hand changes could not follow the new cut: B-roll swap \u201cdesk\.mp4\u201d, its card is gone\. Make it again/);

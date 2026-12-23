@@ -6,8 +6,8 @@
 // words, so after a reload the request, and what was on the card when it was sent, are read back from the note itself.
 // A request that waits follows its card: a new draft can number the cards again, or drop one, or the person can lock it.
 // In:  the board (GET /api/storyboard: cards with their effects, openNotes), an effect's id, a card, the moment of a frame
-// Out: FX_TYPE, nameOf, waitSaid, whySaid, putOn, onBoard, standing, goneSaid, noteOf, readNote, shortNote, held, sendAsks, failSaid,
-//      asksOf, cardRows
+// Out: FX_TYPE, nameOf, waitSaid, whySaid, putOn, onBoard, standing, goneSaid, noteOf, readNote, offNote, readOff, shortNote, held,
+//      answered, sendAsks, failSaid, asksOf, cardRows
 import { ts, fileUrl, list } from './board.js';
 
 export const FX_TYPE = 'application/x-studio-effect'; // what a dragged effect is, so a card takes nothing else
@@ -63,14 +63,28 @@ export function readNote(text) {
   const m = NOTE.exec(String(text || '')); if (!m) return null;
   return { id: m[1], line: m[2] || '', at: m[3] != null ? +m[3] * 60 + +m[4] : null, had: m[5] ? m[5].split(', ') : [] };
 }
+// The x on an effect of a card, or on a request the agent has: it asks at once, as that card's note, to have it off (x: the
+// effect, with its moment once the board has it)
+// shortcut: a card with the same effect twice shows the one that is left as asked for too, until the card is signed; the board gives effects no id of their own
+export const offNote = (x, c) => `Take off effect: ${x.id} on this card${lineOf(c.said) ? ` (\u201c${lineOf(c.said)}\u201d)` : ''}${at(x)}. Leave the rest of the card as it is.`;
+const OFF = /^Take off effect: (\S+) on this card(?: \(\u201c([^\u201d]*)\u201d\))?(?: at (\d+):(\d+(?:\.\d+)?))?\. Leave the rest of the card as it is\.$/;
+export function readOff(text) { const m = OFF.exec(String(text || '')); return m && { id: m[1], line: m[2] || '', at: m[3] != null ? +m[3] * 60 + +m[4] : null }; }
 // a request in the chat's thread, shorter than what the agent got: the effect, the card and the person's own words
-const TAG = /^\[Card (\d+), [\s\S]*?"\](?: \(watching at [\d:.]+ of the draft\))? (?=Requested effect: )/;
+const TAG = /^\[Card (\d+), [\s\S]*?"\](?: \(watching at [\d:.]+ of the draft\))? (?=Requested effect: |Take off effect: )/;
 export function shortNote(text) {
-  const m = TAG.exec(text), note = m && text.slice(m[0].length), a = note && readNote(note); if (!a) return text;
+  const m = TAG.exec(text), note = m && text.slice(m[0].length), a = note && readNote(note), o = note && readOff(note);
+  if (o) return `Take ${nameOf(o.id)} off card ${m[1]}`;
+  if (!a) return text;
   const w = note.indexOf('\n'); return `Effect: ${nameOf(a.id)} on card ${m[1]}${at(a)}` + (w < 0 ? '' : note.slice(w));
 }
 // the board has a sent request's note, so the page's own copy of it can go
 export const held = (b, r) => ((b && b.openNotes) || []).some(x => +x.n === +r.n && x.text === r.text.slice(0, 2000)); // the server keeps a note's first 2000 characters
+
+// The board with each note under a card marked done once the agent has answered it. The server keeps a note open until its card
+// is signed again, and the chat message it went as says when it was answered: the one of that card that ends with its words (all
+// of them, when it was sent twice). One the thread does not have is not answered. flags: the same board comes back while none changed
+const ANSWERS = (x, m) => m.role === 'user' && m.to === 'agent' && String(m.text).startsWith(`[Card ${x.n}, `) && (String(m.text).endsWith(' ' + x.text) || (x.text.length >= 2000 && m.text.includes(' ' + x.text)));
+export const answered = (b, chat) => ((b && b.openNotes) || []).map(x => { const ms = (chat || []).filter(m => ANSWERS(x, m)); return ms.length > 0 && ms.every(m => m.status === 'answered'); });
 
 // Send every waiting request, one after the other. Before each one, now(r) gives it as the page stands: its card and words as
 // they are then, or null when it was taken out or its video is no longer the open one, and then it is not sent. A refused one
@@ -100,19 +114,27 @@ const less = (xs, ys) => { const left = [...ys]; return xs.filter(x => { const i
 const near = (es, t) => (t == null ? es[0] : es.reduce((a, e) => (Math.abs(e.at - t) < Math.abs(a.at - t) ? e : a)));
 // The requests sent for a card that it is not signed since (openNotes; mine: those sent that the board on screen does not
 // have yet), each with what became of it: 'sent', 'placed' (the board has one more of that effect on the card than when it
-// was asked for) or 'instead' (another effect came on the card, one nobody asked for by name). e: that effect of the card
+// was asked for) or 'instead' (another effect came on the card, one nobody asked for by name); or 'off', one they asked to have
+// off the card, until it is gone and the agent has answered. e: that effect of the card; under: the card its note is under. A
+// request that never came on the board goes once the agent has answered it and a later note there about that effect: one that
+// names it, or says "the effect" with no other asked for in between and none named ("remove the effect we added")
 // A new draft can number the cards again: a request is on the card that says its line, when just one other than its own does
 // ponytail: an effect changed in place counts as still asked for, until the card is signed; the board does not say more
 export function asksOf(b, c, mine = []) {
   const asks = new Map(), cs = (b && b.cards) || []; // the newest request for an effect stands for the older ones
   const now = (n, line) => { const says = x => line && lineOf(x.said) === line, own = cs.find(x => +x.n === +n), alike = cs.filter(says); return own && says(own) ? +n : alike.length === 1 ? +alike[0].n : +n; };
-  for (const x of [...((b && b.openNotes) || []), ...mine.filter(r => !held(b, r))]) { const a = readNote(x.text); if (a && now(x.n, a.line) === +c.n) { asks.delete(a.id); asks.set(a.id, a); } }
+  const notes = [...((b && b.openNotes) || []), ...mine.filter(r => !held(b, r))], reqs = notes.map(x => readOff(x.text) || readNote(x.text));
+  const names = (id, t) => t.includes(id) || t.includes(nameOf(id)), there = (i, k) => k > i && +notes[k].n === +notes[i].n;
+  const about = (i, k) => { const id = reqs[i].id, t = notes[k].text.toLowerCase(); return reqs[k] ? reqs[k].id === id : names(id, t) || (/\beffect\b/.test(t) && !reqs.some((r, j) => r && r.id !== id && ((there(i, j) && j < k) || names(r.id, t)))); };
+  const since = i => notes.some((y, k) => there(i, k) && y.done && about(i, k));
+  notes.forEach((x, i) => { const a = reqs[i]; if (a && now(x.n, a.line) === +c.n) { asks.delete(a.id); asks.set(a.id, { ...a, under: x.n, off: !!readOff(x.text), done: !!x.done, over: !!x.done && since(i) }); } });
   const fx = c.effects || [], used = new Set();
-  return [...asks.values()].map(a => {
+  return [...asks.values()].map(({ off, done, over, ...a }) => {
+    if (off) { const its = fx.filter(e => e.id === a.id), e = its.length ? near(its, a.at) : null; return (e || !done) && { ...a, state: 'off', e }; }
     const more = less(fx, a.had), own = more.filter(e => e.id === a.id), other = more.filter(e => !asks.has(e.id) && !used.has(e));
     const e = own.length ? near(own, a.at) : other.length ? near(other, a.at) : null; if (e) used.add(e);
-    return { ...a, state: own.length ? 'placed' : e ? 'instead' : 'sent', e };
-  });
+    return (e || !over) && { ...a, state: own.length ? 'placed' : e ? 'instead' : 'sent', e };
+  }).filter(Boolean);
 }
 
 // the cards to choose from: number, time, first words and picture, with why one cannot be chosen and what already waits on it

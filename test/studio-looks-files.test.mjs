@@ -1,7 +1,6 @@
-// The Looks and Files cards of the new Studio page's chat (kit/studio/web/src/studio/cards.js, ChatCards.jsx), with no
-// Chrome: the person's saved looks are offered in a video with no look yet and never in AI-first mode, and only the
-// person's own click uses one; the open video's files show as the chat page's Files tab did, with a render's open flags
-// asked about in the chat box, unsent.
+// Your looks and Files of this video, on the shelf over the new Studio page's message box (kit/studio/web/src/studio/cards.js,
+// Shelf.jsx), with no Chrome: they are always in the same place, in every mode, and ask nothing; only the person's own click
+// uses a look; a render's open flags are asked about in the chat box, unsent.
 // Run: node --test test/studio-looks-files.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,21 +21,20 @@ test('the board\u2019s editor mode: AI-first as the board says it, the gated mod
   assert.strictEqual(modeOf({ ready: true, cards: [] }), 'gated');
 });
 
-test('Looks: offered in a video with no look yet, never in AI-first mode, the first few with how many more', () => {
-  for (const [v, mode, looks] of [[V, 'ai-first', LOOKS], [V, null, LOOKS], [{ state: { job: 'x', lookPicked: true } }, 'gated', LOOKS], [V, 'gated', []], [V, 'gated', null], [{ state: {} }, 'gated', LOOKS]])
-    assert.strictEqual(looksCard(v, mode, looks), null, JSON.stringify([v, mode, looks && looks.length]));
-  const c = looksCard(V, 'gated', LOOKS);
-  assert.strictEqual(c.title, 'Use one of your looks?');
+test('Looks: there for every open video when one is saved, a video that has a look too, the first few with how many more', () => {
+  for (const [v, looks] of [[V, []], [V, null], [{ state: {} }, LOOKS]]) assert.strictEqual(looksCard(v, looks), null, JSON.stringify([v, looks && looks.length]));
+  const c = looksCard({ state: { job: 'x', lookPicked: true } }, LOOKS);
+  assert.strictEqual(c.title, 'Your looks, 2 saved');
   assert.deepStrictEqual(c.looks.map(l => [l.name, l.label, l.from]), [['bold-red', 'Bold red', 'a reel'], ['calm', 'calm', '']]);
   assert.deepStrictEqual(c.more, []);
   const many = Array.from({ length: LOOKS_SHOWN + 3 }, (_, i) => ({ name: 'l' + i }));
-  const m = looksCard(V, 'gated', many);
+  const m = looksCard(V, many);
   assert.deepStrictEqual([m.looks.length, m.more], [LOOKS_SHOWN, ['l6', 'l7', 'l8']], 'the rest by name, so the person can name one');
   assert.deepStrictEqual(useLook('bold-red'), { route: '/api/style-looks/use', body: { name: 'bold-red' } });
 });
 
 test('Looks: only the person\u2019s own click uses one; a script\u2019s click does nothing', () => {
-  const src = read('ChatCards.jsx'), use = src.slice(src.indexOf('const use = async (e, name) =>'));
+  const src = read('Shelf.jsx'), use = src.slice(src.indexOf('const use = async (e, name) =>'));
   assert.match(use, /^const use = async \(e, name\) => \{\r?\n\s+if \(!e\.isTrusted \|\| busy\) return;/);
   assert.ok(use.indexOf('!e.isTrusted') < use.indexOf('call(u.route, u.body)'), 'the check comes before the request');
   assert.match(src, /onClick=\{e => use\(e, l\.name\)\}/);
@@ -57,7 +55,18 @@ test('Files: the footage, takes, reference and renders of the open video, each r
   assert.strictEqual(f.ask, 'The checks found this in reel-v5.mp4: word timing, dead air. Fix it.');
   assert.strictEqual(filesCard({ state: { job: 'x', footage: ['a.mp4'] }, outputs: ['jobs/x/r.mp4'], judged: { 'jobs/x/r.mp4': { open: 0, flags: [] } } }).ask, null, 'nothing to ask');
   // the ask only fills the chat box
-  assert.match(read('ChatCards.jsx'), /onClick=\{\(\) => ask\(files\.ask\)\}>Ask about the flags</);
+  assert.match(read('Shelf.jsx'), /onClick=\{\(\) => go\(files\.ask\)\}>Ask about the flags</);
+});
+
+test('the shelf: between the thread and the message box, one list open at a time, opening upward, and Escape gives the focus back to its button', () => {
+  const src = read('Shelf.jsx'), rail = read('ChatRail.jsx'), css = read('drawers.css');
+  assert.match(rail, /<Waits P=\{place\} done=\{toThread\} \/>\s+\{shelf\}\s+<form className="composer"/);
+  assert.doesNotMatch(read('ChatCards.jsx'), /looksCard|filesCard/, 'and nowhere else');
+  assert.match(src, /said = \(s\.chat \|\| \[\]\)\.length/); assert.match(src, /\}, \[s\.job, said, shown === 'looks'\]\);/, 'the first look saved while the video is open shows its button: the agent says so in the chat');
+  assert.match(src, /aria-expanded=\{is === id\}[^\n]*onClick=\{\(\) => setShown\(is === id \? '' : id\)\}/);
+  assert.match(src, /e\.preventDefault\(\); box\.current\.querySelector\('\[aria-expanded="true"\]'\)\?\.focus\(\); setShown\(''\);/);
+  assert.match(css, /\.shelf \{ display: flex; flex-direction: column-reverse;/); assert.match(css, /#shelf-in \{[^}]*max-height: min\(320px, 45dvh\); overflow-y: auto;/);
+  assert.match(css, /\.shelf:has\(#shelf-in\) \{ flex-shrink: 999; min-height: 112px; \}/, 'an open list scrolls in the room there is, before the message box gives any'); assert.match(css, /\.shelf-b \{ flex-shrink: 0;/); assert.match(css, /#shelf-in \{ min-height: 0;/);
 });
 
 test('the thread rests on the last message when the cards after it would push it out of view', () => {

@@ -1,10 +1,11 @@
 // The cards the chat answers in place on the new Studio page (the chat page's drawTx, colBanner and its Looks and Files
 // tabs), as plain rules so test/studio-chat-cards.test.mjs and test/studio-looks-files.test.mjs read them: the transcript
-// waiting for the person's sign-off, the copied reference's colours ("Keep these"), the person's saved looks and the open
-// video's files. Only the person's own click on a card answers it; an agent never does it for them here.
+// waiting for the person's sign-off and the copied reference's colours ("Keep these"). And its shelf over the message box, in
+// every mode: the person's saved looks and the open video's files. Only the person's own click answers a card or uses a look;
+// an agent never does it for them here.
 // In:  the transcript (GET /api/transcript), the view (GET /api/state, SSE /api/events), the board's editor mode, the saved
 //      looks (GET /api/style-looks)
-// Out: modeOf(board), txKey(v), txCard(tx), colorCard(v, editorMode), looksCard(v, editorMode, looks), filesCard(v), APPROVE, KEEP, useLook(name)
+// Out: modeOf(board), txKey(v), txCard(tx), colorCard(v, editorMode), looksCard(v, looks), filesCard(v), APPROVE, KEEP, useLook(name)
 import { fileUrl } from './board.js';
 
 // The board's editor mode. AI-first says so on every board; the gated mode (STUDIO_MODE=gated) sends its board with none,
@@ -40,16 +41,15 @@ export function colorCard(v, editorMode) {
   return { ask: true, title: 'Keep the reference\u2019s colours?', colors: cs.map(c => ({ hex: String(c.hex), role: String(c.role || '') })) };
 }
 
-// The person's saved looks, offered in a video that has no look chosen yet (state.lookPicked, set by any look, pack or
-// reference), and never in AI-first mode, where the agent picks. Using one is POST /api/style-looks/use, which has Undo.
+// The person's saved looks, there to use on the open video whenever they like: nothing asks for it. Using one is
+// POST /api/style-looks/use, which has Undo.
 export const LOOKS_SHOWN = 6;
 export const useLook = name => ({ route: '/api/style-looks/use', body: { name: String(name) } });
-export function looksCard(v, editorMode, looks) {
-  if (!editorMode || editorMode === 'ai-first') return null;
+export function looksCard(v, looks) {
   const s = (v && v.state) || {};
-  if (!s.job || s.lookPicked || !Array.isArray(looks) || !looks.length) return null;
+  if (!s.job || !Array.isArray(looks) || !looks.length) return null;
   return {
-    title: 'Use one of your looks?', says: 'This video has no look yet. One of yours puts its fonts, colours, captions and pace on it.',
+    title: `Your looks, ${looks.length} saved`, says: 'Pick one of your looks to give this video its fonts, colours, captions and pace.',
     looks: looks.slice(0, LOOKS_SHOWN).map(l => ({ name: String(l.name), label: String(l.label || l.name), thumb: l.thumb || null, from: l.from ? String(l.from) : '' })),
     more: looks.slice(LOOKS_SHOWN).map(l => String(l.label || l.name)),
   };

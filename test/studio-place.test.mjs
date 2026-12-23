@@ -12,9 +12,10 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import { FX_TYPE, waitSaid, whySaid, putOn, onBoard, standing, goneSaid, noteOf, readNote, shortNote, held, sendAsks, failSaid, asksOf, cardRows } from '../kit/studio/web/src/studio/place.js';
+import { FX_TYPE, waitSaid, whySaid, putOn, onBoard, standing, goneSaid, noteOf, readNote, offNote, readOff, shortNote, held, answered, sendAsks, failSaid, asksOf, cardRows } from '../kit/studio/web/src/studio/place.js';
 import { tagsOf } from '../kit/studio/web/src/studio/board.js';
 import { textOf } from '../kit/studio/web/src/studio/thread.js';
+import { signPlan } from '../kit/studio/web/src/studio/signoff.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), SRC = join(ROOT, 'kit', 'studio', 'web', 'src', 'studio'), read = f => readFileSync(join(SRC, f), 'utf8');
 const req = (id, n, more = {}) => ({ key: id + n, job: 'j', n, id, at: null, words: '', err: '', ...more });
@@ -69,6 +70,53 @@ test('another effect came instead: the label names what was used, and an effect 
   assert.strictEqual(tagsOf(c, asksOf(b, c))[0].text, 'effect headline box at 0:33.0, in place of tape label');
   const two = { openNotes: [...b.openNotes, { n: 3, text: noteOf(req('headline-box', 3)).text }] };
   assert.deepStrictEqual(asksOf(two, c).map(a => [a.id, a.state]), [['tape-label', 'sent'], ['headline-box', 'placed']]);
+});
+
+test('the x on an effect, or on a request the agent has, asks to have it off; the card says so until it is gone and answered', () => {
+  const c = card(3, [fx('whip-zoom', 31), fx('tape-label', 32.4)]), ask = noteOf(req('tape-label', 3)).text, off = offNote({ id: 'tape-label', at: 32.4 }, c);
+  assert.strictEqual(off, 'Take off effect: tape-label on this card (\u201cyou use AI for the little things like a recipe\u201d) at 0:32.4. Leave the rest of the card as it is.');
+  assert.deepStrictEqual(readOff(off), { id: 'tape-label', line: 'you use AI for the little things like a recipe', at: 32.4 });
+  assert.strictEqual(readNote(off), null); assert.strictEqual(readOff(ask), null); assert.strictEqual(readOff('Take off effect: tape-label on this card. And make it blue.'), null, 'only the line the x writes');
+  const at = (notes, on = c) => ({ asks: asksOf({ openNotes: notes }, on), tags: tagsOf(on, asksOf({ openNotes: notes }, on)) }), n = (text, done) => ({ n: 3, text, done });
+  // it is still on the card: its label is the ask, and the x is gone from it; the other effect keeps its own
+  const one = at([n(ask), n(off)]);
+  assert.deepStrictEqual(one.asks.map(a => [a.id, a.state]), [['tape-label', 'off']]);
+  assert.deepStrictEqual(one.tags.map(t => [t.tone, t.text, t.fx && t.fx.id]), [['quiet', 'effect What whip-zoom does. at 0:31.0', 'whip-zoom'], ['ask', 'Asked to take off: tape label', undefined]]);
+  // gone from the board, the answer not there yet: the card still says it; answered: nothing is left
+  const gone = card(3, [fx('whip-zoom', 31)]);
+  assert.deepStrictEqual(at([n(ask), n(off)], gone).asks.map(a => [a.state, a.e]), [['off', null]]);
+  assert.deepStrictEqual(at([n(ask, true), n(off, true)], gone).asks, []);
+  assert.deepStrictEqual(at([n(ask, true), n(off, true)]).asks.map(a => a.state), ['off'], 'answered, and still there: it says so');
+  // asked for again after that: a request like any other
+  assert.deepStrictEqual(at([n(off, true), n(noteOf(req('tape-label', 3, { had: ['whip-zoom'] })).text)], gone).asks.map(a => a.state), ['sent']);
+  // the words of their own, "remove the effect we added": the request that never came goes once both are answered
+  const words = n('remove the effect we added', true);
+  assert.deepStrictEqual(at([n(ask, true), words], card(3)).asks, []);
+  assert.deepStrictEqual(at([n(ask, true), { ...words, done: false }], card(3)).asks.map(a => a.state), ['sent']);
+  assert.deepStrictEqual(at([n(ask, true)], card(3)).asks.map(a => a.state), ['sent'], 'answered only: the draft may still be on its way');
+  // a later note about something else, or about another effect, answers nothing about this one
+  const led = noteOf(req('led-sign', 3)).text, ids = notes => at(notes.map(x => n(x, true)), card(3)).asks.map(a => a.id);
+  assert.deepStrictEqual(ids([ask, 'make the caption bigger']), ['tape-label']);
+  assert.deepStrictEqual(ids([ask, led]), ['tape-label', 'led-sign']);
+  assert.deepStrictEqual(ids([ask, led, 'remove the led sign effect']), ['tape-label']);
+  assert.deepStrictEqual(ids([ask, led, 'remove the effect we added']), ['tape-label'], '\u201cthe effect\u201d is the last one asked for');
+  assert.deepStrictEqual(ids([ask, led, 'no tape label please']), ['led-sign']);
+  assert.strictEqual(shortNote('[Card 3, 0:30.0 to 0:35.0, "you use AI"] ' + off), 'Take tape label off card 3');
+  const bc = read('BoardCard.jsx');
+  assert.match(bc, /aria-label=\{`Ask your agent to take \$\{nameOf\(x\.id\)\} off card \$\{c\.n\}`\}/);
+  assert.match(bc, /const off1 = x => \(locked \? null :/, 'a locked card has no x: the agent may not change it');
+  assert.match(bc, /if \(await act\.sendNote\(c, offNote\(x, c\)\)\) toCard\(\);/, 'the x goes with its press, so the card takes the focus');
+});
+
+test('a note is answered when the chat message it went as is; one the thread does not have waits', () => {
+  const m = (text, status, more = {}) => ({ role: 'user', to: 'agent', text, status, ...more }), b = { openNotes: [{ n: 5, text: 'remove it' }, { n: 5, text: 'and make it blue' }, { n: 12, text: 'remove it' }] };
+  const say = (n, t) => `[Card ${n}, 0:15.4 to 0:16.8, "your business."] ${t}`;
+  assert.deepStrictEqual(answered(b, [m(say(5, 'remove it'), 'answered'), m(say(5, 'and make it blue'), 'seen')]), [true, false, false]);
+  assert.deepStrictEqual(answered(b, [m(say(5, 'remove it'), 'answered'), m(say(5, 'remove it'), 'queued')]), [false, false, false], 'sent twice: both');
+  assert.deepStrictEqual(answered(b, [m('[Card 12, 0:30.0 to 0:31.0, "x"] (watching at 0:30.5 of the draft) remove it', 'answered')]), [false, false, true]);
+  assert.deepStrictEqual(answered(b, [m(say(5, 'remove it'), 'answered', { role: 'assistant' })]), [false, false, false]);
+  assert.deepStrictEqual([answered(null, []), answered({ openNotes: [{ n: 1, text: 'x' }] }, null)], [[], [false]]);
+  assert.match(read('Storyboard.jsx'), /openNotes: raw\.openNotes\.map\(\(x, i\) => \(\{ \.\.\.x, done: d\[i\] === 'true' \}\)\)/);
 });
 
 test('a sent request shows from the page until the board on screen has its note, then from the board alone', () => {
@@ -182,7 +230,6 @@ test('the page: a button on every effect opens the cards, the pill on the card h
   assert.match(bc, /readOnly=\{!!r\.going\}/, 'one on its way takes no words that would not go');
   assert.match(read('usePlace.jsx'), /const newer = !x\.text && here\.current\.waiting\.find\(y => y\.key !== x\.key && y\.n === x\.n && !y\.going\);/, 'a refused one never shares its card with one placed meanwhile');
   assert.match(bc, /onDrop: e => \{ if \(fx\(e\)\) e\.preventDefault\(\);/, 'nor does a field of a locked card take the drop');
-  assert.match(read('Storyboard.jsx'), /\{\(view === 'board' \|\| place\.waiting\.length > 0\) && <Strip/, 'the marks show in Detail too');
   assert.match(pl, /r\.waits === x\.name \? 'It waits there already\.'/);
   assert.match(bc, /Took \{nameOf\(off\.id\)\} off\. <button[^\n]*place\.putBack\(\); \}\}>Put it back<\/button>/, 'the x can be taken back');
   assert.match(bc, /queueMicrotask\(\(\) => \{ if \(document\.activeElement !== document\.body\) return; const to = document\.querySelector\(`\[data-ask=/, 'words that move to another card keep the focus');
@@ -231,6 +278,16 @@ test('a real Studio keeps the request and gives it back; the pill turns solid wh
     assert.strictEqual(textOf({ role: 'user', text: said }), 'Effect: tape label on card 1 at 0:01.2\nbig', 'and the thread shows it short');
     const b1 = await board(); // as a reloaded page reads it: nothing of the page's own
     assert.deepStrictEqual(asksOf(b1, b1.cards[0]).map(a => [a.id, a.state, a.at]), [['tape-label', 'sent', 1.2]]);
+    // the agent reads it and answers, as its tool does (channel.mjs): the answer alone lets go of a plain note, never of a request that is not on the card
+    const was = process.env.STUDIO_DIR; process.env.STUDIO_DIR = STATE;
+    try {
+      const CH = await import('../kit/studio/channel.mjs'), plan = async () => { const b = await board(), chat = (await call('/api/state')).state.chat, d = answered(b, chat); return signPlan({ ...b, signoff: {}, cards: b.cards.map(c => ({ ...c, unchecked: null, missing: [] })), openNotes: b.openNotes.map((x, i) => ({ ...x, done: d[i] })) }); }; // its x.mp4 is no real file: what is wrong with that is not what is tested
+      const says = async text => { assert.ok(CH.take().messages.length, 'the agent got it'); assert.deepStrictEqual(CH.reply({ text, agent: 'claude-code' }).errs, []); return plan(); };
+      assert.deepStrictEqual((await plan()).skip, [{ n: 1, why: 'your agent hasn\u2019t answered your note yet' }]);
+      assert.deepStrictEqual((await says('I will put it in the next draft.')).skip, [{ n: 1, why: 'your tape label request isn\u2019t done yet' }]);
+      await post({ n: 1, text: 'forget the tape label' }); assert.deepStrictEqual((await says('Fine, I left it out.')).sign.map(x => x.n), [1]);
+      await post({ n: 1, text: noteOf(req('tape-label', 1, { said: b0.cards[0].said })).text }); assert.strictEqual((await says('It goes in now.')).sign.length, 0, 'asked for again');
+    } finally { if (was === undefined) delete process.env.STUDIO_DIR; else process.env.STUDIO_DIR = was; }
     writeFileSync(join(JD, 'word-edits.json'), JSON.stringify({ effects: [{ say: 'friend', effect: 'tape-label', fields: { text: 'FRIEND' } }] })); // what the agent's tool writes
     const b2 = await board(), a2 = asksOf(b2, b2.cards[0]);
     assert.deepStrictEqual(a2.map(a => [a.id, a.state]), [['tape-label', 'placed']], JSON.stringify(b2.cards[0].effects));

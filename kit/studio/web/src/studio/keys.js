@@ -1,7 +1,7 @@
 // The new Studio page's keyboard, as plain rules with no React and no DOM, so test/studio-keys.test.mjs reads them. Cmd or
-// Ctrl and K opens the commands; Cmd or Ctrl and Enter sends to the AI; [ and ] go to the previous and next card; B switches
-// Board and Detail; C points at the frame on screen; A says Looks good on the current card; Space plays and pauses; J, K and L
-// go back, pause and go forward; Escape closes. None of them while the person types in a field. The chat is never a target.
+// Ctrl and K opens the commands; Cmd or Ctrl and Enter sends to the AI; [ and ] go to the previous and next card; C
+// points at the frame on screen; A says Looks good on the current card; Space plays and pauses; J, K and L go back, pause and
+// go forward; Escape closes. None of them while the person types in a field. The chat is never a target.
 // A single letter, a bracket or Space acts only while the focus is on the stage (WCAG 2.1.4; App.jsx onStage), so a stray or
 // dictated letter elsewhere does nothing.
 // In:  a keydown event (key, ctrl, meta, alt, shift, target), the platform
@@ -17,7 +17,6 @@ export const KEYS = [
   { id: 'send', key: 'Enter', mod: true, says: 'Send to the AI', typing: true, click: { label: 'Send', in: 'ChatRail.jsx' } },
   { id: 'prev', key: '[', says: 'Previous card', click: { label: 'The whole video, card by card', in: 'Storyboard.jsx' } },
   { id: 'next', key: ']', says: 'Next card', click: { label: 'The whole video, card by card', in: 'Storyboard.jsx' } },
-  { id: 'view', key: 'b', says: 'Board or Detail', click: { label: 'How the cards are shown', in: 'Storyboard.jsx' } },
   { id: 'point', key: 'c', says: 'Point at the frame on screen', click: { label: 'Point at something', in: 'Watch.jsx' } },
   { id: 'approve', key: 'a', says: 'Looks good on the current card', click: { label: 'Looks good', in: 'BoardCard.jsx' } },
   { id: 'play', key: ' ', says: 'Play or pause', click: { label: 'MediaPlayButton', in: 'Watch.jsx' } },

@@ -1,13 +1,16 @@
 // The enlarged frame and the animatic on the new Studio page: Astryx's Lightbox over the Board's frames in time order, one
 // at a time, with previous and next (buttons, arrow keys, a swipe) and Escape to close. The animatic plays the stills in time
 // with the take's own sound, before any render (animatic.js); a frame chosen while it plays carries on from there.
-// In: the board (take, seconds), the frames in order (animatic.js framesInOrder), open: { i, play } or null, onClose()
+// Point at this frame closes the picture and opens the crosshair over the same moment of the video.
+// In: the board (take, seconds), the frames in order (animatic.js framesInOrder), open: { i, play } or null, onClose(),
+//     onPoint(moment), when there is a video to point at
 import { useEffect, useRef, useState } from 'react';
 import { Lightbox } from '@astryxdesign/core/Lightbox';
 import { fileUrl, ts } from './board.js';
 import { pieceAt, seekOf, frameAt, endOf, canPlay, DRIFT } from './animatic.js';
+import { Icon } from './icons.jsx';
 
-export function FrameViewer({ b, frames, open, onClose }) {
+export function FrameViewer({ b, frames, open, onClose, onPoint }) {
   const [i, setI] = useState(0), [playing, setPlaying] = useState(false), anim = useRef(null);
   const stop = () => { const a = anim.current; if (!a) return; cancelAnimationFrame(a.raf); a.audio.pause(); anim.current = null; setPlaying(false); };
   const start = t0 => {
@@ -34,6 +37,7 @@ export function FrameViewer({ b, frames, open, onClose }) {
     caption: <span className="lb-cap">
       <span><b>Card {f.card}</b>{f.at != null ? `, ${ts(f.at)}` : ''}{f.fires.length ? `: ${f.fires.join(', ')}` : ''}</span>
       {can && <button type="button" className="btn sm" aria-pressed={playing} onClick={toggle}>{playing ? 'Pause the animatic' : 'Play the animatic'}</button>}
+      {onPoint && f.at != null && <button type="button" className="btn sm icon-l" onClick={() => { stop(); onPoint(f.at); }}><Icon n="aim" />Point at this frame</button>}
     </span>,
   }));
   return <Lightbox isOpen media={media} index={Math.min(i, frames.length - 1)}
