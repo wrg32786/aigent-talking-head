@@ -88,6 +88,18 @@ const real = p => { try { return realpathSync.native(p); } catch { return null; 
 const fold = p => (['win32', 'darwin'].includes(process.platform) ? p.toLowerCase() : p);
 const within = (file, media) => { const f = real(file); return !!f && media.some(m => { const r = real(m); return !!r && (fold(f) === fold(r) || fold(f).startsWith(fold(r).replace(/[\\/]+$/, '') + sep)); }); };
 
+// Apply the same media boundary before probing a source as before copying it.
+export function validateAssets(assets, media) {
+  for (const a of assets) {
+    if (!FILE.test(String(a?.to)) || !String(a.to).startsWith('assets/')) throw new Error('assets: each to is a path under assets/, such as assets/logo.png');
+    const from = resolve(String(a.from || ''));
+    if (!a.from || !existsSync(from) || !statSync(from).isFile()) throw new Error('assets: no such file ' + a.from);
+    if (!within(from, media)) throw new Error('assets: ' + a.from + ' is not this video\'s media. Copy only from its footage, its job folder, the Vault, brand logos or the kit\'s fonts, music and sounds.');
+    if (statSync(from).size > LIMITS.asset) throw new Error('assets: ' + a.from + ' is over ' + (LIMITS.asset >> 20) + ' MB');
+    if (isLottie(a.to, from) && !(typeof a.licence === 'string' && a.licence.trim() && a.licence.length <= 300)) throw new Error('assets: ' + a.to + ' is a Lottie animation; give its licence: where it came from and under what terms (such as "LottieFiles, Lottie Simple License, by <creator>, <link>" or "made by us"), 300 characters at most');
+  }
+}
+
 // write one composition: index.html plus any sub-compositions and text files, and copies of local media into assets/
 export function compose(root, { name, html, files = [], assets = [] }, { media = [], gsapDist = join(H.RUNTIME, 'node_modules', 'gsap', 'dist'), lottieDist = join(H.RUNTIME, 'node_modules', '@lottiefiles', 'dotlottie-web', 'dist') } = {}) {
   const dir = projectDir(root, name);
@@ -99,14 +111,7 @@ export function compose(root, { name, html, files = [], assets = [] }, { media =
     if (!FILE.test(String(f?.path)) || !TEXT.test(f.path)) throw new Error('files: each path sits under compositions/ or assets/ and is a text file (.html .css .js .json .svg), such as compositions/intro.html');
     if (typeof f.text !== 'string' || Buffer.byteLength(f.text) > MAX) throw new Error('files: ' + f.path + ' needs text, 512 KB at most');
   }
-  for (const a of assets) {
-    if (!FILE.test(String(a?.to)) || !String(a.to).startsWith('assets/')) throw new Error('assets: each to is a path under assets/, such as assets/logo.png');
-    const from = resolve(String(a.from || ''));
-    if (!a.from || !existsSync(from) || !statSync(from).isFile()) throw new Error('assets: no such file ' + a.from);
-    if (!within(from, media)) throw new Error('assets: ' + a.from + ' is not this video\'s media. Copy only from its footage, its job folder, the Vault, brand logos or the kit\'s fonts, music and sounds.');
-    if (statSync(from).size > LIMITS.asset) throw new Error('assets: ' + a.from + ' is over ' + (LIMITS.asset >> 20) + ' MB');
-    if (isLottie(a.to, from) && !(typeof a.licence === 'string' && a.licence.trim() && a.licence.length <= 300)) throw new Error('assets: ' + a.to + ' is a Lottie animation; give its licence: where it came from and under what terms (such as "LottieFiles, Lottie Simple License, by <creator>, <link>" or "made by us"), 300 characters at most');
-  }
+  validateAssets(assets, media);
   if (assets.reduce((n, a) => n + statSync(resolve(String(a.from))).size, 0) > LIMITS.allAssets) throw new Error('assets: ' + (LIMITS.allAssets >> 20) + ' MB in all at most');
   const texts = [html, ...files.map(f => f.text)], { plugins, local: gsapAt } = gsapLocal(texts, gsapDist), lottie = lottieLocal(texts, lottieDist), local = t => lottie.local(gsapAt(t));
   mkdirSync(dir, { recursive: true });
