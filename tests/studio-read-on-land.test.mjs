@@ -58,9 +58,9 @@ async function studio(tag, { state = {}, env = {} } = {}) {
 
 try {
   await t('a take that lands is read by itself, and a Draft pressed at once waits for our clips', async () => {
-    const S = await studio('one'), rel = await S.upload('rol-take.mp4');
+    const go = join(TMP, 'one-go'), S = await studio('one', { env: { FAKE_TX_HOLD: go } }), rel = await S.upload('rol-take.mp4'); // the read holds until Draft is pressed
     const d = await S.api('/api/draft', {});
-    assert.strictEqual(d.status, 202, JSON.stringify(d).slice(0, 300)); assert.strictEqual(d.waiting, 'words'); assert.strictEqual(d.state.draftWaiting, true);
+    assert.strictEqual(d.status, 202, JSON.stringify(d).slice(0, 300)); assert.strictEqual(d.waiting, 'words'); assert.strictEqual(d.state.draftWaiting, true); writeFileSync(go, '');
     assert.ok(!(d.task && d.task.kind === 'draft'), 'no draft of the whole take was started');
     const cut = await until(async () => { const v = await S.api('/api/cut'); return v.candidates.length ? v : null; });
     assert.strictEqual((await S.txOf(rel)).status, 'ready'); assert.strictEqual(cut.scoredBy, 'rules'); assert.ok(cut.candidates.some(c => c.keep), 'a clip is kept, so the reel defaults to it');
@@ -141,12 +141,12 @@ try {
     S.stop();
   });
   await t('a read never blocks New video: the switch goes through, and the take is read when its video is opened again', async () => {
-    const S = await studio('switch', { env: { FAKE_TX_DELAY: '1500' } }), rel = await S.upload('rol-take.mp4');
+    const go = join(TMP, 'switch-go'), S = await studio('switch', { env: { FAKE_TX_HOLD: go } }), rel = await S.upload('rol-take.mp4'); // the read holds until the switch is made: a delay of 1.5 s ran out before the first look on a loaded runner
     await until(async () => { const x = await S.txOf(rel); return x && x.status === 'running'; });
     assert.strictEqual((await S.api('/api/videos')).busy, null);
     const nv = await S.api('/api/videos/new', { name: `${S.job}-b` }); jobs.push(`${S.job}-b`);
     assert.strictEqual(nv.status, 200, JSON.stringify(nv).slice(0, 300)); assert.strictEqual(nv.state.job, `${S.job}-b`);
-    await wait(2200); const now = await S.api('/api/state'); assert.deepEqual(now.state.tx || {}, {}, 'the old read says nothing in the new video'); assert.ok(!now.state.cut);
+    writeFileSync(go, ''); await wait(2200); const now = await S.api('/api/state'); assert.deepEqual(now.state.tx || {}, {}, 'the old read says nothing in the new video'); assert.ok(!now.state.cut);
     const back = await S.api('/api/videos/open', { job: S.job }); assert.strictEqual(back.status, 200, JSON.stringify(back).slice(0, 300));
     await until(async () => (await S.api('/api/cut')).candidates.length > 0);
     assert.strictEqual((await S.txOf(rel)).status, 'ready');

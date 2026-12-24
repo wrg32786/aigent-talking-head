@@ -112,7 +112,7 @@ jobs:
     name: checks with ffmpeg, Chrome and Python (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     # the check job has none of these tools, so its tests/ files leave out their drawing and sound parts there; here a part left out fails
-    timeout-minutes: 45
+    timeout-minutes: 35 # measured: 15 min 40 s and 21 min 21 s
     strategy:
       fail-fast: false
       matrix:
@@ -169,7 +169,6 @@ jobs:
         timeout-minutes: 10
         run: |
           npm run effects:setup
-          node kit/check-tools.mjs clip-sync || true
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgles2
       - name: Chrome
         timeout-minutes: 5
