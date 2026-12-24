@@ -157,6 +157,16 @@ jobs:
         timeout-minutes: 5
       - run: python -m pip install -r requirements.txt
         timeout-minutes: 8
+      # the text reader brings opencv-python, which fights opencv-python-headless for cv2 (as in kit/setup.mjs)
+      - name: Text reader
+        timeout-minutes: 5
+        run: |
+          python -m pip install rapidocr-onnxruntime
+          python -m pip uninstall -y opencv-python
+          python -m pip install --force-reinstall --no-deps opencv-python-headless
+      - name: Effects (MediaPipe face and person mask)
+        timeout-minutes: 8
+        run: npm run effects:setup
       - name: Chrome
         timeout-minutes: 5
         run: npm run chrome

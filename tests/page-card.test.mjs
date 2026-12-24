@@ -143,15 +143,18 @@ try {
     assert.strictEqual(PAGE.onLane(lane(F('gone.jpg'), 'full'), build).file, F('gone.jpg'), 'a file that is not there stays what it was');
   });
   await t('Studio does it by itself: the lane marks a captured page, and the page goes into the draft as its card', () => {
+    process.env.STUDIO_MODE = 'gated';
     const rec = { id: 'c', kind: 'image', source: 'capture', from: { type: 'link', what: 'page' }, name: mark.name, sourceUrl: mark.url }, beat = { n: 1, start: 0, seconds: 6, ref: { slot: { n: 2, kind: 'panel', start: 4, end: 6, y: 0.162, w: 1, layer: 'behind', fx: soft } } };
     const [ins] = LANE.inserts({ 1: { clip: 'c', place: 'full' } }, [beat], () => rec, () => F('text.jpg')); assert.deepStrictEqual(ins.page, mark);
+    delete process.env.STUDIO_MODE; const [open] = LANE.inserts({ 1: { clip: 'c', place: 'full' } }, [beat], () => rec, () => F('text.jpg')); process.env.STUDIO_MODE = 'gated';
+    assert.deepStrictEqual([open.page, open.fit, open.place], [undefined, 'whole', 'full'], 'without the gates the agent places the capture itself, whole');
     assert.ok(!('y' in ins) && !('w' in ins), 'where the panel of the reference sat is not the line of the captions');
     assert.strictEqual(LANE.inserts({ 1: { clip: 'c' } }, [beat], () => ({ ...rec, source: 'upload', from: { type: 'file' } }), () => F('text.jpg'))[0].page, undefined, 'a file of their own is no captured page');
     assert.strictEqual(LANE.inserts({ 1: { clip: 'c' } }, [beat], () => ({ ...rec, sourceUrl: 'https://x.test/photos/elk.jpg?w=1200' }), () => F('photo.jpg'))[0].page, undefined, 'nor is a picture that was taken by its own address');
     const cut = { segs: [] }, caps = { flips: [] }; applyLane({ cut, caps, rplan: null, plan: { inserts: [ins], skipped: [] }, build });
     assert.ok(/^pages\/page-[\w-]+\.jpg$/.test(cut.inserts[0].file) && existsSync(resolve(build, cut.inserts[0].file)), cut.inserts[0].file); assert.deepStrictEqual([cut.inserts[0].fx.out, cut.inserts[0].place, cut.inserts[0].y, cut.inserts[0].card], ['cut', 'top', 1440, true], 'a page on the talking take is the split, its captions on the person\'s half (Loop 4e, kit/studio/lane.mjs placeFor)');
     // under the person as a panel it is the card too
-    const c2 = { segs: [] }, p2 = { flips: [] }; applyLane({ cut: c2, caps: p2, rplan: null, plan: { inserts: [{ ...ins, place: 'card' }], skipped: [] }, build }); assert.ok(/pages[\\/]page-/.test(p2.flips[0].src) && note({ file: p2.flips[0].src }).size[0] === 960);
+    const c2 = { segs: [] }, p2 = { flips: [] }; applyLane({ cut: c2, caps: p2, rplan: null, plan: { inserts: [{ ...ins, place: 'card' }], skipped: [] }, build }); assert.ok(/pages[\\/]page-/.test(p2.flips[0].src) && note({ file: p2.flips[0].src }).size[0] === 960); delete process.env.STUDIO_MODE;
   });
   await t('the storyboard says when a page is shown another way: a wall of text, fine print, a caption on it, a fade over the face', async () => {
     const card = PAGE.onLane(lane(F('hero.jpg'), 'full'), build), cap = (w, a, b, y) => ({ w, a, b, box: [0.3, y, 0.2, 0.03], kind: 'caption', mode: 0 }), ins = (file, at, o = {}) => ({ file, at, dur: 2, in: 0, place: 'full', image: true, ...o });
@@ -183,7 +186,7 @@ try {
   execFileSync(PY, ['-c', `from PIL import Image, ImageDraw
 im = Image.new('RGB', (1080, 2400), (250, 250, 250)); d = ImageDraw.Draw(im)
 d.rectangle([0, 150, 1080, 1350], fill=(20, 140, 150)); d.rectangle([60, 1400, 900, 1480], fill=(230, 0, 230)); d.rectangle([60, 1560, 600, 1600], fill=(230, 0, 0))
-im.save('${F('tall.jpg')}')`]);
+im.save(${JSON.stringify(F('tall.jpg'))})`]);
   const spec = { picture: F('tall.jpg'), out: F('band.jpg'), size: [1080, 960], free: [70, 160, 1010, 840], crop: [0, 0, 1080, 1500], fill: true, logo: null, name: '', address: '', colors: { ground: '#111111', panel: '#222222', line: '#333333', name: '#ffffff', small: '#999999' }, faces: { name: { file: join(ROOT, 'kit', 'fonts', 'InterTight-VF.ttf'), weight: 800 }, small: { file: join(ROOT, 'kit', 'fonts', 'InterTight-VF.ttf'), weight: 500 } } };
   writeFileSync(F('band.json'), JSON.stringify(spec)); execFileSync(PY, [join(ROOT, 'kit', 'page_card.py'), 'make', F('band.json')]);
   const c = JSON.parse(execFileSync(PY, ['-c', 'import sys, json, numpy as np\nfrom PIL import Image\na=np.asarray(Image.open(sys.argv[1]).convert("RGB")).astype(int)\nm=(a[...,0]>180)&(a[...,1]<80)&(a[...,2]>180)\nr=(a[...,0]>180)&(a[...,1]<80)&(a[...,2]<80)\nys=np.where(m.any(1))[0]\nprint(json.dumps([int(m.sum()), int(r.sum()), int(ys.max()) if len(ys) else -1, [float(x) for x in a[480,10]]]))', F('band.jpg')]).toString());

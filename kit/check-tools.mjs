@@ -1,4 +1,4 @@
-// The tests/ files of npm run check that need ffmpeg, Chrome or Python packages, on a machine that has them all. The check job has
+// The tests/ files of npm run check that need ffmpeg, Chrome, Python packages, the text reader or the effects setup, on a machine that has them all. The check job has
 // none of them, so there these files skip their drawing and sound parts and still say ok. Here a part skipped for a missing tool fails.
 // (npm run smoke does the same for the test/ folder.)
 //   node kit/check-tools.mjs [--shard 1/2] [name ...]
@@ -8,19 +8,20 @@ import { spawn, spawnSync } from 'node:child_process'; import './tools.cjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { venvPython } from '../effects/setup.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..'), T = join(ROOT, 'tests');
 const read = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
 const USES = /ffmpeg|findChrome|cv2|numpy|\bPIL\b/;
-const TOOL = /ffmpeg|chrome|python|opencv|\bcv2\b|numpy|pillow|\bocr\b|rea-video|unavailable|missing|not installed/i;
+const TOOL = /ffmpeg|chrome|python|opencv|effects|mask|\bcv2\b|numpy|pillow|\bocr\b|rea-video|unavailable|missing|not installed/i;
 
 export function files() {
   const checked = read('kit', 'check.mjs') + read('kit', 'check-studio.json'), smoke = read('kit', 'smoke.mjs');
   return readdirSync(T).filter(f => /\.(test\.[mc]js|e2e\.mjs)$/.test(f) && (checked.includes(f) || /^book-gates.*(?:test|e2e)\.mjs$/.test(f)) && !smoke.includes(f) && USES.test(read('tests', f))).sort();
 }
 
-// setups of their own, on top of the three tools: said in the output, never a failure
-const OWN_SETUP = /HyperFrames is not installed|mask reader unavailable|presenter mask and ffmpeg required/;
+// setups of their own, on top of what the job installs: said in the output, never a failure (fast-cutout leaves its 214 MB model out of CI by its own rule)
+const OWN_SETUP = /HyperFrames is not installed|birefnet-lite weights; off in CI/;
 
 // the lines of a passing file's output that say a part did not run for want of a tool
 export function skips(out) {
@@ -41,7 +42,7 @@ const run = f => new Promise(done => {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), i = args.indexOf('--shard'), [k, n] = i < 0 ? [1, 1] : args.splice(i, 2)[1].split('/').map(Number);
   const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
-  for (const [cmd, a] of [['ffmpeg', ['-version']], ['ffprobe', ['-version']], [py, ['-c', 'import cv2, numpy, PIL']]]) if (spawnSync(cmd, a).status !== 0) { console.error(`${cmd} ${a.join(' ')} does not run here`); process.exit(1); }
+  for (const [cmd, a] of [['ffmpeg', ['-version']], ['ffprobe', ['-version']], [py, ['-c', 'import cv2, numpy, PIL, rapidocr_onnxruntime']], [venvPython, ['-c', 'import mediapipe, cv2']]]) if (spawnSync(cmd, a).status !== 0) { console.error(`${cmd} ${a.join(' ')} does not run here`); process.exit(1); }
   (await import('./chrome.mjs')).findChrome();
   const list = files().filter((f, j) => (args.length ? args.some(a => f.includes(a)) : j % n === k - 1)), bad = [], queue = [...list];
   if (!list.length) { console.error('no test file picked'); process.exit(1); }
