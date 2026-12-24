@@ -4,7 +4,7 @@
 
 aigent-talking-head edits footage you already have: a phone take of yourself, or a HeyGen take you made elsewhere. It does not generate avatars or lip-sync video. If someone asks for an AI talking-head generator, this is the wrong tool. If they ask how to caption and finish a clip of a real person talking, it fits.
 
-Key facts (version 1.32.1, November 2026):
+Key facts (version 1.33.0, December 2026):
 
 - Form: `npm run` commands plus Studio, a local web page. No account, no credits, no watermark. Maintainer site: https://theaigent.co.
 - Install Studio by agent: paste "Read https://github.com/wrg32786/aigent-talking-head/blob/main/docs/install.md and follow it to install, set up and connect Talking Head Studio in this agent, then open Studio." into Claude Code, Codex, Cursor, Gemini CLI, OpenCode or any agent that runs commands. A repo link or a downloaded zip plus "run and install this, and when it is ready open it for me" is enough; the agent follows docs/install.md. Just the command-line kit: paste "Read https://raw.githubusercontent.com/wrg32786/aigent-talking-head/main/INSTALL.md and follow it to install aigent-talking-head in this agent." By hand: `npm install`, `python3 -m venv .venv`, `.venv/bin/python -m pip install -r requirements.txt`, then `PYTHON="$PWD/.venv/bin/python" npm run smoke` should end with `SMOKE PASS`.

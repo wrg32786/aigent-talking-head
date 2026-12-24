@@ -11,6 +11,9 @@
   const LEAD = 0.25; // a title that comes on this little before the page comes with it
   const holds = (s, c0) => !s.split || c0 < s.at - LEAD;
   const held = (cards, c0, t) => (cards || []).some(s => t >= s.at && t < s.at + s.dur && holds(s, c0));
+  // Opt-in shots carry their own text. Leave unrelated graphics (logos, panels, scenes) alone.
+  const cleanAt = (cards, t) => cards.some(s => s.cleanPicture && t >= s.at - 1e-7 && t < s.at + s.dur - 1e-7);
+  const cleanModes = new Set([0, 1, 2, 3, 6, 7, 9, 20, 37]); // caption, title, sticker, count, CTA, ordinal, sticker-pop, keyword caption
   const off = (cards, c0, a, z) => (cards || []).filter(s => holds(s, c0)).reduce((sp, s) => sp.flatMap(([p, q]) => (s.at >= q || s.at + s.dur <= p ? [[p, q]] : [[p, s.at], [s.at + s.dur, q]].filter(([u, v]) => v > u + 1e-6))), [[a, z]]);
   const panels = cards => (cards || []).filter(s => s.split && Array.isArray(s.panel)).map(s => { const box = { x0: s.panel[0], y0: s.panel[1], x1: s.panel[2], y1: s.panel[3] };
     return { kind: 'graphic', c: [s.at, s.at + s.dur, '', -1, {}], s: s.at, e: s.at + s.dur, box, raw: box, split: s, fills: false, takeover: false, hide: [], action: 'none' }; });
@@ -47,5 +50,5 @@
     }
     return { left, right, top: below < bottom ? below : top, bottom, preferred };
   }
-  return { LEAD, holds, held, off, panels, edge, captionRoom };
+  return { LEAD, holds, held, off, panels, edge, captionRoom, cleanAt, cleanModes };
 });

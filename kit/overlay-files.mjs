@@ -6,6 +6,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { resolveFonts, oneFace, spareFor } from './fonts.mjs';
 import { createRequire } from 'module';
+import IG from './insert-gaps.cjs';
 const SPL = createRequire(import.meta.url)('./split.cjs'), RULES = createRequire(import.meta.url)('./rules.cjs');
 
 const KIT = dirname(fileURLToPath(import.meta.url));
@@ -49,9 +50,14 @@ export const lookDoc = words => DRAWS.map(f => readFileSync(join(KIT, f), 'utf8'
 
 // lockover.js: the hero words set in cut.json, and where b-roll sits, so captions and titles keep off it and off
 // your face (kit/render.mjs writes it; Studio's step samples serve it live)
+function fullInsert(s) {
+  const clean = IG.cleanWindow(s);
+  return { at: +s.at, dur: +s.dur, y: s.y, tint: s.tint, line: s.line, arc: s.arc, ...(s.card || s.repo ? { card: true } : {}),
+    ...(clean ? { card:true, cleanPicture:true, at:clean.start, dur:clean.end-clean.start } : {}) };
+}
 export const lockoverDoc = C => ({ hero: C.hero || null,
       // a made card in a picture-in-picture box: titles and stickers wait for it too (the box sits where titles do)
-      cards: (C.inserts || []).filter(s => !s.skip && s.place === 'pip' && (s.card || s.repo)).map(s => ({ at: +s.at, dur: +s.dur, card: true })), inserts: [...(C.inserts || []).filter(s => !s.skip && (!s.place || s.place === 'full')).map(s => ({ at: +s.at, dur: +s.dur, y: s.y, tint: s.tint, line: s.line, arc: s.arc, ...(s.card || s.repo ? { card: true } : {}) })),
+      cards: (C.inserts || []).filter(s => !s.skip && s.place === 'pip' && (s.card || s.repo)).map(s => ({ at: +s.at, dur: +s.dur, card: true })), inserts: [...(C.inserts || []).filter(s => !s.skip && (!s.place || s.place === 'full')).map(fullInsert),
       // split and framed b-roll (kit/split.cjs): the captions sit on the line the layout leaves for them, off your face
       // a page on the split: its panel, which a title that comes with it keeps off (kit/split-cards.cjs)
       ...(C.inserts || []).filter(s => !s.skip && SPL.SPLIT.includes(s.place)).map(s => { const g = SPL.layout(s, null, { mask: !!C.mask, frame: C.frame || null }), p = g.panel;

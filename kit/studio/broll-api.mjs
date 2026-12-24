@@ -19,6 +19,7 @@ import { check as checkArgs } from './vault-schema.mjs';
 import { gated } from './editor-mode.mjs';
 import {planLaneHolds} from '../book-gates/retime-inserts.mjs';
 import * as LANE from './lane.mjs'; import { ownCall, NOT_OWN } from './own-call.mjs';
+import * as Animated from './animated-broll.mjs';
 import * as GEN from './gen.mjs';
 import * as MAKE from './broll-make.mjs';
 import * as S from './settings.mjs';
@@ -42,7 +43,6 @@ const BF = createRequire(import.meta.url)('../broll-fit.cjs');
 const PINS = createRequire(import.meta.url)('../card-pins.cjs');
 const LK = createRequire(import.meta.url)('../look.cjs');
 const SPK = createRequire(import.meta.url)('../spoken.cjs');
-
 const bad = (m, code = 400, extra) => Object.assign(new Error(m), { code }, extra || {});
 const clean = t => String(t == null ? '' : t).replace(/\u2014/g, ', ').slice(0, 300);
 
@@ -429,7 +429,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     if (p === '/api/keys/test' && M === 'POST') { const b = await readBody(req); const r = await KEYS.test(String(b.id || ''), b.value ? { value: KEYS.byId(b.id) && KEYS.byId(b.id).pair && typeof b.value === 'object' ? `${b.value.id}:${b.value.secret}` : String(b.value) } : {}); return json(res, 200, { ...r, keys: KEYS.status() }); }
     if (p.startsWith('/api/vault')) return VAPI.handle(vaultCtx, p, M, u, req, res);
     if (p === '/api/broll' && M === 'GET') return json(res, 200, view(s));
-    // rewrite what a slot should show (set_broll_brief): kept in the draft's plan.json next to the slot
+    if (p === '/api/broll/animation') return json(res, 200, await Animated.route(req, M, q('from'), { ROOT, draftOf, saidIn, get: BR.get, readBody, update, load: C.load }));
     if (p === '/api/broll/brief' && M === 'POST') {
       const b = await readBody(req), by = b.by ? CH.prettyName(String(b.by)) : 'you'; delete b.by; checkArgs('set_broll_brief', b);
       const f = join(ROOT, 'jobs', String(s.job || '-'), 'build', 'plan.json'), d = draftOf(s.job, s); let pl = null; try { pl = JSON.parse(readFileSync(f, 'utf8')); } catch {}

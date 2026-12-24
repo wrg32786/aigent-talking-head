@@ -11,6 +11,8 @@
   "lucide-icons.test.mjs",
   "gen-followup-origin.test.mjs",
   "hyperframes.test.mjs",
+  "animated-broll.test.mjs",
+  "presenter-tool.test.mjs",
   "provider-prose.test.mjs",
   "render-frames.test.mjs",
   "state-save-race.test.mjs",
