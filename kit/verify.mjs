@@ -39,6 +39,7 @@ const PIC = createRequire(import.meta.url)('./picturecheck.cjs');
 const FC = createRequire(import.meta.url)('./flash_check.cjs');
 const JOINS = createRequire(import.meta.url)('./joins.cjs');
 import { titleCheck } from './titlecheck.mjs';
+import { standalone } from './studio/cut-proof.mjs';
 const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT);
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
@@ -54,7 +55,8 @@ if (!existsSync(job) && existsSync(resolve(name))) job = resolve(name);
 // window are checked there, against its own file (reel-vN-feed-4x5.mp4, reel-vN-square-1x1.mp4)
 const XBUILD = EXN && X.isReframed(EXN) && existsSync(join(job, 'build-' + EXN, 'cut.json'));
 const build = XBUILD ? join(job, 'build-' + EXN) : join(job, 'build');
-if (!existsSync(join(build, 'cut.json'))) { console.error('No ' + join(build, 'cut.json')); process.exit(1); }
+const draft = existsSync(join(build, 'cut.json')), composed = !EXN && standalone(job);
+if (!draft && !composed) { console.error('No ' + join(build, 'cut.json')); process.exit(1); }
 const sh = (c, a) => execFileSync(c, a, { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }).toString();
 
 let file = opt('file');
@@ -64,8 +66,8 @@ if (!file) {
   file = reels[0];
 }
 file = resolve(file);
-const C = JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')), TL = R.timeline(C);
-const CAP = existsSync(join(build, 'captions.js')) ? R.readCaptions(join(build, 'captions.js')) : { flips: [] };
+const C = composed ? composed.cut : JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')), TL = R.timeline(C);
+const CAP = !composed && existsSync(join(build, 'captions.js')) ? R.readCaptions(join(build, 'captions.js')) : { flips: [] };
 const FPS = +opt('fps', C.fps || 24);
 const notes = [], lines = [];
 const ok = (cond, msg) => { lines.push((cond ? 'ok    ' : 'FAIL  ') + msg); return !!cond; };
@@ -74,7 +76,7 @@ const ok = (cond, msg) => { lines.push((cond ? 'ok    ' : 'FAIL  ') + msg); retu
 const j = JSON.parse(sh('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels:format=duration', '-of', 'json', file]));
 const v = j.streams.find(s => s.codec_type === 'video'), a = j.streams.find(s => s.codec_type === 'audio');
 const fr = v ? v.r_frame_rate.split('/').reduce((x, y) => x / y) : 0, dur = +j.format.duration;
-const WANT = EXP ? [EXP.w, EXP.h] : [1080, 1920], TOTAL = EXP ? X.endOf(EXN, TL.total, X.wordsOf(CAP)) : TL.total;
+const WANT = EXP ? [EXP.w, EXP.h] : composed ? composed.canvas : [1080, 1920], TOTAL = EXP ? X.endOf(EXN, TL.total, X.wordsOf(CAP)) : TL.total;
 ok(v && v.width === WANT[0] && v.height === WANT[1], `video ${v ? v.width + 'x' + v.height : 'missing'} (${WANT.join('x')}${EXP ? ', ' + EXP.label : ''})`);
 ok(v && Math.abs(fr - FPS) < 0.01, `frame rate ${fr.toFixed(3)} (${FPS})`);
 ok(v && v.codec_name === 'h264', `video codec ${v && v.codec_name} (h264)`);
@@ -100,7 +102,7 @@ else {
   (r.notes || []).forEach(s => notes.push(`${s.width}-frame brightness dip at ${s.t.toFixed(2)} s (not at an overlay edge)`)); }
 
 // 3. check points -> stills + contact sheet
-const pts = [];
+const pts = composed ? [...composed.shots] : [];
 const titles = R.resolveTitles(CAP);
 for (const t of titles) {
   const end = Math.min(t.end, TL.total - 0.05);
@@ -147,6 +149,10 @@ if (stills.length) {
   lines.push(`ok    ${stills.length} stills + contact.png (${cols}x${rows}) in ${vdir}`);
 }
 
+if (composed) {
+  composed.compare(file,ok);
+  notes.push('Standalone HyperFrames video. Review text, faces, copy and safe areas in the scenes. There are no separate draft caption layers for automated layout checks.');
+} else {
 // 3b. overlap and safe area, measured from pixels: every element on screen at each check point, drawn alone with the
 // layout pass applied (render.mjs BOXES_AT). Graphic on graphic, caption or title on a graphic, caption on a title: FAIL.
 // A full-frame takeover (a type card, a flash card) owns the frame, so a graphic under it is only a note.
@@ -255,6 +261,7 @@ if (C.titles && mask.file) {
   }
 }
 
+}
 // 4b. joins: every cut as a pair, notes only (the 9:16 reel; a reframed version has the same cuts)
 if (!EXN) try { const jn = JOINS.check(file, C, CAP, { fps: FPS, outDir: vdir });
   lines.push(`ok    ${jn.joins.length} cut${jn.joins.length === 1 ? '' : 's'} looked at as pairs: ${jn.findings.length ? jn.findings.length + ' to look at (notes below, never a fail)' : 'nothing to look at'} (joins.json, cut ${jn.hash})`);
@@ -262,10 +269,12 @@ if (!EXN) try { const jn = JOINS.check(file, C, CAP, { fps: FPS, outDir: vdir })
   notes.push('joins not checked: ' + jn.notChecked.join('; '));
 } catch (e) { notes.push('joins: not checked (' + String(e.message).split('\n')[0] + ')'); }
 
-// 5. copy lint
+// 5. Copy lint belongs to the draft recipe. Standalone scene text is reviewed above.
+if (!composed) {
 try { const o = sh(process.execPath, [join(KIT, 'check.mjs'), build]); lines.push('ok    copy and plan check'); o.split('\n').filter(l => /note:/.test(l)).forEach(l => notes.push(l.trim().replace(/^note:\s*/, ''))); }
 catch (e) { const o = String(e.stdout || ''); lines.push('FAIL  copy and plan check'); o.split('\n').filter(l => /error:/.test(l)).forEach(l => lines.push('      ' + l.trim())); }
 
+}
 const report = [`# verify ${basename(file)}`, '', ...lines.map(l => '    ' + l), '', ...(notes.length ? ['Notes:', ...notes.map(n => '- ' + n), ''] : []),
   'Stills (read every one: titles readable and behind the head only, pills legible, punch frames framed, end card clean):', ...stills.map(s => `- ${s.t.toFixed(2)} s ${s.label}: ${basename(s.file)}`), ''];
 writeFileSync(join(vdir, 'report.md'), report.join('\n'));

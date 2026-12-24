@@ -1,6 +1,11 @@
 {
   "about": "The modules of the kit that are open to the others, one line each. Every module added after this list is in it, and so are the files of a folder that others may use. The rule is in AGENTS.md (Changing the kit), and npm run check tests it.",
   "modules": {
+    "kit/studio/cut-proof.mjs": "Verify each decoded frame and scene boundary of a standalone HyperFrames master against its Studio compositions",
+    "kit/studio/presenter-tool.mjs": "Import one approved local presenter MP4 into a fresh named Studio job with picture, audio and session checks",
+    "kit/studio/cut-audio.mjs": "Time existing job audio across HyperFrames scenes and join the pictures with a single continuous mix for review and delivery",
+    "kit/studio/animated-broll.mjs": "Edited-word cues and guarded, full-length animation placement on a talking-head draft",
+    "kit/studio/animation-tools.mjs": "Studio tools to check, render and place a custom animated cutaway on the spoken line",
     "kit/studio/draft-look.mjs": "The agent looks its own draft over before it asks for a sign-off: every still seen, every finding answered, and its replies and the Inbox card wait until then",
     "kit/studio/own-call.mjs": "A GET that spends a provider's quota or starts work answers only Studio's page or the member's agent (their headers); another site cannot send them",
     "kit/studio/atomic-write.mjs": "One file written whole while another process may write it too: a tmp of its own per write, a rename Windows refuses for a moment tried again",

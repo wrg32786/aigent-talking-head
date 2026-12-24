@@ -15,14 +15,21 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as WC from './wide-cut.mjs';
+import { audioStamp, mixTag, tracks, withAudio } from './cut-audio.mjs';
 
 const GAP = 0.05; // seconds between parts that still count as no gap
 
 export function plan(jobDir) {
-  const cut = WC.read(jobDir); if (!cut) return null;
+  const cut = WC.read(jobDir,{preflight:true});
+  if (!cut || cut.refuse) return cut;
   let end = 0;
   for (const p of cut.parts) { if (p.at - end > GAP) return { refuse: `The HyperFrames cut has no part from ${+end.toFixed(2)} to ${p.at} s. Render makes the reel from the cut, so name parts with no gap from 0 s (hyperframes_cut).` }; end = p.end; }
   const missing = cut.parts.filter(p => !p.render).map(p => p.composition), stale = cut.parts.filter(p => p.stale).map(p => p.composition);
+  if (cut.audioTracks!==undefined) {
+    try { tracks(jobDir,cut.audioTracks,end); } catch(e) { return {refuse:e.message}; }
+    if (!missing.length && !stale.length) return { parts:cut.parts, audioTracks:cut.audioTracks,
+      note:'Render joins the HyperFrames pictures and replaces all scene sound with the continuous audio tracks: '+cut.audioTracks.map(t=>t.file).join(', ')+'.' };
+  }
   if (missing.length || stale.length) return { refuse: [missing.length && `${missing.join(', ')} ${missing.length > 1 ? 'have' : 'has'} no render`, stale.length && `${stale.join(', ')} changed after ${stale.length > 1 ? 'their' : 'its'} last render`].filter(Boolean).join('; ') + `. The board shows this video's HyperFrames cut and Render makes the reel from it: render ${[...missing, ...stale].join(', ')} with hyperframes_render first.` };
   return { parts: cut.parts, note: `Render makes the reel from this video's HyperFrames cut (${cut.parts.map(p => p.composition).join(', ')}), as the board shows it; the draft is not rendered.` };
 }
@@ -50,17 +57,23 @@ function level(file) {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 26 });
   const m = r.status === 0 && /\{[^{}]*"input_i"[^{}]*\}/.exec(r.stderr), j = m && JSON.parse(m[0]);
   if (!j || !(+j.input_i > -70) || (Math.abs(+j.input_i + 14) <= 0.5 && +j.input_tp <= -1)) return null;
-  return `volume=${(-14 - j.input_i).toFixed(2)}dB,aresample=192000,alimiter=limit=0.87:level=false,aresample=48000`; // -1.2 dB: the AAC adds a little back
+  // The continuous lossless mix needs headroom for the final AAC encode. Keep the voice on its exact sample clock.
+  const limiter = file.endsWith('.mov') ? '0.81:level=false:latency=true' : '0.87:level=false';
+  return `volume=${(-14 - j.input_i).toFixed(2)}dB,aresample=192000,alimiter=limit=${limiter},aresample=48000`;
 }
 
 export function make(jobDir) {
   const p = plan(jobDir); if (!p) throw new Error('This video has no HyperFrames cut.'); if (p.refuse) throw new Error(p.refuse);
   let v = 1; while (existsSync(join(jobDir, `reel-v${v}.mp4`))) v++;
-  const out = join(jobDir, `reel-v${v}.mp4`), work = join(jobDir, 'build'), whole = join(work, 'cut-reel.mp4'); mkdirSync(work, { recursive: true });
+  const out = join(jobDir, `reel-v${v}.mp4`), work = join(jobDir, 'build'), whole = join(work, p.audioTracks?'cut-reel.mov':'cut-reel.mp4'); mkdirSync(work, { recursive: true });
   try {
-    joined(p.parts, whole, work); const af = level(whole);
-    if (!af) renameSync(whole, out);
-    else execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', whole, '-map', '0', '-c', 'copy', '-af', af, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out], { stdio: ['ignore', 'inherit', 'inherit'] });
+    const stamp = JSON.stringify(audioStamp(jobDir,p)), tag = mixTag(jobDir,p);
+    if (p.audioTracks) withAudio(jobDir,p,whole,work); else joined(p.parts, whole, work);
+    if (tag && stamp!==JSON.stringify(audioStamp(jobDir,p))) throw Error('An audio file changed during the render. Check the recording and render again.');
+    const af = level(whole);
+    if (!af && !p.audioTracks) renameSync(whole, out);
+    else execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', whole, '-map', '0', '-c:v', 'copy', ...(af?['-af', af]:[]), '-c:a', 'aac', '-b:a', '192k',
+      ...(tag?['-metadata','comment='+tag]:[]), '-movflags', '+faststart', out], { stdio: ['ignore', 'inherit', 'inherit'] });
   } catch (e) { rmSync(out, { force: true }); throw e; }
   finally { rmSync(whole, { force: true }); }
   return out;
@@ -76,10 +89,10 @@ export function review(jobDir, { title = '', changes = [], question = '', env = 
   const p = plan(jobDir), reel = p ? null : newestReel(jobDir); if (p && p.refuse) throw new Error(p.refuse);
   if (!p && !reel) throw new Error('No finished render to send yet: Render the video first, or name its HyperFrames parts with hyperframes_cut.');
   const out = join(jobDir, 'review-out'), work = join(jobDir, 'build'); let v = 1; while (existsSync(join(out, 'v' + v))) v++;
-  const dir = join(out, 'v' + v), video = join(dir, 'video.mp4'), src = p ? join(work, 'review.mp4') : reel;
+  const dir = join(out, 'v' + v), video = join(dir, 'video.mp4'), src = p ? join(work, p.audioTracks?'review.mov':'review.mp4') : reel;
   mkdirSync(work, { recursive: true }); mkdirSync(dir, { recursive: true });
   try {
-    if (p) joined(p.parts, src, work);
+    if (p?.audioTracks) withAudio(jobDir,p,src,work); else if (p) joined(p.parts, src, work);
     const seconds = +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], { encoding: 'utf8' }), b = rate(seconds), af = level(src), ff = a => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: ['ignore', 'ignore', 'pipe'] });
     ff(['-i', src, '-vf', "scale='min(1280,iw)':-2", ...(af ? ['-af', af] : []), '-c:v', ...encoder(), '-b:v', b, '-maxrate', Math.round(b * 1.4), '-bufsize', b * 2, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', video].map(String));
     ff(['-ss', String(Math.min(1, seconds / 2)), '-i', video, '-frames:v', '1', '-q:v', '3', join(dir, 'poster.jpg')]);

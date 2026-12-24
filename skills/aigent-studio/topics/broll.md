@@ -1,5 +1,7 @@
 # B-roll and the Vault
 
+For custom animated examples, use [animated B-roll in the talking-head edit](hyperframes.md#animated-b-roll-during-a-talking-head-edit). Use the edited words for timing. The animation goes straight onto this video's timeline.
+
 Read this when they talk about footage, pictures, testimonials or clips to show.
 
 ## Route maps

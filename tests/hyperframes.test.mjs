@@ -24,7 +24,7 @@ import {eventsOf, prepareBoard} from '../kit/studio/storyboard-export.mjs';
 
 const require = createRequire(import.meta.url), H = require('../kit/hyperframes/index.cjs');
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const read = f => readFileSync(join(ROOT, f), 'utf8');
+const read = f => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const folder = t => { const dir = mkdtempSync(join(tmpdir(), 'hyperframes-')); t.after(() => rmSync(dir, {recursive: true, force: true})); return dir; };
 const has = cmd => spawnSync(cmd, ['-version'], {stdio: 'ignore'}).status === 0;
 const ffmpeg = has('ffmpeg') && has('ffprobe');
@@ -55,30 +55,48 @@ else if (a[0] === 'add') { const b = JSON.parse(process.env.STUDIO_TEST_BLOCK ||
 const page = (extra = '') => SKELETON.replace('<!-- your timed elements', '<h1 id="t" class="clip" data-start="0" data-duration="4">Hi</h1>' + extra + '<!--');
 
 test('the pinned CLI is found from HYPERFRAMES_BIN, the runtime folder or PATH, and says how to install it when missing', t => {
-  const dir = folder(t);
+  const dir = folder(t), runtime = folder(t);
   assert.match(H.PIN.version, /^\d+\.\d+\.\d+$/);
-  const none = H.status({PATH: dir});
-  assert.equal(none.installed, H.findBin({PATH: dir}) !== null);
-  if (!none.installed) assert.match(none.fix, /npm run hyperframes:setup[\s\S]*Modal/);
+  const none = H.status({PATH: dir}, runtime);
+  assert.equal(none.installed, false);
+  assert.match(none.fix, /npm run hyperframes:setup[\s\S]*Modal/);
   const {bin} = fakeCli(dir);
   assert.deepEqual([H.status({HYPERFRAMES_BIN: bin}).installed, H.status({HYPERFRAMES_BIN: bin}).from], [true, 'HYPERFRAMES_BIN']);
   assert.equal(H.status({HYPERFRAMES_BIN: join(dir, 'missing')}).installed, false);
   // one on PATH: npm's shim (a .cmd on Windows, a link elsewhere) beside its package, run only at the pinned version
-  if (existsSync(join(H.RUNTIME, 'node_modules', 'hyperframes'))) t.diagnostic('the runtime copy is installed here, so PATH is never asked: the PATH case was NOT checked');
-  else {
+  {
     const g = folder(t), pkg = join(g, 'node_modules', 'hyperframes'), script = join(pkg, 'bin', 'hyperframes.mjs'), at = v => writeFileSync(join(pkg, 'package.json'), JSON.stringify({name: 'hyperframes', version: v})), env = {PATH: g, PATHEXT: '.CMD'};
     mkdirSync(dirname(script), {recursive: true}); writeFileSync(script, ''); at(H.PIN.version);
     if (process.platform === 'win32') writeFileSync(join(g, 'hyperframes.cmd'), '@echo off\r\n'); else symlinkSync(script, join(g, 'hyperframes'));
-    assert.deepEqual([H.status(env).installed, H.status(env).from], [true, 'PATH'], 'found on PATH at the pinned version');
+    const pinned = H.status(env, runtime);
+    assert.deepEqual([pinned.installed, pinned.from], [true, 'PATH'], 'found on PATH at the pinned version');
     at('0.0.1');
-    assert.equal(H.status(env).installed, false, 'another version is not run');
-    assert.match(H.status(env).fix, /is 0\.0\.1, and Studio runs only /);
-    assert.equal(H.findBin({PATH: dir}), null, 'nothing named hyperframes on PATH');
+    assert.equal(H.status(env, runtime).installed, false, 'another version is not run');
+    assert.match(H.status(env, runtime).fix, /on PATH .*is 0\.0\.1, and Studio runs only /);
+    assert.equal(H.findBin({PATH: dir}, runtime), null, 'nothing named hyperframes on PATH');
   }
   assert.equal(H.nodeOk('22.19.0'), true);
   assert.equal(H.nodeOk('22.18.9'), false);
   assert.equal(H.nodeOk('24.1.0'), true);
   assert.equal(H.nodeOk('18.20.0'), false);
+});
+
+test('a bundled CLI must match the pin after a Studio update unless explicitly selected', t => {
+  const runtime = folder(t), pkg = join(runtime, 'node_modules', 'hyperframes'), bin = join(pkg, 'bin', 'hyperframes.mjs');
+  const env = {PATH: ''}, at = version => writeFileSync(join(pkg, 'package.json'), JSON.stringify({name: 'hyperframes', version}));
+  mkdirSync(dirname(bin), {recursive: true});
+  writeFileSync(bin, '');
+  assert.equal(H.status(env, runtime).installed, false, 'missing package metadata cannot establish the version');
+  at('0.0.1');
+  const stale = H.status(env, runtime);
+  assert.equal(stale.installed, false);
+  assert.match(stale.fix, /bundled HyperFrames runtime .*is 0\.0\.1, .*npm run hyperframes:setup/);
+  assert.ok(stale.fix.includes(H.PIN.version));
+  const explicit = H.status({HYPERFRAMES_BIN: bin}, runtime);
+  assert.deepEqual([explicit.installed, explicit.from], [true, 'HYPERFRAMES_BIN']);
+  at(H.PIN.version);
+  const ready = H.status(env, runtime);
+  assert.deepEqual([ready.installed, ready.from, ready.bin, ready.node], [true, 'kit/hyperframes/runtime', bin, true]);
 });
 
 test('render options become CLI flags and anything else is refused with the choices', () => {
@@ -175,7 +193,7 @@ test('tool input never becomes command text: topic from its list, frames and at 
   assert.equal(H.status({HYPERFRAMES_BIN: cmd, PATH: ''}).installed, false);
   mkdirSync(dirname(js), {recursive: true}); writeFileSync(js, ''); writeFileSync(join(dirname(js), '..', 'package.json'), JSON.stringify({name: 'hyperframes', version: H.PIN.version}));
   assert.deepEqual(H.findBin({HYPERFRAMES_BIN: cmd}), {bin: js, from: 'HYPERFRAMES_BIN', node: true}, 'the script npm put beside the shim, run with node');
-  if (process.platform === 'win32') assert.deepEqual(H.findBin({PATH: dir, PATHEXT: '.CMD'}), {bin: js, from: 'PATH', node: true}, 'the same for a shim found on PATH');
+  if (process.platform === 'win32') assert.deepEqual(H.findBin({PATH: dir, PATHEXT: '.CMD'}, join(dir,'no-install')), {bin: js, from: 'PATH', node: true}, 'the same for a shim found on PATH without the local runtime');
   assert.doesNotMatch(read('kit/hyperframes/engine.mjs'), /shell\s*:/, 'no engine call runs through a shell');
 });
 
