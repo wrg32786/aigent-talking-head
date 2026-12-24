@@ -19,10 +19,16 @@ export function files() {
   return readdirSync(T).filter(f => /\.(test\.[mc]js|e2e\.mjs)$/.test(f) && (checked.includes(f) || /^book-gates.*(?:test|e2e)\.mjs$/.test(f)) && !smoke.includes(f) && USES.test(read('tests', f))).sort();
 }
 
+// setups of their own, on top of the three tools: said in the output, never a failure
+const OWN_SETUP = /HyperFrames is not installed|mask reader unavailable|presenter mask and ffmpeg required/;
+
 // the lines of a passing file's output that say a part did not run for want of a tool
 export function skips(out) {
-  return out.split(/\r?\n/).filter(l => (/\bskip(?:s|ped)?\b/i.test(l) && TOOL.test(l) && !/^\s*(?:ok\b|✔)(?!.*# SKIP)/.test(l)) || /^(?:ℹ|#) skipped [1-9]/.test(l)).map(l => l.trim());
+  const said = out.split(/\r?\n/).filter(l => /# SKIP\b/.test(l) || (/\bskip(?:s|ped)?\b/i.test(l) && TOOL.test(l) && !/^\s*(?:ok\b|✔)/.test(l)));
+  const count = out.split(/\r?\n/).filter(l => /^(?:ℹ|#) skipped [1-9]/.test(l));
+  return (said.length ? said : count).map(l => l.trim()).filter(l => !OWN_SETUP.test(l));
 }
+export const ownSetup = out => out.split(/\r?\n/).filter(l => OWN_SETUP.test(l)).map(l => l.trim());
 
 const run = f => new Promise(done => {
   const t0 = Date.now(); let out = '';
@@ -43,6 +49,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (let f; (f = queue.shift());) {
       const r = await run(f), ok = r.code === 0 && !r.skipped.length; if (!ok) bad.push(r);
       console.log(`${ok ? 'ok  ' : 'FAIL'} ${r.f} ${r.s} s`);
+      for (const l of ownSetup(r.out)) console.log('  note: ' + l);
     }
   }));
   for (const r of bad) console.log(`\n--- ${r.f}: ${r.code === 0 ? 'skipped a part' : 'exit ' + r.code}\n${r.code === 0 ? r.skipped.join('\n') : r.out.trim().split('\n').slice(-40).join('\n')}`);
