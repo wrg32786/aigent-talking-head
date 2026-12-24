@@ -94,7 +94,12 @@ export function check(ours, refs = []) {
   const add = (id, ok, o) => rows.push({ id, ok, ...o }), list = (l, f, n = 12) => l.slice(0, n).map(f);
 
   // text: every word that is said, when it comes up, how long it stays
-  const W = ours.words, all = ours.everyWord !== false && (L ? L.newPerSecond / Math.max(0.1, lead.wordsPerSecond || 2.5) >= 0.6 || L.withText >= 0.7 : ours.captions !== false); // a reference that shows only key words asks for those only (everyWord: the draft read it so, kit/look.cjs), and so does a person who wants no captions
+  // A designed full-screen shot carries its own text. Only an absent automatic caption is intentional.
+  // Still flag obscured, mistimed or cut-off lettering and every missing word outside the shot.
+  const grid = require('../insert-gaps.cjs'), clean = (ours.inserts || []).map(grid.cleanWindow).filter(Boolean);
+  const inShot = t => clean.some(s => t >= s.start && t < s.end);
+  const W = clean.length ? ours.words.filter(w => w.why !== 'not drawn' || !inShot(grid.timeOf(grid.frameOf(w.start)))) : ours.words;
+  const all = ours.everyWord !== false && (L ? L.newPerSecond / Math.max(0.1, lead.wordsPerSecond || 2.5) >= 0.6 || L.withText >= 0.7 : ours.captions !== false); // a reference that shows only key words asks for those only (everyWord: the draft read it so, kit/look.cjs), and so does a person who wants no captions
   const miss = W.filter(w => w.why && (all || w.why !== 'not drawn')); // one that is drawn and cannot be read is always wrong
   if (ours.hasText) {
     add('missing words', !miss.length, { ours: `${W.filter(w => !w.why).length} of ${W.length} words on screen`, ...(all ? {} : { note: L ? 'this reference shows only some of its words' : 'captions are off, so only titles are expected' }),
@@ -118,7 +123,8 @@ export function check(ours, refs = []) {
   if (ours.hasText && all) {
     // a reference whose text is almost never off screen: no stretch of talk longer than that without words, measured on every frame
     const never = !!L && L.withText >= 0.9, max = never ? WC.NEVER : L ? Math.max(1.2, r2(L.longestEmpty + 0.3)) : LIMITS.empty, gaps = [], vis = W.filter(w => !w.why && w.on != null).map(w => [w.on, Math.max(w.on + 0.2, w.on + (w.hold || 0))]).sort((a, b) => a[0] - b[0]); let t = 0;
-    if (never && ours.on) { const on = ours.on.up, fps = ours.on.fps, last = W.length ? W[W.length - 1].end : 0; let run = 0; for (let f = 0; f <= on.length; f++) { if (f < on.length && !on[f]) { run++; continue; } const a = (f - run) / fps, z = f / fps; if (run / fps > max + 0.02 && a < last && z > (W[0] || {}).start) gaps.push({ at: r2(a), end: r2(z), what: `${r2(run / fps)} s with no word on screen` }); run = 0; } }
+    if (clean.length) { for (const s of clean) vis.push([s.start, s.end]); vis.sort((a, b) => a[0] - b[0]); }
+    if (never && ours.on) { const on = ours.on.up, fps = ours.on.fps, last = W.length ? W[W.length - 1].end : 0; let run = 0; for (let f = 0; f <= on.length; f++) { if (f < on.length && !on[f] && !inShot(f / fps)) { run++; continue; } const a = (f - run) / fps, z = f / fps; if (run / fps > max + 0.02 && a < last && z > (W[0] || {}).start) gaps.push({ at: r2(a), end: r2(z), what: `${r2(run / fps)} s with no word on screen` }); run = 0; } }
     else for (const [x, y] of [...vis, [ours.seconds, ours.seconds]]) { const talk = W.filter(w => w.end > t + 0.05 && w.start < x - 0.05); if (x - t > max && talk.length > 1) gaps.push({ at: r2(t), end: r2(x), what: `${r2(x - t)} s of talking with no word on screen` }); t = Math.max(t, y); }
     add('no text', !gaps.length, { ours: gaps.length ? `${gaps.length} stretch${gaps.length > 1 ? 'es' : ''}` : 'none', limit: `${max} s${never ? ', as the text of the reference is almost never off screen' : L ? ', as long as the reference ever goes' : ''}`, at: gaps.slice(0, 12), fix: 'Put what is said there on screen, or turn on density dense.' });
   }
@@ -214,7 +220,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const strips = v.kind === 'render' ? predictionFor(v.file)?.plan?.timeline?.cameraMoves : BP.saved(v.words)?.cameraStrips;
   const checks = [
     ...cameraRows(strips || [], t => frames.per?.light?.[Math.round(t * frames.fps)]),
-    ...BookJudge.rows(check(ours, on2),Holds.onTimeline(cut,caps,bookPlan?.beats || [],total),LIMITS.pace),
+    ...BookJudge.rows(check({ ...ours, inserts:cut.inserts }, on2),Holds.onTimeline(cut,caps,bookPlan?.beats || [],total),LIMITS.pace),
     ...(pile ? [require('../pile-coverage.cjs').judge(spoken, shown)] : []),
     ...(target ? [require('../reference-luma.cjs').row(m.luma, target.luma ?? on2.find(r => r.lead)?.m?.luma)] : []),
     ...require('../opening-headline.cjs').firstFrames(caps.flips, shown, cut.frame?.h || 1920, safe),

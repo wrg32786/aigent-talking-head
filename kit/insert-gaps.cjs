@@ -30,6 +30,14 @@ function quantize(s, fps = FPS) {
   return { ...s, at: timeOf(a, fps), dur: timeOf(b - a, fps) };
 }
 
+// This full-frame scene supplies its own text. Use its actual frame boundaries, without
+// the extra transition frame snapInserts may put under the next shot to cover a seam.
+function cleanWindow(s) {
+  if (!covers(s) || !isFull(s) || s.cleanPicture !== true || !Number.isFinite(+s.at) || !Number.isFinite(+s.dur)) return null;
+  const q = quantize(s);
+  return { start:q.at, end:timeOf(frameOf(q.at + q.dur)) };
+}
+
 // After fps=24 and setpts=PTS-STARTPTS, hold the last frame so the overlay is
 // exactly `duration` seconds (same idea as the talking-head tpad in assemble.cjs).
 // A 1 s pad is longer than the 5-frame hole we close; stop=-1 can OOM a long insert graph.
@@ -66,5 +74,5 @@ function enableWindow(at, dur, fps = FPS) {
   return `enable='between(t,${(+at - half).toFixed(5)},${(+at + +dur - half).toFixed(5)})'`;
 }
 
-module.exports = { snapInserts, quantize, padFilter, enableWindow, covers, frameOf, timeOf, FPS, MAX_GAP_FRAMES };
+module.exports = { snapInserts, quantize, padFilter, enableWindow, covers, frameOf, timeOf, cleanWindow, FPS, MAX_GAP_FRAMES };
 

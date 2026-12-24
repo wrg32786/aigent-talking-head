@@ -27,7 +27,7 @@ const iconFor = {
 const iconBrushes = Object.entries(iconFor).map(([name,[when,how]]) => ({id:'icon:'+name,when,how}));
 const hyperframesBrushes = [
   ['scene', 'A full-frame motion scene or B-roll card you design yourself in HTML, CSS and GSAP: kinetic type, a chart, a UI mockup, a diagram, a map, anything a web page can draw.',
-    'Render mp4, then place the file with add_broll { file, title, beat, place }.'],
+    'For a talking-head draft use get_animation_cues and place_animated_broll. Set cleanPicture only if the scene supplies its own captions. For a presenter inside a moving device or a whole ad, use hyperframes_render for each part and hyperframes_cut with audioTracks for one continuous voice.'],
   ['overlay', 'A see-through layer over the talking head: a lower third, a callout, a sticker, captions of your own design.',
     'Leave html and body without a background, render webm or mov, and place it over the picture.'],
   ['layer', 'An animated element inside a motion track scene, drawn by the browser and composited like a Blender or MotionForge layer.',

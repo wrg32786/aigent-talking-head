@@ -46,7 +46,7 @@ async function check(mode) {
       page_region add_testimonial get_pieces set_combo choose_combo list_outputs add_to_vault capture_link
       search_vault set_broll_brief broll_providers buffer_channels buffer_post_reel get_publish_kit
       set_post_copy make_publish_kit reopen_reel list_videos new_video open_video cut_range find_noises
-      setup_status
+      setup_status get_animation_cues place_animated_broll studio_import_presenter
       studio_head_region studio_skill_index studio_read_skill studio_effect_index studio_get_effect
     `.trim().split(/\s+/);
     if (mode === 'gated') expected.push('studio_effect_pick', 'waive_flag');

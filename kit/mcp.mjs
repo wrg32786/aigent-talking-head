@@ -32,6 +32,7 @@ import * as Record from './studio/record.mjs';
 import * as Scripts from './studio/scripts.mjs';
 import * as TBank from './studio/td-bank.mjs';
 import * as MotionTools from './motion/tools.mjs'; import * as Lucide from './lucide/tools.mjs'; import * as HyperFrames from './hyperframes/tools.mjs';
+import { animationTools } from './studio/animation-tools.mjs'; import { presenterTool } from './studio/presenter-tool.mjs';
 import * as WebMedia from './web-media.mjs';
 import { PY as PYTHON } from './logo-fetch.mjs';
 import RefScreen from './ref-screen.cjs';
@@ -196,7 +197,6 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { port: { type: 'number', description: 'Studio port, default 4757' } }, additionalProperties: false },
     direct: async a => { const j = await studioGet(a, '/api/edit'); return { ...j, combo: { ...j.combo, pieces: (j.combo.pieces || []).map(x => ({ kind: x.kind, id: x.id, label: x.label, seconds: x.seconds })) } }; } },
 ];
-// ---------- Studio as a chat channel for this agent ----------
 let clientName = null;
 const agentName = () => clientName || 'agent';
 Studio.checkWords((s, p) => (p.from === Channel.prettyName(agentName()) ? frameGate(s, { replyTo: p.answers || p.replyTo }) || DraftLook.gate(s, { replyTo: p.answers || p.replyTo }) : null)); // every reply of the agent, whichever tool sends it, waits on the frame review of a new render, and on the look at a new draft
@@ -232,7 +232,8 @@ async function videoSwitch(a, path, body) {
   return { ...r.video, job: r.state.job, footage: r.state.footage, outputs: r.outputs, step: 'footage' };
 }
 const CHANNEL_RULE = 'The Studio page chat is a separate channel from your terminal conversation: answer Studio messages with studio_reply (they show only in Studio), answer terminal messages in the terminal, and never paste terminal discussion into Studio unless the user asks.';
-TOOLS.push(
+TOOLS.push(presenterTool(studioGet),
+  ...animationTools({ root: () => MotionTools.artDir('hyperframes'), get: studioGet, post: studioPost, agent: agentName }),
   { name: 'studio_start', description: 'Start Studio in the background if it is not running (same as npm run studio:agent), open it in the user\'s browser, and return its URL. Then call studio_wait_for_message to listen to the Studio chat. ' + CHANNEL_RULE,
     inputSchema: { type: 'object', properties: { port: { type: 'number', description: 'default 4757' }, open: { type: 'boolean', description: 'open the browser, default true' } }, additionalProperties: false },
     direct: async a => { seen(); const r = await Launch.start({ port: studioPort(a), open: a.open !== false }); return { ...r, next: 'Tell the user Studio is open at ' + r.url + ', then call studio_wait_for_message.' }; } },
@@ -653,10 +654,9 @@ for (const t of TOOLS) if (t.name.startsWith('studio_') && t.direct && !t._wrapp
 
 for (const c of [REEL, PLAN, VERIFY, MENU, RMD, CHECK, PACK, CHOICES]) if (!existsSync(join(ROOT, c.script))) throw new Error(`${c.name}: ${c.script} is missing`);
 
-// each tool call that changes the edit of the open video is a version of it (Studio keeps one only when something is different)
-const EDITS = /^(set_|studio_set_selections|studio_use_|studio_plan_video|fill_slot|add_(broll|spot|testimonial)|clear_broll|pick_broll|choose_combo|use_|build_|remove_scene|cut_range|suggest_broll)/;
+const EDITS = /^(set_|studio_set_selections|studio_use_|studio_import_presenter|studio_plan_video|place_animated_broll|fill_slot|add_(broll|spot|testimonial)|clear_broll|pick_broll|choose_combo|use_|build_|remove_scene|cut_range|suggest_broll)/;
 async function keepVersion(a) { try { await studioPost({ port: a && a.port }, '/api/versions', { action: 'snap', by: agentName() }); } catch { /* Studio is not running, or there is no draft yet */ } }
-const newServer = () => new Server({ name: 'aigent-talking-head', version: PKG.version }, { capabilities: { tools: {} }, instructions: 'Studio chat: consult studio_skill_index, studio_read_skill, studio_effect_index and reference tools. Author your own storyboard with studio_plan_video. Draft, show get_storyboard, wait for the person to approve, then approve_storyboard and studio_run render. Scores are advice. Use studio_wait_for_message and studio_reply. Keep terminal conversations separate.' });
+const newServer = () => new Server({ name: 'aigent-talking-head', version: PKG.version }, { capabilities: { tools: {} }, instructions: 'Studio chat: consult studio_skill_index, studio_read_skill, studio_effect_index and reference tools. Author your own storyboard with studio_plan_video. For animated B-roll use get_animation_cues, hyperframes_compose, hyperframes_check and place_animated_broll to put the scene over the spoken line. Draft, show get_storyboard, wait for the person to approve, then approve_storyboard and studio_run render. Scores are advice. Use studio_wait_for_message and studio_reply. Keep terminal conversations separate.' });
 const listTools = async () => ({ tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) });
 async function callTool(req, server) {
   if (!clientName) named(server);

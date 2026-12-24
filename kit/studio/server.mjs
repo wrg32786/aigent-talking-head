@@ -98,8 +98,8 @@ import * as CR from './cut-reel.mjs';
 import * as REFMEM from './ref-memory.mjs';
 import { mount as mountMemory } from './memory-api.mjs';
 import * as MCPH from './mcp-http.mjs';
+import { acceptPresenter } from './presenter-tool.mjs';
 import * as GA from './grade-ask.mjs';
-
 const require = createRequire(import.meta.url);
 const PINS = require('../card-pins.cjs'), RP = require('../render-priority.cjs');
 const SNAP = require('../snapshots.cjs'), SPFX = require('../spoken-fx.cjs');
@@ -207,7 +207,6 @@ const BOOT = Date.now().toString(36); let viewSeq = 0;
 function pacingFor(cut, comp) { const ad = cut.output && cut.output.goal === 'ad' && !comp.args.includes('--tighten') && !comp.args.includes('--no-tighten'); return PACING.pacingOf(ad ? [...comp.args, '--tighten', '0.25'] : comp.args); }
 let PUB = null, PLAN = null;
 function view(s) {
-
   let comp; try { comp = C.compose(s, { refPack: refPackName(s) }); } catch (e) { comp = { args: [], errs: [e.message], notes: [] }; }
   let scripts = []; try { scripts = SC.list(s.job); } catch {}
   let cut = null; try { cut = cutView(s); } catch (e) { cut = { error: e.message, candidates: [] }; }
@@ -1452,6 +1451,7 @@ async function api(req, res, u) {
   }
   if (p === '/api/upload' && M === 'POST') {
     const kind = u.searchParams.get('kind'), name = safeName(u.searchParams.get('name')), ext = extname(name).toLowerCase();
+    if (kind === 'presenter') return json(res, 200, await acceptPresenter(req, u, { ROOT, C, update, busy: () => activeRequests > 1 || task?.status === 'running' }));
     if (kind === 'brand') {
       // a brand mark for keyword logos (kit/brands.cjs): kept with the Studio state, for every job; word=<the word>
       const word = String(u.searchParams.get('word') || '').trim().slice(0, 40);

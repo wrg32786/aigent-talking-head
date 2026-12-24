@@ -2,6 +2,13 @@
 
 Each version below is one GitHub release. `npm run release:notes -- --version X.Y.Z` drafts its plain-words notes from here; the edited notes live in `docs/releases/`.
 
+## 1.33.0 (unreleased)
+
+- **Start with a presenter clip.** Import a local MP4 into an empty Studio project. Studio checks that it can read the picture and hear the speaker before it adds the take.
+- **Show an animation while you keep talking.** Place a scene over part of a take and let its own words fill the screen. Captions and titles come back when the scene ends.
+- **Keep the voice in time across cuts.** Set where narration or a backing track starts, trim it and adjust the volume across several scenes. Studio checks the finished picture against the scene renders.
+- **Updated HyperFrames.** Studio uses HyperFrames 0.10.63 and limits parallel work on Windows to leave room for the editor.
+
 ## Unreleased
 
 - **The new Studio page, after its first recorded test.** Point at a card or at an enlarged frame, not only at the player. While your agent has a message, the chat says it is working, for how long and how many more wait, and what to type when it has gone quiet. The x on an effect asks your agent to take it off the card, and a note it has answered no longer holds the card's sign-off. "Looks good, sign all" gives each card it skips a button to go there. Your looks and the video's files sit over the message box, always in the same place. Click an effect's picture to see it bigger. The Detail view and its key, B, are gone, and the storyboard's text is a step larger.

@@ -4,6 +4,7 @@
 import { basename, dirname, join, resolve } from 'node:path';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as WC from '../studio/wide-cut.mjs';
+import * as Audio from '../studio/cut-audio.mjs';
 import { review } from '../studio/cut-reel.mjs';
 import { createRequire } from 'node:module';
 import { READ, REGISTRY, addBlock, check, clipSrc, cli, compose, cutout, list, needDir, onCloud, probeVideo, readText, render, snapshot, stillsArgs, toFrames } from './engine.mjs';
@@ -12,6 +13,8 @@ const require = createRequire(import.meta.url), H = require('./index.cjs'), E = 
 const TOPICS = ['data-attributes', 'gsap', 'compositions', 'rendering', 'examples', 'troubleshooting'];
 const SKILLS = 'https://github.com/heygen-com/hyperframes/tree/main/skills';
 export const CONTRACT = [
+  'For a canvas that preloads images or fonts, register the promise that loads and draws its first frame in window.__hf.buildReady[sceneId]. Check consecutive opening frames for a blank worker.',
+  'For a full video with a continuous voice or approved mix, hyperframes_cut audioTracks uses one finished clock across scene changes. These replace individual scene audio, so include all wanted sound.',
   'The root element carries data-composition-id, data-start="0", data-duration (the clip length in seconds), data-width and data-height (1080 x 1920 for a 9:16 reel).',
   'Every timed element has class="clip", data-start and data-duration, and shows over [start, start + duration).',
   'Put every edge on the frame grid, ceil(t x fps) / fps, and give a cut and the insert that meets it the same number: an insert that ends at 28.88 over a cut at 28.895 (25 fps) shows one frame of the shot under it. A render lists such one-frame shots.',
@@ -149,13 +152,16 @@ export function tools({ root, media = () => [] }) {
         const r = await cutouts(root(), a.name, a.clips ?? [a.clip], { quality: a.quality || 'best', estimate: a.estimate });
         return a.clip != null && !a.estimate ? { ...r.cutouts[0], took_s: r.took_s } : r;
       } },
-    { name: 'hyperframes_cut', description: 'Say which HyperFrames compositions make this video\'s cut, in order, and the second of the video each one starts at (a 16:9 cut in two parts: [{ composition: "pressure", at: 0 }, { composition: "relief", at: 70.315 }]). The storyboard then shows each card\'s pictures from the newest render of the part playing then, in the cut\'s own frame, so the person sees the cut as rendered and not a 9:16 draft. Render each part with hyperframes_render first; a part changed after its render is said on the board. parts: [] goes back to the draft\'s own pictures.',
-      inputSchema: { type: 'object', properties: { parts: { type: 'array', maxItems: 20, items: { type: 'object', properties: { composition: { type: 'string' }, at: { type: 'number', minimum: 0 } }, required: ['composition', 'at'], additionalProperties: false } } }, required: ['parts'], additionalProperties: false },
+    { name: 'hyperframes_cut', description: 'Say which HyperFrames compositions make this video\'s cut, in order, and the second of the video each one starts at (a 16:9 cut in two parts: [{ composition: "pressure", at: 0 }, { composition: "relief", at: 70.315 }]). The storyboard then shows each card\'s pictures from the newest render of the part playing then, in the cut\'s own frame, so the person sees the cut as rendered and not a 9:16 draft. Render each part with hyperframes_render first; a part changed after its render is said on the board. To hold the voice across cuts, supply audioTracks from jobs/<job>/assets/ on the finished clock. They replace every scene soundtrack. Without audioTracks, keep scene sound. parts: [] goes back to the draft\'s own pictures.',
+      inputSchema: { type: 'object', properties: { audioTracks: Audio.schema, parts: { type: 'array', maxItems: 20, items: { type: 'object', properties: { composition: { type: 'string' }, at: { type: 'number', minimum: 0 } }, required: ['composition', 'at'], additionalProperties: false } } }, required: ['parts'], additionalProperties: false },
       direct: async a => {
         const r = root(), f = join(r, 'cut.json');
+        if (!a.parts.length && a.audioTracks!==undefined) throw Error('Set the pictures before adding continuous audio.');
         if (!a.parts.length) { rmSync(f, { force: true }); return { parts: [], next: 'The storyboard shows the draft\'s own pictures again.' }; }
-        const parts = WC.check(r, a.parts); writeFileSync(f, JSON.stringify({ parts: parts.map(({ composition, at }) => ({ composition, at })) }, null, 1) + '\n');
-        return { parts, frame: [parts[0].w, parts[0].h], next: 'The storyboard draws its pictures from the newest render of each part (get_storyboard). A part with no render yet: hyperframes_render it.' };
+        const parts = WC.check(r, a.parts);
+        const sound = a.audioTracks === undefined ? {} : { audioTracks: Audio.tracks(dirname(dirname(r)),a.audioTracks,parts.at(-1).end,true) };
+        writeFileSync(f, JSON.stringify({ parts: parts.map(({ composition, at }) => ({ composition, at })), ...sound }, null, 1) + '\n');
+        return { parts, ...sound, frame: [parts[0].w, parts[0].h], next: 'The storyboard draws its pictures from the newest render of each part (get_storyboard). A part with no render yet: hyperframes_render it.' };
       } },
     { name: 'hyperframes_read', description: 'Read back a composition written with hyperframes_compose, by you or an earlier session, to change it instead of writing it again from memory: file is index.html (default) or one of its text files (a sub-composition, css, js, json or svg; the answer lists them), from line offset (default 1), limit lines (default ' + READ.lines + ', at most ' + READ.most + '; about ' + READ.chars.toLocaleString('en-US') + ' characters an answer). next_offset says where to read on when there is more. Media is never read here: look at a composition with hyperframes_check at: [seconds].',
       inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The composition.' }, file: { type: 'string', description: 'index.html (default), or a path the answer lists, such as compositions/intro.html.' },

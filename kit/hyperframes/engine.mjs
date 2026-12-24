@@ -292,7 +292,9 @@ export async function oneFrameShots(file, edges = null) {
 }
 
 async function renderHere(dir, file, args, env) {
-  const r = await cli(['render', dir, '-o', file, ...args, '--json', '--quiet'], { cwd: dir, env, timeout: 1800e3 });
+  // Keep the local browser pool bounded on Windows while the editor is also open.
+  const pool = process.platform === 'win32' ? ['--workers', '2'] : [];
+  const r = await cli(['render', dir, '-o', file, ...args, ...pool, '--json', '--quiet'], { cwd: dir, env, timeout: 1800e3 });
   if (r.failed || !existsSync(file) || !statSync(file).size) {
     const why = r.json?.error?.message || r.json?.message || r.stderr || r.stdout;
     throw new Error('hyperframes render failed on this computer (' + (r.failed || 'no file') + '): ' + String(why).slice(-800));

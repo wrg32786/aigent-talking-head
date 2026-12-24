@@ -26,7 +26,8 @@ export function joined(list) {
   const out = [];
   for (const x of [...list].sort((p, q) => p.at - q.at)) {
     const l = out[out.length - 1], gap = l ? +x.at - (+l.at + +l.dur) : Infinity;
-    if (l && l.file === x.file && l.place === x.place && gap > -0.05 && gap <= BLINK) { l.dur = +(Math.max(+l.at + +l.dur, +x.at + +x.dur) - +l.at).toFixed(3); l.fx = { ...(l.fx || {}), ...((x.fx || {}).out ? { out: x.fx.out } : {}) }; if (x.cutOut) l.cutOut = x.cutOut; else delete l.cutOut; continue; }
+    // A self-captioned animation has an exact window, even when the next spot reuses its file.
+    if (l && !l.cleanPicture && !x.cleanPicture && l.file === x.file && l.place === x.place && gap > -0.05 && gap <= BLINK) { l.dur = +(Math.max(+l.at + +l.dur, +x.at + +x.dur) - +l.at).toFixed(3); l.fx = { ...(l.fx || {}), ...((x.fx || {}).out ? { out: x.fx.out } : {}) }; if (x.cutOut) l.cutOut = x.cutOut; else delete l.cutOut; continue; }
     out.push({ ...x });
   }
   return out;
