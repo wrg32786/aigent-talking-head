@@ -23,6 +23,10 @@ export function files() {
 // setups of their own, on top of what the job installs: said in the output, never a failure (fast-cutout leaves its 214 MB model out of CI by its own rule)
 const OWN_SETUP = /HyperFrames is not installed|birefnet-lite weights; off in CI/;
 
+// the person mask, really started: mediapipe imports on a Linux without its graphics libraries, and stops here
+const SEGMENTER = `from mediapipe.tasks.python import vision, BaseOptions
+vision.ImageSegmenter.create_from_options(vision.ImageSegmenterOptions(base_options=BaseOptions(model_asset_path='effects/vendor/claude-video-effects/models/selfie_segmenter.tflite'), output_confidence_masks=True))`;
+
 // the lines of a passing file's output that say a part did not run for want of a tool
 export function skips(out) {
   const said = out.split(/\r?\n/).filter(l => /# SKIP\b/.test(l) || (/\bskip(?:s|ped)?\b/i.test(l) && TOOL.test(l) && !/^\s*(?:ok\b|✔)/.test(l)));
@@ -42,7 +46,7 @@ const run = f => new Promise(done => {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), i = args.indexOf('--shard'), [k, n] = i < 0 ? [1, 1] : args.splice(i, 2)[1].split('/').map(Number);
   const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
-  for (const [cmd, a] of [['ffmpeg', ['-version']], ['ffprobe', ['-version']], [py, ['-c', 'import cv2, numpy, PIL, rapidocr_onnxruntime']], [venvPython, ['-c', 'import mediapipe, cv2']]]) if (spawnSync(cmd, a).status !== 0) { console.error(`${cmd} ${a.join(' ')} does not run here`); process.exit(1); }
+  for (const [cmd, a] of [['ffmpeg', ['-version']], ['ffprobe', ['-version']], [py, ['-c', 'import cv2, numpy, PIL, rapidocr_onnxruntime']], [venvPython, ['-c', SEGMENTER]]]) { const r = spawnSync(cmd, a, { cwd: ROOT, encoding: 'utf8' }); if (r.status !== 0) { console.error(`${cmd} ${a.join(' ')} does not run here\n${String(r.stderr || r.error || '').trim().split('\n').slice(-6).join('\n')}`); process.exit(1); } }
   (await import('./chrome.mjs')).findChrome();
   const list = files().filter((f, j) => (args.length ? args.some(a => f.includes(a)) : j % n === k - 1)), bad = [], queue = [...list];
   if (!list.length) { console.error('no test file picked'); process.exit(1); }

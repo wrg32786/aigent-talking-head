@@ -36,8 +36,8 @@ execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x303
 const TXW = join(TMP, 'words.json');
 writeFileSync(TXW, JSON.stringify({ 'rol-take': { duration: 9, words: [[1.0, 1.6, 'One'], [1.75, 2.4, 'two.'], [3.3, 4.0, 'Three'], [4.1, 4.8, 'four.'], [6.0, 6.7, 'Five'], [6.8, 7.5, 'six.']] } }));
 const HOLD = join(TMP, 'hold'); mkdirSync(HOLD);
-// a transcriber that fails after a moment, so a Draft can be pressed while it still runs
-const BADTX = join(TMP, 'bad-tx.mjs'); writeFileSync(BADTX, "setTimeout(() => { console.error('faster-whisper said no (test)'); process.exit(3); }, 800);\n");
+// a transcriber that fails once the test says so, so a Draft is always pressed while it still runs (a delay of 0.8 s ran out on a loaded runner)
+const BADTX = join(TMP, 'bad-tx.mjs'); writeFileSync(BADTX, "import { existsSync } from 'fs'; setInterval(() => { if (!existsSync(process.env.BADTX_GO)) return; console.error('faster-whisper said no (test)'); process.exit(3); }, 50);\n");
 
 const jobs = [], servers = [];
 // one Studio per case, each with its own session
@@ -118,8 +118,8 @@ try {
     S.stop();
   });
   await t('a read that fails while a draft waits: the draft goes ahead with the whole take and Review says why', async () => {
-    const S = await studio('fail', { env: { STUDIO_TX: BADTX } }); await S.upload('rol-take.mp4');
-    const d = await S.api('/api/draft', {}); assert.strictEqual(d.status, 202, JSON.stringify(d).slice(0, 300)); assert.strictEqual(d.waiting, 'words');
+    const go = join(TMP, 'bad-go'), S = await studio('fail', { env: { STUDIO_TX: BADTX, BADTX_GO: go } }); await S.upload('rol-take.mp4');
+    const d = await S.api('/api/draft', {}); assert.strictEqual(d.status, 202, JSON.stringify(d).slice(0, 300)); assert.strictEqual(d.waiting, 'words'); writeFileSync(go, '');
     const v = await until(async () => { const x = await S.api('/api/state'); return x.task && x.task.kind === 'draft' && x.task.status !== 'running' ? x : null; }, 60000);
     assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task).slice(0, 600)); assert.ok(!v.state.draftWaiting); assert.match(v.state.draftNote, /could not read the words.*whole take/); assert.strictEqual(v.state.drafted.from, 'take');
     const L = readFileSync(join(ROOT, 'jobs', S.job, 'fake-reel.log'), 'utf8').trim().split('\n').pop(); assert.ok(/rol-take\.mp4/.test(L), L);

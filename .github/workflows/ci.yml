@@ -164,9 +164,13 @@ jobs:
           python -m pip install rapidocr-onnxruntime
           python -m pip uninstall -y opencv-python
           python -m pip install --force-reinstall --no-deps opencv-python-headless
+      # MediaPipe's person mask opens EGL and GLES when it starts, and the runner has neither
       - name: Effects (MediaPipe face and person mask)
-        timeout-minutes: 8
-        run: npm run effects:setup
+        timeout-minutes: 10
+        run: |
+          npm run effects:setup
+          node kit/check-tools.mjs clip-sync || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgles2
       - name: Chrome
         timeout-minutes: 5
         run: npm run chrome
