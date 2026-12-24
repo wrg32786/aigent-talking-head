@@ -2,6 +2,45 @@
 
 Read this when a beat wants something you would rather design than pick: a kinetic type card, a chart that builds, a UI mockup, a diagram, a map, a lower third or a callout over the talking head. These are options, not a checklist. Studio designs none of it; the scene is yours.
 
+## Animated B-roll during a talking-head edit
+
+The person asks for the outcome. Handle the timing, design, checks and placement yourself. “Add animated B-roll” covers the edit. “Animate this line” limits you to that storyboard card. Keep their voice and their look. Never ask them for code, frame numbers or a separate video export.
+
+1. Follow the usual transcript and draft steps. Read the latest storyboard and the brief. Choose a line where a change is easier to see than explain. Stay on the speaker for personal moments. Respect locked cards, existing shots and the person's instructions.
+2. Call `get_animation_cues` for the draft canvas, edited words and timings. Follow `next` for longer takes. The time is measured from the start of **the edit**, after cuts. Save the first word's start as `at`. Choose an end before the next thought or existing shot. For one card, stay within that card. If there's too little time, simplify the visual.
+3. Read `hyperframes_guide`. If the engine is missing, handle the local setup below. Search the project's footage and Vault. Use approved brand artwork, the draft's fonts and colors and the real inputs the person supplied. Follow the existing page confirmation and media rights rules. When no real example exists, make a clear illustration. Never invent research, testimonials, performance figures or a completed action.
+4. Build a short, silent scene with `hyperframes_compose`. Use the exact canvas returned in step 2. Match the action to the spoken words. Keep the area for captions clear. Let the result sit long enough to read. Call `hyperframes_check` with `full: true` and `at` times for the start, change and result. Inspect these pictures, including at phone size, and fix the scene before placing it.
+5. Use `place_animated_broll` with `job`, `revision` from the cue sheet, the scene's `name`, `at` and `why`. This checks and renders the entire animation locally, saves it to the Vault and inserts it over the speaker. No extra upload or second placement is needed. Refresh the cue sheet after each change. For a requested revision, read the scene with `hyperframes_read`, edit it, then pass the original animation's clip ID in `replace` at its original time. Never clear an unrelated shot to make room.
+6. Include the returned source, time, clip ID, relevant skill and reason in the video plan. Check `get_storyboard` again. Inspect the words, captions and both cuts in the combined preview. Show that version for approval. Use Studio's usual final render so the speaker, animation, captions and sound arrive in one file. A full video already assembled with `hyperframes_cut` uses its own timeline. In that case put the animation over the talking video inside the affected composition, keep the voice track and re-render that part. Never replace the whole cut with a silent insert.
+
+Use `cleanPicture: true` on `place_animated_broll` only when the full-frame scene carries its own words. This keeps generated captions, titles and stickers out for that exact shot. Check that ordinary captions return with the presenter. Leave it off for shots that need captions.
+
+## One voice across several scenes
+
+When the speaker moves into a phone, a product example takes over the screen and the speaker comes back mid-sentence, keep one audio timeline. A full cut also lets the end card stay on screen after the last word. For a single cutaway inside a normal draft, use the simpler steps above.
+
+1. Listen to the opening and the presenter separately. Mark the first and last spoken word on each. If a demo opens with recorded speech, let it finish. Offset the second take to the right moment, accounting for silence at its head. Time lip movement to the same offset. Confirm the actual frame rate. Never stretch the speaker to fit a graphic.
+2. Split the story into editable compositions at useful changes of shot. Keep one size, encoding and frame rate. Use the real screen and the person's own media. Make a transition carry one object from the first shot to the next. Hold the result long enough to see it.
+3. Use your agent's file tools to copy approved audio or a presenter MP4 into this job's `assets/`. Use `hyperframes_compose`, `hyperframes_check` and `hyperframes_render` for each scene. For canvas artwork, register a promise in `window.__hf.buildReady[sceneId]` that waits for image decoding, fonts and the first draw. Inspect consecutive frames 0 and 1 and both sides of every seam.
+4. Call `hyperframes_cut` with the complete ordered list and `audioTracks` on the finished video clock. This replaces all sound in the individual scenes. Include each desired voice, opening or approved bed once. Leave out `audioTracks` when all sound belongs to the parts. Keep the tracks when revising a scene. Example for a ten-second cut with a two-second native opening and an eight-second presenter take:
+
+```json
+{
+  "parts": [{"composition":"open","at":0},{"composition":"demonstration","at":2},{"composition":"result","at":7}],
+  "audioTracks": [{"file":"assets/open.mp4","seconds":2},{"file":"assets/presenter.mp4","at":2,"seconds":8}]
+}
+```
+
+5. To move imported footage into a composition without shell access, use `hyperframes_compose` with the approved take as the asset source and `assets/presenter.mp4` as its destination. The track path from the job is then `assets/hyperframes/demonstration/assets/presenter.mp4` for a scene named `demonstration`.
+6. Show the combined storyboard for approval. Check the review copy and master for duplicate words, missing first frames, drift and extra captions. Run `npm run verify -- <job>` on a standalone master. Review the actual artwork at phone size because its text is drawn inside the composition.
+
+### Two ways to show the work
+
+- During a call recap, scan the transcript and highlight a decision and the promises. Keep the decision at the top. Move each promise and its date together. Sort by deadline so the most urgent task comes first, then open a draft that uses the decision. Leave it unsent.
+- During an ad comparison, show verified excerpts from the approved sources. Highlight what they have in common. Turn two different ideas into two finished options using the person's own ads. Let the viewer see both options and leave the choice to the person.
+
+Use these as patterns. The content always comes from the current video. Keep a saved source editable and never bring another customer's assets into the project.
+
 ## What is on offer
 
 [HyperFrames](https://github.com/heygen-com/hyperframes) (HeyGen, Apache-2.0) renders an HTML page to video by seeking a paused GSAP timeline frame by frame, so the same composition renders the same way every time. Anything a web page can draw can be a clip: CSS, SVG, canvas, GSAP, Lottie, Tailwind, web fonts. Studio runs the real `hyperframes` CLI (the version in `kit/hyperframes/pin.json`); it does not copy or rebuild it.

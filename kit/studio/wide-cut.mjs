@@ -7,6 +7,7 @@
 //      check(root, parts) -> the parts with their length and frame, or throws what is wrong; stamp(jobDir) -> text for the board's signature
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { audioStamp } from './cut-audio.mjs';
 
 const rootOf = jobDir => join(jobDir, 'assets', 'hyperframes');
 const attr = (html, name) => { const m = html.match(new RegExp(`data-composition-id="[^"]*"[^>]*?\\b${name}="([\\d.]+)"|\\b${name}="([\\d.]+)"[^>]*?data-composition-id=`)); return m ? +(m[1] ?? m[2]) : null; };
@@ -43,11 +44,23 @@ function newest(root, composition) {
   return best;
 }
 
-export function read(jobDir) {
+export function read(jobDir, {preflight=false}={}) {
   const root = rootOf(jobDir);
-  let saved; try { saved = JSON.parse(readFileSync(join(root, 'cut.json'), 'utf8')); } catch { return null; }
-  let parts; try { parts = check(root, saved.parts); } catch { return null; } // a part renamed or gone: no wide cut, the board as before
-  return { w: parts[0].w, h: parts[0].h, parts: parts.map(p => { const r = newest(root, p.composition), mt = facts(root, p.composition).mtime; return { ...p, render: r ? r.file : null, stale: !!r && mt > r.m }; }) };
+  let saved;
+  try { saved = JSON.parse(readFileSync(join(root, 'cut.json'), 'utf8')); }
+  catch (e) {
+    // Missing is normal. A damaged or locked file must never switch the export to the draft.
+    if (preflight && e.code !== 'ENOENT') return { refuse:'Cannot read the saved HyperFrames cut.json. Restore it or save the cut again with hyperframes_cut before rendering.' };
+    return null;
+  }
+  if (preflight && !Array.isArray(saved?.parts)) return { refuse:'The saved HyperFrames cut.json has no parts list. Save it again with hyperframes_cut.' };
+  let parts; try { parts = check(root, saved.parts); } catch (e) {
+    // Legacy picture-only cuts fall back to the board. A requested continuous mix must never silently lose its tracks.
+    if (preflight && saved?.audioTracks!==undefined) return { refuse:'The saved HyperFrames cut is incomplete. '+e.message };
+    return null;
+  }
+  return { w: parts[0].w, h: parts[0].h, ...(saved.audioTracks!==undefined ? {audioTracks:saved.audioTracks} : {}),
+    parts: parts.map(p => { const r = newest(root, p.composition), mt = facts(root, p.composition).mtime; return { ...p, render: r ? r.file : null, stale: !!r && mt > r.m }; }) };
 }
 
 export function partAt(cut, t) {
@@ -58,5 +71,7 @@ export function partAt(cut, t) {
 // what the board's pictures are made of: the cut and its renders, so a new render or a moved part draws them again
 export function stamp(jobDir) {
   const cut = read(jobDir);
-  return cut ? JSON.stringify(cut.parts.map(p => { let st = null; try { st = p.render && statSync(p.render); } catch {} return [p.composition, p.at, p.render, st && st.size, st && st.mtimeMs]; })) : null;
+  if (!cut) return null;
+  const picture = cut.parts.map(p => { let st = null; try { st = p.render && statSync(p.render); } catch {} return [p.composition, p.at, p.render, st && st.size, st && st.mtimeMs]; });
+  return JSON.stringify(cut.audioTracks===undefined ? picture : [picture,audioStamp(jobDir,cut)]);
 }

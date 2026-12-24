@@ -35,7 +35,9 @@ export function beats(cut, caps) {
 // of its clip or the end of the reel
 export function timing(slot, beat, clip, lane = null) {
   const lead = beat.ref && beat.ref.slot ? Math.max(0, +beat.ref.slot.start - beat.start) : Math.min(0.2, beat.seconds * 0.1);
-  const offset = Math.max(0, Math.min(slot.offset != null ? +slot.offset : lead, Math.max(0, beat.seconds - 0.4)));
+  // An animation can start on the last word of a spot and continue through the next one.
+  const minimum = slot.animation && slot.span ? 0 : 0.4;
+  const offset = Math.max(0, Math.min(slot.offset != null ? +slot.offset : lead, Math.max(0, beat.seconds - minimum)));
   const until = slot.span && lane ? nextAt(lane, beat) : null;
   // a plan slot can run past its spot (a spot ends at a cut, the slot at a word): it keeps its own length
   const room = until != null ? until - (beat.start + offset) : beat.ref && beat.ref.slot ? Math.max(beat.seconds - offset, +beat.ref.slot.end - (beat.start + offset)) : beat.seconds - offset, cl = clip && clip.kind === 'video' && clip.seconds && !slot.hold ? Math.max(0.4, clip.seconds - (+slot.in || 0)) : Infinity;
@@ -64,6 +66,7 @@ export function inserts(slots, bts, clipOf, pathOf) {
     // the plan: on an insert "y" is the line of the captions, so a panel's height sent the captions to the top of the frame
     const rs = b.ref && b.ref.slot ? b.ref.slot : null;
     out.push({ file: pathOf(c), at: t.at, dur: t.dur, in: c.kind === 'image' ? 0 : t.in, place: placeFor(c, PLACES.includes(sl.place) ? sl.place : rs?.kind === 'split' ? BS.placeOf(rs) : 'full'), ...(sl.hold && c.kind === 'video' ? { hold: true } : {}), ...(sl.box ? { box: sl.box } : {}), ...(sl.region ? { region: sl.region } : {}), ...(c.kind === 'image' ? { image: true } : {}), beat: b.n, clip: c.id, studio: true, ...(c.source === 'agent' ? { card: true } : {}), // a made card has its own text: titles stay off it (kit/overlay.html)
+      ...(sl.animation && sl.cleanPicture === true && sl.place === 'full' ? { cleanPicture:true } : {}),
       ...(OWN.has(c.source) ? { own: true } : {}), // a file they put in themselves: the people in it are theirs to show (kit/clean-still.mjs)
       ...(c.from?.what === 'page' && c.from.exact || isPage(c) && !gated() ? { fit: 'whole' } : isPage(c) ? { page: { name: c.name, url: c.sourceUrl } } : {}), // a captured page, not a picture by its own address: it is shown as a page card (kit/page-card.mjs)
       // a fast run goes to the render as its own clips: kit/reel.cjs cuts them again on the real beats of the bed

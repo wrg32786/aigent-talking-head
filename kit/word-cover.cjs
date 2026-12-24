@@ -65,7 +65,11 @@ function stay(caps) {
 const read = build => {
   const job = path.dirname(build), ed = CE.read(job);
   const caps = R.readCaptions(path.join(build, 'captions.js'));
-  return { caps, words: selected(caps, S.timeline(JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')).segs || [], build)), off: ed && !CE.stale(job) ? ed.captionsOff : [] };
+  const cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));
+  // The authored clip carries its own lettering. Never refill it with automatic captions.
+  const clean = (cut.inserts || []).map(require('./insert-gaps.cjs').cleanWindow).filter(Boolean);
+  const hidden = ed && !CE.stale(job) ? ed.captionsOff || [] : [];
+  return { caps, words: selected(caps, S.timeline(cut.segs || [], build)), off: [...hidden, ...clean] };
 };
 // every word that belongs on screen with the flips that say it, for the check on the drawn page (kit/render.mjs)
 const plan = build => { const { caps, words, off } = read(build); return wanted(caps, words, off).map(w => ({ ...w, in: (caps.flips || []).flatMap((f, i) => (shows(caps, f, w) ? [i] : [])) })); };

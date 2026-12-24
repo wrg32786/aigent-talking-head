@@ -44,20 +44,19 @@ function runnable(bin, from) {
 }
 // the version of an installed CLI, read from its own package.json beside the script (null when that is not the hyperframes package)
 function versionOf(bin) { try { const p = JSON.parse(fs.readFileSync(path.join(path.dirname(fs.realpathSync(bin)), '..', 'package.json'), 'utf8')); return p.name === PIN.package ? p.version : null; } catch { return null; } }
-// the CLI Studio runs: HYPERFRAMES_BIN (the person's own choice), then the pinned copy npm run hyperframes:setup installs, then one on PATH,
-// which is run only when it is the pinned version (off: the version found instead)
-function findBin(env = process.env) {
+// Only an explicit HYPERFRAMES_BIN can override the pin. A runtime from before a Studio update may still be on disk.
+function findBin(env = process.env, runtime = RUNTIME) {
   if (env.HYPERFRAMES_BIN) return fs.existsSync(env.HYPERFRAMES_BIN) ? runnable(env.HYPERFRAMES_BIN, 'HYPERFRAMES_BIN') : null;
-  const own = path.join(RUNTIME, 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs');
-  if (fs.existsSync(own)) return { bin: own, from: 'kit/hyperframes/runtime', node: true };
-  const found = onPath('hyperframes', env), r = found && runnable(found, 'PATH'), v = r && versionOf(r.bin);
+  const own = path.join(runtime, 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs');
+  const bundled = fs.existsSync(own), found = bundled ? own : onPath('hyperframes', env);
+  const r = found && runnable(found, bundled ? 'kit/hyperframes/runtime' : 'PATH'), v = r && versionOf(r.bin);
   return !r ? null : v === PIN.version ? r : { ...r, off: v || 'of an unknown version' };
 }
-function status(env = process.env) {
-  const found = findBin(env), node = process.versions.node;
+function status(env = process.env, runtime = RUNTIME) {
+  const found = findBin(env, runtime), node = process.versions.node;
   if (!nodeOk(node)) return { installed: false, node, pinned: PIN.version, fix: 'HyperFrames needs Node ' + PIN.node + ' or newer on this computer (this is ' + node + '). Install Node 22 LTS or later, or render on Modal (STUDIO_CLOUD=modal, npm run cloud:setup).' };
   if (!found) return { installed: false, node, pinned: PIN.version, fix: 'HyperFrames is not installed on this computer. Run ' + SETUP + ', or render on Modal (STUDIO_CLOUD=modal, npm run cloud:setup).' };
-  if (found.off) return { installed: false, node, pinned: PIN.version, fix: 'The hyperframes on PATH (' + found.bin + ') is ' + found.off + ', and Studio runs only ' + PIN.version + '. Run ' + SETUP + ', or render on Modal (STUDIO_CLOUD=modal, npm run cloud:setup).' };
+  if (found.off) return { installed: false, node, pinned: PIN.version, fix: (found.from === 'PATH' ? 'The hyperframes on PATH' : 'The bundled HyperFrames runtime') + ' (' + found.bin + ') is ' + found.off + ', and Studio runs only ' + PIN.version + '. Run ' + SETUP + ', or render on Modal (STUDIO_CLOUD=modal, npm run cloud:setup).' };
   return { installed: true, node, pinned: PIN.version, ...found, fix: null };
 }
 
@@ -94,6 +93,8 @@ function contractNotes(html) {
   if (/\b(?:setTimeout|setInterval|requestAnimationFrame)\s*\(/.test(s)) add('timers', 'No timers or animation frames: tween on the paused timeline instead.');
   if (/\brepeat\s*:\s*-1\b/.test(s)) add('repeat', 'No repeat: -1; give a finite repeat count that fits the duration.');
   if (/\bfetch\s*\(|XMLHttpRequest|WebSocket/.test(s)) add('network', 'No network fetches at render time; put files in assets/.');
+  if (/<canvas\b/i.test(s) && /(?:\.decode\s*\(|document\.fonts\.(?:ready|load)|new Image\s*\()/.test(s) && !/\bbuildReady\b/.test(s))
+    add('canvas-ready', 'Register image decoding and font loading in window.__hf.buildReady[sceneId]. A render worker can capture blank frames before a canvas has painted. Check frames 0 and 1.');
   if (/<(?:video|audio)\b[^>]*\b(?:autoplay|loop)\b/i.test(s)) add('media', 'Never autoplay or loop media; time the <video> with data-start and data-duration.');
   return notes;
 }
