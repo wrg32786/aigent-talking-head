@@ -129,7 +129,7 @@ function Connectors({ v, apply, close, ask }) {
 
 // Under 901 px the drawer is a sheet over most of the page: what is behind it is inert, so the focus never lands under it.
 // In a short window (shell.css: 480 px tall or less) the sheet covers the top bar too, so that goes inert as well
-const SHEET = '(max-width: 900px)', FULL = '(max-width: 900px) and (max-height: 480px)';
+const BEHIND = '#chat, #stage, #recorder, .resizer', SHEET = '(max-width: 900px)', FULL = '(max-width: 900px) and (max-height: 480px)';
 function useMatch(q) {
   const [on, setOn] = useState(() => matchMedia(q).matches);
   useEffect(() => { const m = matchMedia(q), f = () => setOn(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, [q]);
@@ -141,14 +141,14 @@ function useSheet() {
   // (the focus in a pane that goes inert, as when the window turns narrow: the drawer's name takes it)
   useEffect(() => {
     const set = (q, on) => document.querySelectorAll(q).forEach(el => { el.inert = on; }), a = document.activeElement;
-    const lost = sheet && a && a.closest && a.closest(full ? '#chat, #stage, .resizer, .topbar' : '#chat, #stage, .resizer');
-    set('#chat, #stage, .resizer', sheet); set('.topbar', full); if (lost) document.getElementById('drawer-h')?.focus({ preventScroll: true });
-    return () => { set('#chat, #stage, .resizer, .topbar', false); };
+    const lost = sheet && a && a.closest && a.closest(full ? BEHIND + ', .topbar' : BEHIND);
+    set(BEHIND, sheet); set('.topbar', full); if (lost) document.getElementById('drawer-h')?.focus({ preventScroll: true });
+    return () => { set(BEHIND + ', .topbar', false); };
   });
   return sheet;
 }
 
-export function Drawer({ d, onClose, onGone, ask, v, apply, board, reload, waiting, place }) {
+export function Drawer({ d, onClose, onGone, ask, read, v, apply, board, reload, waiting, place }) {
   const info = DRAWERS.find(x => x.id === d.id), h = useRef(null), sheet = useSheet(), [said, setSaid] = useState(null);
   // what the drawer's parts say (a key saved or refused, a folder picked, words copied) shows in the drawer itself,
   // where the person is: under 901 px the chat is behind the sheet (App.jsx sends toasts there only with no drawer open)
@@ -162,7 +162,7 @@ export function Drawer({ d, onClose, onGone, ask, v, apply, board, reload, waiti
     <div className="drawer-h"><h2 id="drawer-h" tabIndex={-1} ref={h}>{info.label}</h2>
       <button type="button" className="btn icon" aria-label={'Close ' + info.label} onClick={e => onClose(e.detail === 0)}><Icon n="x" /></button></div>
     {d.id === 'connectors' ? <Connectors v={v} apply={apply} close={onClose} ask={ask} />
-      : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} board={board} reload={reload} /> : d.id === 'effects' ? <Effects ask={ask} board={board} waiting={waiting} place={place} sheet={sheet} /> : <BankDrawer ask={ask} />}</div>}
+      : <div className="drawer-b">{d.id === 'music' ? <Music ask={ask} board={board} reload={reload} /> : d.id === 'effects' ? <Effects ask={ask} board={board} waiting={waiting} place={place} sheet={sheet} /> : <BankDrawer ask={ask} read={read} />}</div>}
     {/* after the list, so what it says never moves the rows the person is reaching for */}
     <p className={'drawer-said' + (said && said.ok === false ? ' bad' : '')} role="status">{said && said.msg ? <span key={said.at}>{said.msg}</span> : ''}</p>
   </div></>;

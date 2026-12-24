@@ -60,7 +60,7 @@ test('Files: the footage, takes, reference and renders of the open video, each r
 
 test('the shelf: between the thread and the message box, one list open at a time, opening upward, and Escape gives the focus back to its button', () => {
   const src = read('Shelf.jsx'), rail = read('ChatRail.jsx'), css = read('drawers.css');
-  assert.match(rail, /<Waits P=\{place\} done=\{toThread\} \/>\s+\{shelf\}\s+<form className="composer"/);
+  assert.match(rail, /<Waits P=\{place\} done=\{toThread\} \/>\s+\{shelf\}\s+<Asks A=\{add\} \/>\s+<form className="composer"/);
   assert.doesNotMatch(read('ChatCards.jsx'), /looksCard|filesCard/, 'and nowhere else');
   assert.match(src, /said = \(s\.chat \|\| \[\]\)\.length/); assert.match(src, /\}, \[s\.job, said, shown === 'looks'\]\);/, 'the first look saved while the video is open shows its button: the agent says so in the chat');
   assert.match(src, /aria-expanded=\{is === id\}[^\n]*onClick=\{\(\) => setShown\(is === id \? '' : id\)\}/);

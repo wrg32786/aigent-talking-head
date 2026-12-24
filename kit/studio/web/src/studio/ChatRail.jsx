@@ -6,6 +6,9 @@ import { EMPTY, LAST, keyOf, kindOf, whoOf, textOf, parts, merge, changesOf, end
 import { failure, clock } from './shell.js';
 import { Icon } from './icons.jsx';
 import { chipOf } from './point.js';
+import { liveOf } from './picks.js';
+import { Picks } from './Picks.jsx';
+import { AddFile, Asks } from './useAdd.jsx';
 
 const fileUrl = p => '/files/' + String(p).split('/').map(encodeURIComponent).join('/');
 async function copyText(txt) {
@@ -18,25 +21,26 @@ async function copyText(txt) {
 // what the chat's status line reads out (a copy that worked or not); ChatRail sets it while it is on the page
 let announce = () => {};
 export const tell = t => announce(t);
-// a fenced block: a script to film or delivery cues, with a Copy button
-function Block({ p }) {
+// a fenced block: a script to film or delivery cues, with a Copy button; a script can go to the teleprompter (read)
+function Block({ p, read }) {
   const [said, setSaid] = useState('Copy');
   const copy = async () => { const ok = await copyText(p.body); setSaid(ok ? 'Copied' : 'Select and copy'); announce(ok ? `${p.title} copied` : 'Could not copy. Select the text and copy it.'); setTimeout(() => setSaid('Copy'), 2200); };
   return <div className={'cb ' + p.kind}>
-    <div className="cbh"><b>{p.title}</b><span>{p.sub}</span><button type="button" className="btn sm" onClick={copy}>{said}</button></div>
+    <div className="cbh"><b>{p.title}</b><span>{p.sub}</span>{p.kind === 'script' && read ? <button type="button" className="btn sm" onClick={() => read(p.body, 'Script from the chat')}>Read it in the teleprompter</button> : null}<button type="button" className="btn sm" onClick={copy}>{said}</button></div>
     <pre>{p.body}</pre>
   </div>;
 }
-const Text = ({ text }) => parts(text).map((p, i) => p.t === 'block' ? <Block key={i} p={p} />
+const Text = ({ text, read }) => parts(text).map((p, i) => p.t === 'block' ? <Block key={i} p={p} read={read} />
   : p.t === 'file' ? <a key={i} className="file" href={fileUrl(p.v)} target="_blank" rel="noreferrer">{p.v}<span className="vh">, opens in a new tab</span></a>
   : p.t === 'swatch' ? <span key={i}><span className="swatch" style={{ background: p.hex }} aria-hidden="true" /> {p.hex}</span> : <span key={i}>{p.v}</span>);
 
-function Message({ m }) {
+function Message({ m, read, picks }) {
   if (m.note) return <div className="m note">{m.text}</div>;
   const ch = changesOf(m.changes);
-  return <div className={'m ' + kindOf(m)}>
-    <Text text={textOf(m)} />
+  return <div className={'m ' + kindOf(m) + (m.id === picks.live.fonts || m.id === picks.live.colors ? ' has-picks' : '')}>
+    <Text text={textOf(m)} read={read} />
     {[].concat(m.picture || []).map(p => <a key={p} href={fileUrl(p)} target="_blank" rel="noreferrer"><img loading="lazy" src={fileUrl(p)} alt="Picture from your agent" /></a>)}
+    {m.fonts || m.palettes ? <Picks m={m} {...picks} /> : null}
     <small>{whoOf(m)}</small>
     {ch && <div className="chg"><b>Changed:</b> {ch.changed}<div><b>Left alone:</b> {ch.same}</div></div>}
   </div>;
@@ -74,7 +78,8 @@ function Waits({ P, done }) {
 
 // pinned: a point on the picture waiting in the chat box (PointOverlay); it goes with the words when they are sent
 // place: the effects waiting on their cards (usePlace); cards: what the chat asks, at the thread's end; shelf: their looks and the video's files, over the message box
-export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned, unpin, sendPinned, sendRef, cards, shelf, place }) {
+// add: the files being added (useAdd); rec: { on, toggle } the recorder over the storyboard; read(text, title): a script to its teleprompter
+export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned, unpin, sendPinned, sendRef, cards, shelf, place, note, add, rec, read }) {
   const chat = (v && v.state && v.state.chat) || [], list = merge(chat.slice(-LAST), notes), key = keyOf(chat);
   const th = useRef(null), stick = useRef(true), seen = useRef(false), [fresh, setFresh] = useState(false), [sending, setSending] = useState(false), [said, setSaid] = useState('');
   useEffect(() => { announce = setSaid; return () => { announce = () => {}; }; }, []);
@@ -101,12 +106,12 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
   };
   // Cmd or Ctrl and Enter sends the chat box from anywhere on the page (keys.js)
   useEffect(() => { if (sendRef) sendRef.current = go; });
-  const t = v && v.task, failed = failure(v);
+  const t = v && v.task, failed = failure(v), ref = (v && v.state && v.state.reference) || {}, picks = { live: liveOf(chat, ref), chosen: ref.colors, note };
   return <section className="chat" id="chat" aria-labelledby="chat-h">
     <div className="rail-h"><h2 id="chat-h">Chat</h2><Who v={v} /></div>
     <div className="thread" ref={th} onScroll={onScroll} role="log" aria-label="Messages" tabIndex={0}><div className="thread-in" ref={inner}>
       {!v ? <div className="m note">{online ? 'Loading the chat' : 'The chat comes back when Studio runs again'}</div> : !chat.length && <div className="m note">{EMPTY}</div>}
-      {list.map(m => <Message key={(m.note ? '' : 'm') + m.id} m={m} />)}
+      {list.map(m => <Message key={(m.note ? '' : 'm') + m.id} m={m} read={read} picks={picks} />)}
       {cards}
     </div>{fresh && <button type="button" className="btn sm fresh" onClick={() => toThread(true)}>Show the new message</button>}</div>
     {t && t.status === 'running' && <p className="task">Working on the {t.kind}: {(t.lines || []).slice(-1)[0] || 'starting'}</p>}
@@ -115,6 +120,7 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
     <Working v={v} />
     <Waits P={place} done={toThread} />
     {shelf}
+    <Asks A={add} />
     <form className="composer" onSubmit={e => { e.preventDefault(); go(); }}>
       <label htmlFor="say">Message Studio</label>
       {pinned && <p className="chip" id="say-pin"><span>{chipOf(pinned)}</span><button type="button" className="btn icon sm" aria-label="Take the pinned point out of the chat box" onClick={unpin}><Icon n="x" /></button></p>}
@@ -124,7 +130,11 @@ export function ChatRail({ v, online, notes, send, text, setText, sayRef, pinned
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
         <button type="submit" className="btn send" aria-disabled={sending || undefined}><Icon n="send" /><span>Send</span></button>
       </div>
-      <p className="hint" id="say-hint">Enter sends. Shift and Enter starts a new line.</p>
+      <div className="say-tools">
+        <AddFile A={add} />
+        <button type="button" className="btn sm" id="rec" aria-expanded={rec.on} aria-controls={rec.on ? 'recorder' : undefined} onClick={e => rec.toggle(e.currentTarget)}><Icon n="rec" />Record</button>
+        <p className="hint" id="say-hint">Enter sends. Shift and Enter starts a new line.</p>
+      </div>
     </form>
   </section>;
 }

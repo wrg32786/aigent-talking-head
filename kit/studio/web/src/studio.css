@@ -466,7 +466,7 @@ html { background: var(--background); } body { background: transparent; }
 @keyframes rec-blink { 50% { opacity: .3; } }
 .rec-body { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
 .rec-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.rec-stage { --sh: max(320px, calc(100vh - 420px)); position: relative; margin: 0 auto; width: 100%; max-height: var(--sh); background: var(--video-mat); border-radius: 14px; overflow: hidden; aspect-ratio: 9 / 16; max-width: calc(var(--sh) * 9 / 16); }
+.rec-stage { --sh: max(320px, calc(100vh - 420px)); position: relative; container: camera / inline-size; margin: 0 auto; width: 100%; max-height: var(--sh); background: var(--video-mat); border-radius: 14px; overflow: hidden; aspect-ratio: 9 / 16; max-width: calc(var(--sh) * 9 / 16); }
 .rec-stage.f16x9 { aspect-ratio: 16 / 9; max-width: none; }
 .rec-stage.f1x1 { aspect-ratio: 1; max-width: var(--sh); }
 .rec-stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -516,7 +516,7 @@ html { background: var(--background); } body { background: transparent; }
 @media (max-width: 900px) { .rec-body { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
   .sources { grid-template-columns: 1fr; } .drop.big.recsrc { min-height: 140px; }
-  .recorder { padding: 10px; } .rec-stage { --sh: 58vh; }
+  .recorder { padding: 10px; } .rec-stage { --sh: max(320px, 58vh); }
   .take { grid-template-columns: 48px 1fr auto; } .take .tstate { display: none; } .take .tthumb { width: 48px; height: 62px; }
   .rec-format { display: none; }
 }
@@ -712,7 +712,7 @@ ol.conn-steps > li::before { content: counter(cs); position: absolute; left: 0; 
 @media (max-width: 640px) { .connect-btn .cb-l { display: none; } .connect-btn { padding: 0 9px; } .agent-grid { grid-template-columns: 1fr 1fr; } }
 
 .rp-dock .rp-read { flex-basis: 100%; text-align: center; }
-.rp-dock { align-items: flex-start; }
+.rp-dock { align-items: flex-start; } @container camera (max-width: 240px) { .rp-dock .rp-range, .rp-dock .rp-pace, .rp-dock > .icon-btn { display: none; } .rp-dock .rp-speed { flex-wrap: nowrap; justify-content: space-between; padding: 0 4px; } .rp-dock .rp-read { flex: 0 1 auto; } .rp-dock .rp-faster { order: 1; } } /* over a small camera picture: slower, the speed, faster; the slider and the pop-out are in the settings below */
 .rp-wbar .rp-read { flex-basis: auto; }
 .rec-bar .rec-live.reh ~ .rec-format { display: none; }
 .conn-docs a + a { margin-left: 2px; }
@@ -1518,5 +1518,8 @@ button.rp-made { cursor: pointer; } button.rp-made:hover { background: color-mix
 /* the recorder alone (/record), inside the chat page's recorder panel (RecordOnly.jsx) */
 .rec-only { padding: 12px; max-width: 1180px; margin: 0 auto; }
 .rec-only .recorder { margin: 0; }
+.rec-only.framed .rec-head { display: none; }
+.rec-only .rec-off { padding-inline: 8px; } /* "Turn on camera" stays whole at 320 px */
+.rec-off p, .rec-prompter p { color: inherit; } /* over the dark camera picture in the light theme too */
 /* its notes sit at the bottom, off the teleprompter text at the top of the camera picture */
 .rec-only ~ .toast { top: auto; bottom: 12px; }

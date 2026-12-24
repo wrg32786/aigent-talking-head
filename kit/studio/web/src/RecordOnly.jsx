@@ -11,6 +11,8 @@ import { api, toast } from './lib.jsx';
 import { Recorder } from './Recorder.jsx';
 import { Toast } from './App.jsx';
 
+// the new Studio page has its own heading, take clock and close button over the frame (studio/RecordPanel.jsx)
+const framed = new URLSearchParams(location.search).has('framed');
 const toChat = msg => { try { window.parent && window.parent !== window && window.parent.postMessage({ studio: msg }, location.origin); } catch {} };
 
 export function RecordOnly() {
@@ -31,12 +33,14 @@ export function RecordOnly() {
     }).catch(e => toast('Studio could not load: ' + e.message));
     return () => es && es.close();
   }, []);
-  const onTake = useCallback(id => { api('/api/chat', { text: `I recorded take ${id} here.` }).then(apply).catch(() => {}); toChat('take'); }, []);
+  const onTake = useCallback(id => { api('/api/chat', { text: `I recorded take ${id} here.` }).then(apply).catch(() => {}); toChat(framed ? { saved: id } : 'take'); }, []);
+  // a file dropped on the recorder would open in its place, and end the take
+  useEffect(() => { const no = e => e.preventDefault(); addEventListener('dragover', no); addEventListener('drop', no); return () => { removeEventListener('dragover', no); removeEventListener('drop', no); }; }, []);
   const close = () => toChat('close-recorder');
   const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   if (!V) return <Theme theme={aigentTheme} mode={theme}><div className="boot" role="status"><span className="spin" aria-hidden="true" />Loading the recorder</div><Toast /></Theme>;
   return <Theme theme={aigentTheme} mode={theme}>
-    <main className="rec-only" id="rec-only">
+    <main className={framed ? 'rec-only framed' : 'rec-only'} id="rec-only">
       <Recorder V={V} s={V.state} apply={apply} go={close} onClose={close} visible load={V.state.prompter || null} onTake={onTake} onLive={live => toChat({ live })} embedded />
     </main>
     <Toast V={V} />

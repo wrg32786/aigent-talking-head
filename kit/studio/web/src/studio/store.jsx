@@ -3,12 +3,13 @@
 // connect, send, the New video and Quick render buttons); what can be tested without a browser lives in thread.js.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { newer, teardownLinks, queuedSaid } from './thread.js';
+import { uploadTo, addingSaid, addedSaid } from './files.js';
 
 export const OFFLINE = 'Studio is not running, so this could not be done. Start Studio again and this page reconnects by itself.';
-// a request to Studio: the answer's JSON, or an Error with what the server said
+// a request to Studio (a File goes as it is, the rest as JSON): the answer's JSON, or an Error with what the server said
 export async function call(path, body, headers) {
   let r;
-  try { r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); }
+  try { r = await fetch(path, body === undefined ? {} : body instanceof Blob ? { method: 'POST', body } : { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); }
   catch { throw new Error(OFFLINE); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Studio said ' + r.status);
@@ -59,10 +60,22 @@ export function useStudio() {
   }, [apply, note]);
 
   // a new video saves the old one; chat-first, so Studio's sound effects start off and the agent asks
+  const fresh = useCallback(async () => { apply(await call('/api/videos/new', {})); try { apply(await call('/api/state', { sound: { sfx: 'off' } })); } catch {} }, [apply]);
   const newVideo = useCallback(async () => {
-    try { apply(await call('/api/videos/new', {})); try { apply(await call('/api/state', { sound: { sfx: 'off' } })); } catch {} note('New video started. The last one is saved.'); }
+    try { await fresh(); note('New video started. The last one is saved.'); }
     catch (e) { note(e.message); }
-  }, [apply, note]);
+  }, [fresh, note]);
 
-  return { v, online, notes, send, quick, review, newVideo, note, apply };
+  // a take, a recording and a script need a video to belong to: the open one, or a new one (asked of Studio when this page has no view yet)
+  const needVideo = useCallback(async () => { if (!cur.current) apply(await call('/api/state')); if (!(cur.current && cur.current.state.job)) await fresh(); }, [apply, fresh]);
+  // a file for this video (files.js), then the message that tells the agent; a reference can come before there is a video
+  const addFile = useCallback(async (f, kind) => {
+    try { if (kind !== 'reference') await needVideo(); note(addingSaid(f)); apply(await call(uploadTo(kind, f.name), f)); }
+    catch (e) { note(`Could not add ${f.name}: ${e.message}`); return false; }
+    return send(addedSaid(kind, f.name));
+  }, [apply, needVideo, note, send]);
+  // a script for the recorder's teleprompter (state.prompter, which the recorder loads)
+  const prompter = useCallback(async (text, title) => { await needVideo(); apply(await call('/api/prompter', { text, title })); }, [apply, needVideo]);
+
+  return { v, online, notes, send, quick, review, newVideo, needVideo, addFile, prompter, note, apply };
 }

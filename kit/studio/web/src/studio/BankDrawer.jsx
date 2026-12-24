@@ -1,7 +1,8 @@
 // The Teardowns drawer: every reel Studio has torn down (the chat page's drawBank). The list, newest first; one of them
 // opens in the drawer with its script and cues to copy, its breakdown and its frame sheets. Back gives the focus to the
 // row it came from. Nothing here changes a teardown: words it does not have yet are asked for in the chat. Rules in drawers.js.
-// In: GET /api/teardowns/bank and /api/teardowns/bank/<slug>; ask(text) puts a line in the chat box, unsent
+// In: GET /api/teardowns/bank and /api/teardowns/bank/<slug>; ask(text) puts a line in the chat box, unsent; read(text, title)
+//     opens the recorder with a script in its teleprompter
 import { useEffect, useRef, useState } from 'react';
 import { call } from './store.jsx';
 import { Icon } from './icons.jsx';
@@ -10,17 +11,18 @@ import { copyText, Failed, said } from '../Connect.jsx';
 import { toast } from '../lib.jsx';
 
 // copied: the button says so for a moment, and the chat's thread says it too (copyText's toast)
-function Words({ id, title, text }) {
+function Words({ id, title, text, children }) {
   const [done, setDone] = useState(false), t = useRef(0);
   useEffect(() => () => clearTimeout(t.current), []);
   const copy = async () => { if (!(await copyText(text, title + ' copied.'))) return; setDone(true); clearTimeout(t.current); t.current = setTimeout(() => setDone(false), 2000); };
   return <section className="dsec">
     <div className="dsec-h"><h4 id={id}>{title}</h4><button type="button" className="btn sm ghost" onClick={copy}><Icon n="copy" /><span>{done ? 'Copied' : 'Copy'}<span className="vh"> the {title.toLowerCase()}</span></span></button></div>
+    {children}
     <pre className="words" tabIndex={0} role="region" aria-labelledby={id}>{text}</pre>
   </section>;
 }
 
-export function BankDrawer({ ask }) {
+export function BankDrawer({ ask, read }) {
   const [rows, setRows] = useState(null), [one, setOne] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(''), [n, setN] = useState(0);
   const from = useRef(''), head = useRef(null), moved = useRef(false);
   useEffect(() => { setErr(''); call('/api/teardowns/bank').then(r => setRows(bankRows(r)), e => setErr(e.message)); }, [n]);
@@ -37,7 +39,7 @@ export function BankDrawer({ ask }) {
     <button type="button" className="btn sm ghost" onClick={() => { moved.current = true; setOne(null); }}><Icon n="back" /><span>All teardowns</span></button>
     <h3 className="bank-t" tabIndex={-1} ref={head}>{one.title}</h3>
     <p className="hint">{one.line}{one.url ? <>{one.line ? ', ' : ''}<a href={one.url} target="_blank" rel="noreferrer">the reel<span className="vh">, opens in a new tab</span></a></> : null}</p>
-    {one.script ? <Words id="bk-script" title="Script" text={one.script} /> : null}
+    {one.script ? <Words id="bk-script" title="Script" text={one.script}><button type="button" className="btn sm" onClick={() => read(one.script, 'Recreate: ' + one.title)}>Read it in the teleprompter</button></Words> : null}
     {one.cues ? <Words id="bk-cues" title="Cues" text={one.cues} /> : null}
     {one.script && one.cues ? null : <section className="dsec">
       <p>{one.script ? 'No cues saved yet.' : one.cues ? 'No script saved yet.' : 'No script or cues saved yet.'}</p>
