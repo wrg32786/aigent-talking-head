@@ -1,6 +1,6 @@
 # Turn a script into a presenter edit
 
-When someone says “Here’s my script. Use my avatar and edit the video,” handle the handoff for them. They should be able to stay in Studio. Use their connected provider and their own approved likeness. A finished camera recording works too.
+Read this when someone wants to edit an existing presenter clip or turn a script into a video with their own approved avatar. Handle the handoff through their connected provider so they can stay in Studio. A finished camera recording works too.
 
 ## Get the right take
 
