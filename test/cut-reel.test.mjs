@@ -91,6 +91,27 @@ test('two parts: joined in order without encoding again, picture and sound', { s
   assert.ok(!existsSync(join(jd, 'reel-v2.mp4')));
 });
 
+// Each AAC track starts with silence that only its own file says to skip, and ends padded. Copied end to end those stay in: a real video's
+// voice was 26 ms late before the join, 53 ms late after it, with a 20 ms hole between. A click at 0.5 s of each part, over a steady tone
+// (the limiter itself is 5 ms late, the same everywhere)
+test('two parts: the sound stays with the picture on both sides of the join, with no hole between them', { skip: !FF && 'no ffmpeg' }, () => {
+  const { jd, hf } = job('sync'), later = Date.now() / 1000 + 60;
+  for (const [c, colour, s] of [['p1', 'red', 2], ['p2', 'blue', 1.6]]) {
+    const f = join(hf, 'renders', `${c}-a1b2c3d4.mp4`);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=c=${colour}:s=320x180:r=25:d=${s}`, '-f', 'lavfi', '-i', `aevalsrc='0.1*sin(2*PI*440*t)+0.7*between(t,0.5,0.502)':s=48000:d=${s}`, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-c:a', 'aac', '-b:a', '256k', f]); utimesSync(f, later, later);
+  }
+  cutOf(hf, [{ composition: 'p1', at: 0 }, { composition: 'p2', at: 2 }]);
+  for (const f of [CR.make(jd), join(CR.review(jd, { env: {} }).dir, 'video.mp4')]) {
+    const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-map', '0:a', '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], { maxBuffer: 1 << 26 }), n = raw.length >> 2, s = Array.from({ length: n }, (_, i) => raw.readFloatLE(i * 4));
+    const peak = (a, b) => { let at = a; for (let i = a; i < b; i++) if (Math.abs(s[i]) > Math.abs(s[at])) at = i; return at / 48000; };
+    for (const [from, want] of [[0, 0.501], [96000, 2.501]]) { const got = peak(from, from + 48000); assert.ok(Math.abs(got - want) < 0.008, `${f}: the click of ${want} s is at ${got.toFixed(4)} s`); }
+    const loud = (i) => Math.sqrt(s.slice(i, i + 240).reduce((t, x) => t + x * x, 0) / 240), usual = loud(72000);
+    for (let i = 93600; i < 98400; i += 240) assert.ok(loud(i) > usual * 0.5, `${f}: a hole in the sound at ${(i / 48000).toFixed(3)} s`);
+    const t = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', f], { encoding: 'utf8' }).trim().split(/\r?\n/).map(parseFloat);
+    assert.equal(t.length, 90, f); assert.ok(t.every((x, i) => Math.abs(x - i / 25) < 0.002), `${f}: frame times ${t.slice(0, 3)} ... ${t.slice(48, 53)}`);
+  }
+});
+
 test('two parts encoded differently: refused, never a broken join', { skip: !FF && 'no ffmpeg' }, () => {
   const { jd, hf } = job('mismatch', { rate2: 25 }); cutOf(hf, [{ composition: 'p1', at: 0 }, { composition: 'p2', at: 2 }]);
   assert.throws(() => CR.make(jd), /p2's render is not encoded like p1's/);
