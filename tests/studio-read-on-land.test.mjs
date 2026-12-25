@@ -145,10 +145,12 @@ try {
     try {
       await until(async () => { const x = await S.txOf(rel); return x && x.status === 'running'; });
       const pid = await until(() => existsSync(go + '.pid') && +readFileSync(go + '.pid', 'utf8')); // "running" is said before the reader has started
+      const seen = Date.now();
       assert.strictEqual((await S.api('/api/videos')).busy, null);
       const nv = await S.api('/api/videos/new', { name: `${S.job}-b` }); jobs.push(`${S.job}-b`);
       assert.strictEqual(nv.status, 200, JSON.stringify(nv).slice(0, 300)); assert.strictEqual(nv.state.job, `${S.job}-b`);
       await until(() => { try { process.kill(pid, 0); return false; } catch { return true; } }); // the switch ended the old reader: its hold is still closed
+      assert.ok(Date.now() - seen < 30000, 'the switch ended it, not the reader\'s own limit of a minute');
     } finally { writeFileSync(go, ''); }
     await wait(500); const now = await S.api('/api/state'); assert.deepEqual(now.state.tx || {}, {}, 'the old read says nothing in the new video'); assert.ok(!now.state.cut);
     const back = await S.api('/api/videos/open', { job: S.job }); assert.strictEqual(back.status, 200, JSON.stringify(back).slice(0, 300));
