@@ -40,7 +40,7 @@ vision.ImageSegmenter.create_from_options(vision.ImageSegmenterOptions(base_opti
 // the lines of a passing file's output that say a part did not run for want of a tool, and the skips node:test counts but no line names
 const lines = out => out.split(/\r?\n/).map(l => l.trim()), marked = l => /# SKIP\b/.test(l) || /^﹣ /.test(l);
 export function skips(out) {
-  const all = lines(out), said = all.filter(l => marked(l) || (!/^(?:ok\b|✔)/.test(l) && ((/\bskip(?:s|ped)?\b/i.test(l) && TOOL.test(l)) || WITHOUT.test(l))));
+  const all = lines(out), said = all.filter(l => marked(l) || (!/^(?:ok\b|✔|# Subtest:)/.test(l) && ((/\bskip(?:s|ped)?\b/i.test(l) && TOOL.test(l)) || WITHOUT.test(l))));
   const counted = all.reduce((n, l) => n + +(/^(?:ℹ|#) skipped (\d+)$/.exec(l) || [0, 0])[1], 0), named = all.filter(marked).length;
   return [...said.filter(l => !OWN_SETUP.test(l)), ...(counted > named ? [`${counted} skipped, ${named} of them named`] : [])];
 }

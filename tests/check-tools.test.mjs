@@ -14,7 +14,7 @@ for (const l of ['skipped: no Chrome to draw frames with', 'skip: no ffmpeg for 
   'note: no Chrome, so the page itself was not drawn', '  (no Python transcriber here: faster-whisper is missing)', 'skip: no node packages for the server test', 'note: git cannot list the files of the kit here, so its modules were not checked'])
   assert.equal(skips('ok one\n' + l + '\nok two').length, 1, 'not found: ' + l);
 for (const l of ['ok skipped shots and empty reels say nothing', 'ok a one-off with no ffmpeg call is skipped', '✔ the frames are skipped without Chrome (3ms)', '# skipped 0', 'ℹ skipped 0',
-  'ok a card with no Chrome is skipped and said', 'ok no FFmpeg: the clip is not checked'])
+  'ok a card with no Chrome is skipped and said', 'ok no FFmpeg: the clip is not checked', '# Subtest: past an edge the panel is clipped or not drawn'])
   assert.deepEqual(skips(l), [], 'taken for a missing tool: ' + l);
 assert.deepEqual(skips('ok 23 - the real engine # SKIP HyperFrames is not installed (npm run hyperframes:setup)\n# skipped 1'), [], 'a setup of its own is a note');
 assert.equal(skips('ok 1 - a # SKIP HyperFrames is not installed\nok 2 - b # SKIP no ffmpeg\n# skipped 2').length, 1, 'and never hides a missing tool');
