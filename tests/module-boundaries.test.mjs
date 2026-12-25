@@ -11,6 +11,7 @@
 // What did one of these before there was a rule is listed below, with the reason. The lists only get shorter: an entry that is not needed any more
 // fails too. A file of more than 400 lines fails, and so does a longer one from before that grows past the room.
 // Run: node tests/module-boundaries.test.mjs   (npm run check runs it too)
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { execFileSync } from 'child_process';
 import { existsSync, readFileSync } from 'fs';
@@ -64,7 +65,7 @@ const MOST = 400, ROOM = 20;
 // ---------- the modules ----------
 const git = (...a) => { try { return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); } catch { return []; } };
 const FILES = git('ls-files', '-co', '--exclude-standard', 'kit').filter(f => /\.(cjs|mjs|jsx?|py|html|css)$/.test(f) && !/^kit\/(example|themes|studio\/public)\//.test(f) && existsSync(join(ROOT, f)));
-if (!FILES.length) { console.log('note: git cannot list the files of the kit here, so its modules were not checked'); process.exit(0); }
+if (!FILES.length) { left('git cannot list the files of the kit here, so its modules were not checked'); process.exit(0); }
 const OPEN = JSON.parse(read('kit/modules.json')).modules, PAGE = /^kit\/studio\/web\//; // Studio's page is no reel, and has a guide of its own (docs/DESIGN.md)
 const PY = Object.fromEntries(FILES.filter(f => f.endsWith('.py')).map(f => [posix.basename(f, '.py'), f]));
 const home = f => (/^kit\/(?:studio\/)?(?!studio\/)[^/]+(?=\/)/.exec(f) || [null])[0]; // the folder a part is in; null for a module that is one file

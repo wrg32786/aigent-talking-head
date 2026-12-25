@@ -5,6 +5,7 @@
 // - the bundled icons and emoji: every id in the two maps has its file, with a licence beside it, and no script inside
 // - with Chrome and ffmpeg: every kind renders to a 1 s clip that moves (frame 2 and the last frame differ)
 // Run: node tests/broll-make.test.mjs   (npm run check runs it too)
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { readFileSync, existsSync, readdirSync, mkdtempSync, rmSync } from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
@@ -18,7 +19,7 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const MAKE = await import('../kit/studio/broll-make.mjs'), { findChrome } = await import('../kit/chrome.mjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const TMP = mkdtempSync(join(tmpdir(), 'broll-make-')), PIC = join(TMP, 'pic.png');
-const ffmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
+const ffmpeg = spawnSync('ffmpeg', ['-version']).status === 0; if (!ffmpeg) left('no ffmpeg for the still cards');
 if (ffmpeg) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=360x640', '-frames:v', '1', PIC]);
 
 const GOOD = {

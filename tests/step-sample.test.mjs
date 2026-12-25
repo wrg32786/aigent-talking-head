@@ -1,5 +1,6 @@
 // The live sample on every step (kit/studio/step-sample.mjs): the clipped cut, the window per step, the signature,
 // the cache, the build that never blocks, and the two assemble options that change nothing when unset.
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
@@ -16,7 +17,7 @@ const SS = await import('../kit/studio/step-sample.mjs');
 let n = 0; const ok = async (m, f) => { await f(); n++; console.log('ok ' + m); };
 const near = (a, b, m) => assert.ok(Math.abs(a - b) < 0.002, `${m || ''} ${a} is not ${b}`);
 const POSIX = process.platform !== 'win32';
-const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
+const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0; if (!hasFfmpeg) left('no ffmpeg for the real samples');
 
 // 4 pieces of 5 s: output seams at 5, 10, 15; the whole cut is 20 s
 const CUT = {

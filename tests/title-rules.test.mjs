@@ -10,6 +10,7 @@
 //   13 an app label that only repeats the caption word is not drawn
 //   14 a low-contrast caption moment ("boost") gets the shadow even when the style has none
 // Run: node tests/title-rules.test.mjs   (needs Chrome and ffmpeg; part of npm run check)
+import { left } from './fixtures/tools.cjs';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { tmpdir } from 'os';
@@ -28,7 +29,7 @@ const draw = (caps, dur, { env = {}, stills = null } = {}) => {
   const j = f => (existsSync(join(d, f)) ? JSON.parse(readFileSync(join(d, f), 'utf8')) : null);
   return { d, log, words: j('words.json') || [], held: j('words-held.json') || [], lockups: j('lockups.json') || [] };
 };
-const hasFf = (() => { try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); return true; } catch { return false; } })();
+const hasFf = (() => { try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); return true; } catch { return false; } })(); if (!hasFf) left('no ffmpeg for the drawn frames');
 const rgba = png => execFileSync('ffmpeg', ['-v', 'error', '-i', png, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { maxBuffer: 64 << 20 });
 const base = { captionStyle: 'one-word', captionColor: '#ffffff', captionOutline: 'none', captionShadow: 'none', fonts: 'pirata', titleLayer: 'front' };
 

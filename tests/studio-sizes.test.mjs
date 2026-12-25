@@ -8,6 +8,7 @@
 //   kit/export.mjs here; the real one is covered by the engine tests)
 // - MCP: the same tools, with sizes on get_edit, studio_run, studio_set_selections and render
 // Run: node tests/studio-sizes.test.mjs   (npm run check runs it too)
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { spawn } from 'child_process';
 import { bookPlan } from './fixtures/book-plan.mjs';
@@ -116,7 +117,7 @@ try {
     assert.equal(r.status,409); assert.match(r.j.error,/Book decisions are missing/);
     setPlan(JOB,bookPlan());
     r = await req('/api/sizes/make', { size: 'feed45', file: `jobs/${JOB}/reel-v1.mp4` });
-    if (r.status === 400 && r.j.fix) { console.log('  (render tools missing here; the task itself is skipped)'); return; }
+    if (r.status === 400 && r.j.fix) { left('the render tools (ffmpeg, Chrome) are missing, so the task did not run: ' + r.j.error); return; }
     assert.strictEqual(r.status, 202, JSON.stringify(r.j)); assert.deepStrictEqual([r.j.size, r.j.from, r.j.file], ['feed45', `jobs/${JOB}/reel-v1.mp4`, `jobs/${JOB}/reel-v1-feed-4x5.mp4`]);
     assert.strictEqual((await req('/api/sizes/make', { size: 'square' })).status, 409, 'one task at a time');
     const v = await idle(); assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task));

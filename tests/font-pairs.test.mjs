@@ -1,6 +1,7 @@
 // Font pairs: the library (kit/fonts/faces.json), which pair a video gets and why (kit/font-pairs.mjs, kit/studio/font-match.mjs), the question in the
 // chat with the picture of it, and the rules a draft holds to: two fonts and one accent, sizes by role, three words of script at most.
 // Run: node tests/font-pairs.test.mjs   (parts need ffmpeg, Chrome and Python with OpenCV; each says so and skips without them)
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -123,7 +124,7 @@ try {
       // and by that name it is chosen, when they answer in words
       const pick = id => { const x = JSON.parse(JSON.stringify(s)), r = FM.choose(x, id, 'you'); return r.errs.length ? r.errs[0] : x.fontPair.id; };
       assert.deepStrictEqual(['from wide reel', 'Wide Reel', 'Trail map', 'oswald + protest revolution', 'rugged'].map(pick), ['reel:wide-reel-x-mp4', 'reel:wide-reel-x-mp4', 'rugged', 'rugged', 'rugged']); assert.match(pick('comic'), /no pair comic \(.*rugged/);
-      if (CV && FF) for (const p of [f.picture, f.swaps[1].picture]) assert.ok(readFileSync(p.startsWith('/') ? p : join(ROOT, p)).length > 5000, p);
+      if (CV && FF) for (const p of [f.picture, f.swaps[1].picture]) assert.ok(readFileSync(p.startsWith('/') ? p : join(ROOT, p)).length > 5000, p); else left('no ffmpeg or no Python with OpenCV for the pictures of the pairs');
       assert.ok((await req({ fonts: 'marker' })).status >= 400, 'an agent needs their message'); const b = await req({ fonts: 'marker' }, true); assert.strictEqual(b.status, 200, JSON.stringify(b.j)); const now = C.load();
       assert.deepStrictEqual([now.fontPair, msg().fonts.fonts], [{ id: 'marker', by: 'you' }, 'Anton + Permanent Marker + Barlow Condensed']); assert.match(C.fontRolesArg(now), /hero=anton.*accent=permanent-marker/); assert.ok(now.chat.some(x => x.role === 'user' && x.to === 'agent' && /for the titles/.test(x.text)), 'the agent hears it'); assert.ok(f.picture !== msg().fonts.picture || !CV, 'a new picture');
     } finally { srv.kill(); }

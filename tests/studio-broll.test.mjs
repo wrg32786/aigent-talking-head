@@ -10,6 +10,7 @@
 //   completed, download) that lands on the beat; the agent can only ask; stubs say why
 // - MCP: list_broll, add_broll, suggest_broll, fill_slot, broll_providers (set or not, never the key)
 // Run: node tests/studio-broll.test.mjs   (npm run check runs it too)
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import http from 'http';
 import { spawn, spawnSync } from 'child_process';
@@ -309,7 +310,7 @@ try {
       let out = ''; const u2 = await new Promise((ok, bad) => { s2.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); s2.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
       const make = async spec => { const r = await fetch(u2 + '/api/broll/make', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ spec }) }); return { status: r.status, text: await r.text() }; };
       const k = await make({ kind: 'kinetic', words: ['Stop', 'guessing'] }); assert.ok(k.status === 400 && /needs Chrome/.test(k.text), k.text);
-      const pic = join(STATE, 'pic.png'); if (spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=360x640', '-frames:v', '1', pic]).status !== 0) return; // no ffmpeg: nothing to make a still with
+      const pic = join(STATE, 'pic.png'); if (spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=360x640', '-frames:v', '1', pic]).status !== 0) { left('no ffmpeg to make a still with'); return; }
       const st = await make({ kind: 'still', file: pic, seconds: 1 }); assert.strictEqual(st.status, 200, st.text);
     } finally { s2.kill(); }
   });

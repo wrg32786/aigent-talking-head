@@ -2,6 +2,7 @@
 // and its name), or a card with its name in the look of the reel. Never the body text, never fine print, never under the caption or the app's buttons, never a fade
 // over the face. And the storyboard says so when a page is shown another way.
 // Run: node tests/page-card.test.mjs   (npm run check runs it too; needs Python with OpenCV and Pillow, and says so without)
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { execFileSync, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs';
@@ -15,7 +16,7 @@ import * as LANE from '../kit/studio/lane.mjs';
 import { applyLane } from '../kit/studio/broll-run.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), work = mkdtempSync(join(tmpdir(), 'page-card-')), F = f => join(work, f), json = f => JSON.parse(readFileSync(f, 'utf8'));
-let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
+let n = 0; const t = async (name, fn) => { try { await fn(); } finally { delete process.env.STUDIO_MODE; } n++; console.log('ok ' + name); };
 const FX = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'), has = py => spawnSync(py, ['-c', 'import cv2, numpy, PIL'], { stdio: 'ignore' }).status === 0;
 if (!has(PY)) { console.log('skipped: this test needs Python with OpenCV and Pillow'); rmSync(work, { recursive: true, force: true }); process.exit(0); }
 
@@ -59,7 +60,7 @@ print(json.dumps({ 'size': [a.shape[1], a.shape[0]], 'ground': [int(v) for v in 
 `);
 execFileSync(PY, [F('draw.py'), F('hero.jpg'), F('text.jpg'), F('photo.jpg'), F('price.jpg'), F('wide.jpg'), F('box.jpg'), F('bar.jpg'), F('fine.jpg')]);
 const count = f => JSON.parse(execFileSync(PY, [F('count.py'), f]).toString()), read = (py, f, ...a) => JSON.parse(execFileSync(py, [join(ROOT, 'kit', 'page_card.py'), 'read', f, ...a]).toString().trim().split('\n').pop());
-const reader = read(PY, F('hero.jpg'), '--words').words !== null; if (!reader) console.log('note: no text reader here (rapidocr), so the words on a picture are not read in this run');
+const reader = read(PY, F('hero.jpg'), '--words').words !== null; if (!reader) left('no text reader (rapidocr) reads the words on a picture here');
 
 // ---------- a build in a look of its own: an orange key color, captions at 80% of the height ----------
 const build = F('build'), LOOK = accent => `window.THEME = { name: 'reference', colors: { accent: '${accent}', text: '#ffffff' } };\n`;

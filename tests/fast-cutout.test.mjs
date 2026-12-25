@@ -7,6 +7,7 @@
 // - with ffmpeg: a render where the head covers the outline, the outline and a handle are drawn, the room outside the
 //   box is the backdrop
 // - with the effects venv and the lite weights: a real fast mask runs BiRefNet on the keyframes only
+import { left } from './fixtures/tools.cjs';
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -135,8 +136,10 @@ if (hasFf) t('a head-over-box render: the head covers the outline, the outline a
 // a real fast mask: only with the effects venv, the lite weights (CI has neither; it takes about a minute on a CPU) and the memory it needs: on a
 // full computer the system kills it, or something else
 const PY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-const lite = existsSync(PY) && spawnSync(PY, ['-c', 'import sys; sys.path.insert(0, "kit"); import rembg, mask_refine as R; sys.exit(0 if R.cached_weights("birefnet-lite") and R.avail_gb() > R.matte_need_gb("birefnet-lite") else 1)'], { cwd: ROOT }).status === 0;
-if (hasFf && lite && !process.env.CI) t('a fast mask runs BiRefNet on the keyframes and fills the rest with flow', () => {
+const rembg = existsSync(PY) && spawnSync(PY, ['-c', 'import rembg, onnxruntime'], { cwd: ROOT }).status === 0;
+const lite = !process.env.CI && rembg && spawnSync(PY, ['-c', 'import sys; sys.path.insert(0, "kit"); import mask_refine as R; sys.exit(0 if R.cached_weights("birefnet-lite") and R.avail_gb() > R.matte_need_gb("birefnet-lite") else 1)'], { cwd: ROOT }).status === 0;
+if (!hasFf || !rembg) left('a real fast mask needs ffmpeg, and rembg with onnxruntime in effects/.venv (npm run effects:setup)');
+else if (lite) t('a fast mask runs BiRefNet on the keyframes and fills the rest with flow', () => {
   const b = mkdtempSync(join(tmpdir(), 'fastmask-'));
   try {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', "color=c=0x808080:s=1080x1920:r=24:d=1[bg];color=c=0x203040:s=420x1100:r=24:d=1[box];[bg][box]overlay=x='300+96*t':y=500", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', join(b, 'clip.mp4')]);
@@ -146,12 +149,12 @@ if (hasFf && lite && !process.env.CI) t('a fast mask runs BiRefNet on the keyfra
     assert.ok(m.birefnet_frames + m.flow_frames >= 20, 'every frame in the window was masked');
     assert.ok(m.birefnet_frames < m.masked_frames / 2, `BiRefNet ran on ${m.birefnet_frames} of ${m.masked_frames} frames`);
   } finally { rmSync(b, { recursive: true, force: true }); }
-}); else console.log('skip a real fast mask (needs ffmpeg, effects/.venv and the birefnet-lite weights; off in CI)');
+}); else console.log('skip a real fast mask (needs the birefnet-lite weights and the memory for them; off in CI)');
 // the keyframe logic itself (kit/mask.py flush) with BiRefNet stubbed: a hard cut, the one-pass cap, no ghost
 // (tests/test_fast_mask.py; needs a Python with numpy and OpenCV: the effects venv, or PYTHON)
 const pyCv = [PY, process.env.PYTHON].filter(Boolean).find(p => spawnSync(p, ['-c', 'import numpy, cv2'], { stdio: 'ignore' }).status === 0);
 if (hasFf && pyCv) t('fast keyframes with a stubbed BiRefNet: keys every 7th frame, one extra pass per gap at most, no ghost after a cut', () => {
   const r = spawnSync(pyCv, [join(ROOT, 'tests', 'test_fast_mask.py')], { cwd: ROOT, encoding: 'utf8', timeout: 300e3 });
-  assert.strictEqual(r.status, 0, String(r.stderr).split('\n').slice(-15).join('\n'));
+  assert.strictEqual(r.status, 0, String(r.stderr).split('\n').slice(-15).join('\n')); if (/skipped=\d/.test(r.stderr)) left('no ffmpeg for tests/test_fast_mask.py');
 }); else console.log('skip the stubbed keyframe test (needs ffmpeg and a Python with numpy and OpenCV)');
 console.log(`\n${n} fast cutout tests passed`);

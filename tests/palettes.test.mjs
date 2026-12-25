@@ -2,6 +2,7 @@
 // the colors the person used before. Their pick sets the color of each title role (kit/studio/palettes.mjs, kit/palette_read.py).
 // Run: node tests/palettes.test.mjs   (the gradient needs ffmpeg, Chrome and Python with OpenCV; it says so and skips without them)
 process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -38,7 +39,7 @@ try {
   await t('the color runs down the letters of the gold reel, and the swatch and the title have the same run', () => {
     if (!FF || !CV) return skip('no ffmpeg or no Python with OpenCV to read the letters'); const p = PAL.list(state())[0], run = p.fills['#f0b840']; assert.ok(run && run.length === 2, JSON.stringify(p)); const [a, b] = run.map(c => parseInt(c.slice(3, 5), 16)); assert.ok(a > b + 30, `light at the top, deep at the foot: ${run}`); assert.ok(existsSync(join(q[0].out, 'title-fills.json')), 'read once');
     const s = state(); PAL.ask(s); PAL.answer(s, { pick: 1, from: 'ui' }); const args = C.compose(s).args; assert.strictEqual(args[args.indexOf('--title-colors') + 1], '#f0b840,#ffffff,#e8462a'); assert.deepStrictEqual(JSON.parse(args[args.indexOf('--title-roles') + 1]).fills, p.fills);
-    if (!CHROME) return; const d = join(work, 'title'); mkdirSync(d); writeFileSync(join(d, 'cut.json'), JSON.stringify({ segs: [{ in: 0, out: 2 }] })); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ runningCaptions: false, fonts: 'anton', titleEntrance: 'none', titleFlicker: false, lockup: { heroColor: '#f0b840', partnerColor: '#ffffff' }, titleRoles: { fills: p.fills }, flips: [{ mode: 7, phrase: true, start: 0, end: 2, text: 'GOOD', key: 'GOOD' }] }) + ';\n');
+    if (!CHROME) { left('no Chrome to draw the title'); return; } const d = join(work, 'title'); mkdirSync(d); writeFileSync(join(d, 'cut.json'), JSON.stringify({ segs: [{ in: 0, out: 2 }] })); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ runningCaptions: false, fonts: 'anton', titleEntrance: 'none', titleFlicker: false, lockup: { heroColor: '#f0b840', partnerColor: '#ffffff' }, titleRoles: { fills: p.fills }, flips: [{ mode: 7, phrase: true, start: 0, end: 2, text: 'GOOD', key: 'GOOD' }] }) + ';\n');
     execFileSync(process.execPath, [join(KIT, 'render.mjs'), '2', '1'], { cwd: d, stdio: 'pipe', env: { ...process.env, FRAMECHECK: '1' } }); const w = JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words[0], px = f => JSON.parse(execFileSync(PY, ['-c', `import sys,json,numpy as np
 from PIL import Image
 im=np.asarray(Image.open(sys.argv[1]).convert('RGBA')).astype(int); x,y,w,h=[float(v) for v in sys.argv[2:6]]; H,W=im.shape[:2]; r=im[int((y+h*float(sys.argv[6]))*H), int(x*W):int((x+w)*W)]; r=r[r[:,3]>250]; print(json.dumps([int(v) for v in np.median(r,axis=0)[:3]]))`, join(d, 'stills', 't1.00.png'), ...w.box.map(String), String(f)], { encoding: 'utf8' }));

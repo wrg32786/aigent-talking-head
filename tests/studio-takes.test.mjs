@@ -7,6 +7,7 @@
 // - a take with no words: the Cut view carries words: 0, which the page turns into "We couldn't hear you"
 // - the page: Back to my video and Keep take in the recorder, the mic check, and a Toggle label that flips its switch
 // Run: node tests/studio-takes.test.mjs   (npm run check runs it too)
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -97,7 +98,7 @@ try {
     assert.strictEqual((await post('/api/record/take', { id: 1, action: 'nope' })).status, 400);
     assert.strictEqual((await fetch(url + '/api/cut/transcribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: rel }) })).status, 202);
     let tx; for (const end = Date.now() + 180e3; Date.now() < end; await sleep(300)) { tx = (await (await fetch(url + '/api/state')).json()).cut.tx; if (tx && tx.status !== 'running') break; }
-    if (tx.status === 'failed' && tx.fix === 'python') return console.log('  (no Python transcriber here: ' + tx.error + ')');
+    if (tx.status === 'failed' && tx.fix === 'python') return left('no Python transcriber here: ' + tx.error);
     assert.strictEqual(tx.status, 'ready', JSON.stringify(tx)); assert.strictEqual(tx.words, 0);
     assert.strictEqual(tx.words, 0);
     srv.kill(); srv = null; // a restart has no tx in memory to lean on: the count comes from the saved transcript

@@ -1,4 +1,5 @@
 // Every text open() in our Python names utf-8, so a breakdown with a non-ASCII character works on Windows (report 4 item 1)
+import { left } from './fixtures/tools.cjs';
 import { readFileSync, readdirSync, statSync, mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -33,7 +34,7 @@ console.log('ok every text open() in our Python names utf-8');
     writeFileSync(join(d, 't.mp4'), '');
     const env = { ...process.env, PYTHONIOENCODING: 'cp1252' }; delete env.PYTHONUTF8;
     const r = spawnSync(PY, [join(ROOT, 'kit', 'clip.py'), join(d, 't.mp4'), '--words', join(d, 'words.json'), '--out', join(d, 'clips'), '--plan-only', '--min', '1'], { env, encoding: 'utf8' });
-    if (r.error || /ModuleNotFoundError|No module named/.test(r.stderr || '')) console.log('skip the clip.py print check (Python or its packages are not here)');
+    if (r.error || /ModuleNotFoundError|No module named/.test(r.stderr || '')) left('no Python, or not its packages, for the clip.py print check: ' + String(r.error || r.stderr).trim().slice(-300));
     else if (/UnicodeEncodeError/.test(r.stderr || '')) { console.error('kit/clip.py stops on a word outside the code page:\n' + r.stderr.split('\n').slice(-3).join('\n')); process.exit(1); }
     else console.log('ok kit/clip.py prints a transcript with words outside the Windows code page');
   } finally { rmSync(d, { recursive: true, force: true }); }

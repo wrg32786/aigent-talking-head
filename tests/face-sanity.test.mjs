@@ -3,19 +3,20 @@
 // facezone.json cleaned by hand. kit/facezone.py hold_misreads(): a face far bigger than the recent ones, or whose top is in the lowest
 // third, is held to the last good one when it lasts under a second; one that lasts is a new framing. kit/placing.cjs face(): a track
 // marked "hand": true is used as it is while the picture is the one it was made for. Run: node tests/face-sanity.test.mjs
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
-import { execFileSync } from 'child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { execFileSync, spawnSync } from 'child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const require = createRequire(import.meta.url), ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), PL = require('../kit/placing.cjs');
 const d = mkdtempSync(join(tmpdir(), 'face-sanity-')); let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); };
-const pys = [join(ROOT, '.venv', 'bin', 'python'), join(ROOT, 'effects', '.venv', 'bin', 'python')].filter(existsSync);
+const pys = [process.env.PYTHON, ...['.venv', 'effects/.venv'].map(v => join(ROOT, v, process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'))].filter(p => p && spawnSync(p, ['-c', 'import cv2, numpy'], { stdio: 'ignore' }).status === 0);
 try {
   await t('three chest-sized boxes in a face track are held to the last good face, and the count is said; a closer shot that lasts stays', () => {
-    if (!pys.length) { console.log('skip: no Python with numpy'); return 'skip'; }
+    if (!pys.length) return left('no Python with numpy');
     // 8 samples a second: the face, three one-sample misreads over the chest, then from sample 64 a close-up twice the size for 2 s
     const face = k => [380 + (k % 3), 500, 700 + (k % 3), 900, 300], chest = [120, 1010, 980, 1900, 900], close = [240, 420, 840, 1220, 200];
     const raw = Array.from({ length: 80 }, (_, k) => ([9, 30, 55].includes(k) ? chest : k >= 64 ? close : face(k)));
