@@ -30,5 +30,6 @@
   "storyboard-old-render.test.mjs",
   "quick-render-publish.test.mjs",
   "title-flicker-edit.test.mjs",
-  "presenter-flicker.test.mjs"
+  "presenter-flicker.test.mjs",
+  "check-tools.test.mjs"
 ]

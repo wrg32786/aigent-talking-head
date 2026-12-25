@@ -1,5 +1,6 @@
 // In: authored list positions, a saved brush title and conflicting layout passes.
 // Out: unchanged ink placement, inherited typography and an advisory disagreement.
+import { left } from './fixtures/tools.cjs';
 import assert from 'node:assert/strict';
 import authored from '../kit/authored-layout.cjs';
 import edits from '../kit/card-edits.cjs';
@@ -72,7 +73,7 @@ if(chrome){
     fs.writeFileSync(path.join(dir,'cut.json'),JSON.stringify({segs:[]}));
     const result=spawnSync(process.execPath,[path.resolve('kit/render.mjs'),'1.5'],{
       cwd:dir,env:{...process.env,BOXES_AT:'1',TEXTCHECK:'0',FACECHECK:'0'},encoding:'utf8'});
-    if(result.status!==0 && /Operation not permitted|socket.*denied/i.test(result.stderr||''))console.log('Chrome canvas unavailable in this sandbox');
+    if(result.status!==0 && /Operation not permitted|socket.*denied/i.test(result.stderr||''))left('Chrome canvas unavailable in this sandbox');
     else{
       assert.equal(result.status,0,'Could not draw the authored title fixture');
       const row=JSON.parse(fs.readFileSync(path.join(dir,'layout.json'))).elements.find(x=>x.text===flip.text);
@@ -82,7 +83,7 @@ if(chrome){
       assert.ok(Math.abs(b.x1-b.x0-1080*.62)<2);
     }
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
-}
+}else left('no Chrome to draw the authored title with');
 
 // An authored position, layer or face survives the script classifier, even on a list.
 const {guard} = await import('../kit/script-sense/index.cjs').then(m => m.default);

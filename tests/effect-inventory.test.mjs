@@ -1,6 +1,7 @@
 // The effects of a reference: frames to look at, the list the agent saves, the person's choice, the draft gate, the drawn title.
 // Run: node tests/effect-inventory.test.mjs   (parts need ffmpeg, Chrome and Python; each says so and skips without them)
 process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -138,7 +139,7 @@ d=X.difference(im.convert("RGB"),Image.new("RGB",im.size,c)).split();m=X.lighter
       if (d.status === 202) {
         assert.ok(d.j.effectWarnings.some(x => /pencil sketch/.test(x)));
         assert.ok(C.load().chat.some(m => /pencil sketch/.test(m.text)), 'the chat says what is missing');
-      }
+      } else left(`the draft did not start, so ffmpeg or Python is missing: ${d.status} ${JSON.stringify(d.j).slice(0, 300)}`);
       for (let i = 0; i < 100 && (C.load().task || {}).status === 'running'; i++) await new Promise(r => setTimeout(r, 100)); // the stand-in draft writes its folder
     } finally { srv.kill(); rmSync(join(ROOT, 'jobs', job), { recursive: true, force: true }); }
   });

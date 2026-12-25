@@ -1,4 +1,5 @@
 // Measure the editor's draft and source geometry, and verify the rendered title keeps its ink centre.
+import { left } from './fixtures/tools.cjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdirSync,mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
@@ -70,7 +71,7 @@ test('Chrome places the ink over the tracked head at the explicit y and scales i
     widths.push(b.x1-b.x0);
   }
   assert.ok(widths[1]>1.7*widths[0]);
-  if(!Placing.ready())return;
+  if(!Placing.ready()){left('the effects are not set up (npm run effects:setup)');return;}
   const draw=spawnSync(process.execPath,[resolve('kit/render.mjs'),'1.5','0.9'],{cwd:build,
     env:{...process.env,STILLS_LAYERS:'1',FRAMECHECK:'1',STORYBOARD_TITLE_INK:'1',SHOWN:'0',TEXTCHECK:'0',FACECHECK:'0'},encoding:'utf8'});
   assert.equal(draw.status,0,'could not sample the behind-title layer');

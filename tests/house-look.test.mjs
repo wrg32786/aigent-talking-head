@@ -1,6 +1,7 @@
 // A reel with no reference is drawn the way it always was: its plan (cut.json, captions.js, theme.js), its picture and sound
 // (every ffmpeg command) and its words (every text drawn, with its font, colour and place), kept in tests/fixtures/house-look.json.
 // Run: node tests/house-look.test.mjs   (npm run check runs it too; the words need Chrome). UPDATE_SNAPSHOTS=1 rewrites the snapshot.
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { execFileSync, spawnSync } from 'child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -66,7 +67,7 @@ try {
       const got = now[name].words[t]; assert.deepStrictEqual(got.map(w => w.slice(0, 3)), list.map(w => w.slice(0, 3)), say(`words at ${t} s`));
       got.forEach((w, i) => assert.ok(Math.abs(w[3] - list[i][3]) < 80, say(`place of "${w[0]}" at ${t} s (${list[i][3]} px down, now ${w[3]})`)));
     }
-    console.log(`ok ${name}: ${d.out.cut.segs.length} shots, the same plan, picture${chrome ? ' and words' : '; no Chrome for the words'}`);
+    console.log(`ok ${name}: ${d.out.cut.segs.length} shots, the same plan, picture${chrome ? ' and words' : ''}`); if (!chrome) left('no Chrome for the words');
   }
   if (update) { writeFileSync(SNAP, JSON.stringify(now) + '\n'); console.log('wrote ' + SNAP); }
 } finally { rmSync(work, { recursive: true, force: true }); }

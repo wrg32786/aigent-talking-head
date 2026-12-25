@@ -11,6 +11,7 @@
 //   post now refused without confirm; a pasted Dropbox link refused; an HEVC reel re-encoded to H.264
 // - MCP: buffer_channels, buffer_post_reel (drafts by default, now needs confirmNow), setup_status posting
 // Run: node tests/studio-post.test.mjs   (npm run check runs it too)
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import http from 'http';
 import { spawn, spawnSync } from 'child_process';
@@ -224,7 +225,7 @@ try {
   });
   if (FF) await t('an HEVC reel is re-encoded to H.264 with AAC before the upload', async () => {
     const hevc = join(jobDir, 'reel-v3.mp4'); const m = mk(hevc, 4, ['-c:v', 'libx265', '-preset', 'ultrafast', '-tag:v', 'hvc1', '-c:a', 'aac']);
-    if (m.status !== 0) { console.log('  (no libx265 here; skipped)'); return; }
+    if (m.status !== 0) { left('ffmpeg made no HEVC reel (libx265): ' + String(m.stderr || m.error).trim().slice(-300)); return; }
     const r = await sendAndWait({ reel: `jobs/${JOB}/reel-v3.mp4`, channels: ['ch-ig'], caption: 'hevc' }); assert.strictEqual(r.j.status, 'done', JSON.stringify(r.j));
     assert.ok(r.j.result.encoded && r.j.result.encoded.why.some(w => /hevc/.test(w)), JSON.stringify(r.j.result.encoded)); assert.strictEqual(P.probe(join(jobDir, 'post', 'reel-v3-h264.mp4')).vcodec, 'h264');
   });

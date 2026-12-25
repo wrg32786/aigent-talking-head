@@ -7,6 +7,7 @@
 //   cut-out, or with the switch off
 // - a split screen in the quick preview: with the light cut-out the head stands over the panel
 // Run: node tests/head-front.test.mjs   (the frames need Chrome; the split screen needs ffmpeg and the effects set up; part of npm run check)
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { execFileSync, spawnSync } from 'child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -131,13 +132,13 @@ try {
 
   const FF = spawnSync('ffmpeg', ['-version']).status === 0, JOB = `headfront-test-${process.pid}`, jd = join(ROOT, 'jobs', JOB);
   await t('a split screen in the quick preview: with the light cut-out the head stands over the page on the top half, as in the render', async () => {
-    if (!FF || !PL.ready()) { console.log('skipped: this needs ffmpeg and the effects set up (npm run effects:setup)'); return 'skip'; }
+    if (!FF || !PL.ready()) return left('this needs ffmpeg and the effects set up (npm run effects:setup)');
     const QR = await import('../kit/studio/quick-render.mjs'), b = join(jd, 'build'), ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]); mkdirSync(b, { recursive: true });
     try {
       // the kit's sample presenter as a take of three seconds, and a plain magenta page for the top half
       ff('-loop', '1', '-framerate', '24', '-t', '3', '-i', join(ROOT, 'showcase', 'source', 'presenter.jpg'), '-f', 'lavfi', '-i', 'sine=f=300:d=3', '-shortest', '-vf', 'scale=540:960', '-pix_fmt', 'yuv420p', join(b, 'take.mp4')); ff('-f', 'lavfi', '-i', 'color=c=0xff00ff:s=1080x960', '-frames:v', '1', join(b, 'page.png'));
       writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 3 }], tail: 0, grade: false, vignette: false, glitch: false, punch: false, hits: [], inserts: [{ file: 'page.png', at: 0.6, dur: 1.8, in: 0, place: 'top', image: true, fit: 'cover' }] })); writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS={"flips":[]};\n');
-      const said = [], P = QR.stage(b, x => said.push(x)); if (said.some(x => /light cutout did not run/.test(x))) { console.log('skipped: the person could not be cut out here: ' + said.join(' | ')); return 'skip'; }
+      const said = [], P = QR.stage(b, x => said.push(x)); if (said.some(x => /light cutout did not run/.test(x))) return left('the person could not be cut out here: ' + said.join(' | '));
       // the frame in the middle of the split: over the seam the top half is the page, but for the head of the person, which stands on it
       const raw = execFileSync('ffmpeg', ['-v', 'error', '-ss', '1.5', '-i', P.picture, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 26 }), [W, Ht] = QR.SIZE, seam = SPL.layout({ place: 'top' }, { crown: 400, cx: 540 }).seam / 2;
       const page = (x, y) => { const i = (y * W + x) * 3; return raw[i] > 200 && raw[i + 1] < 90 && raw[i + 2] > 200; }; let head = 0, top = 0;

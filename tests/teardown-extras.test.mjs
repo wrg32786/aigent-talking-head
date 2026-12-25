@@ -1,6 +1,7 @@
 // Studio report 6: a word box entirely on the person must produce valid extras JSON, and a corrupt
 // extras.json must not abort the teardown (kit/teardown/extras.cjs loadExtras).
 // Run: node tests/teardown-extras.test.mjs   (npm run check runs it too)
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { spawnSync } from 'child_process';
 import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'fs';
@@ -62,7 +63,7 @@ function runPy(script) {
 }
 
 const cap = runPy('test_teardown_extras.py');
-if (/skipped=\d+/.test(cap)) console.log('ok caption_layer python tests skipped (no OpenCV)');
+if (/skipped=\d+/.test(cap)) left('no Python with OpenCV for the caption_layer tests');
 else console.log('ok caption_layer python tests');
 n++;
 

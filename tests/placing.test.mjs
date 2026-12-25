@@ -1,6 +1,7 @@
 // What the storyboard shows is what the render makes: every word is in the same place, because both place words with kit/placing.cjs, in the
 // same safe area and with the face read once. And only what changed is made again.
 // Run: node tests/placing.test.mjs   (needs ffmpeg, Chrome and Python with OpenCV; it says so and skips without them)
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { execFileSync, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
@@ -25,7 +26,7 @@ await (async () => {
   await t('the cutout is kept by shot: a change in one shot, or one that moved, costs only what is new', () => {
     const seg = (a, b, o) => ({ file: 'a.mp4', in: a, out: b, ...o }), cut = { segs: [seg(0, 2), seg(5, 7), seg(8, 9, { transition: 'iris' })], tail: 0 }, A = PL.frameIds(cut, build), B = PL.frameIds({ ...cut, segs: [seg(0, 1.5), ...cut.segs.slice(1)] }, build), bed = PL.frameIds({ ...cut, bed: 'x', inserts: [{ file: 'b.mp4', at: 1, dur: 1 }] }, build);
     assert.strictEqual(A.length, 120); assert.deepStrictEqual(bed, A, 'what goes over the picture changes nothing'); assert.notStrictEqual(A[10][0], B[10][0], 'the first shot was cut shorter'); assert.deepStrictEqual([B[36], B[70]], [A[48], A[82]], 'the second is the same shot, half a second earlier'); assert.ok(A.slice(96, 103).every(x => x === null) && A[110], 'inside a drawn transition it is neither shot');
-    if (!FF || !CV) return;
+    if (!FF || !CV) { left('no ffmpeg or no Python with OpenCV for the real cutout script'); return; }
     // the real cutout script with a stand-in for the model: how many frames it has to look at
     const d = join(work, 'mask'); mkdirSync(d); execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=1080x1920:r=24:d=2', '-pix_fmt', 'yuv420p', join(d, 'base.mp4')]); writeFileSync(join(d, 'cut.json'), '{}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS={"flips":[]};');
     writeFileSync(join(d, 'run.py'), `import sys, json, runpy, types

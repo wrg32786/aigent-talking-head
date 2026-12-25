@@ -2,6 +2,7 @@
 // one list, read from cut.json "inserts". The same scene twice, a copy of a file under another name, footage blown up past 2 times to fill the frame,
 // and a still over the whole frame come back to Studio's agent as warnings in the judge, never flags.
 // Run: node tests/broll-ledger.test.mjs   (part of npm run check)
+import { left } from './fixtures/tools.cjs';
 import assert from 'assert';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
@@ -56,7 +57,7 @@ try {
       execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=1280x720:d=0.2', '-pix_fmt', 'yuv420p', join(work, 'broll', 'soft.mp4')]);
       const p = build([ins('soft.mp4', 5, 2, { nativeFrame: null })]); // no size in cut.json: the ledger reads the file
       assert.deepStrictEqual(drifts(p), ['soft']); assert.ok(/1280 x 720/.test(p[0].what));
-    }
+    } else left('no ffmpeg or ffprobe for a file with no size in cut.json');
   });
 
   t('a still over the whole frame is named, cropped to its phrase or in a panel it is not; a still shown twice is a repeat', () => {

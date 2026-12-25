@@ -13,6 +13,7 @@
 //   when the targets agree and one more for a shot that differs; assemble.cjs applies the LUT and the crop
 // Run: node tests/reframe-grade.test.cjs   (npm run check runs it too)
 'use strict';
+const { left } = require('./fixtures/tools.cjs');
 const assert = require('assert');
 const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
@@ -80,7 +81,7 @@ t('beat sync: a reframed shot\'s zoom is its framing, never a punch to delay (it
   assert.ok(r.segs[2].punchDelay > 0, 'a real punch still lands on the beat');
 });
 t('colour reader: a graphics box on a wide reference is masked where it sits in the 9:16 crop', () => {
-  if (spawnSync(PY, ['-c', 'import numpy']).status !== 0) return;
+  if (spawnSync(PY, ['-c', 'import numpy']).status !== 0) { left('no Python with numpy for the graphics box'); return; }
   const out = execFileSync(PY, ['-c', 'import json, grade_match as g; print(json.dumps([g.crop_box([0.4, 0.4, 0.2, 0.2], 16 / 9), g.crop_box([0.1, 0.2, 0.3, 0.4], None)]))'], { cwd: path.join(__dirname, '..', 'kit'), encoding: 'utf8' });
   const [wide, same] = JSON.parse(out);
   near(wide[0], 0.184, 0.002, 'left edge'); near(wide[2], 0.632, 0.002, 'width'); near(wide[1], 0.4, 1e-6, 'top unchanged');
