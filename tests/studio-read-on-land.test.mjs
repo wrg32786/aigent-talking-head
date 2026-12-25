@@ -12,7 +12,7 @@
 // Run: node tests/studio-read-on-land.test.mjs   (needs ffmpeg)
 import assert from 'assert';
 import { spawn, execFileSync } from 'child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, copyFileSync } from 'fs';
+import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, copyFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -142,11 +142,14 @@ try {
   });
   await t('a read never blocks New video: the switch goes through, and the take is read when its video is opened again', async () => {
     const go = join(TMP, 'switch-go'), S = await studio('switch', { env: { FAKE_TX_HOLD: go } }), rel = await S.upload('rol-take.mp4'); // the read holds until the switch is made: a delay of 1.5 s ran out before the first look on a loaded runner
-    await until(async () => { const x = await S.txOf(rel); return x && x.status === 'running'; });
-    assert.strictEqual((await S.api('/api/videos')).busy, null);
-    const nv = await S.api('/api/videos/new', { name: `${S.job}-b` }); jobs.push(`${S.job}-b`);
-    assert.strictEqual(nv.status, 200, JSON.stringify(nv).slice(0, 300)); assert.strictEqual(nv.state.job, `${S.job}-b`);
-    writeFileSync(go, ''); const pid = +readFileSync(go + '.pid', 'utf8'); await until(() => { try { process.kill(pid, 0); return false; } catch { return true; } }); // the old reader is gone
+    try {
+      await until(async () => { const x = await S.txOf(rel); return x && x.status === 'running'; });
+      const pid = await until(() => existsSync(go + '.pid') && +readFileSync(go + '.pid', 'utf8')); // "running" is said before the reader has started
+      assert.strictEqual((await S.api('/api/videos')).busy, null);
+      const nv = await S.api('/api/videos/new', { name: `${S.job}-b` }); jobs.push(`${S.job}-b`);
+      assert.strictEqual(nv.status, 200, JSON.stringify(nv).slice(0, 300)); assert.strictEqual(nv.state.job, `${S.job}-b`);
+      await until(() => { try { process.kill(pid, 0); return false; } catch { return true; } }); // the switch ended the old reader: its hold is still closed
+    } finally { writeFileSync(go, ''); }
     await wait(500); const now = await S.api('/api/state'); assert.deepEqual(now.state.tx || {}, {}, 'the old read says nothing in the new video'); assert.ok(!now.state.cut);
     const back = await S.api('/api/videos/open', { job: S.job }); assert.strictEqual(back.status, 200, JSON.stringify(back).slice(0, 300));
     await until(async () => (await S.api('/api/cut')).candidates.length > 0);

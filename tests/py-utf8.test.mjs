@@ -31,11 +31,13 @@ console.log('ok every text open() in our Python names utf-8');
   const d = mkdtempSync(join(tmpdir(), 'pyutf8-'));
   try {
     writeFileSync(join(d, 'words.json'), JSON.stringify({ 't.mp4': [[0.2, 0.6, '\u266a'], [0.7, 1.1, 'Caf\u00e9'], [1.2, 1.6, '\u65e5\u672c'], [1.7, 2.2, 'is'], [2.3, 2.9, 'open.']] }));
-    writeFileSync(join(d, 't.mp4'), '');
+    const made = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=90x160:r=10:d=4', '-f', 'lavfi', '-i', 'anullsrc=r=16000:cl=mono', '-shortest', '-pix_fmt', 'yuv420p', join(d, 't.mp4')], { encoding: 'utf8' }); // clip.py reads its length before it prints a word
     const env = { ...process.env, PYTHONIOENCODING: 'cp1252' }; delete env.PYTHONUTF8;
     const r = spawnSync(PY, [join(ROOT, 'kit', 'clip.py'), join(d, 't.mp4'), '--words', join(d, 'words.json'), '--out', join(d, 'clips'), '--plan-only', '--min', '1'], { env, encoding: 'utf8' });
-    if (r.error || /ModuleNotFoundError|No module named/.test(r.stderr || '')) left('no Python, or not its packages, for the clip.py print check: ' + String(r.error || r.stderr).trim().slice(-300));
+    if (made.status !== 0) left('no ffmpeg to make the clip for the clip.py print check: ' + String(made.error || made.stderr).trim().slice(-300));
+    else if (r.error || /ModuleNotFoundError|No module named/.test(r.stderr || '')) left('no Python, or not its packages, for the clip.py print check: ' + String(r.error || r.stderr).trim().slice(-300));
     else if (/UnicodeEncodeError/.test(r.stderr || '')) { console.error('kit/clip.py stops on a word outside the code page:\n' + r.stderr.split('\n').slice(-3).join('\n')); process.exit(1); }
+    else if (r.status !== 0) { console.error(`kit/clip.py ended with ${r.status ?? r.signal}:\n` + String(r.stderr).trim().slice(-600)); process.exit(1); }
     else console.log('ok kit/clip.py prints a transcript with words outside the Windows code page');
   } finally { rmSync(d, { recursive: true, force: true }); }
 }

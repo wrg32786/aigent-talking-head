@@ -13,7 +13,11 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const require = createRequire(import.meta.url), ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), PL = require('../kit/placing.cjs');
 const d = mkdtempSync(join(tmpdir(), 'face-sanity-')); let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); };
-const pys = [process.env.PYTHON, ...['.venv', 'effects/.venv'].map(v => join(ROOT, v, process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'))].filter(p => p && spawnSync(p, ['-c', 'import cv2, numpy'], { stdio: 'ignore' }).status === 0);
+const pys = [process.env.PYTHON, ...['.venv', 'effects/.venv'].map(v => join(ROOT, v, process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'))].filter(p => {
+  const r = p && spawnSync(p, ['-c', 'import cv2, numpy'], { encoding: 'utf8' }); if (!r || (r.error && r.error.code === 'ENOENT')) return false; // no such Python here
+  if (r.status !== 0) left(`${p} is here but cannot import cv2 and numpy: ${String(r.error || r.stderr).trim().slice(-300)}`);
+  return r.status === 0;
+});
 try {
   await t('three chest-sized boxes in a face track are held to the last good face, and the count is said; a closer shot that lasts stays', () => {
     if (!pys.length) return left('no Python with numpy');

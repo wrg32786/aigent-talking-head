@@ -64,7 +64,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try { list = shard(files(), part); } catch (e) { console.error(e.message); process.exit(1); }
   if (args.length) list = files().filter(f => args.some(a => f.includes(a))); // named files run whatever the shard
   const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
-  for (const [cmd, a] of [['ffmpeg', ['-version']], ['ffprobe', ['-version']], [py, ['-c', 'import cv2, numpy, PIL, rapidocr_onnxruntime']], [venvPython, ['-c', 'import rembg, onnxruntime']], [venvPython, ['-c', SEGMENTER]]]) { const r = spawnSync(cmd, a, { cwd: ROOT, encoding: 'utf8', timeout: 120000 }); if (r.status !== 0) { console.error(`${cmd} ${a.join(' ')} does not run here\n${String(r.stderr || r.error || '').trim().split('\n').slice(-6).join('\n')}`); process.exit(1); } }
+  for (const [cmd, a] of [['ffmpeg', ['-version']], ['ffprobe', ['-version']], [py, ['-c', 'import cv2, numpy, PIL, rapidocr_onnxruntime']], [venvPython, ['-c', 'import rembg, onnxruntime']], [venvPython, ['-c', SEGMENTER]]]) { const r = spawnSync(cmd, a, { cwd: ROOT, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL' }); if (r.status !== 0) { console.error(`${cmd} ${a.join(' ')} does not run here\n${String(r.stderr || r.error || '').trim().split('\n').slice(-6).join('\n')}`); process.exit(1); } }
   (await import('./chrome.mjs')).findChrome();
   const bad = [], queue = [...list];
   if (!list.length) { console.error('no test file picked'); process.exit(1); }

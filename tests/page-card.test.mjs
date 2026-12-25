@@ -16,7 +16,7 @@ import * as LANE from '../kit/studio/lane.mjs';
 import { applyLane } from '../kit/studio/broll-run.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), work = mkdtempSync(join(tmpdir(), 'page-card-')), F = f => join(work, f), json = f => JSON.parse(readFileSync(f, 'utf8'));
-let n = 0; const t = async (name, fn) => { try { await fn(); } finally { delete process.env.STUDIO_MODE; } n++; console.log('ok ' + name); };
+let n = 0; const t = async (name, fn) => { const mode = process.env.STUDIO_MODE; try { await fn(); } finally { if (mode === undefined) delete process.env.STUDIO_MODE; else process.env.STUDIO_MODE = mode; } n++; console.log('ok ' + name); };
 const FX = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'), has = py => spawnSync(py, ['-c', 'import cv2, numpy, PIL'], { stdio: 'ignore' }).status === 0;
 if (!has(PY)) { console.log('skipped: this test needs Python with OpenCV and Pillow'); rmSync(work, { recursive: true, force: true }); process.exit(0); }
 

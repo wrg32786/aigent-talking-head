@@ -83,7 +83,7 @@ if(chrome){
       assert.ok(Math.abs(b.x1-b.x0-1080*.62)<2);
     }
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
-}
+}else left('no Chrome to draw the authored title with');
 
 // An authored position, layer or face survives the script classifier, even on a list.
 const {guard} = await import('../kit/script-sense/index.cjs').then(m => m.default);
