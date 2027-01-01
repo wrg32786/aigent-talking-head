@@ -144,3 +144,9 @@ test('Showcase batch plan schedules 20 presets in 20 seconds', () => {
   assert.equal(plan.presets.length, 20);
   assert.equal(plan.overlay.transparent, true);
 });
+
+test('Showcase batch derives dynamic title when --title is omitted', () => {
+  const plan = buildShowcaseBatchPlan({ input: DEMO_REEL, count: 3, secondsPerPreset: 2, out: '/tmp/3-captions.mp4' });
+  assert.equal(plan.totalDuration, 6);
+  assert.match(plan.overlay.html, /3 CAPTION EFFECTS IN 6 SECONDS/);
+});

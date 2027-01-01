@@ -19,7 +19,7 @@ export function buildShowcaseBatchPlan({
   presets = null,
   count = 20,
   secondsPerPreset = 1.0,
-  title = '20 CAPTION EFFECTS IN 20 SECONDS',
+  title = '',
   aspect = '9:16',
   fps = 30,
   brand = {},
@@ -105,7 +105,7 @@ function parseArgs(argv) {
     presets: opt('presets', null),
     count: Number(opt('count', 20)),
     secondsPerPreset: Number(opt('seconds', 1)),
-    title: opt('title', '20 CAPTION EFFECTS IN 20 SECONDS'),
+    title: opt('title', ''),
     aspect: opt('aspect', '9:16'),
     out: opt('out', 'caption-showcase.mp4'),
   };

@@ -3733,7 +3733,7 @@
         {
           "name": "title",
           "type": "string",
-          "default": "20 CAPTION EFFECTS IN 20 SECONDS",
+          "default": "",
           "description": "top showcase title"
         },
         {
