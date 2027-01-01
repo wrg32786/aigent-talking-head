@@ -14,55 +14,749 @@
     "list": "comma-separated values, no spaces"
   },
   "env": [
-    { "name": "LIBRARY_EYE_DIR", "description": "Override the directory of measured creator studies and principles.json used for planning and storyboard checks." },
-    { "name": "PYTHON", "description": "Python that has requirements.txt installed (default python3, or py on Windows)" },
-    { "name": "CHROME_PATH", "description": "Chrome or Chromium binary when it is not found automatically" },
-    { "name": "TX_MODEL", "description": "Whisper model clip.py uses when reel gets no --model (default small.en; large-v3 is the slow, most accurate opt-in)" },
-    { "name": "NOSFX", "description": "1 turns off sounds in reel and fx (same as --sfx off)" },
-    { "name": "FX_MATTE", "description": "person-mask backend for fx when no --mask is given" },
-    { "name": "MASK_MODEL", "description": "person-mask backend fallback for fx" },
-    { "name": "FX_WSL", "description": "Windows only: Python inside WSL that runs the effects" },
-    { "name": "FX_WSL_DISTRO", "description": "Windows only: the WSL distro for FX_WSL" },
-    { "name": "REA_VIDEO", "description": "path to the rea-video binary for teardown" },
-    { "name": "FREESOUND_API_KEY", "description": "only for searching new sounds; nothing else needs a key" }
+    {
+      "name": "LIBRARY_EYE_DIR",
+      "description": "Override the directory of measured creator studies and principles.json used for planning and storyboard checks."
+    },
+    {
+      "name": "PYTHON",
+      "description": "Python that has requirements.txt installed (default python3, or py on Windows)"
+    },
+    {
+      "name": "CHROME_PATH",
+      "description": "Chrome or Chromium binary when it is not found automatically"
+    },
+    {
+      "name": "TX_MODEL",
+      "description": "Whisper model clip.py uses when reel gets no --model (default small.en; large-v3 is the slow, most accurate opt-in)"
+    },
+    {
+      "name": "NOSFX",
+      "description": "1 turns off sounds in reel and fx (same as --sfx off)"
+    },
+    {
+      "name": "FX_MATTE",
+      "description": "person-mask backend for fx when no --mask is given"
+    },
+    {
+      "name": "MASK_MODEL",
+      "description": "person-mask backend fallback for fx"
+    },
+    {
+      "name": "FX_WSL",
+      "description": "Windows only: Python inside WSL that runs the effects"
+    },
+    {
+      "name": "FX_WSL_DISTRO",
+      "description": "Windows only: the WSL distro for FX_WSL"
+    },
+    {
+      "name": "REA_VIDEO",
+      "description": "path to the rea-video binary for teardown"
+    },
+    {
+      "name": "FREESOUND_API_KEY",
+      "description": "only for searching new sounds; nothing else needs a key"
+    }
   ],
   "graphics": {
     "source": "kit/graphics.json",
     "where": "a reel-graphics block in a Reel.md (one line per graphic: #NN start-end | type <id> | field value ...), or captions.js flips with the mode",
-    "layers": ["front", "behind", "auto"],
-    "glyphs": ["check", "star", "bolt", "heart", "fire", "play", "bell", "spark", "plus", "lock", "arrow", "rocket", "terminal", "chart", "world", "cpu"],
-    "rules": ["fields under spoken must be words you say in the graphic's window (near-homophones and the recipe's Aliases count); a recipe job drops a graphic only when a field under required is not said, and otherwise leaves off just the unsaid field (kit/spoken.cjs)", "while a graphic is up, captions and titles that would sit on it move clear or hide (the layout pass in kit/overlay.html); npm run verify fails on any overlap", "layer behind puts the graphic under the crown mask: only the top of your head goes over it, never your face or chin"],
+    "layers": [
+      "front",
+      "behind",
+      "auto"
+    ],
+    "glyphs": [
+      "check",
+      "star",
+      "bolt",
+      "heart",
+      "fire",
+      "play",
+      "bell",
+      "spark",
+      "plus",
+      "lock",
+      "arrow",
+      "rocket",
+      "terminal",
+      "chart",
+      "world",
+      "cpu"
+    ],
+    "rules": [
+      "fields under spoken must be words you say in the graphic's window (near-homophones and the recipe's Aliases count); a recipe job drops a graphic only when a field under required is not said, and otherwise leaves off just the unsaid field (kit/spoken.cjs)",
+      "while a graphic is up, captions and titles that would sit on it move clear or hide (the layout pass in kit/overlay.html); npm run verify fails on any overlap",
+      "layer behind puts the graphic under the crown mask: only the top of your head goes over it, never your face or chin"
+    ],
     "types": [
-      {"id": "ordinal-sticker", "mode": 9, "entrance": "burst-pop", "exit": "fade", "spoken": ["text"], "fields": ["text", "color", "ink", "layer", "x", "y", "size", "shape", "spikes", "head", "head-y"], "summary": "list number sticker: an italic serif word (FIRST, SECOND, NEXT) set on a flat seal in the theme accent; the seal can sit behind your head"},
-      {"id": "app-label", "mode": 10, "entrance": "tile-pop", "exit": "fade", "spoken": ["text"], "fields": ["text", "icon", "tile", "x", "y", "size"], "summary": "app or logo label: a top-lit icon tile springs in and a name plate wipes out under it; your icon image, or a monogram of the name"},
-      {"id": "screen-card", "mode": 11, "entrance": "card-rise", "exit": "fade", "spoken": [], "fields": ["src", "source", "subject", "border", "in", "w", "y", "cursor", "cam", "cues", "at", "layer"], "summary": "screen card: a dark window card (title bar, address pill, accent rim with a glow), inset in the lower middle, showing your screenshot or screen recording; optional pointer clicks and pan and zoom keyframes on beats you say"},
-      {"id": "lower-third", "mode": 12, "entrance": "bar-wipe", "exit": "wipe-back", "spoken": ["text", "sub"], "required": ["text"], "fields": ["text", "sub", "color", "x", "y", "layer"], "summary": "lower third name tag: an accent rule springs up, a name plate wipes out from it and a small line follows on an accent tab"},
-      {"id": "stat-callout", "mode": 13, "entrance": "count-up", "exit": "shrink-fade", "spoken": ["text", "sub"], "required": ["text"], "fields": ["text", "sub", "color", "x", "y", "size", "style", "layer"], "summary": "big number callout: the number blurs in and counts up to its value in equal digit cells, accent gradient and glow, a label plate rises under it"},
-      {"id": "checklist", "mode": 14, "entrance": "tick-in", "exit": "slide-down", "spoken": ["text", "items"], "required": ["items"], "fields": ["text", "items", "at", "color", "x", "y", "w", "layer"], "summary": "checklist card: rows slide in, and each check springs in and draws its tick as you say its item; a done count in the header"},
-      {"id": "quote-card", "mode": 15, "entrance": "quote-unfold", "exit": "fade-rise", "spoken": ["text", "sub"], "required": ["text"], "fields": ["text", "sub", "color", "y", "w", "layer"], "summary": "quote card: a quote mark springs in, the line fades up word by word in an italic serif, with a small attribution under it"},
-      {"id": "highlight", "mode": 16, "entrance": "draw-on", "exit": "erase", "spoken": ["text"], "required": ["text"], "fields": ["shape", "text", "color", "x", "y", "w", "h", "layer"], "summary": "highlight: a tapered marker circle, arrow, underline or box draws itself on with a glow, with an optional short label on an accent plate"},
-      {"id": "step-counter", "mode": 17, "entrance": "step-tick", "exit": "slide-up", "spoken": ["text"], "required": ["text"], "fields": ["step", "of", "text", "color", "x", "y", "layer"], "summary": "step counter: a plate with the step number rolling over in an accent disc, STEP 2 OF 5 beside it and a segmented bar that fills to the current step"},
-      {"id": "versus", "mode": 18, "entrance": "split-slam", "exit": "split-out", "spoken": ["left", "right"], "required": ["left", "right"], "fields": ["left", "right", "text", "color", "y", "layer"], "summary": "versus card: two halves slide in from the sides and a VS badge slams between them"},
-      {"id": "icon-badge", "mode": 19, "entrance": "badge-spin", "exit": "spin-out", "spoken": ["text"], "required": ["text"], "fields": ["glyph", "icon", "text", "color", "x", "y", "size", "layer"], "summary": "round icon badge: springs in while its conic ring draws round; a built-in glyph (Tabler icon) or your icon, with an optional label plate"},
-      {"id": "sticker-pop", "mode": 20, "entrance": "scatter-pop", "exit": "pop-out", "spoken": [], "fields": ["glyph", "count", "x", "y", "size", "layer"], "summary": "reaction stickers: a little cluster of die-cut vinyl stickers (hearts, stars, fire, sparks) springs in around a point and floats up"},
-      {"id": "price-tag", "mode": 21, "entrance": "chip-rise", "exit": "chip-drop", "spoken": ["text", "sub"], "required": ["text"], "fields": ["text", "sub", "color", "ink", "x", "y", "layer"], "summary": "price tag: a price card rises and springs into place, the price big with a raised currency sign and an old price struck through above"},
-      {"id": "cta-card", "mode": 22, "entrance": "cta-rise", "exit": "drop", "spoken": ["text", "sub"], "required": ["text"], "fields": ["text", "sub", "glyph", "color", "y", "w", "layer"], "summary": "call-to-action end card: a card rises with an avatar ring, your line and handle, and a follow button pulses with ripples"},
-      {"id": "code-card", "mode": 23, "entrance": "type-on", "exit": "card-fall", "spoken": [], "fields": ["text", "title", "border", "y", "w", "layer"], "summary": "code snippet card: an editor window with a file tab, line numbers and a current-line band, the code typing itself on with syntax colour and a caret; the card widens or the type steps down so no line is clipped"},
-      {"id": "data-chart", "mode": 24, "entrance": "bars-grow", "exit": "fold-down", "spoken": ["text", "sub"], "required": ["text"], "fields": ["text", "sub", "values", "labels", "kind", "cues", "at", "color", "y", "w", "layer"], "summary": "data chart card: gridlines draw, then each bar (or each point of a line) grows on its beat with a spring while its value counts up; the top value glows in the accent"},
-      {"id": "chapter-card", "mode": 25, "entrance": "chapter-wipe", "exit": "wipe-left", "spoken": ["text", "sub"], "required": ["text"], "fields": ["text", "sub", "step", "of", "color", "y", "layer"], "summary": "chapter card: a soft scrim and accent rule, CHAPTER 02 and the title rising out of a mask line by line, a ghost numeral behind and progress ticks"},
-      {"id": "logo-bug", "mode": 26, "entrance": "bug-in", "exit": "fade", "spoken": ["text"], "required": ["text"], "fields": ["text", "icon", "corner", "size", "opacity", "tile", "y", "layer"], "summary": "logo bug: your mark (an icon file, else a monogram tile in the accent) springs into a corner with its name on a dark plate; a slow sheen passes now and then"},
-      {"id": "channel-bug", "mode": 27, "entrance": "bug-in", "exit": "fade", "spoken": ["text"], "required": ["text"], "fields": ["text", "live", "clock", "corner", "y", "layer"], "summary": "channel bug: a red LIVE pill with a breathing dot, a running clock in tabular digits and the channel name, on dark plates in a corner"},
-      {"id": "terminal-session", "mode": 28, "entrance": "term-rise", "exit": "tip-away", "spoken": [], "fields": ["text", "title", "cues", "at", "border", "y", "w", "textSize", "layer"], "summary": "terminal session: a terminal window rises; each $ command types on its beat with a spinner, then its output lands line by line (ticks green, errors red); a block cursor blinks"},
-      {"id": "news-strap", "mode": 29, "entrance": "strap-wipe", "exit": "wipe-out", "spoken": ["text", "sub"], "required": ["text"], "fields": ["text", "sub", "tag", "color", "y", "textSize", "layer"], "summary": "news strap: a broadcast lower third; a light plate wipes out from an accent bar with the headline, a tag tab drops onto its top edge and the sub line slides in on a dark strip"},
-      {"id": "ticker", "mode": 30, "entrance": "ticker-slide", "exit": "drop-away", "spoken": ["items"], "required": ["items"], "fields": ["text", "items", "speed", "color", "y", "layer"], "summary": "ticker: a full-width band rises from the bottom edge with a slanted accent label block; the items you say scroll right to left between accent diamonds"},
-      {"id": "split-flap", "mode": 31, "entrance": "flap-in", "exit": "flap-out", "spoken": ["text", "sub"], "required": ["text"], "fields": ["text", "sub", "color", "y", "layer"], "summary": "split-flap board: hinged departure-board tiles flip through letters and land on your words left to right in Anton; a second row in the accent"},
-      {"id": "feature-cards", "mode": 32, "entrance": "cards-deal", "exit": "cards-drop", "spoken": ["text", "items", "details"], "required": ["items"], "fields": ["text", "items", "details", "glyph", "cues", "at", "color", "y", "layer"], "summary": "feature cards: two to four cards deal in side by side as you say each feature, with an icon tile in the accent, a number, the feature and a short line; the newest card glows"},
-      {"id": "release-pill", "mode": 33, "entrance": "pill-pop", "exit": "shrink-up", "spoken": ["text", "sub"], "required": ["text"], "fields": ["text", "tag", "sub", "color", "x", "y", "layer"], "summary": "release pill: a glass pill springs in with an accent NEW chip (its dot pulsing a ring), your line and an arrow; a sheen sweeps across once"},
-      {"id": "cta-button", "mode": 34, "entrance": "button-press", "exit": "fade-down", "spoken": ["text", "sub"], "required": ["text"], "fields": ["text", "sub", "cues", "at", "color", "x", "y", "layer"], "summary": "CTA button: a lit accent button rises, a pointer glides in and clicks it (the button squashes and flashes, a ripple rings out); a sub line under it"},
-      {"id": "hud-callout", "mode": 35, "entrance": "lock-on", "exit": "release", "spoken": ["text", "sub"], "required": ["text"], "fields": ["text", "sub", "x", "y", "w", "h", "color", "layer"], "summary": "HUD callout: corner brackets spin in and lock onto a region (a flash, centre ticks, a scan line), a leader line draws out with an elbow to a label that decodes into place"},
-      {"id": "flash-card", "mode": 36, "entrance": "flash-cut", "exit": "slats-out", "spoken": ["text"], "required": ["text"], "fields": ["text", "cues", "at", "bg", "color", "size", "layer"], "summary": "flash cards: full-bleed type cards, one word each in Anton, hard cut on each beat with a punch-in, alternating accent and ink grounds; covers the frame"},
-      {"id": "keyword-caption", "mode": 37, "entrance": "block-in", "exit": "drop-away", "spoken": ["text", "keyword"], "required": ["text", "keyword"], "fields": ["text", "keyword", "tag", "cues", "at", "case", "color", "y", "textSize", "layer"], "summary": "keyword caption: a caption line rises word by word, then a solid accent block wipes in behind the keyword and its letters flip to ink on it; an optional tag above"},
-      {"id": "number-pop", "mode": 38, "entrance": "num-pop", "exit": "pop-out", "spoken": [], "required": [], "fields": ["count", "cues", "at", "color", "ink", "size", "layer"], "summary": "number pop: a listicle intro, the numbers 1 to N pop in one by one on solid tiles around your head (alternating sides, never over the face), hold, then pop out together; pair it with a pop sound"}
+      {
+        "id": "ordinal-sticker",
+        "mode": 9,
+        "entrance": "burst-pop",
+        "exit": "fade",
+        "spoken": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "color",
+          "ink",
+          "layer",
+          "x",
+          "y",
+          "size",
+          "shape",
+          "spikes",
+          "head",
+          "head-y"
+        ],
+        "summary": "list number sticker: an italic serif word (FIRST, SECOND, NEXT) set on a flat seal in the theme accent; the seal can sit behind your head"
+      },
+      {
+        "id": "app-label",
+        "mode": 10,
+        "entrance": "tile-pop",
+        "exit": "fade",
+        "spoken": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "icon",
+          "tile",
+          "x",
+          "y",
+          "size"
+        ],
+        "summary": "app or logo label: a top-lit icon tile springs in and a name plate wipes out under it; your icon image, or a monogram of the name"
+      },
+      {
+        "id": "screen-card",
+        "mode": 11,
+        "entrance": "card-rise",
+        "exit": "fade",
+        "spoken": [],
+        "fields": [
+          "src",
+          "source",
+          "subject",
+          "border",
+          "in",
+          "w",
+          "y",
+          "cursor",
+          "cam",
+          "cues",
+          "at",
+          "layer"
+        ],
+        "summary": "screen card: a dark window card (title bar, address pill, accent rim with a glow), inset in the lower middle, showing your screenshot or screen recording; optional pointer clicks and pan and zoom keyframes on beats you say"
+      },
+      {
+        "id": "lower-third",
+        "mode": 12,
+        "entrance": "bar-wipe",
+        "exit": "wipe-back",
+        "spoken": [
+          "text",
+          "sub"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "sub",
+          "color",
+          "x",
+          "y",
+          "layer"
+        ],
+        "summary": "lower third name tag: an accent rule springs up, a name plate wipes out from it and a small line follows on an accent tab"
+      },
+      {
+        "id": "stat-callout",
+        "mode": 13,
+        "entrance": "count-up",
+        "exit": "shrink-fade",
+        "spoken": [
+          "text",
+          "sub"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "sub",
+          "color",
+          "x",
+          "y",
+          "size",
+          "style",
+          "layer"
+        ],
+        "summary": "big number callout: the number blurs in and counts up to its value in equal digit cells, accent gradient and glow, a label plate rises under it"
+      },
+      {
+        "id": "checklist",
+        "mode": 14,
+        "entrance": "tick-in",
+        "exit": "slide-down",
+        "spoken": [
+          "text",
+          "items"
+        ],
+        "required": [
+          "items"
+        ],
+        "fields": [
+          "text",
+          "items",
+          "at",
+          "color",
+          "x",
+          "y",
+          "w",
+          "layer"
+        ],
+        "summary": "checklist card: rows slide in, and each check springs in and draws its tick as you say its item; a done count in the header"
+      },
+      {
+        "id": "quote-card",
+        "mode": 15,
+        "entrance": "quote-unfold",
+        "exit": "fade-rise",
+        "spoken": [
+          "text",
+          "sub"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "sub",
+          "color",
+          "y",
+          "w",
+          "layer"
+        ],
+        "summary": "quote card: a quote mark springs in, the line fades up word by word in an italic serif, with a small attribution under it"
+      },
+      {
+        "id": "highlight",
+        "mode": 16,
+        "entrance": "draw-on",
+        "exit": "erase",
+        "spoken": [
+          "text"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "shape",
+          "text",
+          "color",
+          "x",
+          "y",
+          "w",
+          "h",
+          "layer"
+        ],
+        "summary": "highlight: a tapered marker circle, arrow, underline or box draws itself on with a glow, with an optional short label on an accent plate"
+      },
+      {
+        "id": "step-counter",
+        "mode": 17,
+        "entrance": "step-tick",
+        "exit": "slide-up",
+        "spoken": [
+          "text"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "step",
+          "of",
+          "text",
+          "color",
+          "x",
+          "y",
+          "layer"
+        ],
+        "summary": "step counter: a plate with the step number rolling over in an accent disc, STEP 2 OF 5 beside it and a segmented bar that fills to the current step"
+      },
+      {
+        "id": "versus",
+        "mode": 18,
+        "entrance": "split-slam",
+        "exit": "split-out",
+        "spoken": [
+          "left",
+          "right"
+        ],
+        "required": [
+          "left",
+          "right"
+        ],
+        "fields": [
+          "left",
+          "right",
+          "text",
+          "color",
+          "y",
+          "layer"
+        ],
+        "summary": "versus card: two halves slide in from the sides and a VS badge slams between them"
+      },
+      {
+        "id": "icon-badge",
+        "mode": 19,
+        "entrance": "badge-spin",
+        "exit": "spin-out",
+        "spoken": [
+          "text"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "glyph",
+          "icon",
+          "text",
+          "color",
+          "x",
+          "y",
+          "size",
+          "layer"
+        ],
+        "summary": "round icon badge: springs in while its conic ring draws round; a built-in glyph (Tabler icon) or your icon, with an optional label plate"
+      },
+      {
+        "id": "sticker-pop",
+        "mode": 20,
+        "entrance": "scatter-pop",
+        "exit": "pop-out",
+        "spoken": [],
+        "fields": [
+          "glyph",
+          "count",
+          "x",
+          "y",
+          "size",
+          "layer"
+        ],
+        "summary": "reaction stickers: a little cluster of die-cut vinyl stickers (hearts, stars, fire, sparks) springs in around a point and floats up"
+      },
+      {
+        "id": "price-tag",
+        "mode": 21,
+        "entrance": "chip-rise",
+        "exit": "chip-drop",
+        "spoken": [
+          "text",
+          "sub"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "sub",
+          "color",
+          "ink",
+          "x",
+          "y",
+          "layer"
+        ],
+        "summary": "price tag: a price card rises and springs into place, the price big with a raised currency sign and an old price struck through above"
+      },
+      {
+        "id": "cta-card",
+        "mode": 22,
+        "entrance": "cta-rise",
+        "exit": "drop",
+        "spoken": [
+          "text",
+          "sub"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "sub",
+          "glyph",
+          "color",
+          "y",
+          "w",
+          "layer"
+        ],
+        "summary": "call-to-action end card: a card rises with an avatar ring, your line and handle, and a follow button pulses with ripples"
+      },
+      {
+        "id": "code-card",
+        "mode": 23,
+        "entrance": "type-on",
+        "exit": "card-fall",
+        "spoken": [],
+        "fields": [
+          "text",
+          "title",
+          "border",
+          "y",
+          "w",
+          "layer"
+        ],
+        "summary": "code snippet card: an editor window with a file tab, line numbers and a current-line band, the code typing itself on with syntax colour and a caret; the card widens or the type steps down so no line is clipped"
+      },
+      {
+        "id": "data-chart",
+        "mode": 24,
+        "entrance": "bars-grow",
+        "exit": "fold-down",
+        "spoken": [
+          "text",
+          "sub"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "sub",
+          "values",
+          "labels",
+          "kind",
+          "cues",
+          "at",
+          "color",
+          "y",
+          "w",
+          "layer"
+        ],
+        "summary": "data chart card: gridlines draw, then each bar (or each point of a line) grows on its beat with a spring while its value counts up; the top value glows in the accent"
+      },
+      {
+        "id": "chapter-card",
+        "mode": 25,
+        "entrance": "chapter-wipe",
+        "exit": "wipe-left",
+        "spoken": [
+          "text",
+          "sub"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "sub",
+          "step",
+          "of",
+          "color",
+          "y",
+          "layer"
+        ],
+        "summary": "chapter card: a soft scrim and accent rule, CHAPTER 02 and the title rising out of a mask line by line, a ghost numeral behind and progress ticks"
+      },
+      {
+        "id": "logo-bug",
+        "mode": 26,
+        "entrance": "bug-in",
+        "exit": "fade",
+        "spoken": [
+          "text"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "icon",
+          "corner",
+          "size",
+          "opacity",
+          "tile",
+          "y",
+          "layer"
+        ],
+        "summary": "logo bug: your mark (an icon file, else a monogram tile in the accent) springs into a corner with its name on a dark plate; a slow sheen passes now and then"
+      },
+      {
+        "id": "channel-bug",
+        "mode": 27,
+        "entrance": "bug-in",
+        "exit": "fade",
+        "spoken": [
+          "text"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "live",
+          "clock",
+          "corner",
+          "y",
+          "layer"
+        ],
+        "summary": "channel bug: a red LIVE pill with a breathing dot, a running clock in tabular digits and the channel name, on dark plates in a corner"
+      },
+      {
+        "id": "terminal-session",
+        "mode": 28,
+        "entrance": "term-rise",
+        "exit": "tip-away",
+        "spoken": [],
+        "fields": [
+          "text",
+          "title",
+          "cues",
+          "at",
+          "border",
+          "y",
+          "w",
+          "textSize",
+          "layer"
+        ],
+        "summary": "terminal session: a terminal window rises; each $ command types on its beat with a spinner, then its output lands line by line (ticks green, errors red); a block cursor blinks"
+      },
+      {
+        "id": "news-strap",
+        "mode": 29,
+        "entrance": "strap-wipe",
+        "exit": "wipe-out",
+        "spoken": [
+          "text",
+          "sub"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "sub",
+          "tag",
+          "color",
+          "y",
+          "textSize",
+          "layer"
+        ],
+        "summary": "news strap: a broadcast lower third; a light plate wipes out from an accent bar with the headline, a tag tab drops onto its top edge and the sub line slides in on a dark strip"
+      },
+      {
+        "id": "ticker",
+        "mode": 30,
+        "entrance": "ticker-slide",
+        "exit": "drop-away",
+        "spoken": [
+          "items"
+        ],
+        "required": [
+          "items"
+        ],
+        "fields": [
+          "text",
+          "items",
+          "speed",
+          "color",
+          "y",
+          "layer"
+        ],
+        "summary": "ticker: a full-width band rises from the bottom edge with a slanted accent label block; the items you say scroll right to left between accent diamonds"
+      },
+      {
+        "id": "split-flap",
+        "mode": 31,
+        "entrance": "flap-in",
+        "exit": "flap-out",
+        "spoken": [
+          "text",
+          "sub"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "sub",
+          "color",
+          "y",
+          "layer"
+        ],
+        "summary": "split-flap board: hinged departure-board tiles flip through letters and land on your words left to right in Anton; a second row in the accent"
+      },
+      {
+        "id": "feature-cards",
+        "mode": 32,
+        "entrance": "cards-deal",
+        "exit": "cards-drop",
+        "spoken": [
+          "text",
+          "items",
+          "details"
+        ],
+        "required": [
+          "items"
+        ],
+        "fields": [
+          "text",
+          "items",
+          "details",
+          "glyph",
+          "cues",
+          "at",
+          "color",
+          "y",
+          "layer"
+        ],
+        "summary": "feature cards: two to four cards deal in side by side as you say each feature, with an icon tile in the accent, a number, the feature and a short line; the newest card glows"
+      },
+      {
+        "id": "release-pill",
+        "mode": 33,
+        "entrance": "pill-pop",
+        "exit": "shrink-up",
+        "spoken": [
+          "text",
+          "sub"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "tag",
+          "sub",
+          "color",
+          "x",
+          "y",
+          "layer"
+        ],
+        "summary": "release pill: a glass pill springs in with an accent NEW chip (its dot pulsing a ring), your line and an arrow; a sheen sweeps across once"
+      },
+      {
+        "id": "cta-button",
+        "mode": 34,
+        "entrance": "button-press",
+        "exit": "fade-down",
+        "spoken": [
+          "text",
+          "sub"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "sub",
+          "cues",
+          "at",
+          "color",
+          "x",
+          "y",
+          "layer"
+        ],
+        "summary": "CTA button: a lit accent button rises, a pointer glides in and clicks it (the button squashes and flashes, a ripple rings out); a sub line under it"
+      },
+      {
+        "id": "hud-callout",
+        "mode": 35,
+        "entrance": "lock-on",
+        "exit": "release",
+        "spoken": [
+          "text",
+          "sub"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "sub",
+          "x",
+          "y",
+          "w",
+          "h",
+          "color",
+          "layer"
+        ],
+        "summary": "HUD callout: corner brackets spin in and lock onto a region (a flash, centre ticks, a scan line), a leader line draws out with an elbow to a label that decodes into place"
+      },
+      {
+        "id": "flash-card",
+        "mode": 36,
+        "entrance": "flash-cut",
+        "exit": "slats-out",
+        "spoken": [
+          "text"
+        ],
+        "required": [
+          "text"
+        ],
+        "fields": [
+          "text",
+          "cues",
+          "at",
+          "bg",
+          "color",
+          "size",
+          "layer"
+        ],
+        "summary": "flash cards: full-bleed type cards, one word each in Anton, hard cut on each beat with a punch-in, alternating accent and ink grounds; covers the frame"
+      },
+      {
+        "id": "keyword-caption",
+        "mode": 37,
+        "entrance": "block-in",
+        "exit": "drop-away",
+        "spoken": [
+          "text",
+          "keyword"
+        ],
+        "required": [
+          "text",
+          "keyword"
+        ],
+        "fields": [
+          "text",
+          "keyword",
+          "tag",
+          "cues",
+          "at",
+          "case",
+          "color",
+          "y",
+          "textSize",
+          "layer"
+        ],
+        "summary": "keyword caption: a caption line rises word by word, then a solid accent block wipes in behind the keyword and its letters flip to ink on it; an optional tag above"
+      },
+      {
+        "id": "number-pop",
+        "mode": 38,
+        "entrance": "num-pop",
+        "exit": "pop-out",
+        "spoken": [],
+        "required": [],
+        "fields": [
+          "count",
+          "cues",
+          "at",
+          "color",
+          "ink",
+          "size",
+          "layer"
+        ],
+        "summary": "number pop: a listicle intro, the numbers 1 to N pop in one by one on solid tiles around your head (alternating sides, never over the face), hold, then pop out together; pair it with a pop sound"
+      }
     ]
   },
   "commands": [
@@ -71,114 +765,848 @@
       "script": "kit/reel.cjs",
       "summary": "Phone clip (or several takes) to a draft reel: clip, cut, captions, titles, render, assemble.",
       "positional": [
-        { "name": "videos", "type": "path", "variadic": true, "required": false, "description": "takes to use; default is every video from the newest recording session in inbox/" }
+        {
+          "name": "videos",
+          "type": "path",
+          "variadic": true,
+          "required": false,
+          "description": "takes to use; default is every video from the newest recording session in inbox/"
+        }
       ],
       "flags": [
-        { "name": "clip", "type": "path", "default": null, "description": "the video to use (same as a positional path)" },
-        { "name": "clips", "type": "path", "default": null, "description": "reuse an existing clip.py folder and skip transcription" },
-        { "name": "newest", "type": "boolean", "default": false, "description": "inbox: newest file only" },
-        { "name": "name", "type": "string", "default": "the video's file name", "description": "job name under jobs/" },
-        { "name": "jobs", "type": "path", "default": "jobs/", "description": "jobs folder" },
-        { "name": "preset", "type": "string", "default": null, "description": "a preset name from npm run preset, or auto" },
-        { "name": "pack", "type": "string", "default": null, "description": "a style pack name from npm run pack, or a pack folder: its base preset, style keys and locks (docs/packs.md). Use pack or preset, not both" },
-        { "name": "lock", "type": "string", "default": null, "description": "pin choices so the auto-picker stays inside them, e.g. \"transitions=whip,zoom; titles=typewriter; no-graphics=checklist\" (keys in kit/locks.cjs); adds to a pack's locks; works on rebuild too" },
-        { "name": "recipe", "type": "path", "default": null, "description": "a Reel.md recipe (docs/reel-md.md)" },
-        { "name": "recipe-titles", "type": "boolean", "default": false, "description": "use the recipe's title text and times, only where you say that text" },
-        { "name": "scenes", "type": "string", "default": null, "description": "comma list of scene ids (ref-...) from the scene library (scenes/local/, kit/scenes.cjs): each placed once, spread over the reel, an effect on a cut, a graphic on a word" },
-        { "name": "scenes-off", "type": "string", "default": null, "description": "comma list of scene ids (ref-...) to leave out, the recipe's own scenes too (forbidden on the Studio Look step)" },
-        { "name": "recut", "type": "boolean", "default": false, "description": "re-cut your edit to the recipe's shot plan: lengths scaled, cuts on word boundaries, the reference framing per shot, its sound effects at scaled times, titles matched by role (Studio Recreate)" },
-        { "name": "no-reframe", "type": "boolean", "default": false, "description": "with recut or style-look: do not crop each shot to the reference's face size and eye line (kit/reframe.cjs); the punch by shot size is used. With the reframe on, a take already as close as the target keeps zoom 1 and the top of the head always stays in frame" },
-        { "name": "no-grade-match", "type": "boolean", "default": false, "description": "with recut or style-look: do not match your take's colour to the reference with a skin-protected 3D LUT (kit/grade-match.cjs); the finish still applies" },
-        { "name": "motion", "type": "string", "default": "medium", "description": "subtle, medium or strong: how big the camera moves from a recipe or a style look are drawn (kit/shotplan.cjs MOTION). A push the teardown measured (the shot key move-size) is scaled so it shows on a talking head: at medium a push is 8 to 16 percent. The recipe Style line motion sets it too. With rebuild the moves on the job are sized again" },
-        { "name": "motion-track", "type": "string", "description": "Name of a motion track (kit/motion) to put in as the split-screen top panel, rendered to the words said. Without it the choice made by use_motion_in_video (jobs/<name>/motion.json) is used, on a draft and on rebuild; a choice of off takes an existing panel out." },
-        { "name": "style-look", "type": "string", "default": null, "description": "Copy the look: a saved style look name (npm run look -- list) or a look.json path. Your own words and timing with the look's framing, grade, captions, titles, stickers, sounds, transitions and music (docs/reel-md.md, Copy the look). Not with recipe. Writes build/plan.json (mode look) and build/match.json" },
-        { "name": "goal", "type": "string", "default": null, "description": "the point of this video in one line (\"Show beginners they can build an app with AI in a weekend\"). Its content words (kit/goalwords.cjs: stopwords out, stemmed) are the big word of a caption or title when you say one, and with style-look they get a sticker after your ordinals and numbers and before any other keyword. Stored as goal in build/plan.json and build/cut.json" },
-        { "name": "capture-sources", "type": "boolean", "default": false, "description": "capture the recipe's confirmed screen-card sources first (public pages)" },
-        { "name": "brain", "type": "boolean", "default": false, "description": "the B-roll brain (kit/brain.cjs): graphics over you, B-roll slots and punch-ins planned from your words on a plain draft (not with recipe or style-look). Studio passes it by default since v2.0 (STUDIO_BRAIN=0 or Settings brain.on false turn it off), never in repo mode. Story and news slots can use a local two-stop route map when both places are known. Writes build/plan.json (mode brain) with the slots as broll and the rest as brain" },
-        { "name": "content-type", "type": "enum", "values": ["educational", "howto", "story", "opinion", "entertainment", "news", "promo", "vlog"], "default": null, "description": "with brain: the kind of video, which sets the B-roll mix. Guessed from your words when left out" },
-        { "name": "energy", "type": "enum", "values": ["calm", "standard", "punchy"], "default": null, "description": "with brain: how often the picture changes. The content type's own pace when left out" },
-        { "name": "theme", "type": "string", "default": "aigent", "description": "a theme in kit/themes/ (aigent, neutral, or your own)" },
-        { "name": "look", "type": "enum", "values": ["kinetic", "oneword", "muse", "classic", "one-word"], "values_from": "kit/preset.cjs LOOKS", "default": "kinetic" },
-        { "name": "style", "type": "enum", "values": ["kinetic", "oneword", "classic", "pill", "hormozi", "karaoke", "one-word"], "values_from": "kit/preset.cjs STYLES", "default": "follows --look", "description": "caption style override" },
-        { "name": "titles", "type": "boolean", "default": false, "description": "force kinetic titles on" },
-        { "name": "no-titles", "type": "boolean", "default": false, "description": "no kinetic titles" },
-        { "name": "title-layer", "type": "enum", "values": ["front", "behind", "auto"], "values_from": "kit/rules.cjs TITLE_LAYERS", "default": "front" },
-        { "name": "key-words", "type": "enum", "values": ["off", "subtle", "strong", "dramatic"], "values_from": "kit/rules.cjs KEY_WORDS", "default": null, "description": "how big the strongest word of a kinetic caption line gets; off is the size it always had" },
-        { "name": "serif-i", "type": "enum", "values": ["on", "off"], "default": null, "description": "two short serifs on a capital I that is a plain bar in a sans face (AIgent reads as AIgent, not Algent); off unless the person asks, and off takes them out on a rebuild" },
-        { "name": "transitions-when", "type": "enum", "values": ["every-cut", "topic", "hook-cta"], "values_from": "kit/sections.cjs WHEN", "default": null, "description": "which seams keep a named transition: every cut (as before), topic changes only, or the hook and call to action only; the rest are plain hard cuts. Kept in cut.json for --rebuild" },
-        { "name": "finish-when", "type": "enum", "values": ["whole", "hook", "cta", "hook-cta", "none"], "values_from": "kit/sections.cjs FINISH_WHEN_FLAG", "default": null, "description": "where the filters you locked (--lock finishes=...) show: the whole video, the hook, the call to action, or both, each on its own pieces; the job-wide finish is left unset. none removes the timing. Kept in cut.json for --rebuild" },
-        { "name": "finish-ids", "type": "string", "default": null, "description": "the filters --finish-when times, comma separated (none for no filter); without it, the finishes --lock allows. Kept in cut.json for --rebuild" },
-        { "name": "title-effect", "type": "enum", "values": ["type", "slot-roll", "count-up", "stack-fade", "decode", "split-flap"], "values_from": "kit/rules.cjs TITLE_EFFECTS", "default": null, "description": "the effect of every title that names none" },
-        { "name": "title-exit", "type": "enum", "values": ["blow-up", "polaroid", "glitch-slice", "dip-black"], "values_from": "kit/rules.cjs TITLE_EXITS", "default": null, "description": "how every title leaves; when it ends on a cut the exit is the transition there" },
-        { "name": "fonts", "type": "list", "default": null, "description": "font pairing names from kit/fonts/pairings.json or kit/fonts/local; several cycle one per title" },
-        { "name": "caption-position", "type": "enum", "values": ["top", "middle", "bottom"], "values_from": "kit/reelmd.cjs CAPTION_POSITIONS", "default": null },
-        { "name": "title-colors", "type": "string", "default": null, "description": "the key word colour, the small word colour, then (optional) the accent of titles and kinetic captions: #rrggbb,#rrggbb,#rrggbb. With no accent, a word laid over the key word has the small words' colour" },
-        { "name": "font-roles", "type": "string", "default": null, "description": "one font per title role over the pairing, e.g. hero=anton,small=oswald,accent=caveat-brush (kit/fonts/faces.json); none goes back to the pairing" },
-        { "name": "title-roles", "type": "string", "default": null, "description": "JSON, or none: how the titles are set. { fills }: colors that run down the letters, \"#color\": [\"#top\", \"#foot\"], from the palette the person picked. { caps, pair }: the capitals, and the colors of a brush word over a bold one, from studio_match_font. Studio writes one value with all it has; each part can stand alone" },
-        { "name": "title-mix", "type": "string", "default": null, "description": "title styles chosen from references, comma separated and used in turns: italic-over (an italic word over the bold key word; italic-over=#rrggbb sets its colour), cluster, word, letter, line, built-list (one row per spoken item, held together), arc (curved round the head), slash; behind, shadow-soft and shadow-strong go on every title; no-cluster sets a reference's word clusters as plain phrases" },
-        { "name": "caption-color", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "default": null },
-        { "name": "caption-outline", "type": "enum", "values": ["none", "thin", "thick"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null },
-        { "name": "caption-shadow", "type": "enum", "values": ["none", "soft"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null },
-        { "name": "caption-case", "type": "enum", "values": ["upper", "lower", "as-said"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null },
-        { "name": "caption-size", "type": "enum", "values": ["small", "medium", "large"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null },
-        { "name": "caption-plate", "type": "enum", "values": ["dark", "light"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": "dark", "description": "the pill captions' plate; light is a small see-through grey plate with heavy white words" },
-        { "name": "caption-words", "type": "enum", "values": ["1", "2", "3", "4", "5", "key", "all"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null, "description": "the most words on screen at once; key: only the key words of fast speech; all: every word, key words off" },
-        { "name": "caption-at", "type": "string", "default": null, "description": "the captions' middle line as a share of the frame height, 0.10 to 0.90 with two decimals" },
-        { "name": "caption-split-at", "type": "string", "default": null, "description": "the same in split-screen shots, for the light plate" },
-        { "name": "caption-layer", "type": "enum", "values": ["front", "behind", "auto"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": "auto for top captions, front otherwise", "description": "captions under the person where they overlap the head; auto puts top captions behind" },
-        { "name": "panel-layer", "type": "enum", "values": ["front", "behind", "auto"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": "auto", "description": "screen cards behind the head where it reaches into them; auto means behind" },
-        { "name": "caption-entrance", "type": "enum", "values": ["pop", "unfurl", "cascade", "orbit", "warp", "crystallize", "compute", "levitate", "undulate", "typewriter"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": "pop", "description": "how kinetic hero words enter, letter by letter (rewritten from the MIT SwiftUI thinking-text catalog)" },
-        { "name": "mask", "type": "enum", "values": ["fast", "best", "video", "birefnet", "birefnet-portrait", "birefnet-general", "birefnet-lite", "birefnet-general-lite", "mediapipe"], "values_from": "kit/rules.cjs MASK_MODELS", "default": "fast", "description": "person-mask backend for anything behind the head (fast: birefnet-lite on every 7th frame with optical flow between; best: birefnet-portrait on every frame; video (cloud GPU only): SAM 2.1 tracking with ViTMatte edges; cached; mediapipe is the preview)" },
-        { "name": "no-mask", "type": "boolean", "default": false, "description": "skip the person mask" },
-        { "name": "no-face-safe", "type": "boolean", "default": false, "description": "keep the face check (facecheck.json) but do not move captions, titles or kinetic words off the face" },
-        { "name": "no-face-zone", "type": "boolean", "default": false, "description": "skip face detection (kit/facezone.py): no face keep-out and no face check" },
-        { "name": "no-punch", "type": "boolean", "default": false, "description": "no zoom punch on cuts" },
-        { "name": "clean-audio", "type": "boolean", "default": false, "description": "take the room noise out of each take's sound first (DeepFilterNet3 on a cloud CPU, kit/denoise.py); the takes are never written to, and without the cloud, on a failure or for a take over 10 minutes the sound stays as it was" },
-        { "name": "tighten", "type": "number", "default": "off (0.3 in the magazine preset)", "description": "no dead air: cut every pause inside a line longer than this many seconds to a jump (0.15 to 2)" },
-        { "name": "canvas", "type": "string", "description": "the frame of the edit as WxH, both even and 64 or more, e.g. 1920x1080 for a wide (16:9) video. Written into cut.json as canvas (kit/canvas.cjs). Without it the frame is 1080x1920" },
-        { "name": "keep-ends", "type": "boolean", "default": false, "description": "leave the two ends of every piece as cut. Without it the last piece ends with the sentence that holds the closing line (up to 4 words said after it, like a trailing \"Like,\", are left out; the cut goes in the quiet after the sentence) and a piece with 0.2 s or more of quiet before its first word starts on the first frame the speaker looks at the lens (head pose with YuNet, kit/piece-edges.cjs). No word is cut and none starts half said. cut.json edges lists what moved" },
-        { "name": "grade", "type": "string", "default": null, "description": "the grade darker or stronger, in words (for example darker, deeper, much darker; kit/grade-pick.cjs). Every output already gets the darker house grade" },
-        { "name": "no-vignette", "type": "boolean", "default": false, "description": "no vignette in the grade, so the picture keeps the take's own brightness (cut.json vignette: false). Used for spoken-effects reels" },
-        { "name": "no-open-glitch", "type": "boolean", "default": false, "description": "no glitch hit and no fade from black on the first frames, for a reel that opens on its own intro title (spoken-effects reels). Seams later in the reel keep theirs" },
-        { "name": "no-tighten", "type": "boolean", "default": false, "description": "keep every pause, even when the preset tightens" },
-        { "name": "cleanup", "type": "path", "default": null, "description": "a clean-up file from Studio: spans to cut out of clips, retakes to keep, clips to leave out (kit/studio/review.mjs)" },
-        { "name": "cards", "type": "enum", "values": ["auto", "off"], "default": "off (auto in the magazine preset)", "description": "colour cards on short lines to land, numbered chapter cards and a number-pop intro on a counted list" },
-        { "name": "aliases", "type": "string", "default": null, "description": "names Whisper mishears, written your way in captions and titles: \"Gwyn: Guinn, Gwin; aigent: agent\" (adds to a recipe's Aliases)" },
-        { "name": "glossary", "type": "string", "default": null, "description": "your words, fixed in captions, titles and clips.json: \"Agent Academy = AIgent Academy; school = Skool after on, in\" (adds to the pack glossary and kit/glossary.json)" },
-        { "name": "brands", "type": "string", "default": null, "description": "keyword logos: a JSON list or file of {\"word\": \"Skool\", \"logo\": \"path/to/mark.svg\"}; the logo shows on a white plate when the word is said (logos you supply only)" },
-        { "name": "as-is", "type": "boolean", "default": false, "description": "the clips are already cut: use each file whole, in the order given (also automatic when a clips.json beside them lists them)" },
-        { "name": "order", "type": "enum", "values": ["auto", "files", "script"], "default": "auto", "description": "clip order for several files: files keeps the order given, script orders takes by the shared script, auto picks script only when the files repeat the same lines" },
-        { "name": "keep-pauses", "type": "string", "default": null, "description": "comma list of pause ids (from the Choices table) to keep when tightening" },
-        { "name": "no-bed", "type": "boolean", "default": false, "description": "no music bed at all, even when a preset or energy would pick one" },
-        { "name": "no-boost", "type": "boolean", "default": false, "description": "skip the legibility pass that gives a low-contrast caption moment a denser halo" },
-        { "name": "music-energy", "type": "enum", "values": ["low", "mid", "high", "auto"], "default": null, "description": "pick a library bed by energy; auto reads your pace; --bed still wins" },
-        { "name": "cropx", "type": "number", "default": "0.5", "description": "horizontal crop centre, 0 to 1 (0.4 puts the face left of centre)" },
-        { "name": "model", "type": "string", "default": "small.en (or TX_MODEL)", "description": "Whisper model for clip.py: small.en is fast on a CPU; large-v3 is the most accurate and slow, a ~3 GB download the first time (a notice prints before any download)" },
-        { "name": "hook", "type": "string", "default": null, "description": "take to use for the first sentence" },
-        { "name": "words", "type": "string", "default": null, "description": "word times you already have ({ file name: [[start, end, word]] }, Studio's transcript); clip.py uses them instead of running Whisper again" },
-        { "name": "broll", "type": "path", "default": null, "description": "folder of your own cutaway clips" },
-        { "name": "bed", "type": "string", "default": null, "description": "a bed name from npm run music, or an audio file path" },
-        { "name": "bed-start", "type": "number", "default": null, "description": "seconds into the bed to start; below 0 the track starts that late in the reel" },
-        { "name": "beat-sync", "type": "boolean", "default": false, "description": "snap punches, sounds, titles and fx hits to the bed (on by default when a bed is set)" },
-        { "name": "no-beat-sync", "type": "boolean", "default": false },
-        { "name": "finish", "type": "list", "values": ["grain", "vignette", "chroma", "scan-lines", "warm", "cool", "teal", "crushed", "mono", "drain", "bleach"], "values_from": "kit/beats.cjs FINISH", "default": null, "description": "film finishes" },
-        { "name": "logo", "type": "path", "default": null, "description": "logo file for the end card" },
-        { "name": "sfx", "type": "enum", "values": ["off", "cuts", "on"], "default": null, "description": "off skips the locked-set sounds; cuts keeps the whooshes on cuts and drops the clicks and pops on phrases; on brings those back on a rebuild" },
-        { "name": "no-sfx", "type": "boolean", "default": false, "description": "same as --sfx off" },
-        { "name": "no-sfx-cap", "type": "boolean", "default": false, "description": "turn off the sound density cap (at least 0.25 s apart, at most 6 in any 10 s, by default)" },
-        { "name": "sfx-map", "type": "boolean", "default": false, "description": "sounds mapped to the moves (kit/sfx-map.cjs: whoosh on transitions, pop on titles, typing under a typewriter title), whatever the preset says" },
-        { "name": "no-sfx-map", "type": "boolean", "default": false, "description": "no sounds mapped to the moves, even when the preset maps them" },
-        { "name": "draft", "type": "boolean", "default": false, "description": "stop after captions.js so it can be edited" },
-        { "name": "studio-book-review", "type": "boolean", "default": false, "description": "score the finished Studio reel from its frames and encoded audio and record the gap from its saved prediction" },
-        { "name": "authored", "type": "boolean", "default": false, "description": "use the connected editor’s choices for a Studio draft, including an empty first plan" },
-        { "name": "studio-book-gate", "type": "boolean", "default": false, "description": "recheck the Studio plan and assembled timeline against the installed books immediately before drawing the final reel" },
-        { "name": "rebuild", "type": "boolean", "default": false, "description": "re-render and re-assemble an edited job (use with --name)" },
-        { "name": "force", "type": "boolean", "default": false, "description": "re-clip and redraft over an existing job" },
-        { "name": "export", "type": "enum", "values": ["tiktok", "reels", "shorts", "feed45", "square"], "values_from": "kit/exports.cjs NAMES", "default": null, "description": "lay the reel out for that platform's safe area and also write reel-vN-<name>.mp4 (length and bitrate caps in kit/exports.json); several with commas (reels,feed45,square) make every size in one run. feed45 and square are versions of their own, reel-vN-feed-4x5.mp4 (1080x1350, the Instagram Feed) and reel-vN-square-1x1.mp4: the frame follows the face and the layout is made again inside it (kit/export-frame.cjs). Kept in cut.json for later --rebuild runs" },
-        { "name": "platform", "type": "enum", "values": ["instagram-reel", "facebook-reel", "instagram-story", "instagram-post", "tiktok", "youtube-shorts", "safe-everywhere"], "values_from": "kit/safe-areas/index.cjs NAMES", "default": null, "description": "the app the reel is posted on (when not given: the app of a 9:16 --export, tiktok or youtube-shorts, else instagram-reel; kit/safe-areas/presets.json has the margins and their sources). Every title, caption, logo and card stays clear of that app's bars and buttons, also with no --export; safe-everywhere is the part every 9:16 app leaves clear. Kept in cut.json \"safe\" for a later --rebuild. A 9:16 --export takes the larger margin of the two on each edge (kit/safe-fit.cjs); a 4:5 or 1:1 export keeps its own (kit/exports.json)" },
-        { "name": "paid-ad", "type": "boolean", "default": false, "description": "the reel runs as a paid ad: the larger margins each app publishes for ads (Meta: 14% top, 35% bottom, 6% sides; TikTok in-feed: 240, 660, 120 px)" },
-        { "name": "ad-disclaimer", "type": "boolean", "default": false, "description": "the ad carries a disclaimer: Meta keeps the bottom 40% free (also turns --paid-ad on)" },
-        { "name": "json", "type": "boolean", "default": false, "description": "print one JSON result line at the end: { ok, job, dir, reel, export, exportPreset, exports: [{ name, file, size, label }], seconds, layout: { moved, hidden, safeArea }, verify } (or { ok: false, error })" }
+        {
+          "name": "clip",
+          "type": "path",
+          "default": null,
+          "description": "the video to use (same as a positional path)"
+        },
+        {
+          "name": "clips",
+          "type": "path",
+          "default": null,
+          "description": "reuse an existing clip.py folder and skip transcription"
+        },
+        {
+          "name": "newest",
+          "type": "boolean",
+          "default": false,
+          "description": "inbox: newest file only"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "default": "the video's file name",
+          "description": "job name under jobs/"
+        },
+        {
+          "name": "jobs",
+          "type": "path",
+          "default": "jobs/",
+          "description": "jobs folder"
+        },
+        {
+          "name": "preset",
+          "type": "string",
+          "default": null,
+          "description": "a preset name from npm run preset, or auto"
+        },
+        {
+          "name": "pack",
+          "type": "string",
+          "default": null,
+          "description": "a style pack name from npm run pack, or a pack folder: its base preset, style keys and locks (docs/packs.md). Use pack or preset, not both"
+        },
+        {
+          "name": "lock",
+          "type": "string",
+          "default": null,
+          "description": "pin choices so the auto-picker stays inside them, e.g. \"transitions=whip,zoom; titles=typewriter; no-graphics=checklist\" (keys in kit/locks.cjs); adds to a pack's locks; works on rebuild too"
+        },
+        {
+          "name": "recipe",
+          "type": "path",
+          "default": null,
+          "description": "a Reel.md recipe (docs/reel-md.md)"
+        },
+        {
+          "name": "recipe-titles",
+          "type": "boolean",
+          "default": false,
+          "description": "use the recipe's title text and times, only where you say that text"
+        },
+        {
+          "name": "scenes",
+          "type": "string",
+          "default": null,
+          "description": "comma list of scene ids (ref-...) from the scene library (scenes/local/, kit/scenes.cjs): each placed once, spread over the reel, an effect on a cut, a graphic on a word"
+        },
+        {
+          "name": "scenes-off",
+          "type": "string",
+          "default": null,
+          "description": "comma list of scene ids (ref-...) to leave out, the recipe's own scenes too (forbidden on the Studio Look step)"
+        },
+        {
+          "name": "recut",
+          "type": "boolean",
+          "default": false,
+          "description": "re-cut your edit to the recipe's shot plan: lengths scaled, cuts on word boundaries, the reference framing per shot, its sound effects at scaled times, titles matched by role (Studio Recreate)"
+        },
+        {
+          "name": "no-reframe",
+          "type": "boolean",
+          "default": false,
+          "description": "with recut or style-look: do not crop each shot to the reference's face size and eye line (kit/reframe.cjs); the punch by shot size is used. With the reframe on, a take already as close as the target keeps zoom 1 and the top of the head always stays in frame"
+        },
+        {
+          "name": "no-grade-match",
+          "type": "boolean",
+          "default": false,
+          "description": "with recut or style-look: do not match your take's colour to the reference with a skin-protected 3D LUT (kit/grade-match.cjs); the finish still applies"
+        },
+        {
+          "name": "motion",
+          "type": "string",
+          "default": "medium",
+          "description": "subtle, medium or strong: how big the camera moves from a recipe or a style look are drawn (kit/shotplan.cjs MOTION). A push the teardown measured (the shot key move-size) is scaled so it shows on a talking head: at medium a push is 8 to 16 percent. The recipe Style line motion sets it too. With rebuild the moves on the job are sized again"
+        },
+        {
+          "name": "motion-track",
+          "type": "string",
+          "description": "Name of a motion track (kit/motion) to put in as the split-screen top panel, rendered to the words said. Without it the choice made by use_motion_in_video (jobs/<name>/motion.json) is used, on a draft and on rebuild; a choice of off takes an existing panel out."
+        },
+        {
+          "name": "style-look",
+          "type": "string",
+          "default": null,
+          "description": "Copy the look: a saved style look name (npm run look -- list) or a look.json path. Your own words and timing with the look's framing, grade, captions, titles, stickers, sounds, transitions and music (docs/reel-md.md, Copy the look). Not with recipe. Writes build/plan.json (mode look) and build/match.json"
+        },
+        {
+          "name": "goal",
+          "type": "string",
+          "default": null,
+          "description": "the point of this video in one line (\"Show beginners they can build an app with AI in a weekend\"). Its content words (kit/goalwords.cjs: stopwords out, stemmed) are the big word of a caption or title when you say one, and with style-look they get a sticker after your ordinals and numbers and before any other keyword. Stored as goal in build/plan.json and build/cut.json"
+        },
+        {
+          "name": "capture-sources",
+          "type": "boolean",
+          "default": false,
+          "description": "capture the recipe's confirmed screen-card sources first (public pages)"
+        },
+        {
+          "name": "brain",
+          "type": "boolean",
+          "default": false,
+          "description": "the B-roll brain (kit/brain.cjs): graphics over you, B-roll slots and punch-ins planned from your words on a plain draft (not with recipe or style-look). Studio passes it by default since v2.0 (STUDIO_BRAIN=0 or Settings brain.on false turn it off), never in repo mode. Story and news slots can use a local two-stop route map when both places are known. Writes build/plan.json (mode brain) with the slots as broll and the rest as brain"
+        },
+        {
+          "name": "content-type",
+          "type": "enum",
+          "values": [
+            "educational",
+            "howto",
+            "story",
+            "opinion",
+            "entertainment",
+            "news",
+            "promo",
+            "vlog"
+          ],
+          "default": null,
+          "description": "with brain: the kind of video, which sets the B-roll mix. Guessed from your words when left out"
+        },
+        {
+          "name": "energy",
+          "type": "enum",
+          "values": [
+            "calm",
+            "standard",
+            "punchy"
+          ],
+          "default": null,
+          "description": "with brain: how often the picture changes. The content type's own pace when left out"
+        },
+        {
+          "name": "theme",
+          "type": "string",
+          "default": "aigent",
+          "description": "a theme in kit/themes/ (aigent, neutral, or your own)"
+        },
+        {
+          "name": "look",
+          "type": "enum",
+          "values": [
+            "kinetic",
+            "oneword",
+            "muse",
+            "classic",
+            "one-word"
+          ],
+          "values_from": "kit/preset.cjs LOOKS",
+          "default": "kinetic"
+        },
+        {
+          "name": "style",
+          "type": "enum",
+          "values": [
+            "kinetic",
+            "oneword",
+            "classic",
+            "pill",
+            "hormozi",
+            "karaoke",
+            "one-word"
+          ],
+          "values_from": "kit/preset.cjs STYLES",
+          "default": "follows --look",
+          "description": "caption style override"
+        },
+        {
+          "name": "titles",
+          "type": "boolean",
+          "default": false,
+          "description": "force kinetic titles on"
+        },
+        {
+          "name": "no-titles",
+          "type": "boolean",
+          "default": false,
+          "description": "no kinetic titles"
+        },
+        {
+          "name": "title-layer",
+          "type": "enum",
+          "values": [
+            "front",
+            "behind",
+            "auto"
+          ],
+          "values_from": "kit/rules.cjs TITLE_LAYERS",
+          "default": "front"
+        },
+        {
+          "name": "key-words",
+          "type": "enum",
+          "values": [
+            "off",
+            "subtle",
+            "strong",
+            "dramatic"
+          ],
+          "values_from": "kit/rules.cjs KEY_WORDS",
+          "default": null,
+          "description": "how big the strongest word of a kinetic caption line gets; off is the size it always had"
+        },
+        {
+          "name": "serif-i",
+          "type": "enum",
+          "values": [
+            "on",
+            "off"
+          ],
+          "default": null,
+          "description": "two short serifs on a capital I that is a plain bar in a sans face (AIgent reads as AIgent, not Algent); off unless the person asks, and off takes them out on a rebuild"
+        },
+        {
+          "name": "transitions-when",
+          "type": "enum",
+          "values": [
+            "every-cut",
+            "topic",
+            "hook-cta"
+          ],
+          "values_from": "kit/sections.cjs WHEN",
+          "default": null,
+          "description": "which seams keep a named transition: every cut (as before), topic changes only, or the hook and call to action only; the rest are plain hard cuts. Kept in cut.json for --rebuild"
+        },
+        {
+          "name": "finish-when",
+          "type": "enum",
+          "values": [
+            "whole",
+            "hook",
+            "cta",
+            "hook-cta",
+            "none"
+          ],
+          "values_from": "kit/sections.cjs FINISH_WHEN_FLAG",
+          "default": null,
+          "description": "where the filters you locked (--lock finishes=...) show: the whole video, the hook, the call to action, or both, each on its own pieces; the job-wide finish is left unset. none removes the timing. Kept in cut.json for --rebuild"
+        },
+        {
+          "name": "finish-ids",
+          "type": "string",
+          "default": null,
+          "description": "the filters --finish-when times, comma separated (none for no filter); without it, the finishes --lock allows. Kept in cut.json for --rebuild"
+        },
+        {
+          "name": "title-effect",
+          "type": "enum",
+          "values": [
+            "type",
+            "slot-roll",
+            "count-up",
+            "stack-fade",
+            "decode",
+            "split-flap"
+          ],
+          "values_from": "kit/rules.cjs TITLE_EFFECTS",
+          "default": null,
+          "description": "the effect of every title that names none"
+        },
+        {
+          "name": "title-exit",
+          "type": "enum",
+          "values": [
+            "blow-up",
+            "polaroid",
+            "glitch-slice",
+            "dip-black"
+          ],
+          "values_from": "kit/rules.cjs TITLE_EXITS",
+          "default": null,
+          "description": "how every title leaves; when it ends on a cut the exit is the transition there"
+        },
+        {
+          "name": "fonts",
+          "type": "list",
+          "default": null,
+          "description": "font pairing names from kit/fonts/pairings.json or kit/fonts/local; several cycle one per title"
+        },
+        {
+          "name": "caption-position",
+          "type": "enum",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ],
+          "values_from": "kit/reelmd.cjs CAPTION_POSITIONS",
+          "default": null
+        },
+        {
+          "name": "title-colors",
+          "type": "string",
+          "default": null,
+          "description": "the key word colour, the small word colour, then (optional) the accent of titles and kinetic captions: #rrggbb,#rrggbb,#rrggbb. With no accent, a word laid over the key word has the small words' colour"
+        },
+        {
+          "name": "font-roles",
+          "type": "string",
+          "default": null,
+          "description": "one font per title role over the pairing, e.g. hero=anton,small=oswald,accent=caveat-brush (kit/fonts/faces.json); none goes back to the pairing"
+        },
+        {
+          "name": "title-roles",
+          "type": "string",
+          "default": null,
+          "description": "JSON, or none: how the titles are set. { fills }: colors that run down the letters, \"#color\": [\"#top\", \"#foot\"], from the palette the person picked. { caps, pair }: the capitals, and the colors of a brush word over a bold one, from studio_match_font. Studio writes one value with all it has; each part can stand alone"
+        },
+        {
+          "name": "title-mix",
+          "type": "string",
+          "default": null,
+          "description": "title styles chosen from references, comma separated and used in turns: italic-over (an italic word over the bold key word; italic-over=#rrggbb sets its colour), cluster, word, letter, line, built-list (one row per spoken item, held together), arc (curved round the head), slash; behind, shadow-soft and shadow-strong go on every title; no-cluster sets a reference's word clusters as plain phrases"
+        },
+        {
+          "name": "caption-color",
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "default": null
+        },
+        {
+          "name": "caption-outline",
+          "type": "enum",
+          "values": [
+            "none",
+            "thin",
+            "thick"
+          ],
+          "values_from": "kit/reelmd.cjs CAPTION_LOOK",
+          "default": null
+        },
+        {
+          "name": "caption-shadow",
+          "type": "enum",
+          "values": [
+            "none",
+            "soft"
+          ],
+          "values_from": "kit/reelmd.cjs CAPTION_LOOK",
+          "default": null
+        },
+        {
+          "name": "caption-case",
+          "type": "enum",
+          "values": [
+            "upper",
+            "lower",
+            "as-said"
+          ],
+          "values_from": "kit/reelmd.cjs CAPTION_LOOK",
+          "default": null
+        },
+        {
+          "name": "caption-size",
+          "type": "enum",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "values_from": "kit/reelmd.cjs CAPTION_LOOK",
+          "default": null
+        },
+        {
+          "name": "caption-plate",
+          "type": "enum",
+          "values": [
+            "dark",
+            "light"
+          ],
+          "values_from": "kit/reelmd.cjs CAPTION_LOOK",
+          "default": "dark",
+          "description": "the pill captions' plate; light is a small see-through grey plate with heavy white words"
+        },
+        {
+          "name": "caption-words",
+          "type": "enum",
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "key",
+            "all"
+          ],
+          "values_from": "kit/reelmd.cjs CAPTION_LOOK",
+          "default": null,
+          "description": "the most words on screen at once; key: only the key words of fast speech; all: every word, key words off"
+        },
+        {
+          "name": "caption-at",
+          "type": "string",
+          "default": null,
+          "description": "the captions' middle line as a share of the frame height, 0.10 to 0.90 with two decimals"
+        },
+        {
+          "name": "caption-split-at",
+          "type": "string",
+          "default": null,
+          "description": "the same in split-screen shots, for the light plate"
+        },
+        {
+          "name": "caption-layer",
+          "type": "enum",
+          "values": [
+            "front",
+            "behind",
+            "auto"
+          ],
+          "values_from": "kit/reelmd.cjs CAPTION_LOOK",
+          "default": "auto for top captions, front otherwise",
+          "description": "captions under the person where they overlap the head; auto puts top captions behind"
+        },
+        {
+          "name": "panel-layer",
+          "type": "enum",
+          "values": [
+            "front",
+            "behind",
+            "auto"
+          ],
+          "values_from": "kit/reelmd.cjs CAPTION_LOOK",
+          "default": "auto",
+          "description": "screen cards behind the head where it reaches into them; auto means behind"
+        },
+        {
+          "name": "caption-entrance",
+          "type": "enum",
+          "values": [
+            "pop",
+            "unfurl",
+            "cascade",
+            "orbit",
+            "warp",
+            "crystallize",
+            "compute",
+            "levitate",
+            "undulate",
+            "typewriter"
+          ],
+          "values_from": "kit/reelmd.cjs CAPTION_LOOK",
+          "default": "pop",
+          "description": "how kinetic hero words enter, letter by letter (rewritten from the MIT SwiftUI thinking-text catalog)"
+        },
+        {
+          "name": "mask",
+          "type": "enum",
+          "values": [
+            "fast",
+            "best",
+            "video",
+            "birefnet",
+            "birefnet-portrait",
+            "birefnet-general",
+            "birefnet-lite",
+            "birefnet-general-lite",
+            "mediapipe"
+          ],
+          "values_from": "kit/rules.cjs MASK_MODELS",
+          "default": "fast",
+          "description": "person-mask backend for anything behind the head (fast: birefnet-lite on every 7th frame with optical flow between; best: birefnet-portrait on every frame; video (cloud GPU only): SAM 2.1 tracking with ViTMatte edges; cached; mediapipe is the preview)"
+        },
+        {
+          "name": "no-mask",
+          "type": "boolean",
+          "default": false,
+          "description": "skip the person mask"
+        },
+        {
+          "name": "no-face-safe",
+          "type": "boolean",
+          "default": false,
+          "description": "keep the face check (facecheck.json) but do not move captions, titles or kinetic words off the face"
+        },
+        {
+          "name": "no-face-zone",
+          "type": "boolean",
+          "default": false,
+          "description": "skip face detection (kit/facezone.py): no face keep-out and no face check"
+        },
+        {
+          "name": "no-punch",
+          "type": "boolean",
+          "default": false,
+          "description": "no zoom punch on cuts"
+        },
+        {
+          "name": "clean-audio",
+          "type": "boolean",
+          "default": false,
+          "description": "take the room noise out of each take's sound first (DeepFilterNet3 on a cloud CPU, kit/denoise.py); the takes are never written to, and without the cloud, on a failure or for a take over 10 minutes the sound stays as it was"
+        },
+        {
+          "name": "tighten",
+          "type": "number",
+          "default": "off (0.3 in the magazine preset)",
+          "description": "no dead air: cut every pause inside a line longer than this many seconds to a jump (0.15 to 2)"
+        },
+        {
+          "name": "canvas",
+          "type": "string",
+          "description": "the frame of the edit as WxH, both even and 64 or more, e.g. 1920x1080 for a wide (16:9) video. Written into cut.json as canvas (kit/canvas.cjs). Without it the frame is 1080x1920"
+        },
+        {
+          "name": "keep-ends",
+          "type": "boolean",
+          "default": false,
+          "description": "leave the two ends of every piece as cut. Without it the last piece ends with the sentence that holds the closing line (up to 4 words said after it, like a trailing \"Like,\", are left out; the cut goes in the quiet after the sentence) and a piece with 0.2 s or more of quiet before its first word starts on the first frame the speaker looks at the lens (head pose with YuNet, kit/piece-edges.cjs). No word is cut and none starts half said. cut.json edges lists what moved"
+        },
+        {
+          "name": "grade",
+          "type": "string",
+          "default": null,
+          "description": "the grade darker or stronger, in words (for example darker, deeper, much darker; kit/grade-pick.cjs). Every output already gets the darker house grade"
+        },
+        {
+          "name": "no-vignette",
+          "type": "boolean",
+          "default": false,
+          "description": "no vignette in the grade, so the picture keeps the take's own brightness (cut.json vignette: false). Used for spoken-effects reels"
+        },
+        {
+          "name": "no-open-glitch",
+          "type": "boolean",
+          "default": false,
+          "description": "no glitch hit and no fade from black on the first frames, for a reel that opens on its own intro title (spoken-effects reels). Seams later in the reel keep theirs"
+        },
+        {
+          "name": "no-tighten",
+          "type": "boolean",
+          "default": false,
+          "description": "keep every pause, even when the preset tightens"
+        },
+        {
+          "name": "cleanup",
+          "type": "path",
+          "default": null,
+          "description": "a clean-up file from Studio: spans to cut out of clips, retakes to keep, clips to leave out (kit/studio/review.mjs)"
+        },
+        {
+          "name": "cards",
+          "type": "enum",
+          "values": [
+            "auto",
+            "off"
+          ],
+          "default": "off (auto in the magazine preset)",
+          "description": "colour cards on short lines to land, numbered chapter cards and a number-pop intro on a counted list"
+        },
+        {
+          "name": "aliases",
+          "type": "string",
+          "default": null,
+          "description": "names Whisper mishears, written your way in captions and titles: \"Gwyn: Guinn, Gwin; aigent: agent\" (adds to a recipe's Aliases)"
+        },
+        {
+          "name": "glossary",
+          "type": "string",
+          "default": null,
+          "description": "your words, fixed in captions, titles and clips.json: \"Agent Academy = AIgent Academy; school = Skool after on, in\" (adds to the pack glossary and kit/glossary.json)"
+        },
+        {
+          "name": "brands",
+          "type": "string",
+          "default": null,
+          "description": "keyword logos: a JSON list or file of {\"word\": \"Skool\", \"logo\": \"path/to/mark.svg\"}; the logo shows on a white plate when the word is said (logos you supply only)"
+        },
+        {
+          "name": "as-is",
+          "type": "boolean",
+          "default": false,
+          "description": "the clips are already cut: use each file whole, in the order given (also automatic when a clips.json beside them lists them)"
+        },
+        {
+          "name": "order",
+          "type": "enum",
+          "values": [
+            "auto",
+            "files",
+            "script"
+          ],
+          "default": "auto",
+          "description": "clip order for several files: files keeps the order given, script orders takes by the shared script, auto picks script only when the files repeat the same lines"
+        },
+        {
+          "name": "keep-pauses",
+          "type": "string",
+          "default": null,
+          "description": "comma list of pause ids (from the Choices table) to keep when tightening"
+        },
+        {
+          "name": "no-bed",
+          "type": "boolean",
+          "default": false,
+          "description": "no music bed at all, even when a preset or energy would pick one"
+        },
+        {
+          "name": "no-boost",
+          "type": "boolean",
+          "default": false,
+          "description": "skip the legibility pass that gives a low-contrast caption moment a denser halo"
+        },
+        {
+          "name": "music-energy",
+          "type": "enum",
+          "values": [
+            "low",
+            "mid",
+            "high",
+            "auto"
+          ],
+          "default": null,
+          "description": "pick a library bed by energy; auto reads your pace; --bed still wins"
+        },
+        {
+          "name": "cropx",
+          "type": "number",
+          "default": "0.5",
+          "description": "horizontal crop centre, 0 to 1 (0.4 puts the face left of centre)"
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "default": "small.en (or TX_MODEL)",
+          "description": "Whisper model for clip.py: small.en is fast on a CPU; large-v3 is the most accurate and slow, a ~3 GB download the first time (a notice prints before any download)"
+        },
+        {
+          "name": "hook",
+          "type": "string",
+          "default": null,
+          "description": "take to use for the first sentence"
+        },
+        {
+          "name": "words",
+          "type": "string",
+          "default": null,
+          "description": "word times you already have ({ file name: [[start, end, word]] }, Studio's transcript); clip.py uses them instead of running Whisper again"
+        },
+        {
+          "name": "broll",
+          "type": "path",
+          "default": null,
+          "description": "folder of your own cutaway clips"
+        },
+        {
+          "name": "bed",
+          "type": "string",
+          "default": null,
+          "description": "a bed name from npm run music, or an audio file path"
+        },
+        {
+          "name": "bed-start",
+          "type": "number",
+          "default": null,
+          "description": "seconds into the bed to start; below 0 the track starts that late in the reel"
+        },
+        {
+          "name": "beat-sync",
+          "type": "boolean",
+          "default": false,
+          "description": "snap punches, sounds, titles and fx hits to the bed (on by default when a bed is set)"
+        },
+        {
+          "name": "no-beat-sync",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "finish",
+          "type": "list",
+          "values": [
+            "grain",
+            "vignette",
+            "chroma",
+            "scan-lines",
+            "warm",
+            "cool",
+            "teal",
+            "crushed",
+            "mono",
+            "drain",
+            "bleach"
+          ],
+          "values_from": "kit/beats.cjs FINISH",
+          "default": null,
+          "description": "film finishes"
+        },
+        {
+          "name": "logo",
+          "type": "path",
+          "default": null,
+          "description": "logo file for the end card"
+        },
+        {
+          "name": "sfx",
+          "type": "enum",
+          "values": [
+            "off",
+            "cuts",
+            "on"
+          ],
+          "default": null,
+          "description": "off skips the locked-set sounds; cuts keeps the whooshes on cuts and drops the clicks and pops on phrases; on brings those back on a rebuild"
+        },
+        {
+          "name": "no-sfx",
+          "type": "boolean",
+          "default": false,
+          "description": "same as --sfx off"
+        },
+        {
+          "name": "no-sfx-cap",
+          "type": "boolean",
+          "default": false,
+          "description": "turn off the sound density cap (at least 0.25 s apart, at most 6 in any 10 s, by default)"
+        },
+        {
+          "name": "sfx-map",
+          "type": "boolean",
+          "default": false,
+          "description": "sounds mapped to the moves (kit/sfx-map.cjs: whoosh on transitions, pop on titles, typing under a typewriter title), whatever the preset says"
+        },
+        {
+          "name": "no-sfx-map",
+          "type": "boolean",
+          "default": false,
+          "description": "no sounds mapped to the moves, even when the preset maps them"
+        },
+        {
+          "name": "draft",
+          "type": "boolean",
+          "default": false,
+          "description": "stop after captions.js so it can be edited"
+        },
+        {
+          "name": "studio-book-review",
+          "type": "boolean",
+          "default": false,
+          "description": "score the finished Studio reel from its frames and encoded audio and record the gap from its saved prediction"
+        },
+        {
+          "name": "authored",
+          "type": "boolean",
+          "default": false,
+          "description": "use the connected editor’s choices for a Studio draft, including an empty first plan"
+        },
+        {
+          "name": "studio-book-gate",
+          "type": "boolean",
+          "default": false,
+          "description": "recheck the Studio plan and assembled timeline against the installed books immediately before drawing the final reel"
+        },
+        {
+          "name": "rebuild",
+          "type": "boolean",
+          "default": false,
+          "description": "re-render and re-assemble an edited job (use with --name)"
+        },
+        {
+          "name": "force",
+          "type": "boolean",
+          "default": false,
+          "description": "re-clip and redraft over an existing job"
+        },
+        {
+          "name": "export",
+          "type": "enum",
+          "values": [
+            "tiktok",
+            "reels",
+            "shorts",
+            "feed45",
+            "square"
+          ],
+          "values_from": "kit/exports.cjs NAMES",
+          "default": null,
+          "description": "lay the reel out for that platform's safe area and also write reel-vN-<name>.mp4 (length and bitrate caps in kit/exports.json); several with commas (reels,feed45,square) make every size in one run. feed45 and square are versions of their own, reel-vN-feed-4x5.mp4 (1080x1350, the Instagram Feed) and reel-vN-square-1x1.mp4: the frame follows the face and the layout is made again inside it (kit/export-frame.cjs). Kept in cut.json for later --rebuild runs"
+        },
+        {
+          "name": "platform",
+          "type": "enum",
+          "values": [
+            "instagram-reel",
+            "facebook-reel",
+            "instagram-story",
+            "instagram-post",
+            "tiktok",
+            "youtube-shorts",
+            "safe-everywhere"
+          ],
+          "values_from": "kit/safe-areas/index.cjs NAMES",
+          "default": null,
+          "description": "the app the reel is posted on (when not given: the app of a 9:16 --export, tiktok or youtube-shorts, else instagram-reel; kit/safe-areas/presets.json has the margins and their sources). Every title, caption, logo and card stays clear of that app's bars and buttons, also with no --export; safe-everywhere is the part every 9:16 app leaves clear. Kept in cut.json \"safe\" for a later --rebuild. A 9:16 --export takes the larger margin of the two on each edge (kit/safe-fit.cjs); a 4:5 or 1:1 export keeps its own (kit/exports.json)"
+        },
+        {
+          "name": "paid-ad",
+          "type": "boolean",
+          "default": false,
+          "description": "the reel runs as a paid ad: the larger margins each app publishes for ads (Meta: 14% top, 35% bottom, 6% sides; TikTok in-feed: 240, 660, 120 px)"
+        },
+        {
+          "name": "ad-disclaimer",
+          "type": "boolean",
+          "default": false,
+          "description": "the ad carries a disclaimer: Meta keeps the bottom 40% free (also turns --paid-ad on)"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "default": false,
+          "description": "print one JSON result line at the end: { ok, job, dir, reel, export, exportPreset, exports: [{ name, file, size, label }], seconds, layout: { moved, hidden, safeArea }, verify } (or { ok: false, error })"
+        }
       ],
       "outputs": [
         "jobs/<name>/clips/clips.json and clips.md (best take per sentence, retakes flagged)",
@@ -204,40 +1632,141 @@
       "script": "kit/plan.cjs",
       "summary": "Propose graphics from what you say (numbers, lists, steps, quotes, commands, the call to action) into a Reel.md to review before rendering.",
       "positional": [
-        { "name": "job", "type": "string", "required": true, "description": "job name in jobs/ (or a job folder) with a transcript: run npm run reel -- <clip> --name <job> --draft first" }
+        {
+          "name": "job",
+          "type": "string",
+          "required": true,
+          "description": "job name in jobs/ (or a job folder) with a transcript: run npm run reel -- <clip> --name <job> --draft first"
+        }
       ],
       "flags": [
-        { "name": "out", "type": "path", "default": "jobs/<job>/Reel.md", "description": "where to write; an existing Reel.md is merged (its graphics stay, proposals fill the gaps)" },
-        { "name": "base", "type": "path", "default": null, "description": "start a new plan from this recipe's brand, music and style" },
-        { "name": "max", "type": "number", "default": "one per 3 s of reel", "description": "at most this many graphics" },
-        { "name": "fresh", "type": "boolean", "default": false, "description": "propose again over lines an earlier plan wrote (they carry why); lines you wrote always stay" },
-        { "name": "dry", "type": "boolean", "default": false, "description": "print the Reel.md, write nothing" },
-        { "name": "cards", "type": "boolean", "default": false, "description": "propose colour cards and chapter cards (on by default when the recipe uses cards, as the magazine preset does)" },
-        { "name": "no-cards", "type": "boolean", "default": false, "description": "no colour or chapter cards" },
-        { "name": "jobs", "type": "path", "default": "jobs/", "description": "jobs folder" },
-        { "name": "json", "type": "boolean", "default": false, "description": "print one JSON result line at the end: { ok, recipe, seconds, proposed, kept, dropped, fuzzy, next }" }
+        {
+          "name": "out",
+          "type": "path",
+          "default": "jobs/<job>/Reel.md",
+          "description": "where to write; an existing Reel.md is merged (its graphics stay, proposals fill the gaps)"
+        },
+        {
+          "name": "base",
+          "type": "path",
+          "default": null,
+          "description": "start a new plan from this recipe's brand, music and style"
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": "one per 3 s of reel",
+          "description": "at most this many graphics"
+        },
+        {
+          "name": "fresh",
+          "type": "boolean",
+          "default": false,
+          "description": "propose again over lines an earlier plan wrote (they carry why); lines you wrote always stay"
+        },
+        {
+          "name": "dry",
+          "type": "boolean",
+          "default": false,
+          "description": "print the Reel.md, write nothing"
+        },
+        {
+          "name": "cards",
+          "type": "boolean",
+          "default": false,
+          "description": "propose colour cards and chapter cards (on by default when the recipe uses cards, as the magazine preset does)"
+        },
+        {
+          "name": "no-cards",
+          "type": "boolean",
+          "default": false,
+          "description": "no colour or chapter cards"
+        },
+        {
+          "name": "jobs",
+          "type": "path",
+          "default": "jobs/",
+          "description": "jobs folder"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "default": false,
+          "description": "print one JSON result line at the end: { ok, recipe, seconds, proposed, kept, dropped, fuzzy, next }"
+        }
       ],
-      "outputs": ["jobs/<job>/Reel.md with a reel-graphics block; each proposed line carries why it was proposed"],
+      "outputs": [
+        "jobs/<job>/Reel.md with a reel-graphics block; each proposed line carries why it was proposed"
+      ],
       "success": "prints PLAN OK and the reel command to run next",
-      "failures": ["No job at <path>", "No transcript in <job> (draft first)", "<Reel.md>: fix it first (an existing recipe with errors)"]
+      "failures": [
+        "No job at <path>",
+        "No transcript in <job> (draft first)",
+        "<Reel.md>: fix it first (an existing recipe with errors)"
+      ]
     },
     {
       "name": "export",
       "script": "kit/export.mjs",
       "summary": "Export a finished reel for one platform: 9:16 with its length cap, bitrate cap and faststart, or its own 4:5 (Instagram Feed) or 1:1 version, the frame following the face and the layout made again inside it.",
       "positional": [
-        { "name": "job", "type": "string", "required": true, "description": "job name in jobs/ (or a job folder)" }
+        {
+          "name": "job",
+          "type": "string",
+          "required": true,
+          "description": "job name in jobs/ (or a job folder)"
+        }
       ],
       "flags": [
-        { "name": "export", "type": "enum", "values": ["tiktok", "reels", "shorts", "feed45", "square"], "values_from": "kit/exports.cjs NAMES", "default": null, "description": "the platform preset (kit/exports.json)" },
-        { "name": "file", "type": "path", "default": "newest reel-vN.mp4 in the job", "description": "the reel to export" },
-        { "name": "jobs", "type": "path", "default": "jobs/", "description": "jobs folder" },
-        { "name": "crop", "type": "boolean", "default": false, "description": "feed45 and square only: the plain crop from the middle of the reel instead of the face-tracked version" },
-        { "name": "json", "type": "boolean", "default": false, "description": "print one JSON result line at the end" }
+        {
+          "name": "export",
+          "type": "enum",
+          "values": [
+            "tiktok",
+            "reels",
+            "shorts",
+            "feed45",
+            "square"
+          ],
+          "values_from": "kit/exports.cjs NAMES",
+          "default": null,
+          "description": "the platform preset (kit/exports.json)"
+        },
+        {
+          "name": "file",
+          "type": "path",
+          "default": "newest reel-vN.mp4 in the job",
+          "description": "the reel to export"
+        },
+        {
+          "name": "jobs",
+          "type": "path",
+          "default": "jobs/",
+          "description": "jobs folder"
+        },
+        {
+          "name": "crop",
+          "type": "boolean",
+          "default": false,
+          "description": "feed45 and square only: the plain crop from the middle of the reel instead of the face-tracked version"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "default": false,
+          "description": "print one JSON result line at the end"
+        }
       ],
-      "outputs": ["jobs/<job>/reel-vN-<export>.mp4 (reel-vN-feed-4x5.mp4, reel-vN-square-1x1.mp4)", "jobs/<job>/build-<export>/ for feed45 and square: the build of that version, with window.json (where the frame sits) and its own layout.json and facecheck.json"],
+      "outputs": [
+        "jobs/<job>/reel-vN-<export>.mp4 (reel-vN-feed-4x5.mp4, reel-vN-square-1x1.mp4)",
+        "jobs/<job>/build-<export>/ for feed45 and square: the build of that version, with window.json (where the frame sits) and its own layout.json and facecheck.json"
+      ],
       "success": "prints the export path and the verify command",
-      "failures": ["No reel-vN.mp4 in <job>", "--export must be ...", "a note when the reel was not laid out for that export (rebuild with --export)"]
+      "failures": [
+        "No reel-vN.mp4 in <job>",
+        "--export must be ...",
+        "a note when the reel was not laid out for that export (rebuild with --export)"
+      ]
     },
     {
       "name": "mcp",
@@ -245,41 +1774,103 @@
       "summary": "MCP server on stdio: menu, draft, plan, validate, render and verify as tools, with input schemas generated from this contract. find_reference_recipes retrieves frame studies and studio_eye_check measures the storyboard against them (docs/mcp.md).",
       "positional": [],
       "flags": [],
-      "outputs": ["the MCP protocol on stdout; logs on stderr"],
+      "outputs": [
+        "the MCP protocol on stdout; logs on stderr"
+      ],
       "success": "runs until the client closes it",
-      "failures": ["a tool returns isError with the command's log tail"]
+      "failures": [
+        "a tool returns isError with the command's log tail"
+      ]
     },
     {
       "name": "verify",
       "script": "kit/verify.mjs",
       "summary": "Check a finished reel before handing it over: ffprobe, loudness, overlap between graphics, captions and titles (measured from pixels), the export safe area, mask, copy lint and stills.",
       "positional": [
-        { "name": "job", "type": "string", "required": true, "description": "job name in jobs/ (or a job folder path)" }
+        {
+          "name": "job",
+          "type": "string",
+          "required": true,
+          "description": "job name in jobs/ (or a job folder path)"
+        }
       ],
       "flags": [
-        { "name": "file", "type": "path", "default": "newest reel-fx-vN.mp4 or reel-vN.mp4 in the job", "description": "the video to check" },
-        { "name": "jobs", "type": "path", "default": "jobs/" },
-        { "name": "fps", "type": "number", "default": "cut.json fps, else 24", "description": "expected frame rate" },
-        { "name": "export", "type": "enum", "values": ["tiktok", "reels", "shorts", "feed45", "square"], "values_from": "kit/exports.cjs NAMES", "default": null, "description": "check that export (newest reel-vN-<name>.mp4): its size and length cap, and that every title, caption and graphic sits inside the platform's safe area; stills shade the UI zones red" },
-        { "name": "json", "type": "boolean", "default": false, "description": "print one JSON result line at the end: { ok, file, export, fails, notes, stills, contact, report }" }
+        {
+          "name": "file",
+          "type": "path",
+          "default": "newest reel-fx-vN.mp4 or reel-vN.mp4 in the job",
+          "description": "the video to check"
+        },
+        {
+          "name": "jobs",
+          "type": "path",
+          "default": "jobs/"
+        },
+        {
+          "name": "fps",
+          "type": "number",
+          "default": "cut.json fps, else 24",
+          "description": "expected frame rate"
+        },
+        {
+          "name": "export",
+          "type": "enum",
+          "values": [
+            "tiktok",
+            "reels",
+            "shorts",
+            "feed45",
+            "square"
+          ],
+          "values_from": "kit/exports.cjs NAMES",
+          "default": null,
+          "description": "check that export (newest reel-vN-<name>.mp4): its size and length cap, and that every title, caption and graphic sits inside the platform's safe area; stills shade the UI zones red"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "default": false,
+          "description": "print one JSON result line at the end: { ok, file, export, fails, notes, stills, contact, report }"
+        }
       ],
-      "outputs": ["jobs/<job>/verify/: one still per check point (including the middle of every graphic's window), contact.png, report.md", "jobs/<job>/build/boxes.json: every element's measured box at each check point"],
+      "outputs": [
+        "jobs/<job>/verify/: one still per check point (including the middle of every graphic's window), contact.png, report.md",
+        "jobs/<job>/build/boxes.json: every element's measured box at each check point"
+      ],
       "success": "prints VERIFY PASS, exit 0",
-      "failures": ["prints VERIFY FAIL and exits 1", "No <job>/build/cut.json", "No reel-vN.mp4 in <job>"]
+      "failures": [
+        "prints VERIFY FAIL and exits 1",
+        "No <job>/build/cut.json",
+        "No reel-vN.mp4 in <job>"
+      ]
     },
     {
       "name": "check",
       "script": "kit/check.mjs",
       "summary": "Lint a job's captions and cut against the edit rules; with no job, self-test the repo (examples, recipes, menu, showcase, this contract).",
       "positional": [
-        { "name": "job", "type": "string", "required": false, "description": "job name or build/ folder" }
+        {
+          "name": "job",
+          "type": "string",
+          "required": false,
+          "description": "job name or build/ folder"
+        }
       ],
       "flags": [
-        { "name": "warn-only", "type": "boolean", "default": false, "description": "print problems, never fail" }
+        {
+          "name": "warn-only",
+          "type": "boolean",
+          "default": false,
+          "description": "print problems, never fail"
+        }
       ],
-      "outputs": ["stdout report"],
+      "outputs": [
+        "stdout report"
+      ],
       "success": "prints CHECK PASS, exit 0",
-      "failures": ["exit 1 with each error listed (em dashes, hype words, unknown entrance, transition, sound or finish, contract drift)"]
+      "failures": [
+        "exit 1 with each error listed (em dashes, hype words, unknown entrance, transition, sound or finish, contract drift)"
+      ]
     },
     {
       "name": "brain-bench",
@@ -287,14 +1878,40 @@
       "summary": "Measure the v2.0 B-roll bar on the brain's plan for every fixture, offline with nothing connected and with an AI agent connected (a stub agent), and write a scorecard.",
       "positional": [],
       "flags": [
-        { "name": "mode", "type": "string", "default": null, "description": "offline or agent; both when left out" },
-        { "name": "out", "type": "path", "default": "jobs/brain-bench", "description": "folder for scorecard.md and scorecard.json" },
-        { "name": "words", "type": "path", "default": null, "description": "a folder of transcripts in the tests/fixtures/brain shape, in place of the fixtures" },
-        { "name": "json", "type": "boolean", "default": false, "description": "print the result per mode as JSON" }
+        {
+          "name": "mode",
+          "type": "string",
+          "default": null,
+          "description": "offline or agent; both when left out"
+        },
+        {
+          "name": "out",
+          "type": "path",
+          "default": "jobs/brain-bench",
+          "description": "folder for scorecard.md and scorecard.json"
+        },
+        {
+          "name": "words",
+          "type": "path",
+          "default": null,
+          "description": "a folder of transcripts in the tests/fixtures/brain shape, in place of the fixtures"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "default": false,
+          "description": "print the result per mode as JSON"
+        }
       ],
-      "outputs": ["<out>/scorecard.md", "<out>/scorecard.json"],
+      "outputs": [
+        "<out>/scorecard.md",
+        "<out>/scorecard.json"
+      ],
       "success": "every measured row holds in both modes, exit 0",
-      "failures": ["exit 1 while a measured row fails (the scorecard lists them)", "exit 2 on an unknown --mode"]
+      "failures": [
+        "exit 1 while a measured row fails (the scorecard lists them)",
+        "exit 2 on an unknown --mode"
+      ]
     },
     {
       "name": "smoke",
@@ -302,13 +1919,32 @@
       "summary": "End-to-end test on synthetic clips in a temp folder. Several minutes, no footage, keys or network.",
       "positional": [],
       "flags": [
-        { "name": "whisper", "type": "boolean", "default": false, "description": "also run a tiny Whisper model" },
-        { "name": "effects", "type": "boolean", "default": "on when effects/.venv exists", "description": "include the effects pass" },
-        { "name": "keep", "type": "boolean", "default": false, "description": "keep the temp work folder" }
+        {
+          "name": "whisper",
+          "type": "boolean",
+          "default": false,
+          "description": "also run a tiny Whisper model"
+        },
+        {
+          "name": "effects",
+          "type": "boolean",
+          "default": "on when effects/.venv exists",
+          "description": "include the effects pass"
+        },
+        {
+          "name": "keep",
+          "type": "boolean",
+          "default": false,
+          "description": "keep the temp work folder"
+        }
       ],
-      "outputs": ["temp folder (deleted unless --keep)"],
+      "outputs": [
+        "temp folder (deleted unless --keep)"
+      ],
       "success": "prints SMOKE PASS, exit 0",
-      "failures": ["prints FAIL with the failing step and exits 1"]
+      "failures": [
+        "prints FAIL with the failing step and exits 1"
+      ]
     },
     {
       "name": "contract",
@@ -316,37 +1952,160 @@
       "summary": "Check contract.json against the real CLIs (also part of npm run check).",
       "positional": [],
       "flags": [],
-      "outputs": ["stdout"],
+      "outputs": [
+        "stdout"
+      ],
       "success": "prints CONTRACT PASS",
-      "failures": ["exit 1 with each drift listed"]
+      "failures": [
+        "exit 1 with each drift listed"
+      ]
     },
-    { "name": "smoke:whisper", "alias": "smoke", "args": ["--whisper"] },
-    { "name": "smoke:effects", "alias": "smoke", "args": ["--effects"] },
+    {
+      "name": "smoke:whisper",
+      "alias": "smoke",
+      "args": [
+        "--whisper"
+      ]
+    },
+    {
+      "name": "smoke:effects",
+      "alias": "smoke",
+      "args": [
+        "--effects"
+      ]
+    },
     {
       "name": "fx",
       "script": "kit/fx.cjs",
       "summary": "Optional effects pass over a finished reel (captions stay on top), or over any video.",
       "positional": [
-        { "name": "video", "type": "path", "required": false, "description": "direct mode: draw effects over this video (captions included)" }
+        {
+          "name": "video",
+          "type": "path",
+          "required": false,
+          "description": "direct mode: draw effects over this video (captions included)"
+        }
       ],
       "flags": [
-        { "name": "name", "type": "string", "default": null, "description": "job in jobs/ (job mode)" },
-        { "name": "plan", "type": "path", "default": null, "description": "fx.json plan (required unless --list)" },
-        { "name": "list", "type": "boolean", "default": false, "description": "print the effects catalog, grouped by moment" },
-        { "name": "still", "type": "list", "default": null, "description": "seconds to render as check frames instead of a video" },
-        { "name": "out", "type": "path", "default": "<video>_fx.mp4 or <video>_check.png", "description": "direct mode output" },
-        { "name": "jobs", "type": "path", "default": "jobs/" },
-        { "name": "captions", "type": "enum", "values": ["on", "off"], "default": null, "description": "force captions on or off for every effect" },
-        { "name": "mask", "type": "enum", "values": ["fast", "best", "video", "birefnet", "birefnet-portrait", "birefnet-general", "birefnet-lite", "birefnet-general-lite", "mediapipe"], "values_from": "kit/rules.cjs MASK_MODELS", "default": "mediapipe" },
-        { "name": "matte", "type": "enum", "values": ["fast", "best", "video", "birefnet", "birefnet-portrait", "birefnet-general", "birefnet-lite", "birefnet-general-lite", "mediapipe"], "values_from": "kit/rules.cjs MASK_MODELS", "default": "mediapipe", "description": "same as --mask" },
-        { "name": "allow-demo-copy", "type": "boolean", "default": false, "description": "fill neutral [placeholders] for missing copy, for a quick look only" },
-        { "name": "pill", "type": "boolean", "default": false, "description": "turn on the upstream Edited by pill on glass-widgets" },
-        { "name": "sfx", "type": "enum", "values": ["off"], "default": null, "description": "no pack sounds" },
-        { "name": "no-sfx", "type": "boolean", "default": false, "description": "same as --sfx off" }
+        {
+          "name": "name",
+          "type": "string",
+          "default": null,
+          "description": "job in jobs/ (job mode)"
+        },
+        {
+          "name": "plan",
+          "type": "path",
+          "default": null,
+          "description": "fx.json plan (required unless --list)"
+        },
+        {
+          "name": "list",
+          "type": "boolean",
+          "default": false,
+          "description": "print the effects catalog, grouped by moment"
+        },
+        {
+          "name": "still",
+          "type": "list",
+          "default": null,
+          "description": "seconds to render as check frames instead of a video"
+        },
+        {
+          "name": "out",
+          "type": "path",
+          "default": "<video>_fx.mp4 or <video>_check.png",
+          "description": "direct mode output"
+        },
+        {
+          "name": "jobs",
+          "type": "path",
+          "default": "jobs/"
+        },
+        {
+          "name": "captions",
+          "type": "enum",
+          "values": [
+            "on",
+            "off"
+          ],
+          "default": null,
+          "description": "force captions on or off for every effect"
+        },
+        {
+          "name": "mask",
+          "type": "enum",
+          "values": [
+            "fast",
+            "best",
+            "video",
+            "birefnet",
+            "birefnet-portrait",
+            "birefnet-general",
+            "birefnet-lite",
+            "birefnet-general-lite",
+            "mediapipe"
+          ],
+          "values_from": "kit/rules.cjs MASK_MODELS",
+          "default": "mediapipe"
+        },
+        {
+          "name": "matte",
+          "type": "enum",
+          "values": [
+            "fast",
+            "best",
+            "video",
+            "birefnet",
+            "birefnet-portrait",
+            "birefnet-general",
+            "birefnet-lite",
+            "birefnet-general-lite",
+            "mediapipe"
+          ],
+          "values_from": "kit/rules.cjs MASK_MODELS",
+          "default": "mediapipe",
+          "description": "same as --mask"
+        },
+        {
+          "name": "allow-demo-copy",
+          "type": "boolean",
+          "default": false,
+          "description": "fill neutral [placeholders] for missing copy, for a quick look only"
+        },
+        {
+          "name": "pill",
+          "type": "boolean",
+          "default": false,
+          "description": "turn on the upstream Edited by pill on glass-widgets"
+        },
+        {
+          "name": "sfx",
+          "type": "enum",
+          "values": [
+            "off"
+          ],
+          "default": null,
+          "description": "no pack sounds"
+        },
+        {
+          "name": "no-sfx",
+          "type": "boolean",
+          "default": false,
+          "description": "same as --sfx off"
+        }
       ],
-      "outputs": ["job mode: jobs/<job>/reel-fx-vN.mp4; with --still, frames in jobs/<job>/build/fx/", "direct mode: --out (and a .plan.json beside it)"],
+      "outputs": [
+        "job mode: jobs/<job>/reel-fx-vN.mp4; with --still, frames in jobs/<job>/build/fx/",
+        "direct mode: --out (and a .plan.json beside it)"
+      ],
       "success": "prints \"Reel with effects: <path>\"",
-      "failures": ["Effects are not set up yet. Run: npm run effects:setup", "Pass --plan fx.json", "Fix the plan first (effects that need your own copy)", "unknown mask model"]
+      "failures": [
+        "Effects are not set up yet. Run: npm run effects:setup",
+        "Pass --plan fx.json",
+        "Fix the plan first (effects that need your own copy)",
+        "unknown mask model"
+      ]
     },
     {
       "name": "preset",
@@ -354,45 +2113,147 @@
       "summary": "List, show or save brand presets.",
       "positional": [],
       "flags": [
-        { "name": "show", "type": "string", "default": null, "description": "print one preset as JSON" },
-        { "name": "save", "type": "string", "default": null, "description": "save a preset with this name (needs --from)" },
-        { "name": "from", "type": "string", "default": null, "description": "job to save the preset from" }
+        {
+          "name": "show",
+          "type": "string",
+          "default": null,
+          "description": "print one preset as JSON"
+        },
+        {
+          "name": "save",
+          "type": "string",
+          "default": null,
+          "description": "save a preset with this name (needs --from)"
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "default": null,
+          "description": "job to save the preset from"
+        }
       ],
-      "outputs": ["no flags: the preset list on stdout", "--save: kit/presets/local/<name>.json"],
+      "outputs": [
+        "no flags: the preset list on stdout",
+        "--save: kit/presets/local/<name>.json"
+      ],
       "success": "exit 0",
-      "failures": ["No preset named <name>", "invalid presets: ...", "usage: --save <name> --from <job>"]
+      "failures": [
+        "No preset named <name>",
+        "invalid presets: ...",
+        "usage: --save <name> --from <job>"
+      ]
     },
     {
       "name": "pack",
       "script": "kit/packs.cjs",
       "summary": "Style packs: list, show, scaffold or validate a pack (packs/<name>/pack.json: a base preset, style keys including splitPlace (top or frame, default top), locks, weights, preview). Gallery: docs/packs.md.",
       "subcommands": [
-        { "name": "list", "positional": [], "outputs": ["the pack list with each pack's locks (default when no subcommand)"] },
-        { "name": "show", "positional": [{ "name": "pack", "type": "string", "required": true, "description": "a pack name or folder" }], "outputs": ["the resolved pack: merged style, locks, weights, preview paths"] },
-        { "name": "new", "positional": [{ "name": "name", "type": "string", "required": true }], "outputs": ["packs/local/<name>/pack.json and README.md (or --dir)"] },
-        { "name": "validate", "positional": [{ "name": "pack", "type": "string", "required": false, "description": "pack names or folders; all packs when none given" }], "success": "prints PACKS PASS" }
+        {
+          "name": "list",
+          "positional": [],
+          "outputs": [
+            "the pack list with each pack's locks (default when no subcommand)"
+          ]
+        },
+        {
+          "name": "show",
+          "positional": [
+            {
+              "name": "pack",
+              "type": "string",
+              "required": true,
+              "description": "a pack name or folder"
+            }
+          ],
+          "outputs": [
+            "the resolved pack: merged style, locks, weights, preview paths"
+          ]
+        },
+        {
+          "name": "new",
+          "positional": [
+            {
+              "name": "name",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "outputs": [
+            "packs/local/<name>/pack.json and README.md (or --dir)"
+          ]
+        },
+        {
+          "name": "validate",
+          "positional": [
+            {
+              "name": "pack",
+              "type": "string",
+              "required": false,
+              "description": "pack names or folders; all packs when none given"
+            }
+          ],
+          "success": "prints PACKS PASS"
+        }
       ],
       "flags": [
-        { "name": "json", "type": "boolean", "default": false, "description": "print JSON" },
-        { "name": "from", "type": "string", "default": "aigent", "description": "new: start from this preset, pack or job" },
-        { "name": "dir", "type": "path", "default": "packs/local", "description": "new: the folder to write the pack into" },
-        { "name": "lock", "type": "string", "default": null, "description": "new: locks to start with, e.g. \"transitions=cut,crossfade\"" },
-        { "name": "label", "type": "string", "default": null, "description": "new: the one-line label" },
-        { "name": "force", "type": "boolean", "default": false, "description": "new: replace an existing pack.json" }
+        {
+          "name": "json",
+          "type": "boolean",
+          "default": false,
+          "description": "print JSON"
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "default": "aigent",
+          "description": "new: start from this preset, pack or job"
+        },
+        {
+          "name": "dir",
+          "type": "path",
+          "default": "packs/local",
+          "description": "new: the folder to write the pack into"
+        },
+        {
+          "name": "lock",
+          "type": "string",
+          "default": null,
+          "description": "new: locks to start with, e.g. \"transitions=cut,crossfade\""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "new: the one-line label"
+        },
+        {
+          "name": "force",
+          "type": "boolean",
+          "default": false,
+          "description": "new: replace an existing pack.json"
+        }
       ],
       "success": "exit 0",
-      "failures": ["No pack named <name>", "invalid: ... (each problem)", "an unknown subcommand exits 1"]
+      "failures": [
+        "No pack named <name>",
+        "invalid: ... (each problem)",
+        "an unknown subcommand exits 1"
+      ]
     },
     {
       "name": "pack:new",
       "alias": "pack",
-      "args": ["new"],
+      "args": [
+        "new"
+      ],
       "summary": "Scaffold a style pack: npm run pack:new -- <name> [--from <preset|pack|job>] [--dir <folder>] [--lock \"...\"]."
     },
     {
       "name": "pack:validate",
       "alias": "pack",
-      "args": ["validate"],
+      "args": [
+        "validate"
+      ],
       "summary": "Check packs against packs/pack.schema.json and the kit catalogs: npm run pack:validate [-- <name|path> ...]."
     },
     {
@@ -400,31 +2261,109 @@
       "script": "kit/pack-preview.mjs",
       "summary": "Render each pack's looping preview (preview.webp) and still strip (preview.png), and rewrite docs/packs.md. Needs ffmpeg and Chrome.",
       "positional": [
-        { "name": "pack", "type": "string", "required": false, "variadic": true, "description": "pack names or folders; every pack when none given" }
+        {
+          "name": "pack",
+          "type": "string",
+          "required": false,
+          "variadic": true,
+          "description": "pack names or folders; every pack when none given"
+        }
       ],
       "flags": [
-        { "name": "sheet", "type": "path", "default": null, "description": "also write one contact sheet PNG of every preview strip" },
-        { "name": "docs-only", "type": "boolean", "default": false, "description": "rewrite docs/packs.md without rendering" }
+        {
+          "name": "sheet",
+          "type": "path",
+          "default": null,
+          "description": "also write one contact sheet PNG of every preview strip"
+        },
+        {
+          "name": "docs-only",
+          "type": "boolean",
+          "default": false,
+          "description": "rewrite docs/packs.md without rendering"
+        }
       ],
-      "outputs": ["packs/<name>/preview.webp and preview.png", "docs/packs.md"],
+      "outputs": [
+        "packs/<name>/preview.webp and preview.png",
+        "docs/packs.md"
+      ],
       "success": "exit 0",
-      "failures": ["No pack <name>", "ffmpeg or Chrome errors"]
+      "failures": [
+        "No pack <name>",
+        "ffmpeg or Chrome errors"
+      ]
     },
     {
       "name": "look",
       "script": "kit/stylelook.cjs",
       "summary": "Style looks (Copy the look): save a reference teardown's style as a named, reusable look (looks/local/<name>/look.json), list, show or remove them. Use one with npm run reel -- --style-look <name>.",
       "subcommands": [
-        { "name": "save", "positional": [{"name": "teardown", "type": "path", "required": true, "description": "a teardown folder (npm run teardown) or its Reel.md"}], "outputs": ["looks/local/<name>/look.json and a summary of each part"] },
-        { "name": "list", "positional": [], "outputs": ["the saved looks with a line per part (default when no subcommand)"] },
-        { "name": "show", "positional": [{"name": "look", "type": "string", "required": true, "description": "a saved look name or a look.json path"}], "outputs": ["the look, summarised (or the file with --json)"] },
-        { "name": "remove", "positional": [{"name": "look", "type": "string", "required": true}], "outputs": ["removes looks/local/<name>/"] }
+        {
+          "name": "save",
+          "positional": [
+            {
+              "name": "teardown",
+              "type": "path",
+              "required": true,
+              "description": "a teardown folder (npm run teardown) or its Reel.md"
+            }
+          ],
+          "outputs": [
+            "looks/local/<name>/look.json and a summary of each part"
+          ]
+        },
+        {
+          "name": "list",
+          "positional": [],
+          "outputs": [
+            "the saved looks with a line per part (default when no subcommand)"
+          ]
+        },
+        {
+          "name": "show",
+          "positional": [
+            {
+              "name": "look",
+              "type": "string",
+              "required": true,
+              "description": "a saved look name or a look.json path"
+            }
+          ],
+          "outputs": [
+            "the look, summarised (or the file with --json)"
+          ]
+        },
+        {
+          "name": "remove",
+          "positional": [
+            {
+              "name": "look",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "outputs": [
+            "removes looks/local/<name>/"
+          ]
+        }
       ],
       "flags": [
-        { "name": "name", "type": "string", "default": null, "description": "save: the look's name (lowercase letters, digits, hyphens); default is the teardown's name" },
-        { "name": "json", "type": "boolean", "default": false, "description": "list and show: print JSON" }
+        {
+          "name": "name",
+          "type": "string",
+          "default": null,
+          "description": "save: the look's name (lowercase letters, digits, hyphens); default is the teardown's name"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "default": false,
+          "description": "list and show: print JSON"
+        }
       ],
-      "env": ["LOOKS_DIR"]
+      "env": [
+        "LOOKS_DIR"
+      ]
     },
     {
       "name": "motion",
@@ -432,23 +2371,92 @@
       "summary": "Render a motion track (the animated split-screen panel, kit/motion) to video with headless Chrome and ffmpeg, a contact sheet of moments, a side by side with the reference, or frames to look at. Tracks live in STUDIO_DIR/motion/<name>/ (MOTION_DIR moves them). docs/motion.md.",
       "positional": [],
       "flags": [
-        { "name": "track", "type": "string", "default": null, "description": "the track name" },
-        { "name": "words", "type": "path", "default": null, "description": "a take's words ([[start, end, word], ...]) to re-time the track's word cues to" },
-        { "name": "out", "type": "path", "default": null, "description": "the file to write (default panel.mp4, compare.mp4 or sheet.jpg in the track folder)" },
-        { "name": "from", "type": "number", "default": "0", "description": "start second" },
-        { "name": "to", "type": "number", "default": null, "description": "end second" },
-        { "name": "fps", "type": "number", "default": null, "description": "frames a second (the track's own by default; 5 for --dump)" },
-        { "name": "duration", "type": "number", "default": null, "description": "the take's length, when it differs from the track's" },
-        { "name": "stills", "type": "string", "default": null, "description": "a contact sheet at these seconds, comma separated" },
-        { "name": "dump", "type": "path", "default": null, "description": "write frames to this folder" },
-        { "name": "compare", "type": "path", "default": null, "description": "the reference video: a side by side with the panel" },
-        { "name": "panel", "type": "path", "default": null, "description": "with --compare: the panel video (default the track's panel.mp4)" },
-        { "name": "overrides", "type": "path", "default": null, "description": "a JSON file of the person's own scene tweaks ({ \"<scene id>\": { \"<param>\": value } }), used on top of the saved track without changing it" }
+        {
+          "name": "track",
+          "type": "string",
+          "default": null,
+          "description": "the track name"
+        },
+        {
+          "name": "words",
+          "type": "path",
+          "default": null,
+          "description": "a take's words ([[start, end, word], ...]) to re-time the track's word cues to"
+        },
+        {
+          "name": "out",
+          "type": "path",
+          "default": null,
+          "description": "the file to write (default panel.mp4, compare.mp4 or sheet.jpg in the track folder)"
+        },
+        {
+          "name": "from",
+          "type": "number",
+          "default": "0",
+          "description": "start second"
+        },
+        {
+          "name": "to",
+          "type": "number",
+          "default": null,
+          "description": "end second"
+        },
+        {
+          "name": "fps",
+          "type": "number",
+          "default": null,
+          "description": "frames a second (the track's own by default; 5 for --dump)"
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "default": null,
+          "description": "the take's length, when it differs from the track's"
+        },
+        {
+          "name": "stills",
+          "type": "string",
+          "default": null,
+          "description": "a contact sheet at these seconds, comma separated"
+        },
+        {
+          "name": "dump",
+          "type": "path",
+          "default": null,
+          "description": "write frames to this folder"
+        },
+        {
+          "name": "compare",
+          "type": "path",
+          "default": null,
+          "description": "the reference video: a side by side with the panel"
+        },
+        {
+          "name": "panel",
+          "type": "path",
+          "default": null,
+          "description": "with --compare: the panel video (default the track's panel.mp4)"
+        },
+        {
+          "name": "overrides",
+          "type": "path",
+          "default": null,
+          "description": "a JSON file of the person's own scene tweaks ({ \"<scene id>\": { \"<param>\": value } }), used on top of the saved track without changing it"
+        }
       ],
-      "env": ["STUDIO_DIR", "MOTION_DIR", "CHROME_PATH"],
-      "outputs": ["the video or sheet, and a JSON line with the file, frames and inserts"],
+      "env": [
+        "STUDIO_DIR",
+        "MOTION_DIR",
+        "CHROME_PATH"
+      ],
+      "outputs": [
+        "the video or sheet, and a JSON line with the file, frames and inserts"
+      ],
       "success": "exit 0",
-      "failures": ["no such track", "Chrome or ffmpeg missing"]
+      "failures": [
+        "no such track",
+        "Chrome or ffmpeg missing"
+      ]
     },
     {
       "name": "motion:forge",
@@ -456,64 +2464,213 @@
       "summary": "The optional MotionForge runtime (MIT) for motion tracks' build_mf_scene. Run with setup (npm run motion:mf-setup) to install MotionForge, React and esbuild into kit/motion/mf-runtime/ (gitignored, about 230 MB).",
       "positional": [],
       "flags": [],
-      "outputs": ["with setup: {\"installed\": true, \"dir\": \"kit/motion/mf-runtime\"} on stdout"],
+      "outputs": [
+        "with setup: {\"installed\": true, \"dir\": \"kit/motion/mf-runtime\"} on stdout"
+      ],
       "success": "exit 0",
-      "failures": ["npm install failed"]
+      "failures": [
+        "npm install failed"
+      ]
     },
-    { "name": "motion:mf-setup", "alias": "motion:forge", "args": ["setup"], "summary": "Install the optional MotionForge runtime for build_mf_scene into kit/motion/mf-runtime/." },
+    {
+      "name": "motion:mf-setup",
+      "alias": "motion:forge",
+      "args": [
+        "setup"
+      ],
+      "summary": "Install the optional MotionForge runtime for build_mf_scene into kit/motion/mf-runtime/."
+    },
     {
       "name": "hyperframes:setup",
       "script": "kit/hyperframes/setup.mjs",
       "summary": "Install the pinned HyperFrames CLI (Apache-2.0, version in kit/hyperframes/pin.json) into kit/hyperframes/runtime/ (gitignored, about 120 MB) and fetch its headless Chrome, so hyperframes_check and local hyperframes_render work. Renders go to Modal instead when Studio's cloud is set up. Needs Node 22.19 or newer.",
       "positional": [],
       "flags": [
-        { "name": "check", "type": "boolean", "default": false, "description": "only report: find the CLI and run its doctor, install nothing" }
+        {
+          "name": "check",
+          "type": "boolean",
+          "default": false,
+          "description": "only report: find the CLI and run its doctor, install nothing"
+        }
       ],
-      "outputs": ["npm and hyperframes doctor output, then a line naming the CLI it will use"],
+      "outputs": [
+        "npm and hyperframes doctor output, then a line naming the CLI it will use"
+      ],
       "success": "exit 0",
-      "failures": ["Node older than 22.19", "npm install failed", "the browser download failed"]
+      "failures": [
+        "Node older than 22.19",
+        "npm install failed",
+        "the browser download failed"
+      ]
     },
     {
       "name": "motion-match",
       "script": "kit/motion-match/cli.mjs",
       "summary": "Prove a render moves like its reference: when each piece of text comes in and goes out, frame by frame, within 0.08 s (compare), which easing a move is (easing), and the motion_timeline rows of a recipe (timeline). docs/motion-match.md.",
       "subcommands": [
-        { "name": "compare", "positional": [{"name": "reference", "type": "path", "required": true, "description": "the reference video"}, {"name": "render", "type": "path", "required": true, "description": "the render to check"}], "outputs": ["a JSON report; with --out report.json (and sheet-NN.png with --sheets); exit 1 when a piece of text is off"] },
-        { "name": "easing", "positional": [], "outputs": ["the best fitting named easing, delay, length and overshoot of --series, as JSON"] },
-        { "name": "timeline", "positional": [{"name": "frames", "type": "path", "required": true, "description": "the reference's frames.json"}], "outputs": ["motion_timeline rows: written to --out, or into --recipe; a JSON line with how many were fitted"] }
+        {
+          "name": "compare",
+          "positional": [
+            {
+              "name": "reference",
+              "type": "path",
+              "required": true,
+              "description": "the reference video"
+            },
+            {
+              "name": "render",
+              "type": "path",
+              "required": true,
+              "description": "the render to check"
+            }
+          ],
+          "outputs": [
+            "a JSON report; with --out report.json (and sheet-NN.png with --sheets); exit 1 when a piece of text is off"
+          ]
+        },
+        {
+          "name": "easing",
+          "positional": [],
+          "outputs": [
+            "the best fitting named easing, delay, length and overshoot of --series, as JSON"
+          ]
+        },
+        {
+          "name": "timeline",
+          "positional": [
+            {
+              "name": "frames",
+              "type": "path",
+              "required": true,
+              "description": "the reference's frames.json"
+            }
+          ],
+          "outputs": [
+            "motion_timeline rows: written to --out, or into --recipe; a JSON line with how many were fitted"
+          ]
+        }
       ],
       "flags": [
-        { "name": "frames", "type": "path", "default": null, "description": "compare: the reference's frames.json (teardown/<name>/frames.json)" },
-        { "name": "out", "type": "path", "default": null, "description": "compare: a folder for report.json and the sheets. timeline: the file to write" },
-        { "name": "sheets", "type": "boolean", "default": false, "description": "compare: also write the side by side contact sheets (with --out)" },
-        { "name": "scale", "type": "number", "default": "1", "description": "compare: how much longer the render is than the reference (the plan's scale)" },
-        { "name": "offset", "type": "string", "default": "auto", "description": "compare: a fixed offset in frames, or auto. It counts in the error either way" },
-        { "name": "mode", "type": "string", "default": "motion", "description": "compare: motion (when it moves, within the limit) or pixel (also at most 2 % of the pixels differ, for cards and plates)" },
-        { "name": "limit", "type": "number", "default": "0.08", "description": "compare: the timing error allowed, in seconds" },
-        { "name": "series", "type": "string", "default": null, "description": "easing: [[t_ms, value], ...]" },
-        { "name": "video", "type": "path", "default": null, "description": "timeline: the reference video, so each move is measured and fitted" },
-        { "name": "recipe", "type": "path", "default": null, "description": "timeline: a recipe JSON to write motion_timeline into" }
+        {
+          "name": "frames",
+          "type": "path",
+          "default": null,
+          "description": "compare: the reference's frames.json (teardown/<name>/frames.json)"
+        },
+        {
+          "name": "out",
+          "type": "path",
+          "default": null,
+          "description": "compare: a folder for report.json and the sheets. timeline: the file to write"
+        },
+        {
+          "name": "sheets",
+          "type": "boolean",
+          "default": false,
+          "description": "compare: also write the side by side contact sheets (with --out)"
+        },
+        {
+          "name": "scale",
+          "type": "number",
+          "default": "1",
+          "description": "compare: how much longer the render is than the reference (the plan's scale)"
+        },
+        {
+          "name": "offset",
+          "type": "string",
+          "default": "auto",
+          "description": "compare: a fixed offset in frames, or auto. It counts in the error either way"
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "default": "motion",
+          "description": "compare: motion (when it moves, within the limit) or pixel (also at most 2 % of the pixels differ, for cards and plates)"
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "default": "0.08",
+          "description": "compare: the timing error allowed, in seconds"
+        },
+        {
+          "name": "series",
+          "type": "string",
+          "default": null,
+          "description": "easing: [[t_ms, value], ...]"
+        },
+        {
+          "name": "video",
+          "type": "path",
+          "default": null,
+          "description": "timeline: the reference video, so each move is measured and fitted"
+        },
+        {
+          "name": "recipe",
+          "type": "path",
+          "default": null,
+          "description": "timeline: a recipe JSON to write motion_timeline into"
+        }
       ],
-      "env": ["FFMPEG", "FFPROBE"],
+      "env": [
+        "FFMPEG",
+        "FFPROBE"
+      ],
       "success": "exit 0",
-      "failures": ["compare: a piece of text is off (exit 1)", "usage errors (exit 2)", "ffmpeg or ffprobe missing"]
+      "failures": [
+        "compare: a piece of text is off (exit 1)",
+        "usage errors (exit 2)",
+        "ffmpeg or ffprobe missing"
+      ]
     },
     {
       "name": "choices",
       "script": "kit/choices.cjs",
       "summary": "See every pick in a drafted job per beat with its reason (locked, pack, recipe, you, kit default), edit jobs/<job>/choices.json and apply it, or pin locks on the job; then npm run reel -- --rebuild.",
       "positional": [
-        { "name": "job", "type": "string", "required": true, "description": "job name in jobs/ (or a job or build folder) with build/cut.json" }
+        {
+          "name": "job",
+          "type": "string",
+          "required": true,
+          "description": "job name in jobs/ (or a job or build folder) with build/cut.json"
+        }
       ],
       "flags": [
-        { "name": "apply", "type": "boolean", "default": false, "description": "write the edits in jobs/<job>/choices.json back into build/cut.json and build/captions.js" },
-        { "name": "lock", "type": "string", "default": null, "description": "pin locks on the job, e.g. \"titles=typewriter; transitions=whip,zoom\"" },
-        { "name": "jobs", "type": "path", "default": "jobs/", "description": "the jobs folder" },
-        { "name": "json", "type": "boolean", "default": false, "description": "print one JSON result line" }
+        {
+          "name": "apply",
+          "type": "boolean",
+          "default": false,
+          "description": "write the edits in jobs/<job>/choices.json back into build/cut.json and build/captions.js"
+        },
+        {
+          "name": "lock",
+          "type": "string",
+          "default": null,
+          "description": "pin locks on the job, e.g. \"titles=typewriter; transitions=whip,zoom\""
+        },
+        {
+          "name": "jobs",
+          "type": "path",
+          "default": "jobs/",
+          "description": "the jobs folder"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "default": false,
+          "description": "print one JSON result line"
+        }
       ],
-      "outputs": ["jobs/<job>/choices.json", "the choices table on stdout"],
+      "outputs": [
+        "jobs/<job>/choices.json",
+        "the choices table on stdout"
+      ],
       "success": "exit 0",
-      "failures": ["No drafted job at <job>", "choices.json problems: ... (unknown names)", "locks: ... (unknown names)"]
+      "failures": [
+        "No drafted job at <job>",
+        "choices.json problems: ... (unknown names)",
+        "locks: ... (unknown names)"
+      ]
     },
     {
       "name": "studio",
@@ -556,152 +2713,474 @@
       "summary": "Start Studio in the background for a terminal agent (or reuse the one running), wait until it answers, open the page and print {\"url\"} as JSON. --stop stops the Studio it started. AGENTS.md.",
       "positional": [],
       "flags": [
-        { "name": "port", "type": "number", "default": "4757", "description": "port on 127.0.0.1 (or STUDIO_PORT)" },
-        { "name": "no-open", "type": "boolean", "default": false, "description": "do not open the browser" },
-        { "name": "stop", "type": "boolean", "default": false, "description": "stop the Studio this command started" }
+        {
+          "name": "port",
+          "type": "number",
+          "default": "4757",
+          "description": "port on 127.0.0.1 (or STUDIO_PORT)"
+        },
+        {
+          "name": "no-open",
+          "type": "boolean",
+          "default": false,
+          "description": "do not open the browser"
+        },
+        {
+          "name": "stop",
+          "type": "boolean",
+          "default": false,
+          "description": "stop the Studio this command started"
+        }
       ],
-      "outputs": ["{\"url\":\"http://127.0.0.1:<port>\",\"started\":true} on stdout", "jobs/.studio/server.log"],
+      "outputs": [
+        "{\"url\":\"http://127.0.0.1:<port>\",\"started\":true} on stdout",
+        "jobs/.studio/server.log"
+      ],
       "success": "exit 0 with the URL",
-      "failures": ["Studio did not start on <url> (the log tail follows)"]
+      "failures": [
+        "Studio did not start on <url> (the log tail follows)"
+      ]
     },
     {
       "name": "studio:connect",
       "script": "kit/studio/connect.mjs",
       "summary": "Connect a terminal agent to Studio: register the kit's MCP server in the agent's own config (claude mcp add, ~/.codex/config.toml, .cursor/mcp.json) and, for Claude Code, install the hook that flags waiting Studio messages. Safe to run again.",
-      "positional": [{ "name": "agent", "description": "claude, codex, cursor or print" }],
-      "flags": [
-        { "name": "user", "type": "boolean", "default": false, "description": "Claude Code or Cursor: user-wide config instead of the kit folder" },
-        { "name": "no-hooks", "type": "boolean", "default": false, "description": "Claude Code: skip the Studio hook" }
+      "positional": [
+        {
+          "name": "agent",
+          "description": "claude, codex, cursor or print"
+        }
       ],
-      "outputs": ["one line per thing added"],
+      "flags": [
+        {
+          "name": "user",
+          "type": "boolean",
+          "default": false,
+          "description": "Claude Code or Cursor: user-wide config instead of the kit folder"
+        },
+        {
+          "name": "no-hooks",
+          "type": "boolean",
+          "default": false,
+          "description": "Claude Code: skip the Studio hook"
+        }
+      ],
+      "outputs": [
+        "one line per thing added"
+      ],
       "success": "exit 0",
-      "failures": ["unknown agent \"<name>\": claude, codex, cursor or print"]
+      "failures": [
+        "unknown agent \"<name>\": claude, codex, cursor or print"
+      ]
     },
     {
       "name": "cloud:setup",
       "script": "kit/cloud/setup.mjs",
       "summary": "Check the selected media backend, smoke-test it and save the choice.",
       "flags": [
-        { "name": "check", "type": "boolean", "default": false, "description": "report backend readiness without deploying or saving the choice" },
-        { "name": "remote", "type": "string", "default": null, "description": "use this SSH or HTTPS worker endpoint" },
-        { "name": "worker-deps", "type": "boolean", "default": false, "description": "install the worker's Python dependencies in this checkout" }
+        {
+          "name": "check",
+          "type": "boolean",
+          "default": false,
+          "description": "report backend readiness without deploying or saving the choice"
+        },
+        {
+          "name": "remote",
+          "type": "string",
+          "default": null,
+          "description": "use this SSH or HTTPS worker endpoint"
+        },
+        {
+          "name": "worker-deps",
+          "type": "boolean",
+          "default": false,
+          "description": "install the worker's Python dependencies in this checkout"
+        }
       ],
-      "outputs": ["backend readiness and stage placement", "saved backend choice after a successful smoke test"],
+      "outputs": [
+        "backend readiness and stage placement",
+        "saved backend choice after a successful smoke test"
+      ],
       "success": "exit 0",
-      "failures": ["invalid endpoint, unavailable backend, missing worker dependencies or failed smoke test"]
+      "failures": [
+        "invalid endpoint, unavailable backend, missing worker dependencies or failed smoke test"
+      ]
     },
-    { "name": "cloud:worker:setup", "alias": "cloud:setup", "args": ["--worker-deps"], "summary": "Install Python, rea-video and Playwright dependencies on the worker." },
+    {
+      "name": "cloud:worker:setup",
+      "alias": "cloud:setup",
+      "args": [
+        "--worker-deps"
+      ],
+      "summary": "Install Python, rea-video and Playwright dependencies on the worker."
+    },
     {
       "name": "cloud:worker",
       "script": "kit/cloud/worker.mjs",
       "summary": "Serve media stages on authenticated loopback HTTP, or run one stage over SSH with --stdio <stage>.",
       "flags": [
-        { "name": "stdio", "type": "string", "default": null, "description": "run this stage with binary input on stdin and its result on stdout" }
+        {
+          "name": "stdio",
+          "type": "string",
+          "default": null,
+          "description": "run this stage with binary input on stdin and its result on stdout"
+        }
       ],
-      "outputs": ["HTTP responses or a single stage result on stdout"],
+      "outputs": [
+        "HTTP responses or a single stage result on stdout"
+      ],
       "success": "listens on loopback or exits 0 after a stdio request",
-      "failures": ["missing HTTP authentication configuration or an invalid stage request"]
+      "failures": [
+        "missing HTTP authentication configuration or an invalid stage request"
+      ]
     },
     {
       "name": "setup:all",
       "script": "kit/setup.mjs",
       "summary": "Install everything the kit can use, up front: Node packages, the Python venv and requirements, yt-dlp and instaloader, ffmpeg and Chrome (with --yes, through the package manager when that needs no password), the Whisper model, the effects pass and the person mask weights, the humanizer skill and the Studio page. Safe to run again; it only does what is missing. Prints a summary and what only the user can do. --check only reports (the same list as Studio's Setup check and the MCP setup_status tool).",
       "flags": [
-        { "name": "check", "type": "boolean", "default": false, "description": "only report each dependency as ready or missing with its fix; exit 1 when a core one is missing" },
-        { "name": "yes", "type": "boolean", "default": false, "description": "also install ffmpeg and Chrome with Homebrew, winget or the system package manager (never asks for a password). With winget it also accepts winget's terms and each program's license for the person, so tell them first" },
-        { "name": "only", "type": "string", "description": "comma list of the only steps to run (same names as --skip); Studio's Install buttons use it" },
-        { "name": "skip", "type": "string", "description": "comma list of steps to skip: npm, python, ytdlp, ffmpeg, chrome, model, effects, humanizer, studio" },
-        { "name": "json", "type": "boolean", "default": false, "description": "print the result as JSON" }
+        {
+          "name": "check",
+          "type": "boolean",
+          "default": false,
+          "description": "only report each dependency as ready or missing with its fix; exit 1 when a core one is missing"
+        },
+        {
+          "name": "yes",
+          "type": "boolean",
+          "default": false,
+          "description": "also install ffmpeg and Chrome with Homebrew, winget or the system package manager (never asks for a password). With winget it also accepts winget's terms and each program's license for the person, so tell them first"
+        },
+        {
+          "name": "only",
+          "type": "string",
+          "description": "comma list of the only steps to run (same names as --skip); Studio's Install buttons use it"
+        },
+        {
+          "name": "skip",
+          "type": "string",
+          "description": "comma list of steps to skip: npm, python, ytdlp, ffmpeg, chrome, model, effects, humanizer, studio"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "default": false,
+          "description": "print the result as JSON"
+        }
       ],
-      "outputs": ["a summary: installed, already there, skipped, failed, needs you", "a line to restart Studio if it is already running", "jobs/.studio/setup.json (the last run)"],
+      "outputs": [
+        "a summary: installed, already there, skipped, failed, needs you",
+        "a line to restart Studio if it is already running",
+        "jobs/.studio/setup.json (the last run)"
+      ],
       "success": "prints SETUP READY",
-      "failures": ["a step failed (its line says why and the fix)", "SETUP INCOMPLETE: something only the user can do is listed"]
+      "failures": [
+        "a step failed (its line says why and the fix)",
+        "SETUP INCOMPLETE: something only the user can do is listed"
+      ]
     },
     {
       "name": "release:notes",
       "script": "kit/release-notes.mjs",
       "summary": "Draft the plain-words release notes for one version from its CHANGELOG.md section: a heading per change with its first sentence, screenshots linked from the tag, and how to update. It only drafts; it never makes a tag or a GitHub release.",
       "flags": [
-        { "name": "version", "type": "string", "description": "the version to draft (default: package.json version)" },
-        { "name": "write", "type": "boolean", "default": false, "description": "save it as docs/releases/v<version>.md" },
-        { "name": "force", "type": "boolean", "default": false, "description": "with --write, replace a notes file that already exists" },
-        { "name": "images", "type": "string", "description": "comma list of repo image paths to show as screenshots" }
+        {
+          "name": "version",
+          "type": "string",
+          "description": "the version to draft (default: package.json version)"
+        },
+        {
+          "name": "write",
+          "type": "boolean",
+          "default": false,
+          "description": "save it as docs/releases/v<version>.md"
+        },
+        {
+          "name": "force",
+          "type": "boolean",
+          "default": false,
+          "description": "with --write, replace a notes file that already exists"
+        },
+        {
+          "name": "images",
+          "type": "string",
+          "description": "comma list of repo image paths to show as screenshots"
+        }
       ],
-      "outputs": ["the draft on stdout, or docs/releases/v<version>.md with --write"],
+      "outputs": [
+        "the draft on stdout, or docs/releases/v<version>.md with --write"
+      ],
       "success": "exit 0",
-      "failures": ["no \"## <version>\" section in CHANGELOG.md", "docs/releases/v<version>.md already exists", "not found: <image>"]
+      "failures": [
+        "no \"## <version>\" section in CHANGELOG.md",
+        "docs/releases/v<version>.md already exists",
+        "not found: <image>"
+      ]
     },
     {
       "name": "studio:build",
       "script": "kit/studio/build.mjs",
       "summary": "Rebuild the Studio page (React + Astryx) from kit/studio/web into kit/studio/public. Only for people editing the page; the built page is committed, so installing and running Studio never builds.",
       "flags": [],
-      "outputs": ["kit/studio/public (index.html, assets/, build.json)"],
+      "outputs": [
+        "kit/studio/public (index.html, assets/, build.json)"
+      ],
       "success": "exit 0",
-      "failures": ["npm ci or vite build failed"]
+      "failures": [
+        "npm ci or vite build failed"
+      ]
     },
     {
       "name": "reelmd",
       "script": "kit/reelmd.cjs",
       "summary": "Check, compile, export or package a Reel.md recipe.",
       "subcommands": [
-        { "name": "check", "positional": [{ "name": "recipe", "type": "path", "required": true }], "success": "prints REELMD PASS" },
-        { "name": "compile", "positional": [{ "name": "recipe", "type": "path", "required": true }], "outputs": ["recipe.cut.json and recipe.captions.json in --out (default: next to the recipe)"] },
-        { "name": "export", "positional": [{ "name": "job", "type": "string", "required": true, "description": "job name, build folder or cut.json" }], "outputs": ["a Reel.md at --out, or stdout"] },
-        { "name": "package", "positional": [{ "name": "recipe", "type": "path", "required": true }, { "name": "dir", "type": "path", "required": true }], "outputs": ["a VIDEO.md package in <dir>"] }
+        {
+          "name": "check",
+          "positional": [
+            {
+              "name": "recipe",
+              "type": "path",
+              "required": true
+            }
+          ],
+          "success": "prints REELMD PASS"
+        },
+        {
+          "name": "compile",
+          "positional": [
+            {
+              "name": "recipe",
+              "type": "path",
+              "required": true
+            }
+          ],
+          "outputs": [
+            "recipe.cut.json and recipe.captions.json in --out (default: next to the recipe)"
+          ]
+        },
+        {
+          "name": "export",
+          "positional": [
+            {
+              "name": "job",
+              "type": "string",
+              "required": true,
+              "description": "job name, build folder or cut.json"
+            }
+          ],
+          "outputs": [
+            "a Reel.md at --out, or stdout"
+          ]
+        },
+        {
+          "name": "package",
+          "positional": [
+            {
+              "name": "recipe",
+              "type": "path",
+              "required": true
+            },
+            {
+              "name": "dir",
+              "type": "path",
+              "required": true
+            }
+          ],
+          "outputs": [
+            "a VIDEO.md package in <dir>"
+          ]
+        }
       ],
       "flags": [
-        { "name": "out", "type": "path", "default": "next to the recipe (compile) or stdout (export)" },
-        { "name": "name", "type": "string", "default": null, "description": "export: the recipe name" }
+        {
+          "name": "out",
+          "type": "path",
+          "default": "next to the recipe (compile) or stdout (export)"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "default": null,
+          "description": "export: the recipe name"
+        }
       ],
       "success": "exit 0",
-      "failures": ["REELMD FAIL with each problem listed", "No cut.json at <path>", "an unknown subcommand prints the usage and exits 1"]
+      "failures": [
+        "REELMD FAIL with each problem listed",
+        "No cut.json at <path>",
+        "an unknown subcommand prints the usage and exits 1"
+      ]
     },
     {
       "name": "teardown",
       "script": "kit/teardown.mjs",
       "summary": "Break a reference reel down into a Reel.md, a report and a contact sheet, to remake with your own clip.",
       "positional": [
-        { "name": "video", "type": "path", "required": true, "description": "a local video you have the rights to" }
+        {
+          "name": "video",
+          "type": "path",
+          "required": true,
+          "description": "a local video you have the rights to"
+        }
       ],
       "flags": [
-        { "name": "out", "type": "path", "default": "teardown/<name>/" },
-        { "name": "name", "type": "string", "default": "the video's file name" },
-        { "name": "engine", "type": "enum", "values": ["rea", "lite"], "default": "rea", "description": "rea-video, or the built-in analyzer (used automatically when rea-video is missing)" },
-        { "name": "reference-fps", "type": "number", "default": null, "description": "request a background Modal reference text read at this many frames per second (greater than 0 and at most 12)" },
-        { "name": "install", "type": "boolean", "default": false, "description": "pip-install rea-video into PYTHON first (about 216 MB of models on first use)" },
-        { "name": "model", "type": "string", "default": "base.en", "description": "Whisper model for the built-in analyzer" },
-        { "name": "no-asr", "type": "boolean", "default": false, "description": "skip speech recognition" },
-        { "name": "no-ocr", "type": "boolean", "default": false, "description": "skip on-screen text recognition" },
-        { "name": "vlm", "type": "boolean", "default": false, "description": "rea-video: use its vision model pass (descriptions per shot: the effects and transitions measurements miss); falls back to the measured read when it fails. Studio passes it when a Gemini or OpenAI key is set" },
-        { "name": "max-vlm-shots", "type": "number", "default": null, "description": "with --vlm: at most this many model calls (rea-video default 60; Studio uses 24)" },
-        { "name": "fresh", "type": "boolean", "default": false, "description": "read the reel again even when this version of the kit has read the same file before (kit/read-cache.cjs)" },
-        { "name": "reuse", "type": "boolean", "default": false, "description": "keep an earlier breakdown in the out folder and only redo the mapping" },
-        { "name": "no-scenes", "type": "boolean", "default": false, "description": "do not add the effects and graphics made from the reference (scenes.json next to Reel.md) to the Studio menu library (scenes/local/)" },
-        { "name": "url", "type": "string", "default": null, "description": "optional: one Instagram post or reel link instead of a file (needs instaloader; anonymous, no login, no bulk; you must have the rights)" }
+        {
+          "name": "out",
+          "type": "path",
+          "default": "teardown/<name>/"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "default": "the video's file name"
+        },
+        {
+          "name": "engine",
+          "type": "enum",
+          "values": [
+            "rea",
+            "lite"
+          ],
+          "default": "rea",
+          "description": "rea-video, or the built-in analyzer (used automatically when rea-video is missing)"
+        },
+        {
+          "name": "reference-fps",
+          "type": "number",
+          "default": null,
+          "description": "request a background Modal reference text read at this many frames per second (greater than 0 and at most 12)"
+        },
+        {
+          "name": "install",
+          "type": "boolean",
+          "default": false,
+          "description": "pip-install rea-video into PYTHON first (about 216 MB of models on first use)"
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "default": "base.en",
+          "description": "Whisper model for the built-in analyzer"
+        },
+        {
+          "name": "no-asr",
+          "type": "boolean",
+          "default": false,
+          "description": "skip speech recognition"
+        },
+        {
+          "name": "no-ocr",
+          "type": "boolean",
+          "default": false,
+          "description": "skip on-screen text recognition"
+        },
+        {
+          "name": "vlm",
+          "type": "boolean",
+          "default": false,
+          "description": "rea-video: use its vision model pass (descriptions per shot: the effects and transitions measurements miss); falls back to the measured read when it fails. Studio passes it when a Gemini or OpenAI key is set"
+        },
+        {
+          "name": "max-vlm-shots",
+          "type": "number",
+          "default": null,
+          "description": "with --vlm: at most this many model calls (rea-video default 60; Studio uses 24)"
+        },
+        {
+          "name": "fresh",
+          "type": "boolean",
+          "default": false,
+          "description": "read the reel again even when this version of the kit has read the same file before (kit/read-cache.cjs)"
+        },
+        {
+          "name": "reuse",
+          "type": "boolean",
+          "default": false,
+          "description": "keep an earlier breakdown in the out folder and only redo the mapping"
+        },
+        {
+          "name": "no-scenes",
+          "type": "boolean",
+          "default": false,
+          "description": "do not add the effects and graphics made from the reference (scenes.json next to Reel.md) to the Studio menu library (scenes/local/)"
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "default": null,
+          "description": "optional: one Instagram post or reel link instead of a file (needs instaloader; anonymous, no login, no bulk; you must have the rights)"
+        }
       ],
-      "outputs": ["teardown/<name>/Reel.md, teardown.md, contact.jpg, and videomd/ (rea-video) or fallback.json"],
+      "outputs": [
+        "teardown/<name>/Reel.md, teardown.md, contact.jpg, and videomd/ (rea-video) or fallback.json"
+      ],
       "success": "exit 0; then npm run reel -- --recipe teardown/<name>/Reel.md --clip <your clip>",
-      "failures": ["Not found: <file>", "a URL as the positional argument is refused (download it yourself where you have the rights)", "rea-video not found: falls back to the built-in analyzer with a note"]
+      "failures": [
+        "Not found: <file>",
+        "a URL as the positional argument is refused (download it yourself where you have the rights)",
+        "rea-video not found: falls back to the built-in analyzer with a note"
+      ]
     },
     {
       "name": "capture",
       "script": "kit/capture.mjs",
       "summary": "Capture a public web page (screenshot and short scroll recording) for a screen card.",
       "positional": [
-        { "name": "urls", "type": "string", "variadic": true, "required": false, "description": "public http(s) pages; the user confirms the list first" }
+        {
+          "name": "urls",
+          "type": "string",
+          "variadic": true,
+          "required": false,
+          "description": "public http(s) pages; the user confirms the list first"
+        }
       ],
       "flags": [
-        { "name": "recipe", "type": "path", "default": null, "description": "use the confirmed screen-card sources in this Reel.md" },
-        { "name": "list", "type": "boolean", "default": false, "description": "with --recipe, only print the sources" },
-        { "name": "scroll", "type": "number", "default": "8", "description": "seconds of scroll recording" },
-        { "name": "width", "type": "number", "default": "780", "description": "viewport width in px" },
-        { "name": "force", "type": "boolean", "default": false, "description": "capture again over the cache" },
-        { "name": "image-only", "type": "boolean", "default": false, "description": "screenshot only, no recording" }
+        {
+          "name": "recipe",
+          "type": "path",
+          "default": null,
+          "description": "use the confirmed screen-card sources in this Reel.md"
+        },
+        {
+          "name": "list",
+          "type": "boolean",
+          "default": false,
+          "description": "with --recipe, only print the sources"
+        },
+        {
+          "name": "scroll",
+          "type": "number",
+          "default": "8",
+          "description": "seconds of scroll recording"
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "default": "780",
+          "description": "viewport width in px"
+        },
+        {
+          "name": "force",
+          "type": "boolean",
+          "default": false,
+          "description": "capture again over the cache"
+        },
+        {
+          "name": "image-only",
+          "type": "boolean",
+          "default": false,
+          "description": "screenshot only, no recording"
+        }
       ],
-      "outputs": ["assets/web/<page>/shot.png, scroll.mp4, meta.json"],
+      "outputs": [
+        "assets/web/<page>/shot.png, scroll.mp4, meta.json"
+      ],
       "success": "exit 0",
-      "failures": ["exit 1 when any URL was skipped (non-public address, load failure)", "usage when no URL is given"]
+      "failures": [
+        "exit 1 when any URL was skipped (non-public address, load failure)",
+        "usage when no URL is given"
+      ]
     },
     {
       "name": "menu",
@@ -709,17 +3188,34 @@
       "summary": "Print every option (effects, finishes, looks, fonts, themes, title and caption entrances, transitions, sounds, beds, presets). --list <kind> prints one part of the effects menu.",
       "positional": [],
       "flags": [
-        { "name": "json", "type": "boolean", "default": false, "description": "machine-readable" },
-        { "name": "list", "type": "string", "default": null, "description": "one part of the effects menu: transitions, titles, captions, graphics, effects, or a section id; with no value, the kinds" }
+        {
+          "name": "json",
+          "type": "boolean",
+          "default": false,
+          "description": "machine-readable"
+        },
+        {
+          "name": "list",
+          "type": "string",
+          "default": null,
+          "description": "one part of the effects menu: transitions, titles, captions, graphics, effects, or a section id; with no value, the kinds"
+        }
       ],
-      "outputs": ["stdout"],
+      "outputs": [
+        "stdout"
+      ],
       "success": "exit 0",
-      "failures": ["menu is missing catalog entries (exit 1)", "unknown list kind (exit 1)"]
+      "failures": [
+        "menu is missing catalog entries (exit 1)",
+        "unknown list kind (exit 1)"
+      ]
     },
     {
       "name": "list",
       "alias": "menu",
-      "args": ["--list"],
+      "args": [
+        "--list"
+      ],
       "summary": "The effects menu by kind, as names and one-liners: npm run list -- transitions|titles|captions|graphics|effects [--json]. Each item carries its exact flag and, where rendered, a looping preview path. Animated previews of all of them are in docs/effects.md."
     },
     {
@@ -728,27 +3224,65 @@
       "summary": "Render the effects menu previews (looping WebPs and contact sheets in docs/menu/) with the kit's own transitions and overlay, then rewrite docs/effects.md. Needs ffmpeg and Chrome.",
       "positional": [],
       "flags": [
-        { "name": "only", "type": "enum", "values": ["transitions", "titles", "caption-entrances", "caption-styles"], "default": null, "description": "render one section" },
-        { "name": "docs-only", "type": "boolean", "default": false, "description": "rewrite docs/effects.md without rendering" }
+        {
+          "name": "only",
+          "type": "enum",
+          "values": [
+            "transitions",
+            "titles",
+            "caption-entrances",
+            "caption-styles"
+          ],
+          "default": null,
+          "description": "render one section"
+        },
+        {
+          "name": "docs-only",
+          "type": "boolean",
+          "default": false,
+          "description": "rewrite docs/effects.md without rendering"
+        }
       ],
-      "outputs": ["docs/menu/", "docs/effects.md"],
+      "outputs": [
+        "docs/menu/",
+        "docs/effects.md"
+      ],
       "success": "exit 0",
-      "failures": ["ffmpeg or Chrome missing (exit 1)"]
+      "failures": [
+        "ffmpeg or Chrome missing (exit 1)"
+      ]
     },
     {
       "name": "brand:import",
       "script": "kit/brand-import.mjs",
       "summary": "Draft a preset from a brand guide (PDF, image or Markdown) for a person to confirm.",
       "positional": [
-        { "name": "file", "type": "path", "required": true }
+        {
+          "name": "file",
+          "type": "path",
+          "required": true
+        }
       ],
       "flags": [
-        { "name": "name", "type": "string", "default": "from the file name" },
-        { "name": "out", "type": "path", "default": "kit/presets/local/<name>.json" }
+        {
+          "name": "name",
+          "type": "string",
+          "default": "from the file name"
+        },
+        {
+          "name": "out",
+          "type": "path",
+          "default": "kit/presets/local/<name>.json"
+        }
       ],
-      "outputs": ["a draft preset JSON"],
+      "outputs": [
+        "a draft preset JSON"
+      ],
       "success": "prints \"draft preset: <path>\"",
-      "failures": ["PDFs are refused when pdftoppm or pdftotext is missing", "exit 1 with the error"]
+      "failures": [
+        "PDFs are refused when pdftoppm or pdftotext is missing",
+        "exit 1 with the error"
+      ]
     },
     {
       "name": "chrome",
@@ -756,39 +3290,87 @@
       "summary": "Print the Chrome or Chromium the kit will use.",
       "positional": [],
       "flags": [],
-      "outputs": ["stdout: the binary path"],
+      "outputs": [
+        "stdout: the binary path"
+      ],
       "success": "exit 0",
-      "failures": ["Chrome not found (set CHROME_PATH)", "CHROME_PATH is set but nothing is at <path>"]
+      "failures": [
+        "Chrome not found (set CHROME_PATH)",
+        "CHROME_PATH is set but nothing is at <path>"
+      ]
     },
     {
       "name": "music",
       "script": "kit/music/add.mjs",
       "summary": "List the music bed library, or add tracks to it (loudness-matched to -13 LUFS).",
       "positional": [
-        { "name": "files", "type": "path", "variadic": true, "required": false, "description": "audio files to add; none lists the library" }
+        {
+          "name": "files",
+          "type": "path",
+          "variadic": true,
+          "required": false,
+          "description": "audio files to add; none lists the library"
+        }
       ],
       "flags": [
-        { "name": "replace", "type": "boolean", "default": false, "description": "overwrite a bed of the same name" }
+        {
+          "name": "replace",
+          "type": "boolean",
+          "default": false,
+          "description": "overwrite a bed of the same name"
+        }
       ],
-      "outputs": ["kit/music/<name>.mp3 and an entry in kit/music/beds.json"],
+      "outputs": [
+        "kit/music/<name>.mp3 and an entry in kit/music/beds.json"
+      ],
       "success": "exit 0",
-      "failures": ["<name> is already in the library (use --replace)", "not found: <file>", "<name>: not added (conversion or loudness check failed)"]
+      "failures": [
+        "<name> is already in the library (use --replace)",
+        "not found: <file>",
+        "<name>: not added (conversion or loudness check failed)"
+      ]
     },
-    { "name": "music:add", "alias": "music", "args": [] },
+    {
+      "name": "music:add",
+      "alias": "music",
+      "args": []
+    },
     {
       "name": "showcase",
       "script": "kit/showcase.mjs",
       "summary": "Rebuild the labelled gallery in showcase/ (maintainers).",
       "positional": [],
       "flags": [
-        { "name": "from-stills", "type": "boolean", "default": false, "description": "reuse committed stills" },
-        { "name": "graphics-only", "type": "boolean", "default": false, "description": "only the graphics tiles" },
-        { "name": "refresh-mask", "type": "boolean", "default": false },
-        { "name": "skip-effects", "type": "boolean", "default": false }
+        {
+          "name": "from-stills",
+          "type": "boolean",
+          "default": false,
+          "description": "reuse committed stills"
+        },
+        {
+          "name": "graphics-only",
+          "type": "boolean",
+          "default": false,
+          "description": "only the graphics tiles"
+        },
+        {
+          "name": "refresh-mask",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "skip-effects",
+          "type": "boolean",
+          "default": false
+        }
       ],
-      "outputs": ["showcase/index.html, showcase/GALLERY.md, showcase/media/"],
+      "outputs": [
+        "showcase/index.html, showcase/GALLERY.md, showcase/media/"
+      ],
       "success": "exit 0",
-      "failures": ["exit 1 with the error"]
+      "failures": [
+        "exit 1 with the error"
+      ]
     },
     {
       "name": "effects:setup",
@@ -796,11 +3378,21 @@
       "summary": "One-time venv for the effects pass and the person mask (several hundred MB).",
       "positional": [],
       "flags": [
-        { "name": "birefnet", "type": "boolean", "default": false, "description": "also download the BiRefNet weights: birefnet-lite (about 214 MB, the fast default) and birefnet-portrait (about 928 MB, best)" }
+        {
+          "name": "birefnet",
+          "type": "boolean",
+          "default": false,
+          "description": "also download the BiRefNet weights: birefnet-lite (about 214 MB, the fast default) and birefnet-portrait (about 928 MB, best)"
+        }
       ],
-      "outputs": ["effects/.venv"],
+      "outputs": [
+        "effects/.venv"
+      ],
       "success": "prints READY",
-      "failures": ["NEED_PYTHON: install Python 3.10 or newer, or set PYTHON", "install finished but imports fail"]
+      "failures": [
+        "NEED_PYTHON: install Python 3.10 or newer, or set PYTHON",
+        "install finished but imports fail"
+      ]
     },
     {
       "name": "effects:update",
@@ -808,12 +3400,26 @@
       "summary": "Refresh the vendored claude-video-effects copy (maintainers).",
       "positional": [],
       "flags": [
-        { "name": "ref", "type": "string", "default": "upstream default branch", "description": "a commit or tag" },
-        { "name": "from", "type": "path", "default": null, "description": "copy from a local clone instead of cloning" }
+        {
+          "name": "ref",
+          "type": "string",
+          "default": "upstream default branch",
+          "description": "a commit or tag"
+        },
+        {
+          "name": "from",
+          "type": "path",
+          "default": null,
+          "description": "copy from a local clone instead of cloning"
+        }
       ],
-      "outputs": ["effects/vendor/claude-video-effects/ and UPSTREAM.json"],
+      "outputs": [
+        "effects/vendor/claude-video-effects/ and UPSTREAM.json"
+      ],
       "success": "exit 0",
-      "failures": ["git errors; effects/check.mjs failures"]
+      "failures": [
+        "git errors; effects/check.mjs failures"
+      ]
     },
     {
       "name": "effects:check",
@@ -821,9 +3427,13 @@
       "summary": "The effects catalog matches the vendored effects and the runner patches still apply.",
       "positional": [],
       "flags": [],
-      "outputs": ["stdout"],
+      "outputs": [
+        "stdout"
+      ],
       "success": "exit 0",
-      "failures": ["exit 1 with each mismatch"]
+      "failures": [
+        "exit 1 with each mismatch"
+      ]
     },
     {
       "name": "effects:catalog",
@@ -831,7 +3441,9 @@
       "summary": "Render effects/CATALOG.md from effects/catalog.json.",
       "positional": [],
       "flags": [],
-      "outputs": ["effects/CATALOG.md"],
+      "outputs": [
+        "effects/CATALOG.md"
+      ],
       "success": "exit 0",
       "failures": []
     },
@@ -841,11 +3453,25 @@
       "summary": "Write one small skill file for each of the 51 effects and the 21 spoken ones, and the skill index the Studio chat agent reads, from the catalogs and their use blocks.",
       "positional": [],
       "flags": [
-        { "name": "check", "type": "boolean", "default": false, "description": "only say what is out of date" }
+        {
+          "name": "check",
+          "type": "boolean",
+          "default": false,
+          "description": "only say what is out of date"
+        }
       ],
-      "outputs": ["skills/aigent-studio/effects/*.md", "skills/aigent-studio/SKILL-INDEX.md", "skills/aigent-studio/topics/font-pairing.md"],
+      "outputs": [
+        "skills/aigent-studio/effects/*.md",
+        "skills/aigent-studio/SKILL-INDEX.md",
+        "skills/aigent-studio/topics/font-pairing.md"
+      ],
       "success": "exit 0",
-      "failures": [{ "message": "an effect has no complete use block, or a file is out of date", "fix": "edit the use block in effects/catalog.json or kit/spoken-fx.json, then run npm run effects:skills" }]
+      "failures": [
+        {
+          "message": "an effect has no complete use block, or a file is out of date",
+          "fix": "edit the use block in effects/catalog.json or kit/spoken-fx.json, then run npm run effects:skills"
+        }
+      ]
     },
     {
       "name": "fonts:examples",
@@ -853,7 +3479,9 @@
       "summary": "Rebuild kit/fonts/examples/ after changing a font pairing (maintainers).",
       "positional": [],
       "flags": [],
-      "outputs": ["kit/fonts/examples/"],
+      "outputs": [
+        "kit/fonts/examples/"
+      ],
       "success": "exit 0",
       "failures": []
     },
@@ -863,72 +3491,571 @@
       "summary": "Measure the title fonts again after changing kit/fonts/faces.json: traits, license and the faces each goes with (maintainers).",
       "positional": [],
       "flags": [],
-      "outputs": ["kit/fonts/faces.json"],
+      "outputs": [
+        "kit/fonts/faces.json"
+      ],
       "success": "exit 0",
-      "failures": [{ "message": "the picture tools are missing", "fix": "pip install -r requirements.txt" }]
+      "failures": [
+        {
+          "message": "the picture tools are missing",
+          "fix": "pip install -r requirements.txt"
+        }
+      ]
     },
     {
       "name": "reels",
       "script": "kit/snapshots.cjs",
       "summary": "List a job's reels and which can be reopened. Each export saves the build behind it in jobs/<job>/reel-vN.build/.",
-      "positional": [{ "name": "job", "type": "string", "required": true, "description": "job name under jobs/" }],
+      "positional": [
+        {
+          "name": "job",
+          "type": "string",
+          "required": true,
+          "description": "job name under jobs/"
+        }
+      ],
       "flags": [],
-      "outputs": ["stdout: one line per reel"],
+      "outputs": [
+        "stdout: one line per reel"
+      ],
       "success": "exit 0",
-      "failures": ["no job of that name"]
+      "failures": [
+        "no job of that name"
+      ]
     },
-    { "name": "reopen", "alias": "reels", "args": ["reopen"] },
+    {
+      "name": "reopen",
+      "alias": "reels",
+      "args": [
+        "reopen"
+      ]
+    },
     {
       "name": "cut",
       "script": "kit/manual-cuts.cjs",
       "summary": "Cut a stretch out of a clip by hand (a cough, a click, a false start): add <job> <clip> <from> <to> [--source], list, clear, or noises <job> [clip] to find short non-speech sounds in the pauses. Cuts live in jobs/<job>/manual-cuts.json and apply on the next draft with short fades.",
       "positional": [
-        { "name": "command", "type": "string", "required": true, "description": "add, list, clear or noises" },
-        { "name": "job", "type": "string", "required": true, "description": "job name under jobs/" }
+        {
+          "name": "command",
+          "type": "string",
+          "required": true,
+          "description": "add, list, clear or noises"
+        },
+        {
+          "name": "job",
+          "type": "string",
+          "required": true,
+          "description": "job name under jobs/"
+        }
       ],
       "flags": [],
-      "outputs": ["jobs/<job>/manual-cuts.json"],
+      "outputs": [
+        "jobs/<job>/manual-cuts.json"
+      ],
       "success": "exit 0",
-      "failures": ["to is not after from", "a span over 30 s", "no job of that name"]
+      "failures": [
+        "to is not after from",
+        "a span over 30 s",
+        "no job of that name"
+      ]
     },
     {
       "name": "highlights",
       "script": "kit/highlights.mjs",
       "summary": "Find highlight moments in a long talk or podcast: transcribe locally with the kit Whisper, split on sentence ends (never mid-word or mid-sentence), and score up to N complete moments with a reason and start time. The local rules are the fallback; an agent can rescore them in Studio.",
       "positional": [
-        { "name": "video", "type": "path", "required": true, "description": "the long talk or podcast (or a job file under the repo)" }
+        {
+          "name": "video",
+          "type": "path",
+          "required": true,
+          "description": "the long talk or podcast (or a job file under the repo)"
+        }
       ],
       "flags": [
-        { "name": "n", "type": "number", "default": 10, "description": "how many moments to keep, 1 to 20" },
-        { "name": "min", "type": "number", "default": 20, "description": "shortest moment, in seconds" },
-        { "name": "max", "type": "number", "default": 60, "description": "longest moment, in seconds" },
-        { "name": "words", "type": "path", "default": null, "description": "a words.json or transcript with word times, to skip Whisper" },
-        { "name": "goal", "type": "enum", "values": ["organic", "ad"], "default": "organic", "description": "organic story pacing, or an ad hook and CTA" },
-        { "name": "point", "type": "string", "default": null, "description": "one line on what the video is for, used in scoring" },
-        { "name": "out", "type": "path", "default": null, "description": "write the JSON result to this file" },
-        { "name": "json", "type": "boolean", "default": false, "description": "print one JSON result line" }
+        {
+          "name": "n",
+          "type": "number",
+          "default": 10,
+          "description": "how many moments to keep, 1 to 20"
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "default": 20,
+          "description": "shortest moment, in seconds"
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": 60,
+          "description": "longest moment, in seconds"
+        },
+        {
+          "name": "words",
+          "type": "path",
+          "default": null,
+          "description": "a words.json or transcript with word times, to skip Whisper"
+        },
+        {
+          "name": "goal",
+          "type": "enum",
+          "values": [
+            "organic",
+            "ad"
+          ],
+          "default": "organic",
+          "description": "organic story pacing, or an ad hook and CTA"
+        },
+        {
+          "name": "point",
+          "type": "string",
+          "default": null,
+          "description": "one line on what the video is for, used in scoring"
+        },
+        {
+          "name": "out",
+          "type": "path",
+          "default": null,
+          "description": "write the JSON result to this file"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "default": false,
+          "description": "print one JSON result line"
+        }
       ],
-      "outputs": ["jobs/.highlights/<video>.tx.json (the local transcript, reused on the next run)"],
+      "outputs": [
+        "jobs/.highlights/<video>.tx.json (the local transcript, reused on the next run)"
+      ],
       "success": "prints each highlight's id, time range, score, reason and a text snippet, or one JSON object with --json",
-      "failures": ["no such file", "n: 1 to 20", "max must be at least min", "Python is missing, so we cannot transcribe yet", "The Python tools for transcribing (faster-whisper) are missing"]
+      "failures": [
+        "no such file",
+        "n: 1 to 20",
+        "max must be at least min",
+        "Python is missing, so we cannot transcribe yet",
+        "The Python tools for transcribing (faster-whisper) are missing"
+      ]
     },
     {
       "name": "publish-kit",
       "script": "kit/publish-kit.mjs",
       "summary": "Make a publish kit for a finished reel: a cover still with the title off the face, post copy for each platform (title, description, hashtags), and a ZIP with the reel, the .srt, the cover and the copy. Nothing is posted.",
       "positional": [
-        { "name": "reel", "type": "path", "required": true, "description": "the rendered reel (reel-vN.mp4)" }
+        {
+          "name": "reel",
+          "type": "path",
+          "required": true,
+          "description": "the rendered reel (reel-vN.mp4)"
+        }
       ],
       "flags": [
-        { "name": "title", "type": "string", "default": null, "description": "the title on the cover and in the copy" },
-        { "name": "t", "type": "number", "default": 1.2, "description": "seconds into the reel for the still" },
-        { "name": "point", "type": "string", "default": null, "description": "one line on what the video is for, used in the copy" },
-        { "name": "out", "type": "path", "default": null, "description": "write the cover still to this file" },
-        { "name": "json", "type": "boolean", "default": false, "description": "print one JSON result" }
+        {
+          "name": "title",
+          "type": "string",
+          "default": null,
+          "description": "the title on the cover and in the copy"
+        },
+        {
+          "name": "t",
+          "type": "number",
+          "default": 1.2,
+          "description": "seconds into the reel for the still"
+        },
+        {
+          "name": "point",
+          "type": "string",
+          "default": null,
+          "description": "one line on what the video is for, used in the copy"
+        },
+        {
+          "name": "out",
+          "type": "path",
+          "default": null,
+          "description": "write the cover still to this file"
+        },
+        {
+          "name": "json",
+          "type": "boolean",
+          "default": false,
+          "description": "print one JSON result"
+        }
       ],
-      "outputs": ["<reel>-cover.jpg", "<reel>-copy.json", "<reel>-copy.txt", "<reel>-kit.zip"],
+      "outputs": [
+        "<reel>-cover.jpg",
+        "<reel>-copy.json",
+        "<reel>-copy.txt",
+        "<reel>-kit.zip"
+      ],
       "success": "writes the cover, the copy and the ZIP beside the reel",
-      "failures": ["no such reel", "Python is missing, so we cannot make the cover yet", "could not take a still from the reel"]
+      "failures": [
+        "no such reel",
+        "Python is missing, so we cannot make the cover yet",
+        "could not take a still from the reel"
+      ]
+    },
+    {
+      "name": "showcase:batch",
+      "script": "kit/showcase-batch.mjs",
+      "summary": "Batch-render one clip through N brand-able caption effect presets into a counter-labeled showcase Reel on Modal.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "list",
+          "type": "boolean",
+          "default": false,
+          "description": "list all 24 plain-English caption effect presets"
+        },
+        {
+          "name": "input",
+          "type": "path",
+          "default": null,
+          "description": "input talking-head clip"
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "default": 20,
+          "description": "number of presets to cycle through"
+        },
+        {
+          "name": "presets",
+          "type": "list",
+          "default": null,
+          "description": "comma-separated plain-English preset names or IDs"
+        },
+        {
+          "name": "seconds",
+          "type": "number",
+          "default": 1,
+          "description": "seconds per preset"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "default": "",
+          "description": "top showcase title"
+        },
+        {
+          "name": "aspect",
+          "type": "enum",
+          "values": [
+            "9:16",
+            "4:5"
+          ],
+          "default": "9:16",
+          "description": "output aspect ratio"
+        },
+        {
+          "name": "out",
+          "type": "path",
+          "default": "caption-showcase.mp4",
+          "description": "output MP4 path"
+        },
+        {
+          "name": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "print plan JSON without rendering"
+        }
+      ],
+      "outputs": [
+        "counter-labeled showcase MP4",
+        "showcase-manifest.json"
+      ],
+      "success": "exit 0",
+      "failures": [
+        "missing input clip or Modal CLI unavailable (exit 1)"
+      ]
+    },
+    {
+      "name": "lemo:montage",
+      "script": "kit/lemo/montage.mjs",
+      "summary": "Build a fast-cut vertical 1080x1920 or 1080x1350 Lemo-Opuscar style montage on Modal with CC BY 4.0 credit.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "list",
+          "type": "boolean",
+          "default": false,
+          "description": "list plain-English Lemo styles"
+        },
+        {
+          "name": "styles",
+          "type": "string",
+          "default": "diverse",
+          "description": "plain-English style query or comma-separated list"
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "default": 8,
+          "description": "number of styles to include"
+        },
+        {
+          "name": "aspect",
+          "type": "enum",
+          "values": [
+            "9:16",
+            "4:5"
+          ],
+          "default": "9:16",
+          "description": "output aspect ratio"
+        },
+        {
+          "name": "clip-duration",
+          "type": "number",
+          "default": 0.5,
+          "description": "seconds per style cut"
+        },
+        {
+          "name": "headline",
+          "type": "string",
+          "default": "",
+          "description": "optional hook headline"
+        },
+        {
+          "name": "films-dir",
+          "type": "path",
+          "default": null,
+          "description": "path to Lemo-Opuscar demo films"
+        },
+        {
+          "name": "out",
+          "type": "path",
+          "default": "montage.mp4",
+          "description": "output MP4 path"
+        },
+        {
+          "name": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "print plan JSON without rendering"
+        }
+      ],
+      "outputs": [
+        "vertical style montage MP4"
+      ],
+      "success": "exit 0",
+      "failures": [
+        "missing Lemo films or Modal error (exit 1)"
+      ]
+    },
+    {
+      "name": "lemo:restyle",
+      "script": "kit/lemo/restyle.mjs",
+      "summary": "Restyle a talking-head clip on Modal GPU with BiRefNet best portrait matting and Lemo style treatment, plus raw-vs-finished side-by-side.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "input",
+          "type": "path",
+          "default": null,
+          "description": "input clip path"
+        },
+        {
+          "name": "style",
+          "type": "string",
+          "default": "80s cel anime",
+          "description": "plain-English Lemo style name"
+        },
+        {
+          "name": "aspect",
+          "type": "enum",
+          "values": [
+            "9:16",
+            "4:5"
+          ],
+          "default": "9:16",
+          "description": "output aspect ratio"
+        },
+        {
+          "name": "start",
+          "type": "number",
+          "default": 0,
+          "description": "start offset in seconds"
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "default": 5,
+          "description": "max seconds to restyle"
+        },
+        {
+          "name": "layout",
+          "type": "enum",
+          "values": [
+            "lr",
+            "tb"
+          ],
+          "default": "lr",
+          "description": "side-by-side split layout"
+        },
+        {
+          "name": "no-side-by-side",
+          "type": "boolean",
+          "default": false,
+          "description": "skip raw-vs-finished side-by-side export"
+        },
+        {
+          "name": "out",
+          "type": "path",
+          "default": "restyled.mp4",
+          "description": "restyled MP4 path"
+        },
+        {
+          "name": "sbs-out",
+          "type": "path",
+          "default": null,
+          "description": "side-by-side MP4 path"
+        },
+        {
+          "name": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "print plan JSON without rendering"
+        }
+      ],
+      "outputs": [
+        "restyled MP4",
+        "raw-vs-finished side-by-side MP4"
+      ],
+      "success": "exit 0",
+      "failures": [
+        "missing input, unmatched style, or Modal error (exit 1)"
+      ]
+    },
+    {
+      "name": "trim",
+      "script": "kit/trim.mjs",
+      "summary": "Trim dead air, silences, and clip ranges using plain-English instructions via FFmpeg on Modal.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "input",
+          "type": "path",
+          "default": null,
+          "description": "input video path"
+        },
+        {
+          "name": "say",
+          "type": "string",
+          "default": "cut dead air and silences",
+          "description": "plain-English trim instruction"
+        },
+        {
+          "name": "out",
+          "type": "path",
+          "default": "trimmed.mp4",
+          "description": "output MP4 path"
+        },
+        {
+          "name": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "print parsed trim plan without rendering"
+        }
+      ],
+      "outputs": [
+        "trimmed MP4",
+        "cut manifest JSON on stdout"
+      ],
+      "success": "exit 0",
+      "failures": [
+        "missing input or Modal error (exit 1)"
+      ]
+    },
+    {
+      "name": "reel:recipe",
+      "script": "kit/reel-recipe.mjs",
+      "summary": "One-command Reel recipe chaining Lemo hook montage, trimmed talking-head + HyperFrames captions, screen B-roll, raw-vs-finished side-by-side, and CTA end card on Modal.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "talking-head",
+          "type": "path",
+          "default": null,
+          "description": "talking-head clip path"
+        },
+        {
+          "name": "broll",
+          "type": "path",
+          "default": null,
+          "description": "optional screen B-roll clip path"
+        },
+        {
+          "name": "restyle-style",
+          "type": "string",
+          "default": "80s cel anime",
+          "description": "plain-English Lemo style for restyle"
+        },
+        {
+          "name": "montage-styles",
+          "type": "string",
+          "default": "diverse",
+          "description": "plain-English styles for hook montage"
+        },
+        {
+          "name": "montage-count",
+          "type": "number",
+          "default": 8,
+          "description": "number of montage styles"
+        },
+        {
+          "name": "hook-headline",
+          "type": "string",
+          "default": "",
+          "description": "hook overlay headline"
+        },
+        {
+          "name": "trim",
+          "type": "string",
+          "default": "tight viral pacing, keep from 0:00 to 0:08 and cut pauses over 0.3s",
+          "description": "plain-English trim instruction"
+        },
+        {
+          "name": "keyword",
+          "type": "string",
+          "default": "VIDEO",
+          "description": "ManyChat comment keyword for end card"
+        },
+        {
+          "name": "aspect",
+          "type": "enum",
+          "values": [
+            "9:16",
+            "4:5"
+          ],
+          "default": "9:16",
+          "description": "output aspect ratio"
+        },
+        {
+          "name": "out-dir",
+          "type": "path",
+          "default": "reel-recipe-out",
+          "description": "working and outputs folder"
+        },
+        {
+          "name": "out",
+          "type": "path",
+          "default": null,
+          "description": "final Reel MP4 path"
+        },
+        {
+          "name": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "print full recipe plan without rendering"
+        }
+      ],
+      "outputs": [
+        "final Instagram Reel MP4",
+        "recipe-manifest.json"
+      ],
+      "success": "exit 0",
+      "failures": [
+        "missing talking-head clip or Modal error (exit 1)"
+      ]
     }
   ]
 }

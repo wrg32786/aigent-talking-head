@@ -63,7 +63,12 @@
     "motion:forge": "node kit/motion/motionforge.mjs",
     "motion-match": "node kit/motion-match/cli.mjs",
     "motion:mf-setup": "node kit/motion/motionforge.mjs setup",
-    "hyperframes:setup": "node kit/hyperframes/setup.mjs"
+    "hyperframes:setup": "node kit/hyperframes/setup.mjs",
+    "lemo:montage": "node kit/lemo/montage.mjs",
+    "lemo:restyle": "node kit/lemo/restyle.mjs",
+    "trim": "node kit/trim.mjs",
+    "reel:recipe": "node kit/reel-recipe.mjs",
+    "showcase:batch": "node kit/showcase-batch.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
