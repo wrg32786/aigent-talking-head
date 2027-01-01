@@ -1,0 +1,1197 @@
+{
+  "source": "Lemo-Opuscar by Lemomo (LemoLab)",
+  "repo": "https://github.com/lemomo-ai/lemo-opuscar",
+  "license": "CC BY 4.0",
+  "credit": "Styles: Lemo-Opuscar by Lemomo (LemoLab) (CC BY 4.0)",
+  "count": 99,
+  "styles": [
+    {
+      "slug": "caption-news",
+      "name": "Caption News",
+      "category": "Edit & Documentary",
+      "summary": "America lost 1.3 million bee colonies, yet the count rose 6 %: a news short that works with the sound off.",
+      "uses": [
+        "Social news",
+        "Report explainers",
+        "Data shorts"
+      ],
+      "dur": 59.5
+    },
+    {
+      "slug": "newsreel",
+      "name": "1920s Newsreel",
+      "category": "Edit & Documentary",
+      "summary": "1926: the papers say the Charleston will ruin America's knees; at Ford's own picnic the kids dance it anyway.",
+      "uses": [
+        "History stories",
+        "Fads & eras",
+        "Anniversaries"
+      ],
+      "dur": 54.6
+    },
+    {
+      "slug": "countdown",
+      "name": "Live Countdown Split-screen",
+      "category": "Edit & Documentary",
+      "summary": "The last minute of the Artemis II launch, uncut: one cell opens to nine, and they merge into one at ignition.",
+      "uses": [
+        "Launches",
+        "Countdowns",
+        "Live events"
+      ],
+      "dur": 59.5
+    },
+    {
+      "slug": "city-symphony",
+      "name": "City Symphony",
+      "category": "Edit & Documentary",
+      "summary": "One day in New York in time-lapse: rivers of light, a grid on the sixteenths, 1899 beside today.",
+      "uses": [
+        "City films",
+        "Music montages",
+        "Openers"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "visual-investigation",
+      "name": "Visual Investigation",
+      "category": "Edit & Documentary",
+      "summary": "Newsreel, photos, testimony and the 1937 inquiry on one clock: five sources point to the same spot.",
+      "uses": [
+        "Reconstructions",
+        "Fact-checks",
+        "Incident reports"
+      ],
+      "dur": 60
+    },
+    {
+      "slug": "kino-montage",
+      "name": "Constructivist Montage",
+      "category": "Edit & Documentary",
+      "summary": "The Empire State's 1931 brochure credits its builders; the site film and Hine's photos answer: 2,500 a day.",
+      "uses": [
+        "Industry histories",
+        "Milestones",
+        "Collective effort"
+      ],
+      "dur": 60
+    },
+    {
+      "slug": "telestrator",
+      "name": "Sports Telestrator",
+      "category": "Edit & Documentary",
+      "summary": "Down 3–0 at half-time, Fenerbahçe scored three in 12 minutes: freeze, draw, split screen, shot map.",
+      "uses": [
+        "Sports analysis",
+        "Match recaps",
+        "Coaching"
+      ],
+      "dur": 54.4
+    },
+    {
+      "slug": "news-package",
+      "name": "Broadcast News Package",
+      "category": "Edit & Documentary",
+      "summary": "Four AI stories from one week in a full on-air package: rundown, headline strap, price board, spec card.",
+      "uses": [
+        "News round-ups",
+        "Bulletins",
+        "Market updates"
+      ],
+      "dur": 53.5
+    },
+    {
+      "slug": "crayon-book",
+      "name": "Crayon Picture Book",
+      "category": "Painting & Illustration",
+      "summary": "The moon can't sleep, so a little girl climbs onto the roof to sing it a lullaby.",
+      "uses": [
+        "Picture books",
+        "Bedtime stories",
+        "Kids' learning"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "watercolor",
+      "name": "Watercolor Brush",
+      "category": "Painting & Illustration",
+      "summary": "Follow the rain from Australia's red desert heart to its green coast in one unbroken painted walk.",
+      "uses": [
+        "Nature documentary",
+        "Travel",
+        "Science explainers"
+      ],
+      "dur": 113.6
+    },
+    {
+      "slug": "impasto",
+      "name": "Impasto Oil Painting",
+      "category": "Painting & Illustration",
+      "summary": "In a grey, rainy square one red umbrella opens, and a waltz paints the whole plaza in colour.",
+      "uses": [
+        "Music videos",
+        "Art & culture",
+        "Emotional ads"
+      ],
+      "dur": 39.7
+    },
+    {
+      "slug": "urban-sketch",
+      "name": "Urban Sketch · Pen & Wash",
+      "category": "Painting & Illustration",
+      "summary": "A park that is only a pen sketch; wherever the wind carries her straw hat, colour follows.",
+      "uses": [
+        "City & travel",
+        "Architecture",
+        "Lifestyle brands"
+      ],
+      "dur": 33.4
+    },
+    {
+      "slug": "colored-pencil",
+      "name": "Colored-Pencil Science Illustration",
+      "category": "Painting & Illustration",
+      "summary": "Do trees feed each other? A pencil drawing sinks below the grass, follows one grain of sugar along a fungal thread to the next tree, and pulls back over a whole wood joined underground.",
+      "uses": [
+        "Natural-science cutaways",
+        "Picture-book explainers",
+        "Hidden structures and processes"
+      ],
+      "dur": 50.8
+    },
+    {
+      "slug": "one-line",
+      "name": "One-line Drawing",
+      "category": "Sketch & Board",
+      "summary": "One unbroken line draws a whole life, then the pen passes to a child.",
+      "uses": [
+        "Brand stories",
+        "Life milestones",
+        "Minimal ads"
+      ],
+      "dur": 47.5
+    },
+    {
+      "slug": "whiteboard",
+      "name": "Whiteboard Explainer",
+      "category": "Sketch & Board",
+      "summary": "How your phone knows where you are: GPS, atomic clocks, and the 38 microseconds relativity adds every day.",
+      "uses": [
+        "Explainers",
+        "Online courses",
+        "Science"
+      ],
+      "dur": 111
+    },
+    {
+      "slug": "chalkboard",
+      "name": "Chalkboard",
+      "category": "Sketch & Board",
+      "summary": "Chalk writes a popular claim about two characters, wipes it, and traces 射 back three thousand years.",
+      "uses": [
+        "Word origins",
+        "Myth-busting",
+        "Lessons"
+      ],
+      "dur": 49.3
+    },
+    {
+      "slug": "sketchnote",
+      "name": "Sketchnote",
+      "category": "Sketch & Board",
+      "summary": "One bee makes 1/12 of a teaspoon of honey in her life; the pen follows one yellow drop from flower to jar until the whole page is a poster.",
+      "uses": [
+        "Lecture notes",
+        "Science explainers",
+        "One-page summaries"
+      ],
+      "dur": 51
+    },
+    {
+      "slug": "stick-explainer",
+      "name": "Stick-figure Explainer",
+      "category": "Sketch & Board",
+      "summary": "A chain of hands from you to a stranger: tested with letters in 1967, explained by rings that outgrow the Earth, closed around the globe.",
+      "uses": [
+        "Science explainers",
+        "Networks & social ideas",
+        "Data comparisons"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "ipad-sketch",
+      "name": "Tablet Sketch Explainer",
+      "category": "Sketch & Board",
+      "summary": "The coffee in your cup turns into a red cherry, then walks back to the cup: ripening, drying, roasting and grinding, one colour change at a time on a single pencil page.",
+      "uses": [
+        "Food & drink explainers",
+        "Craft and how-to",
+        "Lifestyle science"
+      ],
+      "dur": 51
+    },
+    {
+      "slug": "marker-paper",
+      "name": "Marker on Paper",
+      "category": "Sketch & Board",
+      "summary": "A felt-tip marker works out how far the horizon is from a beach, then shows that climbing a hundred times higher only lets you see ten times farther.",
+      "uses": [
+        "Worked problems",
+        "Science explainers",
+        "Lessons"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "ink-wash",
+      "name": "Chinese Ink Wash",
+      "category": "Traditional Crafts",
+      "summary": "A swordsman crosses the river on the water and splits the current with a single stroke.",
+      "uses": [
+        "Wuxia",
+        "Cultural brands",
+        "Poetry"
+      ],
+      "dur": 48
+    },
+    {
+      "slug": "shadow-puppet",
+      "name": "Shadow Puppetry",
+      "category": "Traditional Crafts",
+      "summary": "Ten suns scorch the earth until the archer Hou Yi draws his bow, told with leather puppets on a lit screen.",
+      "uses": [
+        "Myths & folklore",
+        "Heritage",
+        "Festivals"
+      ],
+      "dur": 54.4
+    },
+    {
+      "slug": "ukiyoe",
+      "name": "Ukiyo-e",
+      "category": "Traditional Crafts",
+      "summary": "A traveller walks toward a distant mountain; every shot is a woodblock print, a great wave at the climax, the mountain and the whole scroll at the end.",
+      "uses": [
+        "Travel",
+        "Japanese culture",
+        "Poetry"
+      ],
+      "dur": 44
+    },
+    {
+      "slug": "papercut-red",
+      "name": "Red Paper-cut",
+      "category": "Traditional Crafts",
+      "summary": "On New Year's Eve the beast Nian comes to town, and one girl's giant paper-cut lights up the village to scare it off.",
+      "uses": [
+        "Lunar New Year",
+        "Festive greetings",
+        "Folk tales"
+      ],
+      "dur": 49
+    },
+    {
+      "slug": "paper-lantern",
+      "name": "Paper-cut Lightbox",
+      "category": "Traditional Crafts",
+      "summary": "An old night train makes its last run, from a snowy mountain halt through a long tunnel to the sea, its lit windows going out one by one at the end of the line.",
+      "uses": [
+        "Journeys and travel",
+        "Farewells and anniversaries",
+        "Places and their stories"
+      ],
+      "dur": 51
+    },
+    {
+      "slug": "stained-glass",
+      "name": "Stained Glass",
+      "category": "Traditional Crafts",
+      "summary": "Sunlight crosses a cathedral window from dawn to dusk, waking each pane of a knight-and-dragon tale.",
+      "uses": [
+        "Legends",
+        "Heritage",
+        "Holiday stories"
+      ],
+      "dur": 56.5
+    },
+    {
+      "slug": "gilded-illumination",
+      "name": "Gilded Illumination",
+      "category": "Traditional Crafts",
+      "summary": "In a painted world where only gold shines, the sun goes out; a girl carries the last lamp up the mountain and gives it its light back.",
+      "uses": [
+        "Fables and picture-book stories",
+        "Holiday and festival shorts",
+        "Brand and origin stories"
+      ],
+      "dur": 46.8
+    },
+    {
+      "slug": "risograph",
+      "name": "Risograph Print",
+      "category": "Print & Printmaking",
+      "summary": "A Sunday-morning bike ride through the city — bakery, park, riverside — each stop adding an ink until three misregistered plates overprint.",
+      "uses": [
+        "Indie brands",
+        "Zines",
+        "Lifestyle"
+      ],
+      "dur": 40
+    },
+    {
+      "slug": "halftone-dossier",
+      "name": "Halftone Dossier",
+      "category": "Print & Printmaking",
+      "summary": "A chubby orange cat stands trial for testing gravity and 4 a.m. parkour, and walks free.",
+      "uses": [
+        "Humour",
+        "Pet content",
+        "Social shorts"
+      ],
+      "dur": 30
+    },
+    {
+      "slug": "woodcut",
+      "name": "Woodcut Print",
+      "category": "Print & Printmaking",
+      "summary": "A village spends a whole winter casting one bell; the first time it rings, the snow stops.",
+      "uses": [
+        "Folk tales",
+        "Craft brands",
+        "Book trailers"
+      ],
+      "dur": 58.5
+    },
+    {
+      "slug": "engraving",
+      "name": "Copperplate Engraving",
+      "category": "Print & Printmaking",
+      "summary": "A natural-history plate engraves itself: the burin cuts the copper, the bee builds up line by line, and a watercolour wash brings it to life.",
+      "uses": [
+        "Museum labels",
+        "Science explainers",
+        "Brand heritage"
+      ],
+      "dur": 40
+    },
+    {
+      "slug": "silkscreen-poster",
+      "name": "Silkscreen Travel Poster",
+      "category": "Print & Printmaking",
+      "summary": "A traveller crosses the world one full-bleed screen print at a time, a ticket stub counting the distance from home, until the far side turns into the way back.",
+      "uses": [
+        "Destination guides",
+        "Tourism",
+        "Event posters"
+      ],
+      "dur": 50
+    },
+    {
+      "slug": "printed-long-take",
+      "name": "Scratchboard Long Take",
+      "category": "Print & Printmaking",
+      "summary": "Red-crowned cranes in a Hokkaido valley, one scratchboard take, counted back from 33 to 1,927.",
+      "uses": [
+        "Journeys",
+        "Wildlife",
+        "Landscapes"
+      ],
+      "dur": 60
+    },
+    {
+      "slug": "pop-art",
+      "name": "Pop Art",
+      "category": "Print & Printmaking",
+      "summary": "Almost every banana in the shops is one plant, copied: a wall of identical prints, an old banana eaten black by dots, and a wave of colour that turns into many bananas.",
+      "uses": [
+        "Everyday-object explainers",
+        "Brand and product posters",
+        "Small data stories"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "vintage-collage",
+      "name": "Vintage Engraving Collage",
+      "category": "Print & Printmaking",
+      "summary": "A 1918 airmail sheet printed with its plane upside down: bought for $24, cut up and scattered, and number 66 is still missing.",
+      "uses": [
+        "The history of an object",
+        "Magazine-style explainers on ideas and society",
+        "Archive and collecting stories"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "swiss-motion",
+      "name": "Swiss Motion Graphics",
+      "category": "Graphic & Type",
+      "summary": "A concert poster lays itself out by five Swiss design rules; the fifth is to break just one.",
+      "uses": [
+        "Brand identity",
+        "Events",
+        "Design education"
+      ],
+      "dur": 44
+    },
+    {
+      "slug": "spy-titles",
+      "name": "60s Spy Title Sequence",
+      "category": "Graphic & Type",
+      "summary": "Opening titles for an imaginary 1964 spy film: a chase for a stolen key until the shapes lock into the title.",
+      "uses": [
+        "Title sequences",
+        "Event openers",
+        "Trailers"
+      ],
+      "dur": 44.1
+    },
+    {
+      "slug": "art-deco",
+      "name": "Art Deco",
+      "category": "Graphic & Type",
+      "summary": "A grand hotel, 1930: a bellboy races lifts and revolving doors to deliver one letter before midnight.",
+      "uses": [
+        "Luxury & hospitality",
+        "Galas",
+        "Invitations"
+      ],
+      "dur": 58.4
+    },
+    {
+      "slug": "pictogram-motion",
+      "name": "Pictogram Motion",
+      "category": "Graphic & Type",
+      "summary": "A yellow umbrella left on a bus waits out a sunny day on the lost-property shelf, then opens with 312 others when the storm comes back: objects, vehicles, weather and signs as beat-locked geometric pictograms.",
+      "uses": [
+        "Public services and city stories",
+        "Brand and event identity films",
+        "Explainers told through signs and objects"
+      ],
+      "dur": 50
+    },
+    {
+      "slug": "bauhaus-shapes",
+      "name": "Bauhaus Shapes",
+      "category": "Graphic & Type",
+      "summary": "One dot doubles every ten years: 128 after seventy, 6.02 without compounding, and the last ten years are worth all the rest.",
+      "uses": [
+        "Finance and economics explainers",
+        "Mechanisms and principles",
+        "Titles and chapter cards"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "flat-space-explainer",
+      "name": "Scale Zoom Explainer",
+      "category": "Graphic & Type",
+      "summary": "A little probe whose eye is a zoom lens fires a dotted sight line at each next stop and takes us from the Milky Way down to a virus.",
+      "uses": [
+        "Science explainers",
+        "Scale and size",
+        "Classroom"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "text-flash-cuts",
+      "name": "Text Flash Cuts",
+      "category": "Graphic & Type",
+      "summary": "A letter, a phone call, a wall of windows, thirteen steps: the girl who told him not to look back is always one step closer, until she turns her head.",
+      "uses": [
+        "Suspense & drama trailers",
+        "Title sequences",
+        "Manifesto films"
+      ],
+      "dur": 46.2
+    },
+    {
+      "slug": "silhouette-rhythm",
+      "name": "Silhouette Rhythm",
+      "category": "Graphic & Type",
+      "summary": "A flock of flamingos moves on every beat, and one young bird is always half a beat late; the ripples the others left on the water teach it the beat.",
+      "uses": [
+        "Music videos",
+        "Sports and team films",
+        "Nature and festival openers"
+      ],
+      "dur": 49
+    },
+    {
+      "slug": "blueprint",
+      "name": "Blueprint",
+      "category": "Line Diagrams",
+      "summary": "An inventor's blueprint draws, explodes and assembles a cloud-catching machine, and its revision cloud starts to rain.",
+      "uses": [
+        "Engineering",
+        "Hardware launches",
+        "Tech explainers"
+      ],
+      "dur": 46.7
+    },
+    {
+      "slug": "iso-infographic",
+      "name": "Isometric Infographic",
+      "category": "Line Diagrams",
+      "summary": "A coffee's journey from the plantation to your hands, across one isometric world.",
+      "uses": [
+        "Process explainers",
+        "Supply chains",
+        "Annual reports"
+      ],
+      "dur": 58.8
+    },
+    {
+      "slug": "teardown",
+      "name": "Exploded Teardown",
+      "category": "Line Diagrams",
+      "summary": "Half an open-source keyboard comes apart in one orbit, down to the chip, then closes with its real dimensions.",
+      "uses": [
+        "Hardware launches",
+        "Product pages",
+        "Spec explainers"
+      ],
+      "dur": 38.8
+    },
+    {
+      "slug": "hardcore-info",
+      "name": "Line-Art Cutaway",
+      "category": "Line Diagrams",
+      "summary": "A phone loses signal when held by the corner; taken apart, its metal frame turns out to be the antenna, cut into pieces your hand can bridge.",
+      "uses": [
+        "Hardware explainers",
+        "Product engineering",
+        "Science education"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "precise-mechanism",
+      "name": "Color-Coded Mechanism",
+      "category": "Line Diagrams",
+      "summary": "A watch with no battery is cut open: its three systems are dyed one by one, the train races when the escapement is pulled out, and one slowed tick lets it all out again.",
+      "uses": [
+        "How machines work",
+        "Product and engineering explainers",
+        "Science teaching"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "instruction-manual",
+      "name": "Instruction Manual Art",
+      "category": "Line Diagrams",
+      "summary": "Two first-timers build a crib from a flat-pack manual, ten steps on one 45° page; step ten was never in the manual.",
+      "uses": [
+        "Assembly and set-up guides",
+        "Safety instructions",
+        "Product onboarding"
+      ],
+      "dur": 50.6
+    },
+    {
+      "slug": "pen-plotter",
+      "name": "Pen Plotter",
+      "category": "Line Diagrams",
+      "summary": "At night under a desk lamp, a pen plotter draws Mount Qomolangma from real elevation data with four pens, and writes its height last.",
+      "uses": [
+        "Maps and terrain",
+        "Measurements and records",
+        "Generative and data drawings"
+      ],
+      "dur": 49.9
+    },
+    {
+      "slug": "assembly-line-diagram",
+      "name": "Assembly-Line Diagram",
+      "category": "Line Diagrams",
+      "summary": "A body cut open as a factory that runs backwards: a 12:30 sandwich is taken apart station by station, and six hours later it runs for the bus.",
+      "uses": [
+        "How a process works",
+        "Biology and medicine",
+        "Supply chains and pipelines"
+      ],
+      "dur": 54.9
+    },
+    {
+      "slug": "rubber-hose",
+      "name": "1930s Rubber Hose Cartoon",
+      "category": "Cartoons",
+      "summary": "A coffee cup chases a runaway sugar cube around the kitchen, 1930s-cartoon style.",
+      "uses": [
+        "Food & drink",
+        "Retro ads",
+        "Kids"
+      ],
+      "dur": 50
+    },
+    {
+      "slug": "cel-anime-80s",
+      "name": "80s Cel Anime",
+      "category": "Cartoons",
+      "summary": "A courier girl rides through a rain-soaked neon city to deliver a tape before the dawn launch.",
+      "uses": [
+        "Music videos",
+        "Game trailers",
+        "Nostalgia"
+      ],
+      "dur": 59
+    },
+    {
+      "slug": "scifi-toon",
+      "name": "Sci-Fi Sitcom Toon",
+      "category": "Cartoons",
+      "summary": "A jaded genius opens a portal just to buy coffee and tumbles through ever-stranger universes.",
+      "uses": [
+        "Comedy",
+        "Tech brands",
+        "Social shorts"
+      ],
+      "dur": 57.5
+    },
+    {
+      "slug": "midcentury-toon",
+      "name": "Mid-century Cartoon",
+      "category": "Cartoons",
+      "summary": "A robot vacuum set up in three steps, told like a 1950s classroom film.",
+      "uses": [
+        "Set-up guides",
+        "Help centres",
+        "How-to"
+      ],
+      "dur": 40
+    },
+    {
+      "slug": "comic-history",
+      "name": "Comic History Cartoon",
+      "category": "Cartoons",
+      "summary": "Alsace-Lorraine changed hands four times between 1871 and 1945: each time someone tore off the paper and pasted a new piece, and the woman living on it never moved.",
+      "uses": [
+        "Territorial changes in history",
+        "Light explainers on geopolitics",
+        "Market share and turf-war stories"
+      ],
+      "dur": 51
+    },
+    {
+      "slug": "manga-panels",
+      "name": "Manga Panels",
+      "category": "Cartoons",
+      "summary": "A street photographer chases a running light to the moment the pigeons rise; her pocket camera splits that second into thirty panels.",
+      "uses": [
+        "Music videos",
+        "Product launches",
+        "Anime openings"
+      ],
+      "dur": 48
+    },
+    {
+      "slug": "pixel-rpg",
+      "name": "16-bit Pixel RPG",
+      "category": "Games",
+      "summary": "At the final boss door a hero saves the game, and the save screen replays the whole journey.",
+      "uses": [
+        "Game trailers",
+        "Recaps",
+        "Nostalgia"
+      ],
+      "dur": 54.5
+    },
+    {
+      "slug": "hd-2d",
+      "name": "2.5D Pixel Art",
+      "category": "Games",
+      "summary": "The lighthouse goes dark; a girl carries the last flame through a night forest and up the storm cliffs.",
+      "uses": [
+        "Game trailers",
+        "Fantasy",
+        "Story films"
+      ],
+      "dur": 76.5
+    },
+    {
+      "slug": "microgame",
+      "name": "Microgame Frenzy",
+      "category": "Games",
+      "summary": "A clumsy cadet survives a five-second boot camp, faster and faster, until the boss: landing home.",
+      "uses": [
+        "Game trailers",
+        "Onboarding",
+        "Social shorts"
+      ],
+      "dur": 59.8
+    },
+    {
+      "slug": "game-show",
+      "name": "Rhythm Game Show",
+      "category": "Games",
+      "summary": "The history of AI as a rhythm game: models take the stage on the beat, and a report card closes the show.",
+      "uses": [
+        "Tech timelines",
+        "Year in review",
+        "Variety shows"
+      ],
+      "dur": 148.8
+    },
+    {
+      "slug": "ascii-crt",
+      "name": "CRT ASCII Terminal",
+      "category": "Film & Tape",
+      "summary": "A moon-base AI wakes after forty years to a signal from Earth, and replies by drawing “home” in characters.",
+      "uses": [
+        "Developer tools",
+        "Sci-fi",
+        "Tech brands"
+      ],
+      "dur": 59.8
+    },
+    {
+      "slug": "silent-film",
+      "name": "1920s Silent Film",
+      "category": "Film & Tape",
+      "summary": "A baker's boy chases a runaway loaf downhill, then breaks it in half for a hungry girl.",
+      "uses": [
+        "Comedy",
+        "Retro brands",
+        "Silent storytelling"
+      ],
+      "dur": 54.2
+    },
+    {
+      "slug": "backrooms",
+      "name": "Liminal Found Footage",
+      "category": "Film & Tape",
+      "summary": "A new night-shift hire films their first night in an endless yellow office, following the rules on the wall.",
+      "uses": [
+        "Horror",
+        "Mystery & ARG",
+        "Game teasers"
+      ],
+      "dur": 59.7
+    },
+    {
+      "slug": "scratch-film",
+      "name": "Scratch Film",
+      "category": "Film & Tape",
+      "summary": "A finger-long lanternfish climbs half a kilometre in the dark, hides its shadow with its own lights, and turns out to be one of countless animals rising every night.",
+      "uses": [
+        "Things that happen in the dark",
+        "One mark to a whole system",
+        "Small adventures told in light and shadow"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "double-exposure",
+      "name": "Double Exposure",
+      "category": "Film & Tape",
+      "summary": "From the mountains to the sea as night falls: a stag, a wolf, an eagle, a salmon and a whale, each carrying its own place inside its silhouette, until the whale's harbour lands on the real shore.",
+      "uses": [
+        "Brand and city films",
+        "Documentary and series openings",
+        "Music video intros"
+      ],
+      "dur": 50.5
+    },
+    {
+      "slug": "dark-keynote",
+      "name": "Dark Tech Keynote",
+      "category": "Screens & Interfaces",
+      "summary": "Launch film for Tidy, a fictional app: one buried cursor snaps hundreds of windows back into place.",
+      "uses": [
+        "Product launches",
+        "SaaS",
+        "Keynotes"
+      ],
+      "dur": 42
+    },
+    {
+      "slug": "living-screencast",
+      "name": "Mascot Screencast",
+      "category": "Screens & Interfaces",
+      "summary": "Clawd hops out of the terminal into the Claude app and acts out plan mode and self-checks in one take.",
+      "uses": [
+        "Product tutorials",
+        "Feature launches",
+        "Onboarding"
+      ],
+      "dur": 59.4
+    },
+    {
+      "slug": "hologram-hud",
+      "name": "Sci-fi Hologram HUD",
+      "category": "Screens & Interfaces",
+      "summary": "An e-bike is scanned into a hologram; target boxes lock onto the battery, motor and brakes.",
+      "uses": [
+        "Spec walkthroughs",
+        "Launch videos",
+        "Trade shows"
+      ],
+      "dur": 39
+    },
+    {
+      "slug": "desktop-flythrough",
+      "name": "Tabletop App Flythrough",
+      "category": "Screens & Interfaces",
+      "summary": "A cat photo hops across app cards on a sunlit desk, from one phone to a friend's.",
+      "uses": [
+        "App explainers",
+        "Workflows",
+        "Products"
+      ],
+      "dur": 60
+    },
+    {
+      "slug": "spreadsheet",
+      "name": "Spreadsheet Film",
+      "category": "Screens & Interfaces",
+      "summary": "The total says treatment B; unhide the stone-size columns and A wins every group. Simpson's paradox told in one sheet, 1 cell = 1 patient.",
+      "uses": [
+        "Data literacy",
+        "Finance & costs",
+        "Analytics explainers"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "one-bit-dither",
+      "name": "1-bit Dither",
+      "category": "Screens & Interfaces",
+      "summary": "February 1966: the first close-up of the Moon arrives at an English radio telescope as a newspaper fax, printed one line at a time in two inks, a day early and stretched too tall.",
+      "uses": [
+        "History told through a chain of media",
+        "Printing, scanning and signals",
+        "Night scenes and space"
+      ],
+      "dur": 50
+    },
+    {
+      "slug": "circuit-board",
+      "name": "Circuit Board",
+      "category": "Light & Lines",
+      "summary": "Rivers become copper traces as current runs 2,080 km from a dam to a phone charger.",
+      "uses": [
+        "Energy",
+        "Supply chains",
+        "Devices"
+      ],
+      "dur": 60
+    },
+    {
+      "slug": "firefly-pointillism",
+      "name": "Firefly Pointillism",
+      "category": "Light & Lines",
+      "summary": "A firefly's blink is a question: a girl gets her answer as a deer, loses every light in a storm, and asks the whole dark with the last one.",
+      "uses": [
+        "Picture-book stories",
+        "Many becoming one",
+        "Night and nature lyric"
+      ],
+      "dur": 50.6
+    },
+    {
+      "slug": "flow-field",
+      "name": "Flow-field Wind Lines",
+      "category": "Light & Lines",
+      "summary": "Thousands of ink wind lines, computed from the best track, draw Super Typhoon Yagi: the eye opening over the South China Sea, the landfall on Hainan, the spiral coming apart in Vietnam, and a whole week folded into one last line.",
+      "uses": [
+        "Storms, monsoons and other weather",
+        "Ocean currents and river floods",
+        "Any flow measured against a threshold"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "oscilloscope-math",
+      "name": "Oscilloscope Math",
+      "category": "Light & Lines",
+      "summary": "How do you roll a square out of circles? Spinning circles stack into a square wave, until a dive into one corner finds the 9% spike that never goes away.",
+      "uses": [
+        "Maths and physics lessons",
+        "Signals and electronics",
+        "Science explainers"
+      ],
+      "dur": 51.1
+    },
+    {
+      "slug": "neon-tubes",
+      "name": "Neon Tubes",
+      "category": "Light & Lines",
+      "summary": "A neon cat goes out for the goldfish on the sign at the end of the street, cracks its bowl, and runs the fading fish home through the rain to the goblet on its own sign.",
+      "uses": [
+        "Shop openings and mascot stories",
+        "Nightlife and city-pop music videos",
+        "City and festival night idents"
+      ],
+      "dur": 48
+    },
+    {
+      "slug": "brick-toy",
+      "name": "Brick Toy",
+      "category": "3D & Miniature",
+      "summary": "A brick astronaut builds a rocket from spare parts and flies to a brick moon.",
+      "uses": [
+        "Toys & kids",
+        "Product builds",
+        "Space"
+      ],
+      "dur": 54
+    },
+    {
+      "slug": "paper-popup",
+      "name": "Paper Pop-up Book",
+      "category": "3D & Miniature",
+      "summary": "A pop-up book opens on a desk; a sprite named Pip adventures through paper worlds and jumps out into ours.",
+      "uses": [
+        "Children's books",
+        "Game trailers",
+        "Story films"
+      ],
+      "dur": 133
+    },
+    {
+      "slug": "tilt-shift",
+      "name": "Tilt-Shift Miniature",
+      "category": "3D & Miniature",
+      "summary": "Morning rush hour in a town that looks like a model: traffic, trains and tiny people.",
+      "uses": [
+        "City promos",
+        "Real estate",
+        "Transport"
+      ],
+      "dur": 38
+    },
+    {
+      "slug": "lowpoly-island",
+      "name": "Low-poly Isometric Island",
+      "category": "3D & Miniature",
+      "summary": "An island and its village grow tile by tile from an empty sea, each tile a note, into a starry night.",
+      "uses": [
+        "Game trailers",
+        "World building",
+        "Calm content"
+      ],
+      "dur": 53
+    },
+    {
+      "slug": "glass-product",
+      "name": "Glass Product Render",
+      "category": "3D & Miniature",
+      "summary": "Unboxing and close-ups of Aura, fictional glass earbuds, in strip-light sweeps and caustics.",
+      "uses": [
+        "Product launches",
+        "Consumer tech",
+        "Beauty"
+      ],
+      "dur": 32
+    },
+    {
+      "slug": "memphis-diorama",
+      "name": "Memphis Diorama",
+      "category": "3D & Miniature",
+      "summary": "One river bend, four seasons, one take; each turns when the big tree squats and springs back.",
+      "uses": [
+        "Web heroes",
+        "Ambient loops",
+        "Seasons"
+      ],
+      "dur": 45
+    },
+    {
+      "slug": "isometric-picture-book",
+      "name": "Isometric People Scene",
+      "category": "3D & Miniature",
+      "summary": "Travellers board an isometric plane, and the order shows why one way is nearly twice as fast.",
+      "uses": [
+        "Everyday rules",
+        "Queues",
+        "Comparisons"
+      ],
+      "dur": 59.8
+    },
+    {
+      "slug": "crayon-world",
+      "name": "Crayon World 3D",
+      "category": "3D & Miniature",
+      "summary": "A first-person flight over a crayon village to one flower in an old man's garden; then his eyes, and what he says.",
+      "uses": [
+        "Short stories",
+        "Tributes",
+        "Journeys"
+      ],
+      "dur": 64.5
+    },
+    {
+      "slug": "satellite-briefing",
+      "name": "Satellite Briefing",
+      "category": "Instruments & Evidence",
+      "summary": "A satellite follows the map to the Aral Sea and finds a desert; only the part someone dammed came back.",
+      "uses": [
+        "Climate",
+        "News explainers",
+        "Geography"
+      ],
+      "dur": 37.8
+    },
+    {
+      "slug": "briefing-board",
+      "name": "Engineering Briefing Board",
+      "category": "Instruments & Evidence",
+      "summary": "Four bridge types are tested on one briefing wall, and the ship that must pass under picks the winner.",
+      "uses": [
+        "Engineering",
+        "Option comparisons",
+        "Briefings"
+      ],
+      "dur": 40
+    },
+    {
+      "slug": "lidar-survey",
+      "name": "LiDAR Survey",
+      "category": "Instruments & Evidence",
+      "summary": "A laser survey strips the canopy off a Connecticut forest and finds 3.4 km of old farm walls.",
+      "uses": [
+        "Heritage",
+        "Environment",
+        "Site surveys"
+      ],
+      "dur": 40
+    },
+    {
+      "slug": "microscope",
+      "name": "Under the Microscope",
+      "category": "Instruments & Evidence",
+      "summary": "One continuous move from a liver slide to a single nucleus; two circles, counted pixel by pixel, differ 2.4 times in blue.",
+      "uses": [
+        "Biomedicine",
+        "Materials science",
+        "Skincare science"
+      ],
+      "dur": 39.5
+    },
+    {
+      "slug": "archive-lighttable",
+      "name": "Archive Light Table",
+      "category": "Instruments & Evidence",
+      "summary": "The telegram said 57 seconds; under a loupe, the Wrights' glass negatives and the archive say 59.",
+      "uses": [
+        "Brand history",
+        "Archive stories",
+        "Museums"
+      ],
+      "dur": 40
+    },
+    {
+      "slug": "security-xray",
+      "name": "Security X-ray",
+      "category": "Instruments & Evidence",
+      "summary": "One night at an airport screening console: a power bank, a bottle of water, and six live crabs that move in the CT.",
+      "uses": [
+        "Airport and customs screening",
+        "Parcel and cargo inspection",
+        "Product internals"
+      ],
+      "dur": 51.9
+    },
+    {
+      "slug": "dark-documentary",
+      "name": "Radar Sweep Documentary",
+      "category": "Instruments & Evidence",
+      "summary": "A storm at Parkes, 21 July 1969: a 64-metre dish tipped to its limit holds on and catches the moonwalk for the world.",
+      "uses": [
+        "History of science and engineering",
+        "Archaeology, sites and reconstructions",
+        "Astronomy, deep space and survey"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "thermal-camera",
+      "name": "Thermal Camera",
+      "category": "Instruments & Evidence",
+      "summary": "A thermal camera circles an old apartment block on a snowy night: a leaking window, pipes inside the walls, a cat asleep on a warm bonnet, and the same block a year after its retrofit.",
+      "uses": [
+        "Building and energy inspection",
+        "Wildlife at night",
+        "Machines and electrics"
+      ],
+      "dur": 49
+    },
+    {
+      "slug": "dataviz",
+      "name": "Data Storytelling",
+      "category": "Data & Maps",
+      "summary": "A hundred years of summer temperatures, where the chart itself tells the story.",
+      "uses": [
+        "Data journalism",
+        "Reports",
+        "Climate & science"
+      ],
+      "dur": 50
+    },
+    {
+      "slug": "white-model",
+      "name": "Projection-Mapped Model",
+      "category": "Data & Maps",
+      "summary": "A projector paints Rotterdam's white model layer by layer, from the 1940 gap to today's towers.",
+      "uses": [
+        "Urban planning",
+        "Exhibitions",
+        "City data"
+      ],
+      "dur": 40
+    },
+    {
+      "slug": "data-physical",
+      "name": "Data Physicalization",
+      "category": "Data & Maps",
+      "summary": "Twelve years of wind and solar stacked as real plates, spiralling round a walnut dial until solar overtakes.",
+      "uses": [
+        "Annual reports",
+        "Investor decks",
+        "Energy data"
+      ],
+      "dur": 39.4
+    },
+    {
+      "slug": "transit-map",
+      "name": "Transit Map",
+      "category": "Data & Maps",
+      "summary": "A printed metro map grows from one 6 km line in 1993 to 21 lines and 906 km.",
+      "uses": [
+        "Transport",
+        "Growth over time",
+        "Networks"
+      ],
+      "dur": 47
+    },
+    {
+      "slug": "map-explainer",
+      "name": "3D Map Explainer",
+      "category": "Data & Maps",
+      "summary": "From the globe down into the strait a fifth of the world's oil squeezes through: two lanes, a cut through the sea floor, and pipelines that can carry only a fraction of it around.",
+      "uses": [
+        "News and geopolitics",
+        "Energy, trade and shipping",
+        "Rivers, borders and terrain"
+      ],
+      "dur": 52
+    },
+    {
+      "slug": "pip-simulation",
+      "name": "Blob Simulation",
+      "category": "Data & Maps",
+      "summary": "160 flocked Pips race for beans: the fast ones eat first and run dry first, and after 20 generations the board turns blue.",
+      "uses": [
+        "Evolution and natural selection",
+        "Game theory and agent-based models",
+        "Epidemics, queues and markets"
+      ],
+      "dur": 52
+    }
+  ]
+}
