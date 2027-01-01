@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// In:  talking-head clip, optional B-roll, montage/restyle/trim/keyword options
+// Out: assembled 5-step Instagram Reel MP4 and manifest rendered on Modal
 // Feature 5: One-command "Reel Recipe" chaining all 5 viral Reel steps on Modal:
 //   1. Hook montage (Lemo fast-cut styles + HyperFrames brand hook title overlay)
 //   2. Talking-head clip (plain-English FFmpeg silence/dead-air trim + HyperFrames brand captions)
@@ -40,8 +42,8 @@ export function buildReelRecipePlan(opts = {}) {
       styles: opts.montageStyles || 'diverse',
       count: Number(opts.montageCount) || 8,
       clipDuration: Number(opts.montageClipDuration) || 0.38,
-      headline: opts.hookHeadline || '16 STYLES. 0 EDITING.',
-      kicker: opts.hookKicker || '3 FREE GITHUB REPOS',
+      headline: opts.hookHeadline || `${Number(opts.montageCount) || 8} STYLES. 0 EDITING.`,
+      kicker: opts.hookKicker || 'AIGENT STUDIO',
       filmsDir: opts.filmsDir || null,
     },
     talkingHead: {
@@ -69,7 +71,7 @@ export function buildReelRecipePlan(opts = {}) {
     endCard: {
       keyword: (opts.keyword || 'VIDEO').toUpperCase(),
       headline: opts.endHeadline || 'GET THE FREE SETUP GUIDE',
-      subline: opts.endSubline || '3 free GitHub repos · exact prompts included',
+      subline: opts.endSubline || 'Built with AIgent Studio',
       duration: Number(opts.endDuration) || 2.8,
     },
     credit: LEMO_CREDIT,
@@ -86,7 +88,7 @@ export function runReelRecipe(opts = {}) {
   const artifacts = {};
 
   function renderPreset(preset, filename) {
-    const htmlPath = writePresetProject(join(plan.outDir, 'presets', preset.name), preset);
+    const htmlPath = writePresetProject(join(plan.outDir, 'cards', preset.name), preset);
     return renderPresetOnModal(htmlPath, preset, join(plan.outDir, filename));
   }
 

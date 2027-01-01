@@ -4004,7 +4004,7 @@
         {
           "name": "hook-headline",
           "type": "string",
-          "default": "16 STYLES. 0 EDITING.",
+          "default": "",
           "description": "hook overlay headline"
         },
         {

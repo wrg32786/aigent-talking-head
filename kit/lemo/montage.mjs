@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// In:  style query/count, aspect (9:16|4:5), clipDuration, filmsDir, out path
+// Out: vertical Lemo style montage MP4 rendered on Modal with CC BY 4.0 credit
 // Feature 1: Lemo-Opuscar fast-cut vertical style montage (1080x1920 or 1080x1350) with CC BY 4.0 credit.
 // All heavy video rendering executes on Modal via kit/cloud/modal_reel_tools.py.
 import { existsSync } from 'node:fs';

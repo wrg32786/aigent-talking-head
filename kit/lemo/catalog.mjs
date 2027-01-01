@@ -1,3 +1,5 @@
+// In:  plain-English style query, count, optional filmsDir
+// Out: matched Lemo-Opuscar style objects and CC BY 4.0 credit metadata
 // Plain-English Lemo-Opuscar style catalog and picker.
 // Credit: Lemo-Opuscar by Lemomo (LemoLab), CC BY 4.0 (https://github.com/lemomo-ai/lemo-opuscar).
 import { existsSync, readFileSync } from 'node:fs';

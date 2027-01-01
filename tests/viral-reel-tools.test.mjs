@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+const DEMO_REEL = join(dirname(fileURLToPath(import.meta.url)), '..', 'kit', 'example', 'demo-reel', 'demo-reel.mp4');
 import { pickStyles, resolveStyle, formatStyleMenu, LEMO_CREDIT } from '../kit/lemo/catalog.mjs';
 import { buildMontagePlan } from '../kit/lemo/montage.mjs';
 import { buildRestylePlan } from '../kit/lemo/restyle.mjs';
@@ -40,7 +43,7 @@ test('Montage plan supports 9:16 (1080x1920) and 4:5 (1080x1350) with mandatory 
 
 test('Restyle plan resolves plain-English style and side-by-side output', () => {
   const plan = buildRestylePlan({
-    input: '/workspace/aigent-talking-head/kit/example/demo-reel/demo-reel.mp4',
+    input: DEMO_REEL,
     style: 'chalkboard',
     aspect: '9:16',
     sideBySide: true,
@@ -96,7 +99,7 @@ test('Plain-English trim instruction parser handles viral pacing, gentle cleanup
 
 test('Reel recipe plan chains all 5 steps with defaults', () => {
   const plan = buildReelRecipePlan({
-    talkingHead: '/workspace/aigent-talking-head/kit/example/demo-reel/demo-reel.mp4',
+    talkingHead: DEMO_REEL,
     keyword: 'video',
     outDir: '/tmp/recipe-test',
   });
@@ -132,7 +135,7 @@ test('Studio ships at least 20 distinct, plain-English, brand-able caption effec
 
 test('Showcase batch plan schedules 20 presets in 20 seconds', () => {
   const plan = buildShowcaseBatchPlan({
-    input: '/workspace/aigent-talking-head/kit/example/demo-reel/demo-reel.mp4',
+    input: DEMO_REEL,
     count: 20,
     secondsPerPreset: 1.0,
     out: '/tmp/20-captions.mp4',

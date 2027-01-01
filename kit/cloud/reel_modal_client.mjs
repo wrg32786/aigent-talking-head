@@ -1,3 +1,5 @@
+// In:  Modal job object { op, ... }
+// Out: parsed JSON result returned by kit/cloud/modal_reel_tools.py
 // Node bridge to kit/cloud/modal_reel_tools.py (runs heavy video/GPU jobs on Will's Modal account).
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

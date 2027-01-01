@@ -1,0 +1,17 @@
+{
+  "bg": "#0b0907",
+  "surface": "#141210",
+  "accent": "#65f4df",
+  "text": "#f1e8dc",
+  "muted": "#a39585",
+  "stroke": "rgba(241, 232, 220, 0.16)",
+  "displayFont": "\"Sofia Sans Extra Condensed\", \"Anton\", \"Arial Narrow\", sans-serif",
+  "bodyFont": "\"Hanken Grotesk\", \"Inter Tight\", system-ui, sans-serif",
+  "monoFont": "\"JetBrains Mono\", ui-monospace, monospace",
+  "ffmpeg": {
+    "bg": "0x0b0907",
+    "accent": "0x65f4df",
+    "text": "0xf1e8dc",
+    "muted": "0xa39585"
+  }
+}

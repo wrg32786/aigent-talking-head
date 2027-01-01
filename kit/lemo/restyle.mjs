@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// In:  input clip, plain-English Lemo style, aspect, sideBySide layout, out paths
+// Out: BiRefNet-matted restyled MP4 and optional raw-vs-finished side-by-side MP4 on Modal GPU
 // Feature 2: "Restyle my clip" with Lemo-Opuscar + raw-vs-finished side-by-side export.
 // Runs on Modal GPU using BiRefNet 'best' portrait masking + Lemo style treatment + CC BY 4.0 credit.
 import { existsSync } from 'node:fs';
@@ -31,7 +33,7 @@ export function buildRestylePlan({
   const dir = findFilmsDir(filmsDir);
   const refPath = dir && join(dir, resolved.slug + '.mp4');
   const outPath = resolve(out);
-  const sbsPath = sideBySide ? resolve(sideBySideOut || outPath.replace(/\.mp4$/i, '-side-by-side.mp4')) : null;
+  const sbsPath = sideBySide ? resolve(sideBySideOut || (/\.mp4$/i.test(outPath) ? outPath.replace(/\.mp4$/i, '-side-by-side.mp4') : outPath + '-side-by-side.mp4')) : null;
 
   return {
     op: 'restyle',

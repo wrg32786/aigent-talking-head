@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// In:  input video path and plain-English trim/silence instruction
+// Out: trimmed MP4 and cut manifest JSON rendered on Modal
 // Feature 4: Plain-English FFmpeg trim and dead-air / silence cleanup, executed on Modal.
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';

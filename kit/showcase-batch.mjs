@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// In:  input clip, preset count/list, secondsPerPreset, title, aspect, out path
+// Out: counter-labeled caption showcase MP4 and manifest rendered on Modal
 // Batch-render one clip through N caption effect presets into a counter-labeled showcase Reel on Modal.
 // Example: npm run showcase:batch -- --input clip.mp4 --count 20 --seconds 1.0 --out 20-captions.mp4
 import { existsSync, writeFileSync } from 'node:fs';
